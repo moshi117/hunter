@@ -31,6 +31,8 @@ var settings: Node
 var base_track := "menu"
 var requested_track := ""
 var _combat_scene: Node
+var _time_scene: Node
+var _open_world_track := ""
 var _enabled := false
 var _music_players: Dictionary = {}
 var _music_gains: Dictionary = {}
@@ -40,7 +42,11 @@ var _fade_started := -1.0
 var _dodge_started := -1.0
 var _hover_time := -1.0
 var _hearing_bus := -1
-var _low_pass: AudioEffectLowPassFilter
+var _music_low_pass: AudioEffectLowPassFilter
+var _world_low_pass: AudioEffectLowPassFilter
+var _travel_fade: Tween
+var _travel_ducked := false
+var _travel_db := 0.0
 var _one_shots: Dictionary = {}
 var _world_voices: Array[AudioStreamPlayer3D] = []
 var _world_cursor := 0
@@ -62,16 +68,19 @@ func _ready() -> void:
 
 	_add_bus("Hearing", "Master")
 	_add_bus("Music", "Hearing")
+	_add_bus("MusicTravel", "Music")
 	_add_bus("SFX", "Master")
 	_add_bus("WorldAudio", "SFX")
 	_add_bus("UIAudio", "SFX")
 	# Duck the world independently from UI and the dodge accent.
-	_low_pass = AudioEffectLowPassFilter.new()
-	_low_pass.resonance = 0.5
+	_music_low_pass = AudioEffectLowPassFilter.new()
+	_music_low_pass.resonance = 0.5
+	_world_low_pass = AudioEffectLowPassFilter.new()
+	_world_low_pass.resonance = 0.5
 	_hearing_bus = AudioServer.get_bus_index("Hearing")
-	AudioServer.add_bus_effect(_hearing_bus, _low_pass)
+	AudioServer.add_bus_effect(_hearing_bus, _music_low_pass)
 	AudioServer.set_bus_effect_enabled(_hearing_bus, 0, false)
-	AudioServer.add_bus_effect(AudioServer.get_bus_index("WorldAudio"), _low_pass)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("WorldAudio"), _world_low_pass)
 	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("WorldAudio"), 0, false)
 	settings.settings_changed.connect(_apply_volumes)
 	_apply_volumes()
@@ -121,11 +130,14 @@ func _scene_changed() -> void:
 		return
 	if _combat_scene != scene:
 		_combat_scene = null
-	if scene.scene_file_path in SCENE_MUSIC:
+	if _time_scene == scene:
+		base_track = _open_world_track
+	elif scene.scene_file_path in SCENE_MUSIC:
 		base_track = SCENE_MUSIC[scene.scene_file_path]
 	elif scene.scene_file_path != "res://main.tscn":
 		base_track = "menu"
 	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
+	end_rail_transit()
 	if _enabled:
 		_set_dodge_filter(false)
 		_dodge_started = -1.0
@@ -134,6 +146,13 @@ func _scene_changed() -> void:
 		_cabin.stop()
 		for voice in _world_voices:
 			voice.stop()
+
+func set_open_world_time(scene: Node, time_id: String) -> void:
+	_time_scene = scene
+	_open_world_track = time_id
+	if get_tree().current_scene == scene:
+		base_track = time_id
+		_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
 
 func set_story_music(location: String) -> void:
 	match location:
@@ -164,7 +183,7 @@ func _request_music(key: String) -> void:
 	if not _music_players.has(key):
 		var stream := load(AUDIO_PATH + MUSIC[key] + ".ogg") as AudioStreamOggVorbis
 		stream.loop = true
-		var player := _new_2d("Music", -80.0)
+		var player := _new_2d("MusicTravel", -80.0)
 		player.stream = stream
 		_music_players[key] = player
 		_music_gains[key] = 0.0
@@ -232,7 +251,8 @@ func play_perfect_dodge() -> void:
 	_accent.stream = _sample("dodge")
 	_accent.play()
 	_dodge_started = _now()
-	_low_pass.cutoff_hz = 660.0
+	_music_low_pass.cutoff_hz = 660.0
+	_world_low_pass.cutoff_hz = 660.0
 	_set_dodge_filter(true)
 
 func _set_dodge_filter(enabled: bool) -> void:
@@ -243,6 +263,27 @@ func play_rail_cabin() -> void:
 	if _enabled:
 		_cabin.stream = _sample("rail_cabin")
 		_cabin.play()
+
+func begin_rail_transit() -> void:
+	if _enabled:
+		_travel_ducked = true
+		_fade_travel_bus(-18.0, 0.42)
+		play_rail_cabin()
+
+func end_rail_transit() -> void:
+	if _travel_ducked:
+		_travel_ducked = false
+		_fade_travel_bus(0.0, MUSIC_FADE_SECONDS)
+
+func _fade_travel_bus(target_db: float, duration: float) -> void:
+	if is_instance_valid(_travel_fade):
+		_travel_fade.kill()
+	_travel_fade = create_tween().set_ignore_time_scale(true)
+	_travel_fade.tween_method(_apply_travel_gain, _travel_db, target_db, duration).set_trans(Tween.TRANS_SINE)
+
+func _apply_travel_gain(db: float) -> void:
+	_travel_db = db
+	AudioServer.set_bus_volume_db(AudioServer.get_bus_index("MusicTravel"), db)
 
 func update_rail_pass(at: Vector3, in_range: bool, begin: bool) -> void:
 	if not _enabled:
@@ -276,7 +317,9 @@ func _process(_delta: float) -> void:
 	_update_music(now)
 	if _dodge_started >= 0.0:
 		var progress := clampf((now - _dodge_started - DODGE_HOLD) / DODGE_RELEASE, 0.0, 1.0)
-		_low_pass.cutoff_hz = 660.0 * pow(21000.0 / 660.0, progress)
+		var cutoff := 660.0 * pow(21000.0 / 660.0, progress)
+		_music_low_pass.cutoff_hz = cutoff
+		_world_low_pass.cutoff_hz = cutoff
 		if progress >= 1.0:
 			_dodge_started = -1.0
 			_set_dodge_filter(false)

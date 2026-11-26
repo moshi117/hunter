@@ -1,6 +1,8 @@
 extends Node
 
+const WorldRegistry := preload("res://world/world_registry.gd")
 const SAVE_PATH := "user://display_settings.json"
+const QUALITY_OPTIONS := [0, 1, 2]
 const VSYNC_OPTIONS := [0, 1, 2]
 const FPS_OPTIONS := [0, 60, 120, 144, 240]
 const SCALE_OPTIONS := [0.75, 0.85, 1.0, 1.25]
@@ -20,6 +22,7 @@ const BENCH_OR_QA_FLAGS := [
 ]
 
 signal settings_changed
+signal quality_changed
 
 var vsync_mode := 1
 var fps_limit := 0
@@ -27,6 +30,7 @@ var render_scale := 1.0
 var fullscreen := false
 var resolution := Vector2i(1280, 720)
 var live_dialogue := true
+var quality_tier := 0
 var audio_levels: Dictionary = AUDIO_DEFAULTS.duplicate()
 var startup_override_skipped := false
 var runtime_applied := false
@@ -34,6 +38,7 @@ var runtime_applied := false
 func _ready() -> void:
 	load_settings()
 	startup_override_skipped = has_qa_or_bench_cli_args()
+	WorldRegistry.set_quality_tier(0 if startup_override_skipped else quality_tier)
 	if not startup_override_skipped:
 		apply_settings()
 
@@ -96,6 +101,7 @@ func to_dict() -> Dictionary:
 		"fullscreen": fullscreen,
 		"resolution": [resolution.x, resolution.y],
 		"live_dialogue": live_dialogue,
+		"quality_tier": quality_tier,
 		"audio_levels": audio_levels.duplicate(),
 	}
 
@@ -107,6 +113,12 @@ func apply_dict(data: Dictionary) -> void:
 	resolution = sanitize_resolution(data.get("resolution", Vector2i(1280, 720)))
 	var dialogue_value: Variant = data.get("live_dialogue", true)
 	live_dialogue = dialogue_value if dialogue_value is bool else true
+	var saved_quality: Variant = data.get("quality_tier", 0)
+	quality_tier = 0
+	if saved_quality is int or (saved_quality is float and saved_quality == floorf(saved_quality)):
+		var tier := int(saved_quality)
+		if tier in QUALITY_OPTIONS:
+			quality_tier = tier
 	var saved_levels: Variant = data.get("audio_levels")
 	audio_levels = AUDIO_DEFAULTS.duplicate()
 	if saved_levels is Dictionary:
@@ -143,6 +155,9 @@ func apply_to_viewport_if_active(viewport: Viewport) -> void:
 
 func apply_settings() -> void:
 	runtime_applied = true
+	if WorldRegistry.quality_tier != quality_tier:
+		WorldRegistry.set_quality_tier(quality_tier)
+		quality_changed.emit()
 	Engine.max_fps = fps_limit
 	var tree := get_tree()
 	if tree != null:
@@ -213,6 +228,16 @@ func set_audio_level(channel: String, value: float) -> void:
 	if audio_levels.has(channel) and is_finite(value):
 		audio_levels[channel] = clampf(value, 0.0, 1.0)
 		settings_changed.emit()
+
+func set_quality_tier(value: int, persist: bool = true) -> void:
+	if value not in QUALITY_OPTIONS or value == quality_tier:
+		return
+	quality_tier = value
+	WorldRegistry.set_quality_tier(value)
+	quality_changed.emit()
+	if persist:
+		save_settings()
+	settings_changed.emit()
 
 func dialogue_mode_label() -> String:
 	return "3D 实景对话" if live_dialogue else "2D 动画背景"

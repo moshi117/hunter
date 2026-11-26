@@ -2,6 +2,7 @@ extends "res://world/open_district_base.gd"
 
 const ArtLib = preload("res://art_library.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
+const WorldRegistry = preload("res://world/world_registry.gd")
 
 func _configure_district() -> void:
 	district_id = 11
@@ -32,7 +33,6 @@ func _build_environment() -> void:
 	env.fog_light_energy = 0.7
 	env.fog_density = 0.0030
 	env.fog_sky_affect = 0.22
-	const WorldRegistry = preload("res://world/world_registry.gd")
 	WorldRegistry.apply_realtime_quality(env, "night")
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	env.ambient_light_sky_contribution = 0.55
@@ -46,11 +46,16 @@ func _build_environment() -> void:
 	moon.light_color = Color("c8e0ff")
 	moon.light_energy = 1.22
 	moon.shadow_enabled = true
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	moon.directional_shadow_blend_splits = true
-	moon.directional_shadow_max_distance = 76.0
 	add_child(moon)
 	sun_light = moon
+	_update_port_shadows()
+	GameSession.display_settings.quality_changed.connect(_update_port_shadows)
+
+func _update_port_shadows() -> void:
+	var tier := WorldRegistry.quality_tier
+	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if tier == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun_light.directional_shadow_max_distance = [50.0, 64.0, 76.0][tier]
 
 func _build_world_geometry() -> void:
 	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("a8bcc9"), Vector3.ONE * 0.24, 0.86)
@@ -92,7 +97,7 @@ func _build_world_geometry() -> void:
 	add_ramp(Vector3(24.0, 0.0, -2.0), Vector3(24.0, 4.6, -11.4), 4.4, steel_dark)
 	add_ramp(Vector3(-24.0, 0.0, -2.0), Vector3(-24.0, 4.6, -11.4), 4.4, steel_dark)
 
-	# High floodlight masts illuminating the port
+	# The twelve distant mast heads use emissive meshes. Moonlight supplies the port's real-time shadows.
 	for mx: float in [-58.0, -18.0, 18.0, 58.0]:
 		for mz: float in [-62.0, 8.0, 48.0]:
 			piece(art, Vector3(mx, 5.5, mz), Vector3(0.32, 11.0, 0.32), steel_dark, "column", false)
@@ -112,7 +117,7 @@ func _build_world_geometry() -> void:
 
 	var night_glass := ScenicKit.make_curtain_wall("2b5a75", "526c7c", "ffe29c", 1.25)
 	var night_wall := CC0.make_pbr_material("arch_panel", Color("506575"), Vector3.ONE * 0.24, 0.78)
-	ScenicKit.add_ambient_particles(art, Vector3(0.0, 6.5, 0.0), Vector3(52.0, 5.5, 52.0), 68, "a8e8ff")
+	ScenicKit.add_ambient_particles(art, Vector3(0.0, 6.5, 0.0), Vector3(52.0, 5.5, 52.0), 44, "a8e8ff")
 	ScenicKit.add_horizon_skyline(art, 146.0, 28, night_glass, night_wall, "76f0c8")
 
 func _populate_open_world() -> void:

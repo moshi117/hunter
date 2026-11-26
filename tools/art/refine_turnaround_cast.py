@@ -13,6 +13,7 @@ import sys
 
 import bmesh
 import bpy
+from mathutils import Vector
 
 
 def lerp(a, b, t):
@@ -41,6 +42,73 @@ def sculpt_hair(point, strength):
     point.z += strength * lift
     point.y -= strength * 0.013 * fringe * sin(2.0 * angle + 0.6)
     return point
+
+
+def fit_hair_foundation(p):
+    # Keep the cap behind the forehead in the opening between the fringe locks.
+    front = 1 - ease(-0.067, -0.022, p.y)
+    center = 1 - ease(0.046, 0.071, abs(p.x))
+    low = 1 - ease(1.784, 1.816, p.z)
+    p.y += 0.028 * front * center * low
+    return p
+
+
+def polish_chin(obj):
+    def round_profile(p):
+        rounded = (1 - ease(1.576, 1.612, p.z)) * (1 - ease(0.017, 0.056, abs(p.x)))
+        front = 1 - ease(-0.047, -0.014, p.y)
+        underjaw = ease(-0.063, -0.032, p.y) * (1 - ease(-0.028, -0.014, p.y))
+        p.z += (0.004 * front + 0.013 * underjaw) * rounded
+        p.y += 0.007 * rounded * front
+        p.x *= 1 + 0.16 * rounded
+        return p
+
+    move_vertices(obj, round_profile)
+    mesh = obj.data
+    basis = obj.matrix_world.to_3x3()
+    inv_normal = basis.transposed()
+    normals = []
+    for loop in mesh.loops:
+        p = obj.matrix_world @ mesh.vertices[loop.vertex_index].co
+        blend = (1 - ease(1.592, 1.632, p.z)) * (1 - ease(-0.042, -0.018, p.y))
+        forward = inv_normal @ Vector((p.x * 8.0, -1.0, -0.30))
+        normal = mesh.corner_normals[loop.index].vector
+        normals.append(normal.lerp(forward.normalized(), blend * 0.72).normalized())
+    mesh.normals_split_custom_set(normals)
+
+
+def fit_neck_to_jaw(p):
+    upper = ease(1.56, 1.619, p.z)
+    p.y -= 0.010 * upper * ease(0.004, 0.047, p.y)
+    p.z += 0.008 * upper * ease(0.000, 0.043, p.y)
+    return p
+
+
+def fit_eyes(p):
+    # Scale the whites, irises, and eyelid rims together to keep their contours registered.
+    eye = 1 - ease(1.708, 1.717, p.z)
+    pivot = -0.036 if p.x < 0 else 0.036
+    p.x = pivot + (p.x - pivot) * (1 + 0.09 * eye)
+    p.z = 1.698 + (p.z - 1.698) * (1 + 0.25 * eye)
+    p.y -= 0.002 * eye
+    return p
+
+
+def round_coat_shoulder(p):
+    # Ease the flat top of the sleeve into the slope of the upper arm.
+    outer = ease(0.125, 0.239, abs(p.x))
+    top = ease(1.40, 1.498, p.z)
+    p.z -= 0.017 * outer * top
+    p.x *= 1 - 0.025 * outer * top
+    return p
+
+
+def fit_sleeve_shoulder(p):
+    p = round_coat_shoulder(p)
+    join = ease(1.420, 1.485, p.z) * (1 - ease(0.197, 0.236, abs(p.x)))
+    p.x *= 1 - 0.075 * join
+    p.z += 0.005 * join
+    return p
 
 
 def material(name, color, roughness=0.72):
@@ -114,11 +182,16 @@ def make_ritsu(source, palette):
     apply_original_palette(palette)
     for name in ['Hair foundation', 'Hair locks', 'Fine hair strands']:
         move_vertices(bpy.data.objects[name], lambda p: sculpt_hair(p, 0.77))
+    move_vertices(bpy.data.objects['Hair foundation'], fit_hair_foundation)
     def fit_nose(p):
         bridge = (1.0 - ease(0.010, 0.028, abs(p.x))) * ease(1.638, 1.654, p.z) * (1.0 - ease(1.669, 1.698, p.z))
         p.y += 0.0065 * bridge * (1.0 - ease(-0.087, -0.062, p.y))
         return p
     move_vertices(bpy.data.objects['Face'], fit_nose)
+    polish_chin(bpy.data.objects['Face'])
+    move_vertices(bpy.data.objects['Neck'], fit_neck_to_jaw)
+    for name in ['Eyes', 'Eyebrows and lashes']:
+        move_vertices(bpy.data.objects[name], fit_eyes)
     night_cloth = material('Night_Jacket', (0.059, 0.077, 0.124))
     night_trim = material('Night_Seam', (0.10, 0.13, 0.185))
     night_lining = material('Night_Deep', (0.026, 0.039, 0.065))
@@ -127,6 +200,7 @@ def make_ritsu(source, palette):
         for stem, fabric in [('Lab coat', night_cloth), ('Lab coat lining', night_lining)]:
             old = bpy.data.objects[stem + ' - ' + suffix]
             new = duplicate(old, 'Night_' + stem + '_' + suffix)
+            move_vertices(old, round_coat_shoulder)
             move_vertices(new, lambda p: jacket_point(p, side))
             new.data.materials[0] = fabric
             hips = new.vertex_groups['hips']
@@ -156,6 +230,8 @@ def make_ritsu(source, palette):
                 p.x -= side * 0.009 * amount
                 return p
             move_vertices(old, roll_cuff)
+            if stem == 'Sleeve':
+                move_vertices(old, fit_sleeve_shoulder)
             old.name = 'Day_' + old.name
         wrist = bpy.data.objects['Hands - ' + suffix]
         def extend_wrist(p):
@@ -340,10 +416,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ['ritsu', 'palette', 'shiori', 'captain', 'destination']:
         parser.add_argument(key, type=Path)
+    parser.add_argument('--ritsu-only', action='store_true')
     args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
     args.destination.mkdir(parents=True, exist_ok=True)
     ritsu = make_ritsu(args.ritsu, args.palette)
     export(ritsu, args.destination / 'kuse_ritsu_refined.glb')
+    if args.ritsu_only:
+        return
     # Persist the newly fitted facial topology as a temporary Blender library.
     # This retains the source shape, materials, and custom normals for the captain.
     import tempfile

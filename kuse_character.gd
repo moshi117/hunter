@@ -3,6 +3,8 @@ extends Node3D
 const Model = preload("res://art/characters/kuse_ritsu_refined.glb")
 const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
+static var material_cache: Dictionary = {}
+
 var animations: AnimationPlayer
 var current := ""
 var moves := PackedStringArray(["Idle", "Walk", "Run"])
@@ -61,34 +63,41 @@ func style_meshes(node: Node) -> void:
 			var source := model.mesh.surface_get_material(index) as StandardMaterial3D
 			if source == null:
 				continue
-			var shade := ShaderMaterial.new()
-			shade.shader = Toon
-			var id := source.resource_name
-			var pigment := source.albedo_color
-			shade.set_shader_parameter("base_tone", pigment)
-			if id.begins_with("Skin"):
-				shade.set_shader_parameter("shadow_tone", Color("d4a9b5"))
-				shade.set_shader_parameter("shadow_cut", 0.35)
-				shade.set_shader_parameter("softness", 0.14)
-				shade.set_shader_parameter("rim_strength", 0.018)
-			elif id.begins_with("Hair"):
-				shade.set_shader_parameter("shadow_tone", Color("8092b2"))
-				shade.set_shader_parameter("sheen", 0.006)
-				shade.set_shader_parameter("rim_strength", 0.009)
-			elif id.begins_with("Coat") or id.begins_with("Night_"):
-				shade.set_shader_parameter("shadow_tone", Color("96a4c2"))
-				shade.set_shader_parameter("shadow_cut", 0.43)
-			elif id in ["Eye white", "Iris blue", "Eye highlight"]:
-				shade.set_shader_parameter("shadow_tone", Color("cbd5e4"))
-				shade.set_shader_parameter("softness", 0.17)
-			if part.contains("Hair_foundation") or part.contains("Sleeve") or part == "Face":
-				var ink := ShaderMaterial.new()
-				ink.shader = Outline
-				ink.set_shader_parameter("stroke_width", 0.0007 if part == "Face" else 0.0010)
-				ink.set_shader_parameter("ink", Color("564650") if part == "Face" else Color("293645"))
-				shade.next_pass = ink
-			if id in ["Ear folds", "Lash", "Lips", "Coat stitching", "Knit rib", "Coat lining"]:
+			var outline_kind := 2 if part == "Face" else int(part.contains("Hair_foundation") or part.contains("Sleeve"))
+			var key := Vector2i(source.get_instance_id(), outline_kind)
+			if not material_cache.has(key):
+				material_cache[key] = _make_shade(source, outline_kind)
+			model.set_surface_override_material(index, material_cache[key])
+			if source.resource_name in ["Ear folds", "Lash", "Lips", "Coat stitching", "Knit rib", "Coat lining"]:
 				model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			model.set_surface_override_material(index, shade)
 	for child in node.get_children():
 		style_meshes(child)
+
+func _make_shade(source: StandardMaterial3D, outline_kind: int) -> ShaderMaterial:
+	var shade := ShaderMaterial.new()
+	shade.shader = Toon
+	var id := source.resource_name
+	var pigment := source.albedo_color
+	shade.set_shader_parameter("base_tone", pigment)
+	if id.begins_with("Skin"):
+		shade.set_shader_parameter("shadow_tone", Color("d4a9b5"))
+		shade.set_shader_parameter("shadow_cut", 0.35)
+		shade.set_shader_parameter("softness", 0.14)
+		shade.set_shader_parameter("rim_strength", 0.018)
+	elif id.begins_with("Hair"):
+		shade.set_shader_parameter("shadow_tone", Color("8092b2"))
+		shade.set_shader_parameter("sheen", 0.006)
+		shade.set_shader_parameter("rim_strength", 0.009)
+	elif id.begins_with("Coat") or id.begins_with("Night_"):
+		shade.set_shader_parameter("shadow_tone", Color("96a4c2"))
+		shade.set_shader_parameter("shadow_cut", 0.43)
+	elif id in ["Eye white", "Iris blue", "Eye highlight"]:
+		shade.set_shader_parameter("shadow_tone", Color("cbd5e4"))
+		shade.set_shader_parameter("softness", 0.17)
+	if outline_kind > 0:
+		var ink := ShaderMaterial.new()
+		ink.shader = Outline
+		ink.set_shader_parameter("stroke_width", 0.0007 if outline_kind == 2 else 0.0010)
+		ink.set_shader_parameter("ink", Color("564650") if outline_kind == 2 else Color("293645"))
+		shade.next_pass = ink
+	return shade

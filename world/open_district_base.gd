@@ -240,8 +240,8 @@ func add_rail_station_kiosk(pos: Vector3, station_title: String) -> void:
 	solid_box(pos + Vector3(0.0, 0.12, 0.0), Vector3(6.4, 0.24, 4.4), material("5b7380"), false)
 	for sx in [-2.7, 2.7]:
 		solid_box(pos + Vector3(sx, 1.8, -1.5), Vector3(0.32, 3.4, 0.32), frame)
-	part(art, pos.x, pos.y + 3.55, pos.z - 0.2, 6.8, 0.28, 4.6, canopy, false)
-	part(art, pos.x, pos.y + 3.35, pos.z + 2.05, 6.4, 0.12, 0.14, neon, false)
+	solid_box(pos + Vector3(0.0, 3.55, -0.2), Vector3(6.8, 0.28, 4.6), canopy, false)
+	solid_box(pos + Vector3(0.0, 3.35, 2.05), Vector3(6.4, 0.12, 0.14), neon, false)
 	add_word(art, "电车站 · " + station_title, pos + Vector3(0.0, 3.85, 2.15), 0.34, "dbf8ff")
 	if is_instance_valid(hub):
 		hub.add_static_poi(pos, "station", station_title)
@@ -348,6 +348,7 @@ func _batch_static_meshes() -> void:
 		mm.mesh = ref.mesh
 		mm.instance_count = copies.size()
 		var inst := MultiMeshInstance3D.new()
+		inst.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		inst.multimesh = mm
 		inst.material_override = ref.material_override
 		inst.cast_shadow = ref.cast_shadow

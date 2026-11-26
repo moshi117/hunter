@@ -3,16 +3,21 @@ extends "res://act/opponent.gd"
 const Cast = preload("res://refined_cast.gd")
 
 var visual: Cast
-var source_clock: AnimationPlayer
 var strike_window := 0.0
 
 func _build_body() -> void:
-	super()
-	# The opponent still owns combat sockets, warnings, signals and pose timing.
-	source_clock = body.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	for child in body.get_children():
-		if child is Node3D and child != feedback and child != armor_glow_mesh:
-			child.hide()
+	body = Node3D.new()
+	body.scale = spec.get("body_scale", Vector3.ONE)
+	add_child(body)
+	# The base pose driver still updates these arm transforms and the hit indicators.
+	for i in range(2):
+		var socket := MeshInstance3D.new()
+		body.add_child(socket)
+		arms.append(socket)
+	armor_glow_mesh = part(Vector3(0, 0.96, 0.36), Vector3(0.46, 0.06, 0.04), tint(Color("ffba52"), 2.2))
+	armor_glow_mesh.hide()
+	feedback = part(Vector3(0, 1.064, 0.302), Vector3(0.79, 0.54, 0.02), tint(Color("d9fff1"), 1.1))
+	feedback.hide()
 	visual = Cast.new()
 	visual.captain = true
 	visual.manual_pose = true
@@ -30,12 +35,6 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(visual):
 		return
 	visual.rotation.y = body.rotation.y
-	if is_instance_valid(source_clock):
-		var clip := source_clock.assigned_animation
-		if visual.animations.has_animation(clip):
-			visual.play_motion(clip, 1.0, 0.0)
-			visual.animations.seek(source_clock.current_animation_position, true)
-		return
 	if not active:
 		visual.play_motion("Knockdown")
 	elif not is_on_floor():

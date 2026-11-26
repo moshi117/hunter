@@ -199,8 +199,14 @@ func interact_street(player: CharacterBody3D) -> bool:
 func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -> void:
 	world_env_ref = world_env
 	sun_ref = sun
+	GameSession.display_settings.quality_changed.connect(_refresh_quality)
 	if not GameSession.open_world_time_slot.is_empty():
 		set_time_of_day(GameSession.open_world_time_slot, false)
+	else:
+		GameSession.audio.set_open_world_time(world_root, current_time_slot)
+
+func _refresh_quality() -> void:
+	WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
 
 func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):
@@ -208,6 +214,7 @@ func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
 	current_time_slot = time_id
 	GameSession.open_world_time_slot = time_id
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
+	GameSession.audio.set_open_world_time(world_root, time_id)
 	time_of_day_changed.emit(time_id)
 	if show_notice:
 		show_toast("学区时段已切换 · " + WorldRegistry.get_time_label(time_id))

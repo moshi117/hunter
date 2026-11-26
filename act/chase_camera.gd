@@ -17,7 +17,7 @@ func _ready() -> void:
 	near = 0.16
 	far = 420.0
 	var radius := SphereShape3D.new()
-	radius.radius = 0.25
+	radius.radius = 0.31
 	sweep.shape = radius
 	sweep.collision_mask = 1 | 8
 	sweep.margin = 0.035
@@ -28,8 +28,7 @@ func offset(yaw: float, pitch: float) -> Vector3:
 	return Vector3(0.47, 0.83 + tan(pitch) * DISTANCE, DISTANCE).rotated(Vector3.UP, yaw)
 
 func sample_collision(body_focus: Vector3, yaw: float, pitch: float) -> void:
-	var origin := reference_point if initialized and reference_point.distance_squared_to(body_focus) <= TELEPORT_DISTANCE * TELEPORT_DISTANCE else body_focus
-	sweep.transform = Transform3D(Basis.IDENTITY, origin)
+	sweep.transform = Transform3D(Basis.IDENTITY, body_focus)
 	sweep.motion = offset(yaw, pitch)
 	var fractions := get_world_3d().direct_space_state.cast_motion(sweep)
 	sweep_result = fractions[0] if not fractions.is_empty() else 1.0
@@ -45,10 +44,12 @@ func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, s
 		boom_length = 0.0
 		initialized = true
 	reference_point = reference_point.lerp(body_focus, 1.0 - exp(-delta * 18.0))
+	if sweep_result < 1.0:
+		reference_point = body_focus
 	look_point = look_point.lerp(aim_focus, 1.0 - exp(-delta * 14.0))
 	var arm := offset(yaw, pitch)
 	var full := arm.length()
-	var available := maxf(0.31, full * sweep_result - (WALL_CLEARANCE if sweep_result < 1.0 else 0.0))
+	var available := maxf(0.0, full * sweep_result - (WALL_CLEARANCE if sweep_result < 1.0 else 0.0))
 	if boom_length <= 0.0 or boom_length > available:
 		boom_length = available
 	else:
@@ -59,7 +60,9 @@ func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, s
 		fov = lens
 	var tick := Time.get_ticks_msec() * 0.10
 	var sway := Vector3(sin(tick), cos(tick * 1.17), 0.0) * shake * smoothstep(0.34, 1.12, boom_length)
-	global_position = reference_point + arm * (boom_length / full) + sway
+	global_position = reference_point + arm * (boom_length / full)
+	if sweep_result >= 1.0:
+		global_position += sway
 	if global_position.distance_squared_to(look_point) > 0.01:
 		look_at(look_point)
 	if teleported:

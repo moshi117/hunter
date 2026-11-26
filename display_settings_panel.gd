@@ -29,6 +29,7 @@ const RESOLUTION_LABELS := [
 	[Vector2i(2560, 1440), "2560×1440"],
 ]
 const DIALOGUE_LABELS := [[true, "3D 实景对话"], [false, "2D 动画背景"]]
+const QUALITY_LABELS := [[0, "标准"], [1, "高"], [2, "极致"]]
 
 signal closed
 
@@ -38,6 +39,7 @@ var scale_buttons: Dictionary = {}
 var screen_buttons: Dictionary = {}
 var resolution_buttons: Dictionary = {}
 var dialogue_buttons: Dictionary = {}
+var quality_buttons: Dictionary = {}
 var status_label: Label
 var reset_button: Button
 var back_button: Button
@@ -87,28 +89,32 @@ func _ready() -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_vsync_mode(int(val))
 	))
-	focus_rows.append(_build_row(display_page, "帧率上限", 168, FPS_LABELS, fps_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "帧率上限", 161, FPS_LABELS, fps_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_fps_limit(int(val))
 	))
-	focus_rows.append(_build_row(display_page, "3D 渲染缩放", 230, SCALE_LABELS, scale_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "3D 渲染缩放", 216, SCALE_LABELS, scale_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_render_scale(float(val))
 	))
-	focus_rows.append(_build_row(display_page, "显示模式", 292, SCREEN_LABELS, screen_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "显示模式", 271, SCREEN_LABELS, screen_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_fullscreen(bool(val))
 	))
-	focus_rows.append(_build_row(display_page, "窗口分辨率", 354, RESOLUTION_LABELS, resolution_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "窗口分辨率", 326, RESOLUTION_LABELS, resolution_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref) and val is Vector2i:
 			settings_ref.set_resolution(val)
 	))
-	focus_rows.append(_build_row(display_page, "对话演出", 416, DIALOGUE_LABELS, dialogue_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "对话演出", 381, DIALOGUE_LABELS, dialogue_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_live_dialogue(bool(val))
 	))
 
-	status_label = UI.label(display_page, "", Rect2(32, 478, 636, 40), 13, UI.MINT)
+	focus_rows.append(_build_row(display_page, "画质档位", 436, QUALITY_LABELS, quality_buttons, func(val: Variant) -> void:
+		if is_instance_valid(settings_ref):
+			settings_ref.set_quality_tier(int(val))
+	))
+	status_label = UI.label(display_page, "", Rect2(32, 486, 636, 40), 13, UI.MINT)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_build_audio_page(card)
 	reset_button = UI.button(card, "恢复默认", Rect2(32, 544, 150, 42), func() -> void:
@@ -244,6 +250,8 @@ func _refresh() -> void:
 		_apply_button_active(resolution_buttons[key], key == settings_ref.resolution)
 	for key in dialogue_buttons:
 		_apply_button_active(dialogue_buttons[key], bool(key) == settings_ref.live_dialogue)
+	for key in quality_buttons:
+		_apply_button_active(quality_buttons[key], int(key) == settings_ref.quality_tier)
 	for channel in sliders:
 		var percent := roundi(settings_ref.audio_levels[channel] * 100.0)
 		sliders[channel].set_value_no_signal(percent)

@@ -17,7 +17,6 @@ signal resolved(pin_id: String, message: String, points: int)
 var sites: Array[Vector3] = []
 var station_name := "电车站"
 var district := 0
-var ambient: Node3D
 var world_root: Node3D
 var rng := RandomNumberGenerator.new()
 var seconds_until_event := 0.0
@@ -30,16 +29,40 @@ var beacon: Label3D
 var remaining := 0.0
 var sparring_player: CharacterBody3D
 var entry_health := 0
+var figures: Dictionary = {}
 
 func configure(parent_world: Node3D, district_id: int, station: String, authored_sites: Array[Vector3], ambient_life: Node3D) -> void:
 	world_root = parent_world
 	district = district_id
 	station_name = station
 	sites = authored_sites
-	ambient = ambient_life
 	rng.randomize()
 	seconds_until_event = rng.randf_range(14.0, 22.0)
 	set_physics_process(false)
+	figures = {
+		"cleaner": ambient_life.make_cleaner(Color("ff8b66")),
+		"directions": Population.make_figure(Color("f0f4ff"), &"Idle"),
+		"spar": Population.make_figure(Color("f0dfdb"), &"Idle"),
+	}
+	for figure: Node3D in figures.values():
+		add_child(figure)
+		_set_figure_active(figure, false)
+	beacon = Label3D.new()
+	beacon.text = "!"
+	beacon.font_size = 90
+	beacon.pixel_size = 0.006
+	beacon.outline_size = 12
+	beacon.modulate = Color("dfb5ff")
+	beacon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	beacon.visibility_range_end = 90.0
+	beacon.hide()
+	add_child(beacon)
+
+func _set_figure_active(figure: Node3D, enabled: bool) -> void:
+	figure.visible = enabled
+	var animation := figure.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if animation != null:
+		animation.active = enabled
 
 func tick_roam(delta: float, player_pos: Vector3) -> void:
 	if current.is_empty():
@@ -88,23 +111,14 @@ func spawn_near(player_pos: Vector3, requested_kind: String = "") -> bool:
 	current = {"id": "street_%02d_%d" % [district, serial], "kind": kind, "pos": selected}
 	remaining = LIFETIME
 	var face := player_pos - selected
-	if kind == "cleaner":
-		actor = ambient.make_cleaner(Color("ff8b66"))
-	else:
-		actor = Population.make_figure(Color("f0f4ff") if kind == "directions" else Color("f0dfdb"), &"Idle")
+	actor = figures[kind]
 	actor.position = selected
 	actor.rotation.y = atan2(face.x, face.z)
-	add_child(actor)
-	beacon = Label3D.new()
-	beacon.text = "!"
-	beacon.font_size = 90
-	beacon.pixel_size = 0.006
-	beacon.outline_size = 12
-	beacon.modulate = Color("dfb5ff")
-	beacon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	actor.reset_physics_interpolation()
+	_set_figure_active(actor, true)
 	beacon.position = selected + Vector3.UP * 2.1
-	beacon.visibility_range_end = 90.0
-	add_child(beacon)
+	beacon.reset_physics_interpolation()
+	beacon.show()
 	discovered.emit(str(EVENT_DATA[kind]["title"]))
 	return true
 
@@ -145,7 +159,7 @@ func interact(player: CharacterBody3D) -> bool:
 			return false
 		sparring_player = player
 		remaining = 60.0
-		actor.hide()
+		_set_figure_active(actor, false)
 		beacon.hide()
 		set_physics_process(true)
 	elif kind == "cleaner":
@@ -155,12 +169,19 @@ func interact(player: CharacterBody3D) -> bool:
 	return true
 
 func _physics_process(delta: float) -> void:
+	if not is_instance_valid(sparring_player):
+		set_physics_process(false)
+		sparring_player = null
+		if is_instance_valid(world_root) and is_instance_valid(world_root.puppet):
+			world_root.cancel_street_spar()
+		retire("街头切磋中止", 0)
+		return
 	remaining -= delta
 	if remaining <= 0.0 or sparring_player.global_position.distance_squared_to(current["pos"]) > 24.0 * 24.0:
 		world_root.cancel_street_spar()
 
 func finish_spar(cleared: bool) -> void:
-	if sparring_player == null:
+	if not is_instance_valid(sparring_player):
 		return
 	sparring_player.health = entry_health
 	sparring_player = null
@@ -174,13 +195,13 @@ func retire(message: String, points: int, dwell: float = 0.0) -> void:
 	current.clear()
 	if dwell > 0.0:
 		var stopped := actor
-		get_tree().create_timer(dwell).timeout.connect(stopped.queue_free)
+		get_tree().create_timer(dwell).timeout.connect(func() -> void:
+			if is_instance_valid(stopped) and actor != stopped:
+				_set_figure_active(stopped, false)
+		)
 	else:
-		actor.hide()
-		actor.queue_free()
+		_set_figure_active(actor, false)
 	actor = null
 	beacon.hide()
-	beacon.queue_free()
-	beacon = null
 	seconds_until_event = rng.randf_range(28.0, 48.0)
 	resolved.emit(id, message, points)

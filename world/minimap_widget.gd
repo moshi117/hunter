@@ -6,11 +6,14 @@ var player_yaw := 0.0
 var markers: Array[Dictionary] = []
 var district_label := ""
 var font: SystemFont
+var district_plate := StyleBoxFlat.new()
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
+	district_plate.bg_color = Color("09141ce8")
+	district_plate.set_corner_radius_all(7)
 
 func configure(rect: Rect2, scale_px_per_m: float, label_text: String) -> void:
 	position = rect.position
@@ -79,4 +82,6 @@ func _draw() -> void:
 	draw_colored_polygon(PackedVector2Array([tip, right_pt, center - fwd * 2.0, left_pt]), Color("ffffff"))
 
 	if not district_label.is_empty():
-		draw_string(font, Vector2(0.0, size.y - 4.0), district_label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("d4ece6"))
+		var plate_width := minf(size.x, font.get_string_size(district_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x + 20.0)
+		draw_style_box(district_plate, Rect2((size.x - plate_width) * 0.5, size.y - 21.0, plate_width, 22.0))
+		draw_string(font, Vector2(0.0, size.y - 6.0), district_label, HORIZONTAL_ALIGNMENT_CENTER, size.x, 12, Color("ecfff7"))

@@ -77,6 +77,12 @@ func _run_all() -> void:
 		return
 	if not expect(d7.hub.street_population.routes.size() >= 4 and d7.hub.vending_points.size() >= 1, "District 7 registers walker routes and vending"):
 		return
+	for route: Dictionary in d7.hub.street_population.routes:
+		if not expect(is_instance_valid(route["figure"]), "all walker routes have preconstructed actors"):
+			return
+	var roof_trace := PhysicsRayQueryParameters3D.create(Vector3(5.58, 5.0, -19.7), Vector3(5.58, 2.4, -19.7), 1)
+	if not expect(not d7.get_world_3d().direct_space_state.intersect_ray(roof_trace).is_empty(), "Futsuka station canopy has camera collision"):
+		return
 
 	# Verify Air-Current Jump Pad launches player cleanly upward
 	d7.puppet.position = Vector3(14.0, 0.2, 32.0)
@@ -87,7 +93,7 @@ func _run_all() -> void:
 
 	# Verify Time-of-Day atmosphere switching & Waypoint tracking
 	d7.hub.set_time_of_day("evening", false)
-	if not expect(d7.hub.current_time_slot == "evening" and gs.open_world_time_slot == "evening", "Time-of-day switches cleanly to evening"):
+	if not expect(d7.hub.current_time_slot == "evening" and gs.open_world_time_slot == "evening" and gs.audio.requested_track == "evening", "Time-of-day switches atmosphere and BGM to evening"):
 		return
 	d7.hub.set_time_of_day("day", false)
 	d7.hub.set_waypoint("d7_garden_gate", "学舍之园外墙门岗", Vector3(-46.0, 0.0, 62.0))
@@ -217,6 +223,10 @@ func _run_all() -> void:
 	await tick(18)
 	if not expect(d03.puppet.is_on_floor() and absf(d03.puppet.position.y - 4.0) < 0.15, "district 03 elevated bridge supports the player"):
 		return
+	d03.puppet.recover_platform(Vector3(12, -0.72, -20))
+	await tick(8)
+	if not expect(d03.puppet.is_on_floor() and d03.puppet.position.z < -30.0 and d03.hub.toast_label.text.contains("运河"), "canal fall recovers to the nearer bank and shows feedback"):
+		return
 
 	var origin := Vector3(0, 0.06, 54)
 	d03.puppet.recover_platform(origin)
@@ -267,12 +277,22 @@ func _run_all() -> void:
 		if not expect(not d03.hub.interact_street(d03.puppet) and gs.exploration_points == points + (4 if kind == "spar" else 2), "completed event does not pay again"):
 			return
 
+	# Leave while the pooled cleaner is still dwelling. Its timer must survive the old scene.
+	d03.puppet.recover_platform(origin)
+	street.last_site = Vector3.INF
+	if not expect(street.spawn_near(origin, "cleaner"), "cleaner can reuse its initialized actor"):
+		return
+	d03.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
+	interact(d03)
+	if not expect(street.current.is_empty() and street.figures["cleaner"].visible, "stopped cleaner dwells until cutover"):
+		return
 	if not expect(d03.hub.travel_to_district(7, true), "Railcar return travel to District 7 starts"):
 		return
 	await scene_changed
 	await tick(4)
 	if not expect(current_scene.name == "District" or "NOTICE_POINT" in current_scene, "Railcar returns cleanly to District 7"):
 		return
+	await create_timer(2.6).timeout
 
 	# 3. Verify SaveManager preserves unlocked_anchors, collected_world_nodes, completed_trials & open_world_time_slot
 	var payload: Dictionary = gs.save_manager.build_save_data({

@@ -33,7 +33,7 @@ func configure(from_name: String, to_name: String, callback: Callable, instant: 
 
 	if not instant and not headless:
 		_build_realtime_3d_railcar()
-		GameSession.audio.play_rail_cabin()
+		GameSession.audio.begin_rail_transit()
 	else:
 		var bg := ColorRect.new()
 		bg.color = Color("071019f0")
@@ -170,8 +170,8 @@ func _build_realtime_3d_railcar() -> void:
 	cabin_cam.fov = 62.0
 	cabin_cam.far = 260.0
 	cabin_cam.position = Vector3(0.0, 1.52, 0.95)
-	cabin_cam.look_at(Vector3(1.4, 1.58, -12.0), Vector3.UP)
 	scene_root.add_child(cabin_cam)
+	cabin_cam.look_at(Vector3(1.4, 1.58, -12.0), Vector3.UP)
 	cabin_cam.current = true
 
 func _process(delta: float) -> void:

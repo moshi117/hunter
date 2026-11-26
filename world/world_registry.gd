@@ -3,6 +3,17 @@ extends RefCounted
 const CATALOG_PATH := "res://data/world/districts.json"
 
 static var _cache: Dictionary = {}
+static var quality_tier := 0
+
+static func set_quality_tier(tier: int) -> void:
+	quality_tier = tier
+	var extreme := tier == 2
+	var ao_quality := [RenderingServer.ENV_SSAO_QUALITY_LOW, RenderingServer.ENV_SSAO_QUALITY_MEDIUM, RenderingServer.ENV_SSAO_QUALITY_HIGH]
+	var il_quality := [RenderingServer.ENV_SSIL_QUALITY_LOW, RenderingServer.ENV_SSIL_QUALITY_MEDIUM, RenderingServer.ENV_SSIL_QUALITY_HIGH]
+	RenderingServer.environment_set_ssao_quality(ao_quality[tier], not extreme, 0.5, 2, 38.0, 95.0)
+	RenderingServer.environment_set_ssil_quality(il_quality[tier], not extreme, 0.5, 2, 35.0, 85.0)
+	RenderingServer.environment_set_ssr_half_size(not extreme)
+	RenderingServer.environment_set_volumetric_fog_volume_size([64, 96, 128][tier], [48, 64, 96][tier])
 
 static func _load_catalog() -> Dictionary:
 	if not _cache.is_empty():
@@ -61,9 +72,9 @@ static func apply_realtime_quality(env: Environment, time_id: String = "day") ->
 	env.ssao_power = 1.45
 	env.ssil_enabled = true
 	env.ssil_radius = 3.8
-	env.ssil_intensity = 0.55
+	env.ssil_intensity = [0.38, 0.48, 0.55][quality_tier]
 	env.ssr_enabled = true
-	env.ssr_max_steps = 28
+	env.ssr_max_steps = [14, 22, 40][quality_tier]
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
 	env.glow_enabled = true
@@ -75,7 +86,7 @@ static func apply_realtime_quality(env: Environment, time_id: String = "day") ->
 	env.volumetric_fog_albedo = Color("365773") if time_id == "night" else (Color("f5b994") if time_id == "evening" else Color("cce4f5"))
 	env.volumetric_fog_emission = Color("0c1c2c") if time_id == "night" else (Color("30180c") if time_id == "evening" else Color("142230"))
 	env.volumetric_fog_emission_energy = 0.18
-	env.volumetric_fog_length = 96.0
+	env.volumetric_fog_length = [54.0, 74.0, 110.0][quality_tier]
 	env.volumetric_fog_anisotropy = 0.62
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.12

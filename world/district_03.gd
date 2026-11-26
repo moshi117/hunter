@@ -5,6 +5,23 @@ const ScenicKit := preload("res://world/scenic_kit.gd")
 const Registry := preload("res://world/world_registry.gd")
 
 var exhibit: Node3D
+var recovery_wash: ColorRect
+
+func _physics_process(delta: float) -> void:
+	if is_instance_valid(puppet) and puppet.global_position.y < -0.55:
+		_recover_from_canal()
+	super(delta)
+
+func _recover_from_canal() -> void:
+	var start := puppet.global_position
+	var shore := Vector3(clampf(start.x, -90.0, 90.0), 0.055, -4.4 if start.z >= -18.0 else -31.7)
+	var boardwalk := Vector3(-31, 0.24, clampf(start.z, -30.0, -6.0))
+	var landing := boardwalk if start.distance_squared_to(boardwalk) < start.distance_squared_to(shore) else shore
+	puppet.recover_platform(landing)
+	camera.initialized = false
+	hub.show_toast("已离开运河 · 返回最近的岸边或步廊")
+	recovery_wash.color.a = 0.58
+	create_tween().tween_property(recovery_wash, "color:a", 0.0, 0.25).set_trans(Tween.TRANS_SINE)
 
 func _configure_district() -> void:
 	district_id = 3
@@ -120,6 +137,14 @@ func _build_exhibit(cyan: Material) -> void:
 
 func _populate_open_world() -> void:
 	add_rail_station_kiosk(Vector3(0, 0, 65), "国际展馆站")
+	recovery_wash = ColorRect.new()
+	recovery_wash.color = Color("203c4e00")
+	recovery_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panels.add_child(recovery_wash)
+	recovery_wash.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hub.add_patrol_drone(Vector3(-24, 0, -14), 30, 14, 9.5, 0.38, 0.0)
+	hub.add_patrol_drone(Vector3(23, 0, -53), 29, 11, 11.8, 0.32, 2.4)
+	hub.add_cleaning_bot(Vector3(-20, 0, 38), Vector3(21, 0, 38), 1.42, 0.20)
 	hub.register_rotor(exhibit, 0.36)
 	hub.add_anchor("d03_station", "国际展馆站前", Vector3(-6, 0, 56), true)
 	hub.add_anchor("d03_boardwalk", "水上步廊", Vector3(-31, 0.20, -16))

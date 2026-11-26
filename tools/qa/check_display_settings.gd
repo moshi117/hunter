@@ -161,6 +161,9 @@ func exercise() -> void:
 	panel.fps_buttons[120].pressed.emit()
 	panel.scale_buttons[0.75].pressed.emit()
 	panel.screen_buttons[false].pressed.emit()
+	panel.quality_buttons[2].pressed.emit()
+	if not expect(ds.quality_tier == 2, "quality tier switches from the display panel"):
+		return
 	if not expect(ds.vsync_mode == 0 and ds.fps_limit == 120 and Engine.max_fps == 120 and is_equal_approx(ds.render_scale, 0.75) and is_equal_approx(get_root().scaling_3d_scale, 0.75) and ds.fullscreen == false, "panel buttons update and apply settings immediately"):
 		return
 	panel.page_button.pressed.emit()
@@ -174,7 +177,7 @@ func exercise() -> void:
 	if not expect(not is_instance_valid(shell.settings_panel) and shell.settings_button.has_focus(), "closing shell settings panel restores focus"):
 		return
 	ds.apply_dict({})
-	if not expect(ds.load_settings() and is_equal_approx(ds.audio_levels["Master"], 0.62) and ds.audio_levels["Music"] == 0.0 and is_equal_approx(ds.audio_levels["SFX"], 0.43), "audio sliders save on close and reload, including mute"):
+	if not expect(ds.load_settings() and ds.quality_tier == 2 and is_equal_approx(ds.audio_levels["Master"], 0.62) and ds.audio_levels["Music"] == 0.0 and is_equal_approx(ds.audio_levels["SFX"], 0.43), "quality and audio settings persist, including mute"):
 		return
 	ds.apply_dict({"audio_levels": {"Master": 1.5, "Music": -0.4, "SFX": "broken"}})
 	if not expect(ds.audio_levels["Master"] == 1.0 and ds.audio_levels["Music"] == 0.0 and ds.audio_levels["SFX"] == DisplaySettings.AUDIO_DEFAULTS["SFX"], "audio values are clamped and invalid values use defaults"):

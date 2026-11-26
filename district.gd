@@ -14,6 +14,7 @@ const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const MoveBook = preload("res://act/moves.gd")
 const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
+const PedestrianModels = preload("res://world/street_population.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
@@ -158,7 +159,7 @@ func _ready() -> void:
 	make_player()
 	make_interface()
 	build_open_world_expansion()
-	if "--district-benchmark" in args:
+	if "--district-benchmark" in args or not capture_dir.is_empty():
 		benchmark()
 
 func _exit_tree() -> void:
@@ -512,7 +513,9 @@ func station_canopy(point: Vector3) -> void:
 		var angle := -0.72 + i * 0.19
 		var canopy := part(unit, 1.72 + sin(angle) * 2.88, 1.08 + cos(angle) * 2.5, -1.86, 0.61, 0.10, 4.25, dark if i % 2 else white)
 		canopy.rotation.z = -angle
+		_add_box_collider(unit, canopy.position, Vector3(0.61, 0.10, 4.25), -angle)
 	part(unit, 1.72, 2.78, 0.18, 4.42, 0.31, 0.13, dark)
+	_add_box_collider(unit, Vector3(1.72, 2.78, 0.18), Vector3(4.42, 0.31, 0.13))
 	word(unit, "二日站  /  入口", Vector3(1.72, 2.79, 0.262), 0.22, "e6f4dd")
 	part(unit, 3.89, 0.47, -0.01, 0.52, 0.96, 0.42, dark)
 
@@ -719,47 +722,14 @@ func add_elevated_train() -> void:
 			part(elevated_train, x - 2.6 + pane * 1.04, 1.04, 0.924, 0.86, 0.64, 0.052, black, false)
 
 func add_pedestrians() -> void:
-	for i in range(6):
-		var person := make_background_pedestrian(["a9a997", "647e88", "b28a7a", "9a9c82", "747d83", "a2837e"][i])
-		person.position = [Vector3(4.5, 0, -10.1), ASSISTANT_POINT, Vector3(5.3, 0, -32.2), Vector3(-10.5, 0, -28.4), Vector3(3.1, 0, -19.5), Vector3(3.7, 0, -20.5)][i]
-		person.rotation.y = [2.0, -1.0, 1.0, 0.84, 0.36, -1.32][i]
-
-func make_background_pedestrian(tone: String) -> Node3D:
-	var figure := node_at(art, Vector3.ZERO)
-	var cloth := material(tone, 0.90)
-	var shade := material(tone, 0.88)
-	var pants := material("3d515b")
-	var black := material("2b3d46")
-	var hair := material("51484b", 0.58)
-	var skin := material("e2ad98", 0.75)
-	piece(figure, Vector3(0, 1.35, 0), Vector3(0.421, 0.51, 0.252), cloth, "sphere")
-	piece(figure, Vector3(0, 1.13, 0.005), Vector3(0.353, 0.385, 0.244), cloth, "sphere")
-	piece(figure, Vector3(0, 1.60, 0), Vector3(0.111, 0.15, 0.109), skin, "column")
-	piece(figure, Vector3(0, 1.735, 0.013), Vector3(0.226, 0.303, 0.237), skin, "sphere")
-	piece(figure, Vector3(0, 1.827, -0.032), Vector3(0.256, 0.219, 0.255), hair, "sphere")
-	for i in range(8):
-		var theta := i * TAU / 8.0
-		var tuft := piece(figure, Vector3(cos(theta) * 0.075, 1.876 - (i % 3) * 0.016, sin(theta) * 0.073 - 0.025), Vector3(0.106, 0.168, 0.106), hair, "cone", false)
-		tuft.rotation = Vector3(sin(theta) * 0.92 + 0.24, 0, -cos(theta) * 0.87 - 0.55)
-	piece(figure, Vector3(0, 1.758, -0.056), Vector3(0.212, 0.157, 0.177), hair, "sphere", false)
-	for side in [-1, 1]:
-		piece(figure, Vector3(0.109 * side, 1.735, 0.009), Vector3(0.033, 0.059, 0.041), skin, "sphere", false)
-		piece(figure, Vector3(0.046 * side, 1.758, 0.112), Vector3(0.035, 0.019, 0.018), material("eef4e4"), "sphere", false)
-		piece(figure, Vector3(0.042 * side, 1.758, 0.117), Vector3(0.016, 0.018, 0.015), material("476971"), "sphere", false)
-		var arm := node_at(figure, Vector3(0.195 * side, 1.475, 0.0))
-		arm.name = "ArmLeft" if side < 0 else "ArmRight"
-		arm.rotation.z = side * 0.13
-		piece(arm, Vector3(0, -0.15, 0), Vector3(0.117, 0.366, 0.136), cloth, "sphere")
-		piece(arm, Vector3(0.004 * side, -0.305, 0.011), Vector3(0.099, 0.26, 0.112), cloth, "sphere")
-		piece(arm, Vector3(0.004 * side, -0.395, 0.019), Vector3(0.096, 0.061, 0.115), shade, "sphere", false)
-		piece(arm, Vector3(0.002 * side, -0.45, 0.021), Vector3(0.073, 0.122, 0.071), skin, "sphere")
-		var leg := node_at(figure, Vector3(0.095 * side, 0.956, 0.0))
-		leg.name = "LegLeft" if side < 0 else "LegRight"
-		piece(leg, Vector3(0, -0.27, 0), Vector3(0.153, 0.55, 0.168), pants, "sphere")
-		piece(leg, Vector3(0, -0.654, 0), Vector3(0.127, 0.432, 0.139), pants, "sphere")
-		piece(leg, Vector3(0, -0.886, 0.065), Vector3(0.145, 0.133, 0.254), black, "sphere")
-		part(leg, 0, -0.935, 0.081, 0.137, 0.033, 0.232, material("6e8588"), false)
-	return figure
+	var colors := ["a9a997", "647e88", "b28a7a", "9a9c82", "747d83", "a2837e"]
+	var points := [Vector3(4.5, 0, -10.1), ASSISTANT_POINT, Vector3(5.3, 0, -32.2), Vector3(-10.5, 0, -28.4), Vector3(3.1, 0, -19.5), Vector3(3.7, 0, -20.5)]
+	var headings := [2.0, -1.0, 1.0, 0.84, 0.36, -1.32]
+	for i in points.size():
+		var person := PedestrianModels.make_figure(Color(colors[i]).lightened(0.35), &"Idle")
+		person.position = points[i]
+		person.rotation.y = headings[i]
+		art.add_child(person)
 
 func _add_box_collider(parent: Node3D, center: Vector3, size: Vector3, rot_z: float = 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -1178,7 +1148,7 @@ func make_interface() -> void:
 	caption("大霸星祭筹备期", Rect2(204, 9, 125, 26), 13, Color("a9c8b9"), banner)
 	detail = caption("按 M 打开导航/电车换乘 · 空格+Shift 屋顶跃迁", Rect2(17, 75, 324, 19), 13, Color("c1d7cb"), banner)
 	story_button = control("进入序章", Rect2(1054, 24, 192, 36), enter_story)
-	viewer_button = control("模型查看", Rect2(1054, 64, 94, 32), open_character_viewer)
+	viewer_button = control("模型查看", Rect2(1032, 64, 116, 32), open_character_viewer)
 	control("电车导航 M", Rect2(1152, 64, 94, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active and not reading:
 			hub.open_map(puppet)
@@ -1259,6 +1229,7 @@ func close_conversation() -> void:
 	dialogue = null
 	dialogue_button = null
 	reading = false
+	hub.street_population.dialogue_focus = Vector3.INF
 	district_hud.show()
 
 func open_district_menu() -> void:
@@ -1348,6 +1319,8 @@ func interact() -> void:
 	conversation_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var stage := DialogueStage.new()
 	var use_live: bool = GameSession.display_settings.live_dialogue
+	if use_live:
+		hub.street_population.dialogue_focus = dialogue_focus_point
 	stage.setup(conversation_layer, null if use_live else ArtLib.get_scene_backdrop("city"))
 	dialogue = panel(Rect2(148, 518, 984, 174), "10202af0", "7ce8cc88", conversation_layer)
 	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
@@ -1839,7 +1812,7 @@ func update_camera(delta: float, snap: bool = false) -> void:
 		yaw = cam_track["yaw"]
 		focus = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
-	var use_dialogue_camera: bool = reading and GameSession.display_settings.live_dialogue
+	var use_dialogue_camera: bool = is_instance_valid(conversation_layer) and GameSession.display_settings.live_dialogue
 	dialogue_cam_blend = lerpf(dialogue_cam_blend, 1.0 if use_dialogue_camera else 0.0, 1.0 if snap else (1.0 - exp(-delta * 8.0)))
 	camera.follow(anchor, focus, yaw, pitch, shake, delta)
 	if dialogue_cam_blend > 0.01:
@@ -1882,6 +1855,7 @@ func _process(delta: float) -> void:
 		train_was_audible = in_range
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
 	if is_instance_valid(hub):
+		hub.street_population.dialogue_camera = camera.global_position if is_instance_valid(conversation_layer) else Vector3.INF
 		hub.tick(delta, puppet.global_position, yaw, sound, camera)
 	if combat_active:
 		hit_clock = maxf(0.0, hit_clock - delta)
@@ -1930,6 +1904,7 @@ func benchmark() -> void:
 		puppet.reset_physics_interpolation()
 		pivot.reset_physics_interpolation()
 		interact()
+		await get_tree().create_timer(0.5).timeout
 		await grab("district-dialogue")
 		close_conversation()
 		puppet.position = ENTRY_POINT
@@ -1952,6 +1927,10 @@ func benchmark() -> void:
 		frames.append((now - last) / 1000.0)
 		last = now
 	motion = Vector3.ZERO
+	if not capture_dir.is_empty():
+		puppet.recover_platform(Vector3(5.58, 0.04, -17.0))
+		pitch = 0.23
+		await get_tree().create_timer(0.35).timeout
 	await grab("district-station")
 	frames.sort()
 	var result := {"gpu": RenderingServer.get_video_adapter_name(), "width": resolution.x, "height": resolution.y, "fps": snappedf(frames.size() * 1000000.0 / (last - start), 0.01), "p95_ms": frames[ceili(frames.size() * 0.95) - 1], "p99_ms": frames[ceili(frames.size() * 0.99) - 1]}
