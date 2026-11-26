@@ -19,6 +19,7 @@ const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const ArtLib = preload("res://art_library.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
+const WorldRegistry = preload("res://world/world_registry.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
@@ -182,20 +183,23 @@ func make_light() -> void:
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.11
 	env.adjustment_contrast = 1.05
+	WorldRegistry.apply_realtime_quality(env, "day")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.76
 	var environment := WorldEnvironment.new()
 	environment.environment = env
 	add_child(environment)
 	world_env_node = environment
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-42, -133, 0)
-	sun.light_color = Color("ffecd0")
-	sun.light_energy = 1.71
+	sun.rotation_degrees = Vector3(-36, -133, 0)
+	sun.light_color = Color("ffefd4")
+	sun.light_energy = 1.82
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_split_1 = 0.25
-	sun.directional_shadow_max_distance = 72.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_max_distance = 88.0
 	sun.shadow_normal_bias = 0.72
-	sun.shadow_bias = 0.07
+	sun.shadow_bias = 0.05
 	sun.light_angular_distance = 0.75
 	add_child(sun)
 	sun_light = sun
@@ -988,6 +992,11 @@ func build_open_world_expansion() -> void:
 	ScenicKit.add_flowerbed_island(art, Vector3(20.0, 0.0, 44.0), 6.2)
 	ScenicKit.add_plaza_cafe_cluster(art, Vector3(-34.0, 0.0, 44.0), "f4faf8")
 	ScenicKit.add_plaza_cafe_cluster(art, Vector3(36.0, 0.0, 44.0), "fcebe6")
+	ScenicKit.add_vending_and_kiosk(art, colliders_root, Vector3(16.0, 0.0, 18.0), -PI * 0.5)
+	ScenicKit.add_vending_and_kiosk(art, colliders_root, Vector3(-34.0, 0.0, -18.0), 0.35)
+	ScenicKit.add_vending_and_kiosk(art, colliders_root, Vector3(-36.0, 0.0, 66.0), -0.45)
+	ScenicKit.add_anime_shopfront_panel(art, Vector3(64.8, 2.2, 8.0), 16.0, 4.2, -PI * 0.5)
+	ScenicKit.add_anime_shopfront_panel(art, Vector3(64.8, 2.2, 36.0), 16.0, 4.2, -PI * 0.5)
 	ScenicKit.add_ambient_particles(art, Vector3(-24.0, 7.5, 10.0), Vector3(68.0, 6.0, 68.0), 96, "ffdce8")
 	ScenicKit.add_horizon_skyline(art, 162.0, 32, glass_sky, concrete, "7ce8cc")
 

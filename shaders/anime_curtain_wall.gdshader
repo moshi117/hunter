@@ -6,6 +6,8 @@ uniform vec4 frame_color : source_color = vec4(0.76, 0.84, 0.88, 1.0);
 uniform vec4 room_glow : source_color = vec4(1.0, 0.86, 0.62, 1.0);
 uniform float night_glow : hint_range(0.0, 2.0) = 0.18;
 uniform vec2 grid_scale = vec2(0.45, 0.32);
+uniform sampler2D facade_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform bool use_facade_tex = false;
 
 varying vec3 wpos;
 varying vec3 wnorm;
@@ -41,10 +43,21 @@ void fragment() {
 	vec3 pane = mix(glass_tint.rgb * (0.78 + rnd * 0.34), sky_refl, 0.36 + fresnel * 0.48);
 	float lit_room = step(0.52, rnd) * (1.0 - is_frame);
 	vec3 col = mix(pane, frame_color.rgb, is_frame);
-
-	ALBEDO = col;
-	ROUGHNESS = mix(0.11, 0.48, is_frame);
-	METALLIC = mix(0.32, 0.25, is_frame);
-	SPECULAR = mix(0.85, 0.45, is_frame);
-	EMISSION = room_glow.rgb * lit_room * night_glow * (0.65 + 0.35 * f.y);
+	if (use_facade_tex) {
+		vec2 tex_uv = vec2(horiz * 0.095, -wpos.y * 0.085);
+		vec3 tex_col = texture(facade_tex, tex_uv).rgb;
+		vec3 tinted_tex = mix(tex_col, tex_col * mix(vec3(1.0), vec3(0.48, 0.56, 0.74), clamp(night_glow * 0.65, 0.0, 0.85)), 0.85);
+		col = mix(tinted_tex, sky_refl, fresnel * 0.22);
+		ALBEDO = col;
+		ROUGHNESS = 0.18;
+		METALLIC = 0.22;
+		SPECULAR = 0.78;
+		EMISSION = room_glow.rgb * lit_room * night_glow * 0.85;
+	} else {
+		ALBEDO = col;
+		ROUGHNESS = mix(0.11, 0.48, is_frame);
+		METALLIC = mix(0.32, 0.25, is_frame);
+		SPECULAR = mix(0.85, 0.45, is_frame);
+		EMISSION = room_glow.rgb * lit_room * night_glow * (0.65 + 0.35 * f.y);
+	}
 }

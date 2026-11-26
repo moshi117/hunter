@@ -42,6 +42,10 @@ func _run_all() -> void:
 		"warehouse_floor_concrete.png", "warehouse_wall_corrugated.png", "warehouse_crate_teal.png",
 		"warehouse_crate_amber.png", "warehouse_catwalk_metal.png", "warehouse_gate_shutter.png",
 		"school_lab_surface.png", "street_pavement_clean.png",
+		"anime_road_asphalt.png", "anime_park_grass.png", "anime_tower_curtainwall.png",
+		"anime_plaster_facade.png", "anime_wood_deck.png", "anime_sakura_canopy.png",
+		"anime_shopfront_day.png", "anime_vending_kiosk.png", "anime_sakura_petal_sprite.png",
+		"anime_sky_day.png", "anime_sky_evening.png", "anime_sky_night.png",
 	]:
 		var m: StandardMaterial3D = ArtLib.make_tiled_material(t_name)
 		if not expect(m != null and m.albedo_texture != null, "Seamless tile texture loads cleanly: " + t_name):

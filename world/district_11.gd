@@ -32,18 +32,23 @@ func _build_environment() -> void:
 	env.fog_light_energy = 0.7
 	env.fog_density = 0.0030
 	env.fog_sky_affect = 0.22
+	const WorldRegistry = preload("res://world/world_registry.gd")
+	WorldRegistry.apply_realtime_quality(env, "night")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.55
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	world_env_node = we
 
 	var moon := DirectionalLight3D.new()
-	moon.rotation_degrees = Vector3(-42.0, -48.0, 0.0)
+	moon.rotation_degrees = Vector3(-40.0, -48.0, 0.0)
 	moon.light_color = Color("c8e0ff")
-	moon.light_energy = 1.15
+	moon.light_energy = 1.22
 	moon.shadow_enabled = true
-	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	moon.directional_shadow_max_distance = 46.0
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	moon.directional_shadow_blend_splits = true
+	moon.directional_shadow_max_distance = 76.0
 	add_child(moon)
 	sun_light = moon
 

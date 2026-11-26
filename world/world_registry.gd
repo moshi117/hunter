@@ -49,6 +49,38 @@ static func get_time_label(time_id: String) -> String:
 			return "%s %s" % [str(t.get("label", "")), str(t.get("clock", ""))]
 	return "晴朗正午 13:30"
 
+static func apply_realtime_quality(env: Environment, time_id: String = "day") -> void:
+	if env == null:
+		return
+	env.tonemap_mode = Environment.TONE_MAPPER_ACES
+	env.tonemap_exposure = 1.04
+	env.tonemap_white = 4.2
+	env.ssao_enabled = true
+	env.ssao_radius = 1.25
+	env.ssao_intensity = 1.30
+	env.ssao_power = 1.45
+	env.ssil_enabled = true
+	env.ssil_radius = 3.8
+	env.ssil_intensity = 0.55
+	env.ssr_enabled = true
+	env.ssr_max_steps = 28
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+	env.glow_enabled = true
+	env.glow_bloom = 0.08
+	env.glow_intensity = 0.34
+	env.glow_hdr_threshold = 1.05
+	env.volumetric_fog_enabled = true
+	env.volumetric_fog_density = 0.0022 if time_id == "night" else (0.0018 if time_id == "evening" else 0.0012)
+	env.volumetric_fog_albedo = Color("365773") if time_id == "night" else (Color("f5b994") if time_id == "evening" else Color("cce4f5"))
+	env.volumetric_fog_emission = Color("0c1c2c") if time_id == "night" else (Color("30180c") if time_id == "evening" else Color("142230"))
+	env.volumetric_fog_emission_energy = 0.18
+	env.volumetric_fog_length = 96.0
+	env.volumetric_fog_anisotropy = 0.62
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.12
+	env.adjustment_contrast = 1.05
+
 static func apply_time_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D, time_id: String, cc0_script: GDScript) -> void:
 	if not is_instance_valid(world_env) or world_env.environment == null:
 		return
@@ -57,40 +89,50 @@ static func apply_time_atmosphere(world_env: WorldEnvironment, sun: DirectionalL
 		env.sky = Sky.new()
 		env.sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.background_mode = Environment.BG_SKY
+	apply_realtime_quality(env, time_id)
 	var scenic_kit: GDScript = load("res://world/scenic_kit.gd")
 	if scenic_kit != null:
 		scenic_kit.sync_time_of_day(time_id)
 	match time_id:
 		"evening":
-			env.sky.sky_material = cc0_script.make_sky_material("evening", 0.98)
+			env.sky.sky_material = cc0_script.make_sky_material("evening", 1.02)
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+			env.ambient_light_sky_contribution = 0.72
 			env.ambient_light_color = Color("f2bfa0")
-			env.ambient_light_energy = 0.58
+			env.ambient_light_energy = 0.62
+			env.fog_enabled = true
 			env.fog_light_color = Color("df9d7c")
-			env.fog_density = 0.0018
+			env.fog_density = 0.0014
 			env.fog_sky_affect = 0.08
 			if is_instance_valid(sun):
-				sun.rotation_degrees = Vector3(-20.0, -118.0, 0.0)
+				sun.rotation_degrees = Vector3(-18.0, -118.0, 0.0)
 				sun.light_color = Color("ffc88c")
-				sun.light_energy = 1.72
+				sun.light_energy = 1.78
 		"night":
-			env.sky.sky_material = cc0_script.make_sky_material("night", 0.60)
+			env.sky.sky_material = cc0_script.make_sky_material("night", 0.68)
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+			env.ambient_light_sky_contribution = 0.55
 			env.ambient_light_color = Color("86a8cc")
-			env.ambient_light_energy = 0.56
+			env.ambient_light_energy = 0.58
+			env.fog_enabled = true
 			env.fog_light_color = Color("17283b")
-			env.fog_density = 0.0028
-			env.fog_sky_affect = 0.18
+			env.fog_density = 0.0022
+			env.fog_sky_affect = 0.16
 			if is_instance_valid(sun):
-				sun.rotation_degrees = Vector3(-42.0, -48.0, 0.0)
+				sun.rotation_degrees = Vector3(-40.0, -48.0, 0.0)
 				sun.light_color = Color("c8e0ff")
-				sun.light_energy = 1.18
+				sun.light_energy = 1.22
 		_:
-			env.sky.sky_material = cc0_script.make_sky_material("day", 1.06)
+			env.sky.sky_material = cc0_script.make_sky_material("day", 1.08)
+			env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+			env.ambient_light_sky_contribution = 0.76
 			env.ambient_light_color = Color("b5d7fc")
-			env.ambient_light_energy = 0.56
+			env.ambient_light_energy = 0.62
+			env.fog_enabled = true
 			env.fog_light_color = Color("b7d4e6")
-			env.fog_density = 0.0014
+			env.fog_density = 0.0011
 			env.fog_sky_affect = 0.0
 			if is_instance_valid(sun):
-				sun.rotation_degrees = Vector3(-38.0, -133.0, 0.0)
+				sun.rotation_degrees = Vector3(-36.0, -133.0, 0.0)
 				sun.light_color = Color("ffefd4")
-				sun.light_energy = 1.76
+				sun.light_energy = 1.82

@@ -32,18 +32,23 @@ func _build_environment() -> void:
 	env.fog_light_energy = 0.72
 	env.fog_density = 0.0020
 	env.fog_sky_affect = 0.1
+	const WorldRegistry = preload("res://world/world_registry.gd")
+	WorldRegistry.apply_realtime_quality(env, "evening")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.ambient_light_sky_contribution = 0.72
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
 	world_env_node = we
 
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-22.0, -118.0, 0.0)
+	sun.rotation_degrees = Vector3(-18.0, -118.0, 0.0)
 	sun.light_color = Color("ffc88c")
-	sun.light_energy = 1.68
+	sun.light_energy = 1.78
 	sun.shadow_enabled = true
-	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.directional_shadow_max_distance = 46.0
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_blend_splits = true
+	sun.directional_shadow_max_distance = 76.0
 	add_child(sun)
 	sun_light = sun
 
@@ -119,6 +124,10 @@ func _build_world_geometry() -> void:
 	ScenicKit.add_flowerbed_island(art, Vector3(0.0, 0.0, -6.0), 9.0)
 	ScenicKit.add_flowerbed_island(art, Vector3(-10.0, 0.0, 40.0), 6.0)
 	ScenicKit.add_flowerbed_island(art, Vector3(10.0, 0.0, 40.0), 6.0)
+	ScenicKit.add_vending_and_kiosk(art, colliders, Vector3(13.5, 0.0, 31.0), -PI * 0.5)
+	ScenicKit.add_vending_and_kiosk(art, colliders, Vector3(-14.5, 0.0, 31.0), PI * 0.5)
+	ScenicKit.add_anime_shopfront_panel(art, Vector3(47.0, 2.2, -14.0), 16.0, 4.2, -PI * 0.5)
+	ScenicKit.add_anime_shopfront_panel(art, Vector3(-47.0, 2.2, -14.0), 16.0, 4.2, PI * 0.5)
 
 	ScenicKit.add_ambient_particles(art, Vector3(0.0, 7.0, 6.0), Vector3(54.0, 6.0, 54.0), 80, "ffe0a6")
 	ScenicKit.add_horizon_skyline(art, 138.0, 28, glass_sunset, facade_cool, "ffbf69")

@@ -92,6 +92,10 @@ static func make_curtain_wall(glass_hex: String = "5aa2bc", frame_hex: String = 
 	sm.set_shader_parameter("frame_color", Color(frame_hex))
 	sm.set_shader_parameter("room_glow", Color(glow_hex))
 	sm.set_shader_parameter("night_glow", night_glow)
+	var cw_path := "res://art/textures/anime_tower_curtainwall.png"
+	if ResourceLoader.exists(cw_path):
+		sm.set_shader_parameter("facade_tex", load(cw_path))
+		sm.set_shader_parameter("use_facade_tex", true)
 	_mats[key] = sm
 	_curtain_mats.append(sm)
 	return sm
@@ -116,6 +120,10 @@ static func make_foliage_material(variant: String = "emerald") -> ShaderMaterial
 		"sakura":
 			sm.set_shader_parameter("base_color", Color("e696b2"))
 			sm.set_shader_parameter("sunlit_color", Color("ffe4ee"))
+			var sk_path := "res://art/textures/anime_sakura_canopy.png"
+			if ResourceLoader.exists(sk_path):
+				sm.set_shader_parameter("canopy_tex", load(sk_path))
+				sm.set_shader_parameter("use_canopy_tex", true)
 		"autumn":
 			sm.set_shader_parameter("base_color", Color("cc8846"))
 			sm.set_shader_parameter("sunlit_color", Color("f7d07c"))
@@ -363,7 +371,13 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, box_extents: 
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.32, 0.20)
 	var qm := StandardMaterial3D.new()
-	qm.albedo_color = Color(tint_hex, 0.88)
+	var petal_path := "res://art/textures/anime_sakura_petal_sprite.png"
+	if ResourceLoader.exists(petal_path):
+		qm.albedo_texture = load(petal_path) as Texture2D
+		qm.albedo_color = Color.WHITE
+		quad.size = Vector2(0.42, 0.42)
+	else:
+		qm.albedo_color = Color(tint_hex, 0.88)
 	qm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qm.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
 	qm.cull_mode = BaseMaterial3D.CULL_DISABLED
@@ -374,6 +388,96 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, box_extents: 
 	p.draw_pass_1 = quad
 	parent.add_child(p)
 	return p
+
+static func add_vending_and_kiosk(art: Node3D, colliders: Node3D, pos: Vector3, rot_y: float = 0.0) -> void:
+	var unit := Node3D.new()
+	unit.position = pos
+	unit.rotation.y = rot_y
+	art.add_child(unit)
+
+	var body_mat := _plain_mat("dce8ef", 0.42, 0.18)
+	var mint_mat := _plain_mat("9edbd0", 0.45, 0.16)
+	# Beverage Vending Machine chassis
+	_add_part(unit, Vector3(-0.68, 1.02, 0.0), Vector3(1.22, 2.04, 0.78), body_mat, "box", false, 125.0)
+	# Electronic Info Kiosk chassis
+	_add_part(unit, Vector3(0.68, 0.98, 0.0), Vector3(0.68, 1.96, 0.26), mint_mat, "box", false, 125.0)
+
+	var vk_path := "res://art/textures/anime_vending_kiosk.png"
+	if ResourceLoader.exists(vk_path):
+		var tex := load(vk_path) as Texture2D
+		if tex != null:
+			# Front quad for Vending Machine (left crop U: 0.04..0.64)
+			var vm_mat := StandardMaterial3D.new()
+			vm_mat.albedo_texture = tex
+			vm_mat.uv1_scale = Vector3(0.60, 0.94, 1.0)
+			vm_mat.uv1_offset = Vector3(0.04, 0.03, 0.0)
+			vm_mat.emission_enabled = true
+			vm_mat.emission_texture = tex
+			vm_mat.emission_energy_multiplier = 0.24
+			vm_mat.roughness = 0.35
+			var q1 := MeshInstance3D.new()
+			var qm1 := QuadMesh.new()
+			qm1.size = Vector2(1.18, 1.98)
+			q1.mesh = qm1
+			q1.position = Vector3(-0.68, 1.02, 0.40)
+			q1.material_override = vm_mat
+			q1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			q1.visibility_range_end = 120.0
+			unit.add_child(q1)
+
+			# Front quad for Electronic Info Kiosk (right crop U: 0.69..0.97)
+			var ki_mat := StandardMaterial3D.new()
+			ki_mat.albedo_texture = tex
+			ki_mat.uv1_scale = Vector3(0.28, 0.86, 1.0)
+			ki_mat.uv1_offset = Vector3(0.69, 0.09, 0.0)
+			ki_mat.emission_enabled = true
+			ki_mat.emission_texture = tex
+			ki_mat.emission_energy_multiplier = 0.38
+			ki_mat.roughness = 0.28
+			var q2 := MeshInstance3D.new()
+			var qm2 := QuadMesh.new()
+			qm2.size = Vector2(0.64, 1.88)
+			q2.mesh = qm2
+			q2.position = Vector3(0.68, 0.98, 0.145)
+			q2.material_override = ki_mat
+			q2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			q2.visibility_range_end = 120.0
+			unit.add_child(q2)
+
+	if is_instance_valid(colliders):
+		var body := StaticBody3D.new()
+		body.collision_layer = 1
+		body.collision_mask = 0
+		body.position = pos + Vector3(0.0, 1.0, 0.0)
+		body.rotation.y = rot_y
+		var cs := CollisionShape3D.new()
+		var box := BoxShape3D.new()
+		box.size = Vector3(2.4, 2.0, 0.86)
+		cs.shape = box
+		body.add_child(cs)
+		colliders.add_child(body)
+
+static func add_anime_shopfront_panel(art: Node3D, pos: Vector3, width: float, height: float, rot_y: float = 0.0) -> void:
+	var sf_path := "res://art/textures/anime_shopfront_day.png"
+	if not ResourceLoader.exists(sf_path):
+		return
+	var tex := load(sf_path) as Texture2D
+	if tex == null:
+		return
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.roughness = 0.42
+	mat.uv1_scale = Vector3(maxf(1.0, round(width / 8.0)), 1.0, 1.0)
+	var mi := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(width, height)
+	mi.mesh = qm
+	mi.position = pos
+	mi.rotation.y = rot_y
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 160.0
+	art.add_child(mi)
 
 static func add_horizon_skyline(art: Node3D, ring_radius: float, count: int, glass_mat: Material, wall_mat: Material, accent_hex: String = "7ce8cc") -> void:
 	var rng := RandomNumberGenerator.new()
