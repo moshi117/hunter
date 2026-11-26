@@ -17,8 +17,29 @@ func expect(ok: bool, detail: String) -> bool:
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
 	var Moves: GDScript = load("res://act/moves.gd")
+	var ArtLib: GDScript = load("res://art_library.gd")
 	var prev_anchors: Array[String] = gs.unlocked_anchors.duplicate()
 	var prev_nodes: Array[String] = gs.collected_world_nodes.duplicate()
+
+	# 0. Verify all 21 runtime 2D anime portraits, backdrops, and seamless tile textures resolve cleanly
+	for p_name in [
+		"kuse_ritsu_casual_neutral.png", "kuse_ritsu_casual_smile.png", "kuse_ritsu_casual_think.png",
+		"kuse_ritsu_night_alert.png", "kuse_ritsu_night_combat.png",
+		"shiramine_shiori_neutral.png", "test_technician_neutral.png", "kurosaki_captain_neutral.png",
+	]:
+		if not expect(ArtLib.get_portrait_by_name(p_name) != null, "Portrait loads cleanly: " + p_name):
+			return
+	for sc_id in ["cafe", "school", "depot", "market", "railcar"]:
+		if not expect(ArtLib.get_scene_backdrop(sc_id) != null, "Anime backdrop loads cleanly: " + sc_id):
+			return
+	for t_name in [
+		"warehouse_floor_concrete.png", "warehouse_wall_corrugated.png", "warehouse_crate_teal.png",
+		"warehouse_crate_amber.png", "warehouse_catwalk_metal.png", "warehouse_gate_shutter.png",
+		"school_lab_surface.png", "street_pavement_clean.png",
+	]:
+		var m: StandardMaterial3D = ArtLib.make_tiled_material(t_name)
+		if not expect(m != null and m.albedo_texture != null, "Seamless tile texture loads cleanly: " + t_name):
+			return
 
 	# 1. District 7 expanded 240m open world + skybridge + wind turbines + anchors + collectibles
 	change_scene_to_file("res://district.tscn")

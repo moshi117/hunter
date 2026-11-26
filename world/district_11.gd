@@ -1,5 +1,7 @@
 extends "res://world/open_district_base.gd"
 
+const ArtLib = preload("res://art_library.gd")
+
 func _configure_district() -> void:
 	district_id = 11
 	district_name = "第十一学区 · 夜间物流港"
@@ -43,12 +45,12 @@ func _build_environment() -> void:
 	add_child(moon)
 
 func _build_world_geometry() -> void:
-	var concrete := CC0.make_pbr_material("concrete", Color("506372"), Vector3.ONE * 0.20, 0.86)
+	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("a8bcc9"), Vector3.ONE * 0.24, 0.86)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("404f5c"), Vector3.ONE * 0.22, 0.88)
-	var steel_dark := material("344957", 0.62, 0.36)
-	var container_teal := material("316973", 0.70, 0.20)
-	var container_amber := material("96623d", 0.72, 0.16)
-	var container_slate := material("4c6173", 0.72, 0.22)
+	var steel_dark := ArtLib.make_tiled_material("warehouse_catwalk_metal.png", Color("8ca4b5"), Vector3.ONE * 0.36, 0.62, 0.36)
+	var container_teal := ArtLib.make_tiled_material("warehouse_crate_teal.png", Color("dceef2"), Vector3.ONE * 0.34, 0.70, 0.18)
+	var container_amber := ArtLib.make_tiled_material("warehouse_crate_amber.png", Color("f0e0d0"), Vector3.ONE * 0.34, 0.72, 0.14)
+	var container_slate := ArtLib.make_tiled_material("warehouse_wall_corrugated.png", Color("8ea6b8"), Vector3.ONE * 0.32, 0.72, 0.22)
 	var lamp_sodium := material("ffd385", 0.35, 0.0, 1.15)
 	var beacon_mint := material("76f0c8", 0.32, 0.0, 1.05)
 
@@ -57,7 +59,7 @@ func _build_world_geometry() -> void:
 	part(art, 0.0, 0.01, -12.0, 128.0, 0.02, 118.0, concrete, false)
 
 	# Warehouse Complex Exterior Landmark (North-East sector, leading to Warehouse A-D mission!)
-	solid_box(Vector3(46.0, 5.5, -42.0), Vector3(38.0, 11.0, 26.0), CC0.make_pbr_material("plaster", Color("5a6e7c"), Vector3.ONE * 0.22, 0.82))
+	solid_box(Vector3(46.0, 5.5, -42.0), Vector3(38.0, 11.0, 26.0), ArtLib.make_tiled_material("warehouse_wall_corrugated.png", Color("a8bcc8"), Vector3.ONE * 0.22, 0.80, 0.20))
 	part(art, 46.0, 8.6, -28.8, 34.0, 0.28, 0.24, beacon_mint, false)
 	add_word(art, "第十一学区 · 7号货运仓库", Vector3(46.0, 7.2, -28.7), 0.52, "d9fff0")
 

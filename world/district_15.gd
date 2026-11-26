@@ -1,5 +1,7 @@
 extends "res://world/open_district_base.gd"
 
+const ArtLib = preload("res://art_library.gd")
+
 func _configure_district() -> void:
 	district_id = 15
 	district_name = "第十五学区 · 钻石商业广场"
@@ -43,7 +45,7 @@ func _build_environment() -> void:
 	add_child(sun)
 
 func _build_world_geometry() -> void:
-	var plaza_stone := CC0.make_pbr_material("pavers", Color("ecdcc8"), Vector3.ONE * 0.20, 0.80)
+	var plaza_stone := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f2e2d2"), Vector3.ONE * 0.28, 0.80)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("6b7685"), Vector3.ONE * 0.22, 0.86)
 	var facade_warm := CC0.make_pbr_material("plaster", Color("f2e4d5"), Vector3.ONE * 0.24, 0.78)
 	var facade_cool := CC0.make_pbr_material("concrete", Color("c9d7e0"), Vector3.ONE * 0.24, 0.75)

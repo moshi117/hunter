@@ -1,6 +1,7 @@
 extends CanvasLayer
 
 const UI = preload("res://interface.gd")
+const ArtLib = preload("res://art_library.gd")
 
 var root: Control
 var progress_bar: ProgressBar
@@ -20,8 +21,18 @@ func configure(from_name: String, to_name: String, callback: Callable, instant: 
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
+	var cabin_tex := ArtLib.get_scene_backdrop("railcar")
+	if cabin_tex != null:
+		var cabin := TextureRect.new()
+		cabin.texture = cabin_tex
+		cabin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cabin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cabin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cabin.modulate = Color("9cb4c2")
+		root.add_child(cabin)
+
 	var bg := ColorRect.new()
-	bg.color = Color("071019f4")
+	bg.color = Color("071019a8") if cabin_tex != null else Color("071019f4")
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	root.add_child(bg)
 

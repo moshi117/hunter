@@ -1,6 +1,7 @@
 extends Node
 
 const UI = preload("res://interface.gd")
+const ArtLib = preload("res://art_library.gd")
 const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 
@@ -30,20 +31,38 @@ func _ready() -> void:
 			GameSession.change(GameSession.DISTRICT)
 			return
 	root = UI.create_layer(self)
+	var backdrop := TextureRect.new()
+	var sky_tex := ArtLib.get_scene_backdrop("market")
+	if sky_tex != null:
+		backdrop.texture = sky_tex
+		backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		backdrop.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		backdrop.modulate = Color("adc6d0")
+		backdrop.position = Vector2(540, 0)
+		backdrop.size = Vector2(740, 720)
+		root.add_child(backdrop)
 	var background := TextureRect.new()
-	background.texture = load("res://art/kuse-portrait.png")
+	var hero_tex := ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
+	background.texture = hero_tex if hero_tex != null else load("res://art/kuse-portrait.png")
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if hero_tex != null else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.modulate = Color("b7c9cb")
+	background.modulate = Color("f4faf8") if hero_tex != null else Color("b7c9cb")
 	root.add_child(background)
-	background.position = Vector2(626, 0)
-	background.size = Vector2(654, 720)
+	background.position = Vector2(616, 16) if hero_tex != null else Vector2(626, 0)
+	background.size = Vector2(650, 704) if hero_tex != null else Vector2(654, 720)
 	var black := ColorRect.new()
-	black.color = Color("111e2a")
+	black.color = Color("0d1822f5")
 	black.size = Vector2(633, 720)
 	black.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(black)
+	var accent_line := ColorRect.new()
+	accent_line.color = Color("7ce8cc66")
+	accent_line.position = Vector2(633, 0)
+	accent_line.size = Vector2(2, 720)
+	accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(accent_line)
 	UI.label(root, "学园都市 · 科学侧外传", Rect2(69, 64, 463, 32), 16, UI.MINT)
 	UI.label(root, "HUNTER", Rect2(64, 98, 566, 93), 76)
 	UI.label(root, "大霸星祭筹备期", Rect2(69, 202, 536, 30), 18, UI.MUTED)

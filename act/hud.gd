@@ -1,6 +1,7 @@
 extends Node
 
 const UI = preload("res://interface.gd")
+const ArtLib = preload("res://art_library.gd")
 const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const StyleBook = preload("moves.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
@@ -25,6 +26,8 @@ var follow_label: Label
 var target_name: Label
 var target_health: ProgressBar
 var target_posture: ProgressBar
+var target_portrait: TextureRect
+var player_portrait: TextureRect
 var takedown_prompt: Label
 var footer_label: Label
 var modal: Control
@@ -47,6 +50,14 @@ func _ready() -> void:
 	title = UI.label(ui, "", Rect2(42, 36, 420, 30), 17, UI.MINT)
 	objective = UI.label(ui, "", Rect2(42, 73, 428, 29), 18)
 	UI.panel(ui, Rect2(926, 25, 328, 114), Color("142431e8"))
+	target_portrait = TextureRect.new()
+	target_portrait.position = Vector2(850, 27)
+	target_portrait.size = Vector2(72, 108)
+	target_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	target_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	target_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	target_portrait.hide()
+	ui.add_child(target_portrait)
 	target_name = UI.label(ui, "", Rect2(944, 34, 292, 22), 15, UI.MUTED)
 	target_health = make_bar(Rect2(944, 62, 292, 10), UI.AMBER)
 	target_health.hide()
@@ -55,7 +66,17 @@ func _ready() -> void:
 	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
 	takedown_prompt.hide()
 	UI.panel(ui, Rect2(24, 575, 330, 96), Color("101e2ae6"))
-	UI.label(ui, "久世律", Rect2(44, 587, 113, 26), 18)
+	var p_tex := ArtLib.get_portrait_by_name("kuse_ritsu_night_combat.png" if GameSession.mission else "kuse_ritsu_casual_neutral.png")
+	if p_tex != null:
+		player_portrait = TextureRect.new()
+		player_portrait.texture = p_tex
+		player_portrait.position = Vector2(28, 502)
+		player_portrait.size = Vector2(78, 118)
+		player_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		player_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ui.add_child(player_portrait)
+	UI.label(ui, "久世律", Rect2(106 if p_tex != null else 44, 587, 113, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
 	health_trail = make_bar(Rect2(43, 624, 292, 16), Color("f5b971"))
 	health = make_bar(Rect2(43, 624, 292, 16), UI.MINT)
@@ -188,8 +209,17 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 			if target_broken:
 				label_str += "  [破绽]"
 			target_name.text = "锁定  /  " + label_str
+			if is_instance_valid(target_portrait):
+				var boss_tex := ArtLib.get_portrait_for_line(label_str)
+				if boss_tex != null:
+					target_portrait.texture = boss_tex
+					target_portrait.show()
+				else:
+					target_portrait.hide()
 		else:
 			target_name.text = "%s  锁定镜头内的目标" % GameSession.input.get_action_hint("lock_on", "", true)
+			if is_instance_valid(target_portrait):
+				target_portrait.hide()
 	if target_id != 0:
 		target_health.max_value = target.maximum
 		target_health.value = target.health

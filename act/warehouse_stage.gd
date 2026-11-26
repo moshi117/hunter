@@ -3,6 +3,7 @@ extends Node3D
 const Markers = preload("res://act/stage_markers.gd")
 const KickableCrateScript = preload("res://act/kickable_crate.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
+const ArtLib = preload("res://art_library.gd")
 
 var materials := {}
 var gates := {}
@@ -109,14 +110,14 @@ func _build_geometry() -> void:
 	geo.name = "WarehouseGeometry"
 	add_child(geo)
 
-	var floor_a := CC0.make_pbr_material("concrete", Color("5c7280"), Vector3.ONE * 0.22, 0.86, 0.05)
-	var floor_b := CC0.make_pbr_material("concrete", Color("506574"), Vector3.ONE * 0.22, 0.84, 0.06)
-	var floor_c := CC0.make_pbr_material("asphalt", Color("627a8a"), Vector3.ONE * 0.24, 0.82, 0.10)
-	var floor_d := CC0.make_pbr_material("concrete", Color("4d6272"), Vector3.ONE * 0.22, 0.80, 0.10)
-	var wall_mat := CC0.make_pbr_material("plaster", Color("6f8391"), Vector3.ONE * 0.25, 0.78, 0.12)
-	var wall_accent := CC0.make_pbr_material("concrete", Color("566e7d"), Vector3.ONE * 0.25, 0.75, 0.18)
-	var crate_teal := _mat("3a6e76", 0.72, 0.14)
-	var crate_amber := _mat("8c6244", 0.76, 0.10)
+	var floor_a := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("c8d8e2"), Vector3.ONE * 0.28, 0.84, 0.05)
+	var floor_b := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("bacad6"), Vector3.ONE * 0.28, 0.84, 0.06)
+	var floor_c := ArtLib.make_tiled_material("warehouse_catwalk_metal.png", Color("cddce6"), Vector3.ONE * 0.42, 0.62, 0.34)
+	var floor_d := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("b2c4d0"), Vector3.ONE * 0.26, 0.82, 0.08)
+	var wall_mat := ArtLib.make_tiled_material("warehouse_wall_corrugated.png", Color("cad8e2"), Vector3.ONE * 0.28, 0.74, 0.22)
+	var wall_accent := ArtLib.make_tiled_material("warehouse_wall_corrugated.png", Color("9db2c0"), Vector3.ONE * 0.28, 0.72, 0.26)
+	var crate_teal := ArtLib.make_tiled_material("warehouse_crate_teal.png", Color("eaf6f8"), Vector3.ONE * 0.52, 0.68, 0.16)
+	var crate_amber := ArtLib.make_tiled_material("warehouse_crate_amber.png", Color("f5eae0"), Vector3.ONE * 0.52, 0.72, 0.12)
 	var stripe_gold := _mat("dfaf6e", 0.55, 0.0, 0.35)
 	var beacon_mint := _mat("7be0be", 0.35, 0.0, 0.85)
 	var pit_dark := _mat("141e27", 0.95, 0.0)
@@ -176,7 +177,7 @@ func _build_gates() -> void:
 		"B": {"x": 4.0, "z_span": 14.0},
 		"C": {"x": 26.0, "z_span": 14.0},
 	}
-	var locked_mat := _mat("c95e4c", 0.45, 0.15, 0.55)
+	var locked_mat := ArtLib.make_tiled_material("warehouse_gate_shutter.png", Color("f2d8d0"), Vector3.ONE * 0.36, 0.58, 0.28, 0.16)
 	for key in gate_specs.keys():
 		var spec: Dictionary = gate_specs[key]
 		var body := StaticBody3D.new()

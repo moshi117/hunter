@@ -1,6 +1,7 @@
 extends Node3D
 
 const FloorShader = preload("res://surface.gdshader")
+const ArtLib = preload("res://art_library.gd")
 const W := 920.0
 const H := 515.0
 const PPU := 45.0
@@ -249,7 +250,7 @@ func city(market: bool) -> void:
 	var steel := shade("354852", 0.58, 0.62)
 	var glass_lit := shade("c78e5c", 0.42, 0.15, 0.45 if market else 0.1)
 	var edge := shade("d9cb9e")
-	slab(-30, -230, 980, 671, tiled("6f797b" if market else "a5a199", "697773", Vector2(1.01, 0.61), 0.72))
+	slab(-30, -230, 980, 671, ArtLib.make_tiled_material("street_pavement_clean.png", Color("a8b2b6") if market else Color("e0dcd4"), Vector3.ONE * 0.48, 0.78))
 	slab(-30, 441, 980, 82, tiled("3f4b51", "393e45", Vector2(3.0, 1.05)), -0.03)
 	solid(-25, 435, 970, 8, 0.12, edge)
 	for x in range(513, 890, 29):
@@ -343,7 +344,7 @@ func school(cafe: bool) -> void:
 	var trim := shade("647d71")
 	var frame := shade("526e6d", 0.49, 0.28)
 	var glass := shade("9bbcc2", 0.28, 0.2, 0.12)
-	slab(-15, 6, 950, 522, tiled("a79275" if cafe else "b6ad94", "847c6d", Vector2(2.7, 0.39) if cafe else Vector2(0.92, 0.81)))
+	slab(-15, 6, 950, 522, ArtLib.make_tiled_material("school_lab_surface.png", Color("e4d4be") if cafe else Color("f0e8da"), Vector3.ONE * 0.56, 0.72))
 	solid(13, 93, 893, 11, 3.95, back)
 	solid(18, 105, 885, 3, 0.12, trim, 0.16)
 	solid(18, 104, 884, 3, 0.055, shade("8f8b6d"), 1.22)
@@ -422,7 +423,7 @@ func booth(x: float, y: float) -> void:
 	piece(building, ground(Vector2(x + 43, y + 28), 0.87), Vector3(0.17, 0.17, 0.17), shade("b96d61"), "cylinder")
 
 func depot(night: bool) -> void:
-	var concrete := tiled("757875", "5b6362", Vector2(1.28, 0.96), 0.74)
+	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("aeb8be"), Vector3.ONE * 0.44, 0.78)
 	var dark_floor := tiled("2e424c", "273643", Vector2(0.82, 1.2), 0.87)
 	var steel := shade("607778", 0.55, 0.45)
 	var dark := shade("344f59", 0.55, 0.51)

@@ -5,6 +5,8 @@ const Actors = preload("res://actors.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const TransitMap = preload("res://transit_map.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
+const ArtLib = preload("res://art_library.gd")
+const UI = preload("res://interface.gd")
 const BG = Color("111b20")
 const SURFACE = Color("1c292f")
 const BORDER = Color("3d5355")
@@ -556,12 +558,40 @@ func draw_dialogue() -> void:
 		speaker_text = str(entry[0])
 		line_text = str(entry[1])
 	update_hud_identity(line_vis == "classified")
-	panel(Rect2(151, 507, 968, 184), Color("1a2b31"), Color("5e7770"), layer)
-	label(speaker_text, Rect2(174, 527, 710, 27), 19, MINT, false, false, layer)
-	label(line_text, Rect2(174, 563, 903, 76), 22, WHITE, true, false, layer)
+	var backdrop_tex := ArtLib.get_scene_backdrop(scene)
+	if backdrop_tex != null:
+		var bg_rect := TextureRect.new()
+		bg_rect.texture = backdrop_tex
+		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bg_rect.modulate = Color("d8e4ea")
+		layer.add_child(bg_rect)
+		var vignette := ColorRect.new()
+		vignette.color = Color("09131c88")
+		vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		layer.add_child(vignette)
+	var portrait_tex := ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene)
+	if portrait_tex != null:
+		var bust := TextureRect.new()
+		bust.texture = portrait_tex
+		bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var on_left := ArtLib.is_left_speaker(speaker_text)
+		bust.position = Vector2(74, 118) if on_left else Vector2(768, 118)
+		bust.size = Vector2(438, 540)
+		layer.add_child(bust)
+		UI.pop_in(bust)
+	var dlg_box := UI.panel(layer, Rect2(148, 502, 984, 190), Color("0d1822f0"), Color("7ce8cc88"))
+	dlg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	label(speaker_text, Rect2(174, 524, 710, 29), 20, MINT, false, false, layer)
+	label(line_text, Rect2(174, 560, 906, 80), 22, WHITE, true, false, layer)
 	var next := "结束" if dialogue_index == dialogue_data.size() - 1 else "继续"
 	var adv := _interact_prompt_key() if GameSession.input.is_gamepad() else "Enter"
-	dialogue_button = button("%s  ·  %s" % [next, adv], Rect2(949, 637, 147, 39), next_dialogue, layer, true)
+	dialogue_button = button("%s  ·  %s" % [next, adv], Rect2(954, 638, 148, 39), next_dialogue, layer, true)
 	dialogue_button.grab_focus()
 
 func next_dialogue() -> void:
@@ -711,7 +741,16 @@ func travel_selected() -> void:
 	go_scene("railcar")
 	var ride := draw_overlay()
 	ride.get_child(0).color = Color("101b2020")
-	panel(Rect2(410, 566, 460, 75), Color("1a2d33ef"), Color("5b766e"), ride)
+	var rail_tex := ArtLib.get_scene_backdrop("railcar")
+	if rail_tex != null:
+		var cabin := TextureRect.new()
+		cabin.texture = rail_tex
+		cabin.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cabin.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cabin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cabin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		ride.add_child(cabin)
+	UI.panel(ride, Rect2(410, 566, 460, 75), Color("0d1b26f0"), Color("7ce8cc99"))
 	label("下一站  ·  " + dest_station, Rect2(438, 580, 420, 44), 24, MINT, false, false, ride)
 	await get_tree().create_timer(2.05).timeout
 	go_scene(dest_scene, "rail_arrival")

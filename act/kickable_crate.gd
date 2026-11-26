@@ -3,6 +3,7 @@ extends CharacterBody3D
 signal impacted_enemy(crate: CharacterBody3D, enemy: CharacterBody3D, hit_pos: Vector3)
 signal shattered(crate: CharacterBody3D, pos: Vector3)
 
+const ArtLib = preload("res://art_library.gd")
 const CRATE_DAMAGE := 24
 const CRATE_POSTURE := 45.0
 const LAUNCH_SPEED := 14.5
@@ -35,13 +36,7 @@ func _ready() -> void:
 	bmesh.size = Vector3(0.95, 0.95, 0.95)
 	mesh.mesh = bmesh
 	mesh.position = Vector3(0.0, 0.475, 0.0)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("c98b4e")
-	mat.roughness = 0.72
-	mat.metallic = 0.08
-	mat.emission_enabled = true
-	mat.emission = Color("e09d55")
-	mat.emission_energy_multiplier = 0.18
+	var mat := ArtLib.make_tiled_material("warehouse_crate_amber.png", Color("f2d8bc"), Vector3.ONE * 1.02, 0.72, 0.08, 0.14)
 	mesh.material_override = mat
 	add_child(mesh)
 	mesh_node = mesh

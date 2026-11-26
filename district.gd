@@ -17,10 +17,11 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
+const ArtLib = preload("res://art_library.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
-const PORTRAIT = "res://art/kuse-portrait.png"
+const PORTRAIT = "res://art/portraits/kuse_ritsu_casual_neutral.png"
 const PANORAMA = "res://art/street-sky.png"
 const BOOKSHOP = "res://art/shop-interior.png"
 const TINT = Color("dff5e7")
@@ -290,7 +291,7 @@ func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String
 	parent.add_child(text)
 
 func build_street() -> void:
-	var stone := CC0.make_pbr_material("pavers", Color("f2ebd9"), Vector3.ONE * 0.26, 0.84)
+	var stone := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f4efe4"), Vector3.ONE * 0.34, 0.82)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("96a6b0"), Vector3.ONE * 0.28, 0.86)
 	var ivory := CC0.make_pbr_material("plaster", Color("f5ede0"), Vector3.ONE * 0.28, 0.82)
 	var glazed := surface(Vector2i(1, 1), "a8bfae", Vector3.ONE * 0.59)
@@ -884,7 +885,7 @@ func _ow_wind_turbine(pos: Vector3, tower_h: float, speed: float) -> void:
 		hub.register_rotor(rotor, speed)
 
 func build_open_world_expansion() -> void:
-	var pavers := CC0.make_pbr_material("pavers", Color("eee5d4"), Vector3.ONE * 0.20, 0.84)
+	var pavers := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f0eadd"), Vector3.ONE * 0.28, 0.82)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("7a8b96"), Vector3.ONE * 0.22, 0.86)
 	var concrete := CC0.make_pbr_material("concrete", Color("ccd6db"), Vector3.ONE * 0.24, 0.78)
 	var plaster := CC0.make_pbr_material("plaster", Color("f2ece2"), Vector3.ONE * 0.24, 0.80)
