@@ -178,6 +178,7 @@ func show_sector(mesh_node: MeshInstance3D, origin: Vector3, direction: Vector3,
 	mesh_node.mesh = geometry
 	mesh_node.global_position = origin + Vector3.UP * 0.09
 	mesh_node.rotation = Vector3(0.0, atan2(direction.x, direction.z), 0.0)
+	mesh_node.reset_physics_interpolation()
 	mesh_node.show()
 
 func _vec3_arr(v: Vector3) -> Array:
@@ -230,6 +231,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		f.figure.rotation = Vector3(0.0, PI, 0.0)
 		f.figure.current = ""
 		f.figure.play_motion("Idle", 1.0, 0.0)
+	f.reset_physics_interpolation()
 
 	arena.phase = 0
 	arena.outcome = false
@@ -261,7 +263,8 @@ func restore_snapshot(snap: Dictionary) -> void:
 
 	var lidx := int(snap.get("locked_index", -1))
 	arena.set_lock(arena.opponents[lidx] if lidx >= 0 and lidx < arena.opponents.size() else null)
-	arena.update_camera(1.0)
+	arena.update_camera(1.0, true)
+	arena.camera.reset_physics_interpolation()
 	arena.update_objective()
 
 func start_recording() -> void:

@@ -98,7 +98,9 @@ func exercise() -> void:
 		return
 	if not await check_contact():
 		return
-	print("FEEL_CHECK_OK: obstruction retreat, eased return, close hold, manual and visible lock, early heavy, pursuit hint expiry, aligned warning edge, terrain blocks and separate protection timers")
+	if not await check_interpolation():
+		return
+	print("FEEL_CHECK_OK: obstruction retreat, eased return, close hold, manual and visible lock, early heavy, pursuit hint expiry, aligned warning edge, terrain blocks, separate protection timers, physics interpolation and teleport reset")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()
@@ -149,3 +151,69 @@ func check_contact() -> bool:
 		return false
 	await tick(12)
 	return expect(not player.is_evading() and player.invulnerable <= 0.0, "the second protection expires independently")
+
+func check_interpolation() -> bool:
+	var prev_hz := Engine.physics_ticks_per_second
+	if not expect(ProjectSettings.get_setting("physics/common/physics_interpolation") == true and physics_interpolation, "physics_interpolation is enabled in project settings and SceneTree"):
+		return false
+	if not expect(player.is_physics_interpolated_and_enabled() and arena.camera.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF, "fighter is physics-interpolated while ChaseCamera updates in _process without physics lag"):
+		return false
+
+	# Sub-tick interpolation check: 20 Hz physics under >=60 Hz rendering yields >=3 render frames per physics tick.
+	Engine.physics_ticks_per_second = 20
+	arena.set_lock(null)
+	arena.camera_yaw = 0.0
+	player.position = Vector3(-13.0, 0.045, 2.0)
+	player.velocity = Vector3.ZERO
+	player.desire = Vector3.RIGHT
+	player.reset_physics_interpolation()
+	arena.camera.initialized = false
+	arena.update_camera(1.0, true)
+	await tick(2)
+	await process_frame
+
+	var raw_stalls := 0
+	var interp_advances := 0
+	var cam_advances := 0
+	var cam: Camera3D = arena.camera
+	var prev_raw_x: float = player.global_position.x
+	var prev_interp_x: float = player.get_global_transform_interpolated().origin.x
+	var prev_cam_x: float = cam.global_position.x
+	for i in range(11):
+		await process_frame
+		var raw_x: float = player.global_position.x
+		var interp_x: float = player.get_global_transform_interpolated().origin.x
+		var cam_x: float = cam.global_position.x
+		if absf(raw_x - prev_raw_x) < 1e-6:
+			raw_stalls += 1
+		if interp_x > prev_interp_x + 1e-5:
+			interp_advances += 1
+		if cam_x > prev_cam_x + 1e-5:
+			cam_advances += 1
+		prev_raw_x = raw_x
+		prev_interp_x = interp_x
+		prev_cam_x = cam_x
+
+	if not expect(raw_stalls >= 4 and interp_advances == 11 and cam_advances == 11, "interpolated origin and camera advance continuously across non-physics render frames (raw_stalls=%d interp=%d cam=%d)" % [raw_stalls, interp_advances, cam_advances]):
+		Engine.physics_ticks_per_second = prev_hz
+		return false
+
+	# Platform fall recover_platform() reset check: ensure zero old-coordinate interpolation smear.
+	player.desire = Vector3.ZERO
+	player.velocity = Vector3.ZERO
+	player.position = Vector3(0.0, -3.5, 0.0)
+	await process_frame
+	var spawn := Vector3(-8.45, 0.045, 4.7)
+	for i in range(4):
+		await process_frame
+		var interp_pos := player.get_global_transform_interpolated().origin
+		var raw_pos := player.global_position
+		if not expect(raw_pos.distance_to(spawn) < 0.08 and interp_pos.distance_to(spawn) < 0.08, "recover_platform resets physics interpolation with no old coordinate residue (frame=%d raw=%s interp=%s)" % [i, raw_pos, interp_pos]):
+			Engine.physics_ticks_per_second = prev_hz
+			return false
+		if not expect(arena.camera.reference_point.distance_to(spawn + Vector3.UP * 1.25) < 0.25, "camera snaps cleanly to recovered platform position"):
+			Engine.physics_ticks_per_second = prev_hz
+			return false
+
+	Engine.physics_ticks_per_second = prev_hz
+	return true

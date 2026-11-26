@@ -1,7 +1,10 @@
 extends Node
 
 const UI = preload("res://interface.gd")
+const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 var controls_layer: Control
+var settings_panel: Control
+var settings_button: Button
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -37,11 +40,12 @@ func _ready() -> void:
 	UI.button(root, "操作说明", Rect2(70, 493, 125, 42), show_controls.bind(root))
 	UI.button(root, "切换全屏", Rect2(206, 493, 125, 42), GameSession.toggle_fullscreen)
 	UI.button(root, "退出游戏", Rect2(343, 493, 125, 42), get_tree().quit)
+	settings_button = UI.button(root, "画面设置", Rect2(70, 548, 398, 44), show_display_settings.bind(root))
 	UI.label(root, "久世律", Rect2(1000, 645, 225, 33), 21)
 	training.grab_focus()
 
 func show_controls(root: Control) -> void:
-	if is_instance_valid(controls_layer):
+	if is_instance_valid(controls_layer) or is_instance_valid(settings_panel):
 		return
 	controls_layer = UI.curtain(root)
 	var card := UI.panel(controls_layer, Rect2(342, 156, 596, 404))
@@ -61,9 +65,27 @@ func close_controls() -> void:
 		controls_layer.queue_free()
 		controls_layer = null
 
+func show_display_settings(root: Control) -> void:
+	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
+		return
+	settings_panel = DisplaySettingsPanel.new()
+	settings_panel.closed.connect(func() -> void:
+		settings_panel = null
+		if is_instance_valid(settings_button):
+			settings_button.grab_focus()
+	)
+	root.add_child(settings_panel)
+
+func close_display_settings() -> void:
+	if is_instance_valid(settings_panel):
+		settings_panel.close()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		if event.keycode == KEY_ESCAPE:
-			close_controls()
+			if is_instance_valid(settings_panel):
+				close_display_settings()
+			else:
+				close_controls()
 		elif event.keycode == KEY_F11:
 			GameSession.toggle_fullscreen()

@@ -23,3 +23,6 @@ renderer/rendering_method="mobile"
 renderer/rendering_method.mobile="mobile"
 environment/defaults/default_clear_color=Color(0.04, 0.08, 0.1, 1)
 textures/default_filters/use_nearest_mipmap_filter=false
+
+[physics]
+common/physics_interpolation=true

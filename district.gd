@@ -42,6 +42,7 @@ var colors := {}
 var atlas: Image
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var args := OS.get_cmdline_user_args()
 	if "--character-preview" in args:
 		get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
@@ -680,6 +681,9 @@ func make_player() -> void:
 	pivot.add_child(camera)
 	camera.rotation.x = -0.09
 	camera.current = true
+	puppet.reset_physics_interpolation()
+	pivot.reset_physics_interpolation()
+	camera.reset_physics_interpolation()
 
 func style(fill: String, edge: String, corners: int = 13) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -803,8 +807,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			KEY_ENTER: enter_story()
 			KEY_F2: open_character_viewer()
 			KEY_F11:
-				var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+				GameSession.toggle_fullscreen()
 			KEY_ESCAPE:
 				if reading:
 					close_conversation()
@@ -846,11 +849,11 @@ func _process(delta: float) -> void:
 	var moving := at.distance_squared_to(puppet.position) > 0.000002 and input.length_squared() > 0.001
 	if input.length_squared() > 0.001:
 		facing = atan2(input.x, input.z)
-	puppet.rotation.y = lerp_angle(puppet.rotation.y, facing, minf(1.0, delta * 11.0))
+	puppet.rotation.y = lerp_angle(puppet.rotation.y, facing, 1.0 - exp(-delta * 11.0))
 	puppet.play_motion(("Run" if speed >= 6.0 else "Walk") if moving else "Idle")
 	puppet.position = at
 	puppet.position.y = -0.197 if at.x < 1.0 and at.x > -8.8 else 0.0
-	pivot.position = pivot.position.lerp(puppet.position + Vector3(0, 1.07, 0), minf(1.0, delta * 7.0))
+	pivot.position = pivot.position.lerp(puppet.position + Vector3(0, 1.07, 0), 1.0 - exp(-delta * 7.0))
 	pivot.rotation.y = yaw
 	camera.rotation.x = pitch
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
@@ -876,17 +879,22 @@ func benchmark() -> void:
 	if not capture_dir.is_empty():
 		puppet.position = NOTICE_POINT + Vector3(0.92, 0, 0.97)
 		pivot.position = puppet.position + Vector3(0, 1.07, 0)
+		puppet.reset_physics_interpolation()
+		pivot.reset_physics_interpolation()
 		interact()
 		await grab("district-dialogue")
 		close_conversation()
 		puppet.position = ENTRY_POINT
 		pivot.position = puppet.position + Vector3(0, 1.07, 0)
+		puppet.reset_physics_interpolation()
+		pivot.reset_physics_interpolation()
 	await RenderingServer.frame_post_draw
 	var resolution := get_viewport().get_texture().get_image().get_size()
 	await get_tree().create_timer(0.4).timeout
 	motion = Vector3.FORWARD
 	# Pass to the right of the notice board during the measured walk.
 	puppet.position.x = 5.58
+	puppet.reset_physics_interpolation()
 	var frames: Array[float] = []
 	var last := Time.get_ticks_usec()
 	var start := last

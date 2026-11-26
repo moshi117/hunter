@@ -11,6 +11,7 @@ var look_point := Vector3.ZERO
 var initialized := false
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	fov = 64.0
 	near = 0.16
 	far = 96.0
@@ -20,6 +21,7 @@ func _ready() -> void:
 	sweep.collision_mask = 1 | 8
 	sweep.margin = 0.035
 	make_current()
+	reset_physics_interpolation()
 
 func offset(yaw: float, pitch: float) -> Vector3:
 	return Vector3(0.47, 0.83 + tan(pitch) * DISTANCE, DISTANCE).rotated(Vector3.UP, yaw)
@@ -32,7 +34,8 @@ func sample_collision(body_focus: Vector3, yaw: float, pitch: float) -> void:
 	sweep_result = fractions[0] if not fractions.is_empty() else 1.0
 
 func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, shake: float, delta: float) -> void:
-	if not initialized or reference_point.distance_squared_to(body_focus) > TELEPORT_DISTANCE * TELEPORT_DISTANCE:
+	var teleported := not initialized or reference_point.distance_squared_to(body_focus) > TELEPORT_DISTANCE * TELEPORT_DISTANCE
+	if teleported:
 		reference_point = body_focus
 		look_point = aim_focus
 		boom_length = 0.0
@@ -54,3 +57,5 @@ func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, s
 	global_position = reference_point + arm * (boom_length / full) + sway
 	if global_position.distance_squared_to(look_point) > 0.01:
 		look_at(look_point)
+	if teleported:
+		reset_physics_interpolation()

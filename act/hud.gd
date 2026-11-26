@@ -1,6 +1,7 @@
 extends Node
 
 const UI = preload("res://interface.gd")
+const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const StyleBook = preload("moves.gd")
 signal restart
 signal leave
@@ -17,6 +18,8 @@ var follow_label: Label
 var target_name: Label
 var target_health: ProgressBar
 var modal: Control
+var modal_primary_button: Button
+var settings_panel: Control
 var shown_style := -1
 var shown_count := -1
 var shown_hp := -1
@@ -84,20 +87,39 @@ func show_modal(heading: String, body: String, can_resume: bool, passed: bool = 
 	if is_instance_valid(modal):
 		return
 	modal = UI.curtain(ui)
-	var card := UI.panel(modal, Rect2(387, 203, 506, 311))
+	var card := UI.panel(modal, Rect2(387, 177, 506, 366) if can_resume else Rect2(387, 203, 506, 311))
 	UI.label(card, heading, Rect2(29, 25, 432, 55), 32)
 	UI.label(card, body, Rect2(29, 93, 438, 36), 17, UI.MUTED)
 	var main := UI.button(card, "继续战斗" if can_resume else ("继续" if passed else "重试"), Rect2(29, 167, 446, 53), resume.emit if can_resume else (leave.emit if passed else restart.emit), true)
+	modal_primary_button = main
 	if can_resume:
 		UI.button(card, "重试", Rect2(29, 234, 214, 43), restart.emit)
 		UI.button(card, "离开", Rect2(259, 234, 216, 43), leave.emit)
+		UI.button(card, "画面设置", Rect2(29, 291, 446, 43), open_display_settings)
 	elif passed:
 		UI.button(card, "再打一场", Rect2(29, 234, 446, 43), restart.emit)
 	else:
 		UI.button(card, "离开", Rect2(29, 234, 446, 43), leave.emit)
 	main.grab_focus()
 
+func open_display_settings() -> void:
+	if is_instance_valid(settings_panel) or not is_instance_valid(ui):
+		return
+	settings_panel = DisplaySettingsPanel.new()
+	settings_panel.closed.connect(func() -> void:
+		settings_panel = null
+		if is_instance_valid(modal_primary_button):
+			modal_primary_button.grab_focus()
+	)
+	ui.add_child(settings_panel)
+
+func close_settings() -> void:
+	if is_instance_valid(settings_panel):
+		settings_panel.close()
+
 func hide_modal() -> void:
+	close_settings()
+	modal_primary_button = null
 	if is_instance_valid(modal):
 		modal.queue_free()
 		modal = null
