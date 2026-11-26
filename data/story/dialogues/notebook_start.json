@@ -1,0 +1,33 @@
+{
+  "id": "notebook_start",
+  "pool": "notebook_start",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "lesson_done": true, "notebook_task": 0 },
+  "effects": { "set": { "notebook_task": 1 } },
+  "lines": [
+    {
+      "character_id": "tsuchimikado_maika",
+      "speaker": "土御门舞夏",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "久世老师，请留步！我刚从常盘台馆舍研修协勤出来，在器材交接台发现一本落下的力学实验笔记，封皮上画着一只简笔蛙。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "里面记着今天杠杆复测的原始刻度。我正要去附近的家庭餐厅，顺路拿给御坂同学帮着转交吧。"
+    },
+    {
+      "character_id": "tsuchimikado_maika",
+      "speaker": "土御门舞夏",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "那就拜托老师了，我还要赶回缭乱家政女学校交研修日志呢。"
+    }
+  ]
+}

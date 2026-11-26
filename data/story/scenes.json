@@ -57,7 +57,7 @@
       "id": "city",
       "location_id": "district_07",
       "place_title": "第七学区  /  公共街区",
-      "time_template": "大霸星祭筹备期  ·  {date_label}（第 {day} 日）午后",
+      "time_template": "大霸星祭筹备期  ·  {date_label}（第 {day} 日）{time_slot_label}",
       "visibility": "public",
       "public_hud_title": "Lv.0 · 外聘教师",
       "public_hud_subtitle": "学园都市 · 日常记录",
@@ -90,6 +90,13 @@
           "label": "二日站通告栏",
           "p": [302, 332],
           "interaction": { "type": "trigger_pool", "pool": "city_bulletin" }
+        },
+        {
+          "id": "notebook_drop",
+          "label": "门岗器材交接台",
+          "conditions": { "lesson_done": true, "notebook_task": 0 },
+          "p": [585, 344],
+          "interaction": { "type": "trigger_pool", "pool": "notebook_start" }
         },
         {
           "id": "school",
@@ -199,6 +206,13 @@
           "interaction": { "type": "trigger_pool", "pool": "cafe" }
         },
         {
+          "id": "notebook_return",
+          "label": "归还实验记录本",
+          "conditions": { "notebook_task": 1 },
+          "p": [362, 344],
+          "interaction": { "type": "trigger_pool", "pool": "notebook_return" }
+        },
+        {
           "id": "exit_cafe",
           "label": "返回街区",
           "p": [84, 444],
@@ -294,16 +308,17 @@
           "label": "装卸区入口",
           "p": [750, 410],
           "interaction": { "type": "depot_mission" }
+        },
+        {
+          "id": "signal_box",
+          "label": "外围信号箱",
+          "conditions": { "day": { "gt": 1 }, "depot_patrol": 0 },
+          "p": [535, 368],
+          "interaction": { "type": "trigger_pool", "pool": "depot_patrol" }
         }
       ],
       "mission_confirm": {
-        "conditions": {
-          "day": 1,
-          "any_of": [
-            { "lesson_done": true },
-            { "cafe_seen": { "gte": 1 } }
-          ]
-        },
+        "conditions": { "day": 1, "lesson_done": true },
         "visibility": "classified",
         "title": "交付前夜",
         "body": "HUNTER，追回原始测定报告，确认技师安全。现场尚无我方人员。",

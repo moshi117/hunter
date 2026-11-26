@@ -91,6 +91,10 @@ static func _sanitize_flags(raw_flags: Dictionary) -> Dictionary:
 	flags["cafe_seen_ids"] = _to_string_array(flags.get("cafe_seen_ids", []))
 	flags["seen_events"] = _to_string_array(flags.get("seen_events", []))
 	flags["bulletin_checked"] = bool(flags.get("bulletin_checked", false))
+	var ts := str(flags.get("time_slot", "afternoon"))
+	flags["time_slot"] = ts if ts in ["afternoon", "evening", "night"] else "afternoon"
+	flags["notebook_task"] = maxi(0, int(flags.get("notebook_task", 0)))
+	flags["depot_patrol"] = maxi(0, int(flags.get("depot_patrol", 0)))
 	flags["tracked_quest_id"] = str(flags.get("tracked_quest_id", ""))
 	return flags
 

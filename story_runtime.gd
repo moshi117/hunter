@@ -325,7 +325,9 @@ func format_time(scene_id: String) -> String:
 	var day_info: Dictionary = date_labels.get(str(day_num), {})
 	var date_str := str(day_info.get("date", get_flag("chapter_date", "09-16")))
 	var date_label := str(day_info.get("label", "第 %d 日" % day_num))
-	return tmpl.replace("{day}", str(day_num)).replace("{date}", date_str).replace("{date_label}", date_label)
+	var slot := str(get_flag("time_slot", "afternoon"))
+	var slot_label := "午后" if slot == "afternoon" else ("傍晚" if slot == "evening" else "深夜")
+	return tmpl.replace("{day}", str(day_num)).replace("{date}", date_str).replace("{date_label}", date_label).replace("{time_slot_label}", slot_label)
 
 func get_spawn(scene_id: String, from_marker: String = "") -> Vector2:
 	var cfg := get_scene_config(scene_id)
@@ -383,12 +385,16 @@ func _resolve_quest_board_entry(raw: Dictionary) -> Dictionary:
 	var summary := str(raw.get("summary", ""))
 	var target_marker := str(raw.get("target_marker", ""))
 	var action_label := str(raw.get("action_label", ""))
+	var target_scene := str(raw.get("scene", "city"))
+	var loc_label := str(raw.get("location_label", ""))
 	if not completed:
 		for st in raw.get("stages", []):
 			if st is Dictionary and matches_conditions(st.get("conditions", {})):
 				summary = str(st.get("summary", summary))
 				target_marker = str(st.get("target_marker", target_marker))
 				action_label = str(st.get("action_label", action_label))
+				target_scene = str(st.get("scene", target_scene))
+				loc_label = str(st.get("location_label", loc_label))
 				break
 	var tracked_id := str(get_flag("tracked_quest_id", ""))
 	return {
@@ -396,8 +402,8 @@ func _resolve_quest_board_entry(raw: Dictionary) -> Dictionary:
 		"kind": str(raw.get("kind", "event")),
 		"visibility": str(raw.get("visibility", "public")),
 		"district": int(raw.get("district", 7)),
-		"scene": str(raw.get("scene", "city")),
-		"location_label": str(raw.get("location_label", "")),
+		"scene": target_scene,
+		"location_label": loc_label,
 		"title": str(raw.get("title", "")),
 		"summary": summary,
 		"target_marker": target_marker,

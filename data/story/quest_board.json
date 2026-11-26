@@ -8,12 +8,40 @@
       "district": 7,
       "scene": "school",
       "location_label": "第七学区 · 常盘台外围实验栋",
-      "title": "常盘台外聘课 · 杠杆平衡",
+      "title": "序章主线 ① · 杠杆平衡外聘课",
       "summary": "经学舍之园外围门岗进入专用实验栋，带学生完成基础杠杆与复测对照实验。",
       "target_marker": "lesson",
       "action_label": "前往实验台",
       "unlock_conditions": {},
       "complete_conditions": { "lesson_done": true }
+    },
+    {
+      "id": "q_depot_night",
+      "kind": "main",
+      "visibility": "public",
+      "district": 11,
+      "scene": "depot",
+      "location_label": "第十一学区 · 物流区站",
+      "title": "序章主线 ② · 第十一学区夜间行程",
+      "summary": "外聘课已结束，傍晚从二日站乘电车前往第十一学区装卸区入口推进主线。",
+      "target_marker": "mission",
+      "action_label": "前往装卸区入口",
+      "unlock_conditions": { "day": 1, "lesson_done": true },
+      "complete_conditions": { "day": { "gt": 1 } }
+    },
+    {
+      "id": "q_paper_lesson",
+      "kind": "main",
+      "visibility": "public",
+      "district": 7,
+      "scene": "school",
+      "location_label": "第七学区 · 常盘台外围实验栋",
+      "title": "序章主线 ③ · 纸桥承重外聘课",
+      "summary": "本周第二次授课时间已到，前往外围实验栋完成纸桥承重对比实验。",
+      "target_marker": "lesson",
+      "action_label": "前往纸桥实验",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "bridge_answer_done": true }
     },
     {
       "id": "q_cafe_rumors",
@@ -22,8 +50,8 @@
       "district": 7,
       "scene": "cafe",
       "location_label": "第七学区 · 家庭餐厅",
-      "title": "街区传闻 · 靠窗的下午茶",
-      "summary": "放学后到家庭餐厅坐坐，听听御坂、初春与佐天最近聊起的学区传闻。",
+      "title": "街区事件 · 家庭餐厅的下午茶传闻",
+      "summary": "到第七学区家庭餐厅靠窗处坐坐，听听御坂、初春与佐天聊起的学区传闻。",
       "target_marker": "table",
       "action_label": "去窗边坐坐",
       "unlock_conditions": {},
@@ -36,12 +64,42 @@
       "district": 7,
       "scene": "city",
       "location_label": "第七学区 · 二日站通告栏",
-      "title": "二日站通告与器材核对",
+      "title": "街区事件 · 二日站通告与器材核对",
       "summary": "查看二日站口的大霸星祭试跑通告，顺便核对相原送往门岗的教具清点单。",
       "target_marker": "bulletin",
       "action_label": "查看二日站通告栏",
       "unlock_conditions": {},
       "complete_conditions": { "bulletin_checked": true }
+    },
+    {
+      "id": "q_lab_notebook",
+      "kind": "side",
+      "visibility": "public",
+      "district": 7,
+      "scene": "city",
+      "location_label": "第七学区 · 门岗器材交接台",
+      "title": "支线委托 · 失落的实验记录本",
+      "summary": "课后去学舍之园外围门岗交接台看看，舞夏似乎留了一本学生落下的实验笔记。",
+      "target_marker": "notebook_drop",
+      "action_label": "查看门岗交接台",
+      "unlock_conditions": { "lesson_done": true },
+      "complete_conditions": { "notebook_task": { "gte": 2 } },
+      "stages": [
+        {
+          "conditions": { "notebook_task": 0 },
+          "summary": "步骤 1/2：在第七学区门岗器材交接台取回学生遗落的实验记录本。",
+          "target_marker": "notebook_drop",
+          "action_label": "查看门岗交接台"
+        },
+        {
+          "conditions": { "notebook_task": 1 },
+          "scene": "cafe",
+          "location_label": "第七学区 · 家庭餐厅",
+          "summary": "步骤 2/2：把实验记录本带去第七学区家庭餐厅，交给御坂美琴转交失主。",
+          "target_marker": "notebook_return",
+          "action_label": "归还实验记录本"
+        }
+      ]
     },
     {
       "id": "q_market_saten",
@@ -50,8 +108,8 @@
       "district": 15,
       "scene": "market",
       "location_label": "第十五学区 · 商业街",
-      "title": "商业街应援试跑 · 蓝色号码夹",
-      "summary": "第十五学区商业街正在筹备大霸星祭民间应援试跑，佐天似乎弄丢了什么东西。",
+      "title": "支线委托 · 商业街蓝色号码夹",
+      "summary": "第十五学区商业街正在筹备大霸星祭民间应援试跑，佐天似乎弄丢了号码夹。",
       "target_marker": "market_friend",
       "action_label": "和佐天聊聊",
       "unlock_conditions": {},
@@ -59,57 +117,37 @@
       "stages": [
         {
           "conditions": { "market_task": 0 },
-          "summary": "佐天在第十五学区商业街应援试跑摊位前等着，去和她聊聊。",
+          "summary": "步骤 1/3：在第十五学区商业街应援试跑摊位前和佐天聊聊。",
           "target_marker": "market_friend",
           "action_label": "和佐天聊聊"
         },
         {
           "conditions": { "market_task": 1 },
-          "summary": "去商业街站前长椅寻找佐天遗落的蓝色号码夹与应援报名单。",
+          "summary": "步骤 2/3：去商业街站前长椅寻找佐天遗落的蓝色号码夹与应援报名单。",
           "target_marker": "market_bench",
           "action_label": "前往站前长椅"
         },
         {
           "conditions": { "market_task": 2 },
-          "summary": "蓝色号码夹已经找到，回摊位前还给佐天。",
+          "summary": "步骤 3/3：回摊位前把蓝色号码夹归还给佐天。",
           "target_marker": "market_friend",
           "action_label": "归还号码夹"
         }
       ]
     },
     {
-      "id": "q_depot_night",
-      "kind": "main",
+      "id": "q_depot_patrol",
+      "kind": "side",
       "visibility": "public",
       "district": 11,
       "scene": "depot",
-      "location_label": "第十一学区 · 物流区站",
-      "title": "交付前夜 · 第十一学区行程",
-      "summary": "完成外聘课或在餐厅收集到传闻线索后，可乘电车前往第十一学区装卸区核查异常。",
-      "target_marker": "mission",
-      "action_label": "前往装卸区入口",
-      "unlock_conditions": {
-        "day": 1,
-        "any_of": [
-          { "lesson_done": true },
-          { "cafe_seen": { "gte": 1 } }
-        ]
-      },
-      "complete_conditions": { "day": { "gt": 1 } }
-    },
-    {
-      "id": "q_paper_lesson",
-      "kind": "main",
-      "visibility": "public",
-      "district": 7,
-      "scene": "school",
-      "location_label": "第七学区 · 常盘台外围实验栋",
-      "title": "常盘台外聘课 · 纸桥承重",
-      "summary": "本周第二次授课时间已到，前往外围实验栋完成纸桥承重对比实验。",
-      "target_marker": "lesson",
-      "action_label": "前往纸桥实验",
+      "location_label": "第十一学区 · 物流区站口",
+      "title": "支线委托 · 外围信号箱复检",
+      "summary": "次日重返第十一学区站口，检查外围信号箱是否残留异常干扰装置。",
+      "target_marker": "signal_box",
+      "action_label": "检查外围信号箱",
       "unlock_conditions": { "day": { "gt": 1 } },
-      "complete_conditions": { "bridge_answer_done": true }
+      "complete_conditions": { "depot_patrol": { "gte": 1 } }
     },
     {
       "id": "q_cafe_followup",
@@ -118,8 +156,8 @@
       "district": 7,
       "scene": "cafe",
       "location_label": "第七学区 · 家庭餐厅",
-      "title": "家庭餐厅 · 第四版传闻后续",
-      "summary": "回第七学区家庭餐厅看看大家对这两天风波的最新说法。",
+      "title": "街区事件 · 第四版传闻后续",
+      "summary": "回第七学区家庭餐厅听听大家对这两天风波的最新说法。",
       "target_marker": "table",
       "action_label": "听听最新传闻",
       "unlock_conditions": { "day": { "gt": 1 } },

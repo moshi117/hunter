@@ -250,6 +250,7 @@ func restore_chapter() -> void:
 		GameSession.pending_load_save = {}
 		var mission_cfg: Dictionary = story.get_scene_config("depot").get("mission_confirm", {})
 		day = int(mission_cfg.get("post_mission_day", 2))
+		story.set_flag("time_slot", "afternoon")
 		go_scene("depot", "", false)
 		save_checkpoint("depot_post_mission", "第十一学区 · 行动完成")
 		var post_ids: Array = mission_cfg.get("post_mission_dialogues", [])
@@ -352,6 +353,7 @@ func go_scene(next: String, from_marker: String = "", save_checkpoint_now: bool 
 	var cfg := story.get_scene_config(scene)
 	world.lesson_answer = 30 if lesson_done else 0
 	world.paper_lesson = scene == "school" and day > 1
+	world.set_time_slot(str(story.get_flag("time_slot", "afternoon")))
 	world.show_scene(scene)
 	actors.people = []
 	for npc in cfg.get("npcs", []):
@@ -533,7 +535,7 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 	if entry.is_empty():
 		return
 	update_goals()
-	if pool in ["cafe", "market_friend", "market_bench", "city_bulletin"]:
+	if pool in ["cafe", "market_friend", "market_bench", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol"]:
 		save_checkpoint("event_" + pool + "_" + str(entry.get("id", "")), _pool_checkpoint_label(pool))
 	speak(entry.get("lines", []), on_done)
 
@@ -608,6 +610,10 @@ func choose_experiment(exp: Dictionary, index: int) -> void:
 	var done_flag := str(exp.get("done_flag", ""))
 	if not done_flag.is_empty():
 		story.set_flag(done_flag, true)
+	if done_flag == "lesson_done" or done_flag == "bridge_answer_done":
+		story.set_flag("time_slot", "evening")
+		if is_instance_valid(world):
+			world.set_time_slot("evening")
 	var world_answer := int(exp.get("world_answer", 0))
 	if world_answer > 0:
 		world.lesson_answer = world_answer
@@ -822,16 +828,28 @@ func open_chapter_summary() -> void:
 	menu_btn.focus_neighbor_right = menu_btn.get_path_to(stay_btn)
 	stay_btn.grab_focus()
 
+func advance_time_slot() -> String:
+	var order := ["afternoon", "evening", "night"]
+	var cur := str(story.get_flag("time_slot", "afternoon"))
+	var idx := order.find(cur)
+	var next_slot: String = order[(idx + 1) % order.size()]
+	story.set_flag("time_slot", next_slot)
+	if is_instance_valid(world):
+		world.set_time_slot(next_slot)
+	update_goals()
+	save_checkpoint("time_" + next_slot, _scene_checkpoint_label(scene))
+	return next_slot
+
 func open_pause_menu() -> void:
 	if transition or is_instance_valid(overlay) or scene == "railcar":
 		return
 	var layer := draw_overlay()
 	var can_summary := day > 1 and bridge_answer_done
-	var card_h := 448 if can_summary else 396
-	panel(Rect2(420, 146, 440, card_h), SURFACE, BORDER, layer)
-	label("行程菜单", Rect2(448, 168, 384, 42), 28, WHITE, false, false, layer)
+	var card_h := 500 if can_summary else 448
+	panel(Rect2(420, 120, 440, card_h), SURFACE, BORDER, layer)
+	label("行程菜单", Rect2(448, 142, 384, 42), 28, WHITE, false, false, layer)
 	var items: Array[Button] = []
-	var y_cursor := 224
+	var y_cursor := 198
 	var resume_btn := button("继续行程", Rect2(448, y_cursor, 384, 44), close_overlay, layer, true)
 	items.append(resume_btn)
 	y_cursor += 54
@@ -840,6 +858,12 @@ func open_pause_menu() -> void:
 		quick_action()
 	, layer, true)
 	items.append(quick_btn)
+	y_cursor += 52
+	var slot_btn := button("切换时段（午后 / 傍晚 / 深夜）", Rect2(448, y_cursor, 384, 42), func() -> void:
+		close_overlay()
+		advance_time_slot()
+	, layer, true)
+	items.append(slot_btn)
 	y_cursor += 52
 	if can_summary:
 		var sum_btn := button("查看第一章结算", Rect2(448, y_cursor, 384, 42), func() -> void:

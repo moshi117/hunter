@@ -42,87 +42,86 @@ func _run_all() -> void:
 	await wait_frames(2)
 	var game := current_scene
 
-	# 1. Multiple quests & events are simultaneously active on Day 1 across Districts 7 and 15
+	# 1. Verify prologue main quest remains strictly linear (cannot launch District 11 mission before Day 1 lever class)
+	game.go_scene("depot")
+	game.interact("mission")
+	if not expect(game.key_dialogue, "District 11 mission stays locked behind Day 1 lever class (plays wait dialogue instead of confirm)"):
+		return
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(game.story.get_active_quests_for_district(11).is_empty(), "q_depot_night stays locked until lesson_done=true"):
+		return
+
+	# 2. Verify concurrent public side quests/events and 23-district map event badges on Day 1
+	game.go_scene("city")
 	var active_d7: Array = game.story.get_active_quests_for_district(7)
 	var active_d15: Array = game.story.get_active_quests_for_district(15)
-	if not expect(active_d7.size() >= 3 and active_d15.size() == 1, "Day 1 simultaneously exposes multi-district quests/events (D7=%d, D15=%d)" % [active_d7.size(), active_d15.size()]):
+	if not expect(active_d7.size() >= 3 and active_d15.size() == 1, "Day 1 exposes concurrent multi-district events alongside linear prologue"):
 		return
-
-	# 2. 23-district map marks active districts with star badge and lists events in detail panel
 	game.open_map(7)
-	if not expect(game.map_buttons[6].text.contains("★") and game.map_buttons[14].text.contains("★"), "23-district map marks active event districts (07 & 15)"):
-		return
-	game.select_district(15)
-	if not expect(game.map_route_label.text.contains("蓝色号码夹"), "District 15 detail panel lists active Saten side quest"):
+	if not expect(game.map_buttons[6].text.contains("★") and game.map_buttons[14].text.contains("★"), "23-district map marks active event districts"):
 		return
 	game.close_overlay()
 
-	# 3. Pin/track a different quest in Quest Board, verify HUD & persistence through save/load
-	game.open_quest_board()
-	if not expect(game.quest_board_open and is_instance_valid(game.overlay), "Quest Board opens cleanly"):
-		return
-	game.close_overlay()
-	game.story.set_tracked_quest("q_city_bulletin")
-	game.update_goals()
-	game.save_checkpoint("wl_track_bulletin", "追踪二日站通告事件")
-	if not expect(game.quick_action_target == "bulletin" and game.goal_title.text.contains("二日站通告"), "tracking q_city_bulletin switches HUD quick_action to bulletin"):
-		return
-
-	# Complete bulletin event directly in city (non-linear before Tokiwadai class!)
-	game.interact("bulletin")
-	if not expect(game.key_dialogue and bool(game.story.get_flag("bulletin_checked", false)), "bulletin event triggers dialogue and sets bulletin_checked=true"):
-		return
+	# 3. Verify time_slot auto-shift after Day 1 lever lesson + unlocks q_depot_night and linear 2-stage q_lab_notebook
+	game.go_scene("school")
+	var exp: Dictionary = game.story.get_active_experiment("school")
+	game.choose_experiment(exp, 1)
 	while game.key_dialogue:
 		game.next_dialogue()
-	if not expect(game.story.get_tracked_quest().is_empty(), "completing tracked quest automatically clears tracked_quest_id"):
+	if not expect(game.lesson_done and str(game.story.get_flag("time_slot", "")) == "evening" and game.world.time_slot == "evening", "completing lever lesson shifts time_slot to evening"):
+		return
+	if not expect(game.story.get_active_quests_for_district(11).size() == 1, "completing lever lesson linearly unlocks q_depot_night"):
 		return
 
-	# 4. Non-linear order: skip Tokiwadai class, complete Cafe rumor -> unlocks District 11 night mission via intel path!
-	game.go_scene("cafe")
-	game.open_cafe()
+	# 4. Complete linear 2-stage side quest q_lab_notebook (city drop -> cafe return) while tracking it
+	game.go_scene("city")
+	game.story.set_tracked_quest("q_lab_notebook")
+	game.update_goals()
+	if not expect(game.quick_action_target == "notebook_drop", "tracking q_lab_notebook stage 1 points to notebook_drop"):
+		return
+	game.interact("notebook_drop")
 	while game.key_dialogue:
 		game.next_dialogue()
-	if not expect(not game.lesson_done and game.cafe_seen == 1, "cafe rumor completed while Tokiwadai lesson is still undone"):
-		return
-	var active_d11: Array = game.story.get_active_quests_for_district(11)
-	if not expect(active_d11.size() == 1 and str(active_d11[0]["id"]) == "q_depot_night", "cafe rumor intel unlocks q_depot_night without requiring linear lesson first"):
+	if not expect(int(game.story.get_flag("notebook_task", 0)) == 1 and game.quick_action_target == "cafe", "q_lab_notebook stage 2 routes player cleanly to cafe"):
 		return
 
-	# Track Saten side quest on Day 1, save & reload, verify tracked_quest_id & bulletin_checked persist
-	game.story.set_tracked_quest("q_market_saten")
-	game.update_goals()
-	game.save_checkpoint("wl_track_saten", "追踪第十五学区佐天支线")
+	# Advance time_slot manually, save & reload, verify persistence of time_slot + notebook_task + tracked_quest_id
+	var next_slot: String = game.advance_time_slot()
+	if not expect(next_slot == "night" and game.world.time_slot == "night", "advance_time_slot cycles evening -> night and updates world lighting"):
+		return
 	gs.continue_from_save(TEMP_SAVE_PATH)
 	await scene_changed
 	await wait_frames(2)
 	game = current_scene
 	if not expect(
-		str(game.story.get_flag("tracked_quest_id", "")) == "q_market_saten"
-		and bool(game.story.get_flag("bulletin_checked", false))
-		and game.goal_title.text.contains("蓝色号码夹"),
-		"save/load round-trip preserves tracked_quest_id and bulletin_checked flag"
+		str(game.story.get_flag("time_slot", "")) == "night"
+		and int(game.story.get_flag("notebook_task", 0)) == 1
+		and str(game.story.get_flag("tracked_quest_id", "")) == "q_lab_notebook",
+		"save/load persists time_slot, notebook_task, and tracked_quest_id"
 	):
 		return
 
-	# Complete Saten side quest on Day 1 before ever visiting Tokiwadai
-	game.go_scene("market")
-	for step in [1, 2, 3]:
-		game.action_button.pressed.emit()
-		if not await wait_until(func() -> bool: return game.key_dialogue, "Day 1 Saten side quest step %d" % step):
-			return
-		while game.key_dialogue:
-			game.next_dialogue()
-	if not expect(game.market_task == 3 and not game.lesson_done, "Saten side quest completes cleanly on Day 1 in non-linear order"):
+	game.go_scene("cafe")
+	if not expect(game.quick_action_target == "notebook_return", "inside cafe, tracked q_lab_notebook stage 2 targets notebook_return"):
+		return
+	game.interact("notebook_return")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("notebook_task", 0)) == 2 and game.story.get_tracked_quest().is_empty(), "returning notebook completes q_lab_notebook and clears tracker"):
 		return
 
-	# Verify District 11 depot mission_confirm is also unlocked via cafe intel alone
+	# 5. Verify Day 2 depot patrol side quest unlocks cleanly on Day 2
+	game.day = 2
+	game.story.set_flag("time_slot", "afternoon")
 	game.go_scene("depot")
-	game.interact("mission")
-	if not expect(is_instance_valid(game.overlay) and not game.key_dialogue, "District 11 mission_confirm opens via cafe intel path without requiring lesson_done"):
+	game.interact("signal_box")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("depot_patrol", 0)) == 1, "Day 2 depot signal_box patrol completes cleanly"):
 		return
-	game.close_overlay()
 
-	print("WEAK_LINEAR_CHECK_OK: multi-district concurrent quests, 23-district map event badges, Quest Board tracking & persistence, non-linear Day 1 completion & multi-path mission unlock")
+	print("WEAK_LINEAR_CHECK_OK: linear prologue gate preserved, time_slot lighting & save persistence, linear multi-stage side quests (notebook + depot patrol) verified")
 	cleanup()
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed

@@ -12,7 +12,7 @@ const KNOWS_HUNTER_FORBIDDEN_TERMS := [
 ]
 
 const PUBLIC_SCENES := ["city", "school", "cafe", "market", "railcar"]
-const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street", "city_bulletin"]
+const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol"]
 const HOSPITALIZED_SEPT := ["accelerator", "last_order"]
 const INJURED_AFTER_0914 := ["shirai_kuroko"]
 const CONFLICT_DATES_PREP := [

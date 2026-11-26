@@ -15,6 +15,7 @@ var font: Font
 var paper_lesson := false
 var bridge_closed := false
 var scene := "city"
+var time_slot := "afternoon"
 var building: Node3D
 var light_rig: Node3D
 var camera: Camera3D
@@ -101,18 +102,25 @@ func show_scene(next: String) -> void:
 	clear_people()
 	queue_redraw()
 
+func set_time_slot(slot: String) -> void:
+	if slot in ["afternoon", "evening", "night"] and time_slot != slot:
+		time_slot = slot
+		if is_instance_valid(light_rig):
+			setup_lighting(scene)
+
 func setup_lighting(next: String) -> void:
 	for light in light_rig.get_children():
 		light.free()
-	var night := next in ["warehouse", "market"]
+	var night := next in ["warehouse", "market"] or (time_slot == "night" and next in ["city", "depot"])
+	var dusk := (not night) and time_slot == "evening" and next in ["city", "depot"]
 	var indoor := next in ["school", "cafe", "railcar", "depot"]
-	environment.background_color = Color("233044") if night else Color("938681")
-	environment.ambient_light_color = Color("7098ba") if night else Color("9caebe")
-	environment.ambient_light_energy = 0.47 if night else 0.66
+	environment.background_color = Color("233044") if night else (Color("7f645c") if dusk else Color("938681"))
+	environment.ambient_light_color = Color("7098ba") if night else (Color("c29682") if dusk else Color("9caebe"))
+	environment.ambient_light_energy = 0.47 if night else (0.58 if dusk else 0.66)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -32 if indoor else 36, 0)
-	sun.light_color = Color("9ebcfa") if night else Color("ffd8ac")
-	sun.light_energy = 1.05 if night else 1.52
+	sun.light_color = Color("9ebcfa") if night else (Color("ffb886") if dusk else Color("ffd8ac"))
+	sun.light_energy = 1.05 if night else (1.35 if dusk else 1.52)
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 31.0

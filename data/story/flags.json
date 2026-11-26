@@ -51,10 +51,25 @@
       "default": false,
       "description": "第七学区二日站通告栏与相原器材交接核对事件是否完成。"
     },
+    "time_slot": {
+      "type": "string",
+      "default": "afternoon",
+      "description": "当前时段（afternoon=午后，evening=傍晚，night=深夜）。"
+    },
+    "notebook_task": {
+      "type": "int",
+      "default": 0,
+      "description": "第七学区支线「失落的实验记录本」线性阶段（0=未接取，1=已取回待归还，2=已归还完成）。"
+    },
+    "depot_patrol": {
+      "type": "int",
+      "default": 0,
+      "description": "第十一学区第 2 日支线「外围信号箱巡查」线性阶段（0=未排查，1=已完成排查）。"
+    },
     "tracked_quest_id": {
       "type": "string",
       "default": "",
-      "description": "玩家在弱线性事件簿中手动追踪的任务或事件 ID。"
+      "description": "玩家在事件与任务簿中手动追踪的任务或事件 ID。"
     }
   }
 }

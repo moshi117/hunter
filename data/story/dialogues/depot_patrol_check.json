@@ -1,0 +1,26 @@
+{
+  "id": "depot_patrol_check",
+  "pool": "depot_patrol",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "depot_patrol": 0 },
+  "effects": { "set": { "depot_patrol": 1 } },
+  "lines": [
+    {
+      "character_id": "dock_worker",
+      "speaker": "装卸员",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "public",
+      "text": "老师您又顺路过来了？站前那个外围信号箱昨晚检修完就恢复绿灯了，货柜调度表也全部对上了。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "public",
+      "text": "确认没有多余接线和残留频段就好。辛苦你们连夜整理了。"
+    }
+  ]
+}
