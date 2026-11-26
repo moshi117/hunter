@@ -3,7 +3,15 @@ extends Node3D
 const SkyShader = preload("res://sky.gdshader")
 const WindowShader = preload("res://window.gdshader")
 const LeavesShader = preload("res://leaves.gdshader")
-const Character = preload("res://kuse_character.gd")
+const PlayerScene = preload("res://act/player.tscn")
+const PlayerScript = preload("res://act/fighter.gd")
+const Opponent = preload("res://act/opponent.gd")
+const LockOn = preload("res://act/lock_on_controller.gd")
+const ChaseCamera = preload("res://act/chase_camera.gd")
+const Sound = preload("res://act/sound.gd")
+const Fx = preload("res://act/impact_fx.gd")
+const MoveBook = preload("res://act/moves.gd")
+const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
@@ -17,9 +25,12 @@ const SCENE_GAME = "res://main.tscn"
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
+const PRACTICE_TRIGGER_CENTER = Vector3(6.8, 1.0, -36.5)
+const PRACTICE_TRIGGER_SIZE = Vector3(4.6, 2.2, 5.0)
+const PRACTICE_ENEMY_BOUNDS = Rect2(1.4, -42.5, 8.4, 14.5)
 
 var art: Node3D
-var puppet: Node3D
+var puppet: CharacterBody3D
 var pivot: Node3D
 var camera: Camera3D
 var font: SystemFont
@@ -38,7 +49,7 @@ var stopping := false
 var motion := Vector3.ZERO
 var facing := PI
 var yaw := 0.0
-var pitch := -0.08
+var pitch := 0.30
 var elapsed := 0.0
 var elevated_train: Node3D
 var street_bus: Node3D
@@ -51,16 +62,53 @@ var colors := {}
 var atlas: Image
 var story := StoryRuntime.new()
 
+var lock_controller := LockOn.new()
+var combat_opponents: Array[CharacterBody3D] = []
+var opponents: Array[CharacterBody3D]:
+	get:
+		return combat_opponents
+var locked: CharacterBody3D:
+	get:
+		return lock_controller.locked
+var combat_active := false
+var practice_rearm_required := false
+var practice_trigger: Area3D
+var practice_marker: MeshInstance3D
+var sound: Node3D
+var effects: Node3D
+var terrain_trace := PhysicsRayQueryParameters3D.new()
+var shake := 0.0
+var hit_count := 0
+var hit_clock := 0.0
+var manual_camera := false
+var override_control := false
+var combat_hud: Control
+var combat_objective_label: Label
+var combat_target_label: Label
+var combat_target_bar: ProgressBar
+var combat_hp_bar: ProgressBar
+var combat_hp_label: Label
+var combat_style_label: Label
+var combat_combo_label: Label
+var combat_flash_label: Label
+var combat_follow_label: Label
+var combat_message_time := 0.0
+var combat_shown_hp := -1
+var combat_shown_style := -1
+var combat_shown_count := -1
+var combat_shown_target_id := 0
+
 func _ready() -> void:
-	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var args := OS.get_cmdline_user_args()
 	if "--character-preview" in args:
 		get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
 		set_process(false)
+		set_physics_process(false)
 		return
 	if "--smoke" in args or "--benchmark" in args:
 		get_tree().change_scene_to_file.call_deferred(SCENE_GAME)
 		set_process(false)
+		set_physics_process(false)
 		return
 	for arg in args:
 		if arg.begins_with("--district-capture="):
@@ -72,11 +120,14 @@ func _ready() -> void:
 		if atlas.is_compressed():
 			atlas.decompress()
 	rng.seed = 43865
+	terrain_trace.collision_mask = 1
 	art = Node3D.new()
 	art.name = "DistrictMeshes"
 	add_child(art)
 	make_light()
 	build_street()
+	build_street_collisions()
+	build_practice_trigger()
 	make_player()
 	make_interface()
 	if "--district-benchmark" in args:
@@ -588,6 +639,7 @@ func bicycle(point: Vector3, angle: float, hex: String) -> void:
 
 func bus(point: Vector3) -> void:
 	var unit := node_at(art, point, PI)
+	unit.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	street_bus = unit
 	var shell := material("dce0c4")
 	var lower := material("608b80")
@@ -624,6 +676,7 @@ func bridge() -> void:
 
 func add_elevated_train() -> void:
 	elevated_train = node_at(art, Vector3(-17, 9.02, -49.5))
+	elevated_train.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var body := material("dce4d5")
 	var stripe := material("5d978e")
 	var black := material("485e6a")
@@ -677,23 +730,124 @@ func make_background_pedestrian(tone: String) -> Node3D:
 		part(leg, 0, -0.935, 0.081, 0.137, 0.033, 0.232, material("6e8588"), false)
 	return figure
 
+func _add_box_collider(parent: Node3D, center: Vector3, size: Vector3, rot_z: float = 0.0) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = center
+	body.rotation.z = rot_z
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	parent.add_child(body)
+	return body
+
+func _add_cylinder_collider(parent: Node3D, center: Vector3, radius: float, height: float) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = center
+	var shape := CollisionShape3D.new()
+	var cyl := CylinderShape3D.new()
+	cyl.radius = radius
+	cyl.height = height
+	shape.shape = cyl
+	body.add_child(shape)
+	parent.add_child(body)
+	return body
+
+func build_street_collisions() -> void:
+	var colliders := Node3D.new()
+	colliders.name = "StreetColliders"
+	add_child(colliders)
+	# Real ground slabs matching asphalt road (-0.195m) and east/west sidewalks (0.0m / -0.01m).
+	_add_box_collider(colliders, Vector3(-3.8, -0.375, -28.0), Vector3(10.0, 0.36, 137.0))
+	_add_box_collider(colliders, Vector3(6.805, -0.12, -28.0), Vector3(11.79, 0.24, 137.0))
+	_add_box_collider(colliders, Vector3(-12.4025, -0.13, -28.0), Vector3(7.245, 0.24, 137.0))
+	# Smooth curb ramps so CharacterBody3D crosses between road and sidewalk without snagging.
+	_add_box_collider(colliders, Vector3(0.71, -0.125, -28.0), Vector3(0.46, 0.06, 137.0), 0.444)
+	_add_box_collider(colliders, Vector3(-8.58, -0.13, -28.0), Vector3(0.46, 0.06, 137.0), -0.43)
+	# Perimeter walking boundaries (accounting for 0.33m player capsule radius).
+	_add_box_collider(colliders, Vector3(0.0, 2.5, 15.13), Vector3(30.0, 6.0, 1.0))
+	_add_box_collider(colliders, Vector3(0.0, 2.5, -43.83), Vector3(30.0, 6.0, 1.0))
+	_add_box_collider(colliders, Vector3(-12.18, 2.5, -14.0), Vector3(1.0, 6.0, 64.0))
+	_add_box_collider(colliders, Vector3(10.83, 2.5, -14.0), Vector3(1.0, 6.0, 64.0))
+	# Road bus obstacle and sidewalk pillars (trees, station sign, notice board).
+	_add_box_collider(colliders, Vector3(-6.39, 1.2, -15.65), Vector3(2.24, 2.8, 8.44))
+	for xz in [
+		Vector2(2.65, 8.5), Vector2(3.1, -9.5), Vector2(2.75, -25.4),
+		Vector2(-10.3, 1.4), Vector2(-10.5, -21.0), Vector2(4.0, -16.75),
+		Vector2(NOTICE_POINT.x, NOTICE_POINT.z)
+	]:
+		_add_cylinder_collider(colliders, Vector3(xz.x, 1.5, xz.y), 0.43, 3.0)
+
+func build_practice_trigger() -> void:
+	practice_trigger = Area3D.new()
+	practice_trigger.name = "PracticeTrigger"
+	practice_trigger.collision_layer = 0
+	practice_trigger.collision_mask = 2
+	practice_trigger.monitoring = true
+	practice_trigger.monitorable = false
+	practice_trigger.position = PRACTICE_TRIGGER_CENTER
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = PRACTICE_TRIGGER_SIZE
+	shape.shape = box
+	practice_trigger.add_child(shape)
+	add_child(practice_trigger)
+
+	var pad := BoxMesh.new()
+	pad.size = Vector3(PRACTICE_TRIGGER_SIZE.x, 0.035, PRACTICE_TRIGGER_SIZE.z)
+	practice_marker = MeshInstance3D.new()
+	practice_marker.mesh = pad
+	practice_marker.position = Vector3(PRACTICE_TRIGGER_CENTER.x, 0.025, PRACTICE_TRIGGER_CENTER.z)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.45, 0.85, 0.72, 0.32)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.emission_enabled = true
+	mat.emission = Color("7ad7ba")
+	mat.emission_energy_multiplier = 0.45
+	practice_marker.material_override = mat
+	practice_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(practice_marker)
+
+	var sign_lbl := Label3D.new()
+	sign_lbl.font = font
+	sign_lbl.text = "街头体术模拟演练"
+	sign_lbl.font_size = 34
+	sign_lbl.pixel_size = 0.005
+	sign_lbl.outline_size = 4
+	sign_lbl.modulate = Color("c5f7e2")
+	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sign_lbl.position = Vector3(0.0, 1.85, 0.0)
+	practice_marker.add_child(sign_lbl)
+
 func make_player() -> void:
-	puppet = Character.new()
-	art.add_child(puppet)
+	puppet = PlayerScene.instantiate() as CharacterBody3D
+	puppet.dark_outfit_override = 0
+	puppet.set_mode(PlayerScript.Mode.ROAM)
 	puppet.position = ENTRY_POINT
-	puppet.rotation.y = PI
-	pivot = node_at(self, puppet.position + Vector3(0, 1.07, 0))
-	camera = Camera3D.new()
-	camera.position = Vector3(0.87, 1.38, 3.93)
-	camera.fov = 63.5
-	camera.near = 0.14
-	camera.far = 132.0
-	pivot.add_child(camera)
-	camera.rotation.x = -0.09
-	camera.current = true
+	puppet.swing_hit.connect(resolve_swing)
+	puppet.dashed.connect(dash_effect)
+	puppet.hit_taken.connect(player_hit)
+	puppet.move_started.connect(show_combat_message)
+	puppet.input_hint.connect(show_combat_message)
+	add_child(puppet)
 	puppet.reset_physics_interpolation()
+
+	sound = Sound.new()
+	add_child(sound)
+	effects = Fx.new()
+	add_child(effects)
+
+	pivot = node_at(self, puppet.position + Vector3(0, 1.07, 0))
+	camera = ChaseCamera.new()
+	add_child(camera)
+	lock_controller.configure(puppet, camera, combat_opponents)
+	update_camera(1.0, true)
 	pivot.reset_physics_interpolation()
-	camera.reset_physics_interpolation()
 
 func style(fill: String, edge: String, corners: int = 13) -> StyleBoxFlat:
 	var box := StyleBoxFlat.new()
@@ -782,7 +936,17 @@ func refresh_hints() -> void:
 		var mv: String = ic.get_action_hint("open_model_viewer", "", true)
 		viewer_button.text = "模型查看" if mv == "未绑定" else ("模型查看　" + mv)
 	if is_instance_valid(footer_hint):
-		if ic.is_gamepad():
+		if combat_active:
+			footer_hint.text = "%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避　%s 跳跃　%s 流派" % [
+				ic.get_action_hint("attack_light"),
+				ic.get_action_hint("attack_heavy", "", true),
+				ic.get_action_hint("lock_on", "", true),
+				ic.get_action_hint("cycle_lock", "", true),
+				ic.get_action_hint("dash", "", true),
+				ic.get_action_hint("jump", "", true),
+				ic.get_style_hint(),
+			]
+		elif ic.is_gamepad():
 			footer_hint.text = "%s 移动　%s 奔跑　%s 镜头　%s 菜单" % [
 				ic.get_move_hint(),
 				ic.get_action_hint("dash", "", true),
@@ -821,6 +985,11 @@ func close_conversation() -> void:
 func open_district_menu() -> void:
 	if is_instance_valid(menu_layer):
 		return
+	if combat_active:
+		puppet.controls_enabled = false
+		for g in combat_opponents:
+			if is_instance_valid(g):
+				g.set_physics_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
 	var card := UI.panel(menu_layer, Rect2(420, 148, 440, 424))
@@ -858,6 +1027,11 @@ func close_district_menu() -> void:
 	if is_instance_valid(menu_layer):
 		menu_layer.queue_free()
 		menu_layer = null
+	if combat_active:
+		puppet.controls_enabled = true
+		for g in combat_opponents:
+			if is_instance_valid(g):
+				g.set_physics_process(true)
 
 func interact() -> void:
 	if reading:
@@ -898,8 +1072,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not reading and not is_instance_valid(menu_layer) else Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not reading and not is_instance_valid(menu_layer):
-		yaw -= event.relative.x * 0.004
-		pitch = clampf(pitch - event.relative.y * 0.003, -0.64, 0.32)
+		yaw = wrapf(yaw - event.relative.x * 0.004, -PI, PI)
+		pitch = clampf(pitch + event.relative.y * 0.0024, 0.20, 0.88)
 
 	if event.is_action_pressed("toggle_fullscreen"):
 		GameSession.toggle_fullscreen()
@@ -916,7 +1090,41 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 
-	if event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant())):
+	if combat_active:
+		if event.is_action_pressed("attack_light"):
+			puppet.request_attack(false)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("attack_heavy"):
+			puppet.request_attack(true)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("lock_on"):
+			lock_controller.toggle_lock(yaw)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("cycle_lock"):
+			lock_controller.cycle_lock(yaw)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("dash"):
+			puppet.request_dash()
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("jump"):
+			puppet.request_jump()
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("style_unarmed"):
+			puppet.switch_style(0)
+			get_viewport().set_input_as_handled()
+			return
+		elif event.is_action_pressed("style_staff"):
+			puppet.switch_style(1)
+			get_viewport().set_input_as_handled()
+			return
+
+	if not combat_active and (event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant()))):
 		interact()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_model_viewer"):
@@ -928,7 +1136,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		else:
 			open_district_menu()
 		get_viewport().set_input_as_handled()
-	elif event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+	elif not combat_active and event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
 		enter_story()
 		get_viewport().set_input_as_handled()
 
@@ -948,39 +1156,318 @@ func blocked(point: Vector3) -> bool:
 			return true
 	return false
 
+func _make_combat_bar(area: Rect2, fill_color: Color, parent: Control) -> ProgressBar:
+	var bar := ProgressBar.new()
+	bar.position = area.position
+	bar.size = area.size
+	bar.show_percentage = false
+	bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bar.add_theme_stylebox_override("background", UI.style(Color("2e3e4a"), Color("2e3e4a"), 4))
+	bar.add_theme_stylebox_override("fill", UI.style(fill_color, fill_color, 4))
+	parent.add_child(bar)
+	return bar
+
+func build_combat_hud() -> void:
+	destroy_combat_hud()
+	combat_shown_hp = -1
+	combat_shown_style = -1
+	combat_shown_count = -1
+	combat_shown_target_id = -1
+	combat_hud = Control.new()
+	combat_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	combat_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	panels.add_child(combat_hud)
+
+	var top_card := panel(Rect2(436, 27, 408, 92), "142431e8", "8caaa76b", combat_hud)
+	caption("街头体术模拟演练", Rect2(16, 10, 180, 24), 16, UI.MINT, top_card)
+	combat_objective_label = caption("", Rect2(204, 10, 188, 24), 14, TINT, top_card)
+	combat_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	combat_target_label = caption("", Rect2(16, 38, 376, 22), 14, UI.MUTED, top_card)
+	combat_target_bar = _make_combat_bar(Rect2(452, 95, 376, 10), UI.AMBER, combat_hud)
+	combat_target_bar.hide()
+
+	var self_card := panel(Rect2(26, 544, 290, 92), "142431e8", "8caaa76b", combat_hud)
+	caption("久世律", Rect2(16, 10, 100, 24), 16, TINT, self_card)
+	combat_hp_label = caption("", Rect2(150, 10, 124, 24), 13, UI.MUTED, self_card)
+	combat_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	combat_hp_bar = _make_combat_bar(Rect2(42, 588, 258, 13), UI.MINT, combat_hud)
+	combat_style_label = caption("", Rect2(16, 61, 140, 22), 14, UI.MINT, self_card)
+	combat_combo_label = caption("", Rect2(160, 61, 114, 22), 13, UI.MUTED, self_card)
+	combat_combo_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	combat_flash_label = caption("", Rect2(416, 560, 448, 34), 20, UI.AMBER, combat_hud)
+	combat_flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	combat_follow_label = caption("", Rect2(416, 598, 448, 26), 15, UI.MINT, combat_hud)
+	combat_follow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	update_combat_hud()
+
+func destroy_combat_hud() -> void:
+	if is_instance_valid(combat_hud):
+		combat_hud.queue_free()
+		combat_hud = null
+	combat_objective_label = null
+	combat_target_label = null
+	combat_target_bar = null
+	combat_hp_bar = null
+	combat_hp_label = null
+	combat_style_label = null
+	combat_combo_label = null
+	combat_flash_label = null
+	combat_follow_label = null
+
+func show_combat_message(text: String) -> void:
+	if is_instance_valid(combat_flash_label):
+		combat_flash_label.text = text
+		combat_message_time = 1.2
+
+func active_practice_count() -> int:
+	var count := 0
+	for guard in combat_opponents:
+		if is_instance_valid(guard) and guard.active:
+			count += 1
+	return count
+
+func update_combat_hud() -> void:
+	if not is_instance_valid(combat_hud):
+		return
+	combat_objective_label.text = "剩余教官 %d 名" % active_practice_count()
+	if combat_shown_hp != puppet.health:
+		combat_shown_hp = puppet.health
+		combat_hp_bar.max_value = puppet.MAX_HEALTH
+		combat_hp_bar.value = combat_shown_hp
+		combat_hp_label.text = "%d / %d" % [combat_shown_hp, puppet.MAX_HEALTH]
+	if combat_shown_style != puppet.style or combat_shown_count != hit_count:
+		combat_shown_style = puppet.style
+		combat_shown_count = hit_count
+		combat_style_label.text = "流派  " + StyleBook.STYLES[combat_shown_style]
+		combat_combo_label.text = ("命中 %d 连" % hit_count) if hit_count > 0 else ("徒手快攻" if combat_shown_style == 0 else "短杖强攻")
+	var cue: String = puppet.follow_up_hint()
+	if combat_follow_label.text != cue:
+		combat_follow_label.text = cue
+	var current_locked := lock_controller.locked
+	var target_id := current_locked.get_instance_id() if is_instance_valid(current_locked) else 0
+	if target_id != combat_shown_target_id:
+		combat_shown_target_id = target_id
+		combat_target_bar.visible = target_id != 0
+		if target_id != 0:
+			var label_role := "重型体能教官" if current_locked.behavior == Opponent.GUARD else "机动体能教官"
+			combat_target_label.text = "锁定  /  " + label_role
+		else:
+			combat_target_label.text = "%s  锁定战术体能教官" % GameSession.input.get_action_hint("lock_on", "", true)
+	if target_id != 0 and is_instance_valid(current_locked):
+		combat_target_bar.max_value = current_locked.maximum
+		combat_target_bar.value = current_locked.health
+
+func start_practice_combat() -> void:
+	if combat_active:
+		return
+	combat_active = true
+	hit_count = 0
+	hit_clock = 0.0
+	combat_message_time = 0.0
+	puppet.health = puppet.MAX_HEALTH
+	puppet.sprint_held = false
+	puppet.set_mode(PlayerScript.Mode.COMBAT)
+	if is_instance_valid(practice_marker):
+		practice_marker.hide()
+
+	var specs := [
+		{"pos": Vector3(5.2, 0.05, -39.5), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
+		{"pos": Vector3(8.2, 0.05, -39.0), "behavior": Opponent.GUARD, "heading": Vector3.BACK},
+	]
+	for spec in specs:
+		var guard := Opponent.new()
+		guard.position = spec["pos"]
+		guard.behavior = int(spec["behavior"])
+		guard.heading = spec["heading"]
+		guard.destination = puppet
+		guard.engaged = true
+		guard.fall_y_threshold = -3.2
+		guard.configure_bounds(true, PRACTICE_ENEMY_BOUNDS)
+		guard.attack_landed.connect(enemy_strike)
+		guard.defeated.connect(enemy_down)
+		add_child(guard)
+		guard.reset_physics_interpolation()
+		combat_opponents.append(guard)
+
+	lock_controller.configure(puppet, camera, combat_opponents)
+	lock_controller.set_lock(null)
+	build_combat_hud()
+	refresh_hints()
+	show_combat_message("街头体术模拟演练开始")
+
+func end_practice_combat(cleared: bool) -> void:
+	if not combat_active:
+		return
+	combat_active = false
+	practice_rearm_required = true
+	hit_count = 0
+	hit_clock = 0.0
+	lock_controller.set_lock(null)
+	for guard in combat_opponents:
+		if is_instance_valid(guard):
+			guard.queue_free()
+	combat_opponents.clear()
+	lock_controller.targets = combat_opponents
+	destroy_combat_hud()
+	puppet.controls_enabled = true
+	puppet.health = puppet.MAX_HEALTH
+	puppet.set_mode(PlayerScript.Mode.ROAM)
+	if is_instance_valid(practice_marker):
+		practice_marker.show()
+	refresh_hints()
+	if is_instance_valid(detail):
+		detail.text = "演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游"
+
+func terrain_blocks(from: Vector3, to: Vector3) -> bool:
+	terrain_trace.from = from + Vector3.UP * 0.87
+	terrain_trace.to = to + Vector3.UP * 0.87
+	return not get_world_3d().direct_space_state.intersect_ray(terrain_trace).is_empty()
+
+func resolve_swing(move: Dictionary, direction: Vector3) -> void:
+	if not combat_active:
+		return
+	var center := puppet.global_position
+	var hit := 0
+	var blocked_by_wall := false
+	for guard in combat_opponents:
+		if not is_instance_valid(guard) or not guard.active:
+			continue
+		var offset := guard.global_position - center
+		if absf(offset.y) > 1.55:
+			continue
+		offset.y = 0.0
+		var distance := offset.length()
+		if distance <= float(move["reach"]) and (distance < 0.48 or direction.dot(offset.normalized()) >= float(move["arc"])):
+			if terrain_blocks(center, guard.global_position):
+				blocked_by_wall = true
+				continue
+			var push_direction := offset.normalized() if move.get("dive", false) and distance > 0.03 else direction
+			guard.hurt(move, push_direction)
+			hit += 1
+			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
+	if hit > 0:
+		if move.get("jump_cancel", false):
+			puppet.offer_jump_cancel()
+		hit_count += hit
+		hit_clock = 1.6
+		puppet.hitstop = float(move["stop"])
+		shake = 0.115 if float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
+	elif blocked_by_wall:
+		show_combat_message("障碍挡住了攻击")
+	effects.slash(center, direction, float(move["reach"]), hit > 0)
+
+func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
+	if not combat_active or not is_instance_valid(guard):
+		return
+	if not guard.warns_at(puppet.global_position) or terrain_blocks(guard.global_position, puppet.global_position):
+		return
+	var offset := puppet.global_position - guard.global_position
+	offset.y = 0.0
+	if not puppet.take_damage(damage, offset.normalized()) and puppet.is_evading():
+		show_combat_message("闪避成功")
+
+func player_hit(_damage: int) -> void:
+	if not combat_active:
+		return
+	shake = 0.13
+	hit_count = 0
+	sound.play_effect("hurt", puppet.global_position)
+	if puppet.health <= 0:
+		end_practice_combat(false)
+
+func enemy_down(guard: CharacterBody3D) -> void:
+	if not combat_active:
+		return
+	lock_controller.on_target_defeated(guard)
+	if active_practice_count() == 0:
+		end_practice_combat(true)
+
+func dash_effect(direction: Vector3, airborne: bool) -> void:
+	if not combat_active:
+		return
+	sound.play_effect("air", puppet.global_position)
+	show_combat_message("空气爆发" if airborne else "闪避")
+	for i in range(4 if airborne else 2):
+		var trail := puppet.global_position - direction * i * 0.38
+		trail.y += 0.8 - i * 0.082
+		effects.pulse(trail, "air" if airborne else "dash", 0.44 - i * 0.078)
+
+func _physics_process(_delta: float) -> void:
+	if not is_instance_valid(puppet) or not is_instance_valid(camera):
+		return
+	camera.sample_collision(puppet.global_position + Vector3.UP * 1.25, yaw, pitch)
+	if motion != Vector3.ZERO:
+		puppet.desire = motion
+		puppet.sprint_held = false
+	elif reading or is_instance_valid(menu_layer):
+		puppet.desire = Vector3.ZERO
+		puppet.sprint_held = false
+	elif not override_control:
+		var move_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		puppet.desire = Vector3(move_vec.x, 0.0, move_vec.y).rotated(Vector3.UP, yaw)
+		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
+
+	if not combat_active and not reading and not is_instance_valid(menu_layer) and is_instance_valid(practice_trigger):
+		var inside := practice_trigger.overlaps_body(puppet)
+		if practice_rearm_required:
+			if not inside:
+				practice_rearm_required = false
+		elif inside:
+			start_practice_combat()
+
+	if combat_active:
+		var preparing := false
+		for guard in combat_opponents:
+			if is_instance_valid(guard) and guard.active and guard.engaged and guard.prep > 0.0:
+				preparing = true
+		for guard in combat_opponents:
+			if is_instance_valid(guard):
+				guard.can_start = guard.engaged and (not preparing or guard.prep > 0.0)
+
+func update_camera(delta: float, snap: bool = false) -> void:
+	if not is_instance_valid(puppet) or not is_instance_valid(camera):
+		return
+	var fighter_origin := puppet.global_position if snap else puppet.get_global_transform_interpolated().origin
+	var anchor := fighter_origin + Vector3.UP * 1.25
+	var focus := anchor
+	if combat_active:
+		var cam_track := lock_controller.update_camera_tracking(
+			anchor,
+			fighter_origin,
+			yaw,
+			delta,
+			snap,
+			Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or manual_camera,
+			true
+		)
+		yaw = cam_track["yaw"]
+		focus = cam_track["focus"]
+	shake = maxf(0.0, shake - delta * 1.9)
+	camera.follow(anchor, focus, yaw, pitch, shake, delta)
+
 func _process(delta: float) -> void:
 	elapsed += delta
-	var move_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var input := Vector3(move_vec.x, 0, move_vec.y).rotated(Vector3.UP, yaw)
-	if reading or is_instance_valid(menu_layer):
-		input = Vector3.ZERO
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	manual_camera = cam_vec.length_squared() > 0.01
 	if not reading and not is_instance_valid(menu_layer) and cam_vec.length_squared() > 0.0:
-		yaw -= cam_vec.x * 2.2 * delta
-		pitch = clampf(pitch - cam_vec.y * 1.4 * delta, -0.64, 0.32)
-	var speed := 6.3 if Input.is_action_pressed("dash") else 3.78
-	if motion != Vector3.ZERO:
-		input = motion
-		speed = 4.05
-	var at := puppet.position
-	var target := at + input * speed * minf(delta, 0.035)
-	if not blocked(Vector3(target.x, 0, at.z)):
-		at.x = target.x
-	if not blocked(Vector3(at.x, 0, target.z)):
-		at.z = target.z
-	var moving := at.distance_squared_to(puppet.position) > 0.000002 and input.length_squared() > 0.001
-	if input.length_squared() > 0.001:
-		facing = atan2(input.x, input.z)
-	puppet.rotation.y = lerp_angle(puppet.rotation.y, facing, 1.0 - exp(-delta * 11.0))
-	puppet.play_motion(("Run" if speed >= 6.0 else "Walk") if moving else "Idle")
-	puppet.position = at
-	puppet.position.y = -0.197 if at.x < 1.0 and at.x > -8.8 else 0.0
-	pivot.position = pivot.position.lerp(puppet.position + Vector3(0, 1.07, 0), 1.0 - exp(-delta * 7.0))
+		yaw = wrapf(yaw - cam_vec.x * 2.5 * delta, -PI, PI)
+		pitch = clampf(pitch + cam_vec.y * 1.45 * delta, 0.20, 0.88)
+	update_camera(delta)
+	pivot.position = puppet.position + Vector3(0, 1.07, 0)
 	pivot.rotation.y = yaw
-	camera.rotation.x = pitch
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
-	preview.visible = (near_notice() or near_assistant()) and not reading and not is_instance_valid(menu_layer)
+	if combat_active:
+		hit_clock = maxf(0.0, hit_clock - delta)
+		combat_message_time = maxf(0.0, combat_message_time - delta)
+		if hit_clock == 0.0:
+			hit_count = 0
+		if combat_message_time == 0.0 and is_instance_valid(combat_flash_label):
+			combat_flash_label.text = ""
+		update_combat_hud()
+	preview.visible = (not combat_active) and (near_notice() or near_assistant()) and not reading and not is_instance_valid(menu_layer)
 	if preview.visible:
 		action.text = "%s　%s" % [_interact_prompt_key(), "查看大霸星祭通告" if near_notice() else "和相原聊聊"]
 	if detail_seen:

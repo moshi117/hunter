@@ -57,6 +57,7 @@ if (-not $UseExe) {
     $results += Invoke-Step 'actions' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_actions.gd')) 'MOVE_CHECK_OK'
     $results += Invoke-Step 'tuning' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_tuning.gd')) 'TUNING_CHECK_OK'
     $results += Invoke-Step 'encounters' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_encounters.gd')) 'ENCOUNTER_CHECK_OK'
+    $results += Invoke-Step 'unified-player' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_unified_player.gd')) 'UNIFIED_PLAYER_CHECK_OK'
     $results += Invoke-Step 'story-lint' ($Base + @('--headless', '--script', 'res://tools/qa/lint_story.gd')) 'STORY_LINT_OK'
     $results += Invoke-Step 'story-ext' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_story_extensibility.gd')) 'STORY_EXTENSIBILITY_OK'
 }
