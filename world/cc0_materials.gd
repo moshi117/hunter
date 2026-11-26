@@ -6,6 +6,10 @@ const PBR_PRESETS := {
 	"pavers": {"diff": "pavers_diff.jpg", "nor": "pavers_nor.jpg"},
 	"concrete": {"diff": "concrete_diff.jpg", "nor": "concrete_nor.jpg"},
 	"plaster": {"diff": "plaster_diff.jpg", "nor": "plaster_nor.jpg"},
+	"grass": {"diff": "grass_diff.jpg", "nor": "grass_nor.jpg"},
+	"arch_panel": {"diff": "arch_panel_diff.jpg", "nor": "arch_panel_nor.jpg"},
+	"wood": {"diff": "wood_diff.jpg", "nor": "wood_nor.jpg"},
+	"metal": {"diff": "metal_diff.jpg", "nor": "metal_nor.jpg"},
 }
 const SKY_FILES := {
 	"day": "sky_day.jpg",

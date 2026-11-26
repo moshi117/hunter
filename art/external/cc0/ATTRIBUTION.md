@@ -11,3 +11,9 @@ All files in this directory were fetched via \	ools/fetch_cc0_assets.ps1\ from *
 | \pavers_diff.jpg\, \pavers_nor.jpg\ | concrete_pavers_02 (1K) | Sidewalks, plazas & park walkways |
 | \concrete_diff.jpg\, \concrete_nor.jpg\ | concrete_floor_02 (1K) | Skybridges, rooftops & warehouse decks |
 | \plaster_diff.jpg\, \plaster_nor.jpg\ | plastered_wall_02 (1K) | Academy City architectural facades |
+
+### Scenic Expansion Pack (CC0 1.0 — Poly Haven)
+- `grass_diff.jpg` / `grass_nor.jpg`: `leafy_grass` (Poly Haven, CC0)
+- `arch_panel_diff.jpg` / `arch_panel_nor.jpg`: `brushed_concrete` (Poly Haven, CC0)
+- `wood_diff.jpg` / `wood_nor.jpg`: `wood_planks` (Poly Haven, CC0)
+- `metal_diff.jpg` / `metal_nor.jpg`: `blue_metal_plate` (Poly Haven, CC0)

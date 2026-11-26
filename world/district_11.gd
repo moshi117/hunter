@@ -1,6 +1,7 @@
 extends "res://world/open_district_base.gd"
 
 const ArtLib = preload("res://art_library.gd")
+const ScenicKit = preload("res://world/scenic_kit.gd")
 
 func _configure_district() -> void:
 	district_id = 11
@@ -29,7 +30,7 @@ func _build_environment() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color("18293b")
 	env.fog_light_energy = 0.7
-	env.fog_density = 0.0034
+	env.fog_density = 0.0030
 	env.fog_sky_affect = 0.22
 	var we := WorldEnvironment.new()
 	we.environment = env
@@ -92,6 +93,24 @@ func _build_world_geometry() -> void:
 		for mz: float in [-62.0, 8.0, 48.0]:
 			piece(art, Vector3(mx, 5.5, mz), Vector3(0.32, 11.0, 0.32), steel_dark, "column", false)
 			part(art, mx, 11.1, mz, 1.8, 0.24, 0.65, lamp_sodium, false)
+
+	# Moonlit North Harbor Canal Water, Safety Lane Lines, Solid Cargo Pallets & Illuminated Night Skyline
+	for lx: float in [-10.0, 10.0]:
+		part(art, lx, 0.03, 12.0, 0.22, 0.02, 46.0, lamp_sodium, false)
+	for cx: float in [-18.5, 18.5]:
+		solid_box(Vector3(cx, 0.65, 14.0), Vector3(2.2, 1.3, 1.8), container_amber, false)
+		solid_box(Vector3(cx + (2.4 if cx > 0.0 else -2.4), 0.45, 14.2), Vector3(1.6, 0.9, 1.6), container_teal, false)
+	var night_water := ScenicKit.make_water_material("2d7f9e", "0d2f4a")
+	part(art, 0.0, -0.22, -118.0, 260.0, 0.14, 52.0, night_water, false)
+	for bx in range(-72, 76, 18):
+		part(art, float(bx), 0.55, -89.5, 0.35, 1.1, 0.35, beacon_mint, false)
+	for tx: float in [-32.0, -16.0, 16.0, 32.0]:
+		ScenicKit.add_scenic_tree(art, Vector3(tx, 0.0, 54.0), "emerald", 1.05)
+
+	var night_glass := ScenicKit.make_curtain_wall("2b5a75", "526c7c", "ffe29c", 1.25)
+	var night_wall := CC0.make_pbr_material("arch_panel", Color("506575"), Vector3.ONE * 0.24, 0.78)
+	ScenicKit.add_ambient_particles(art, Vector3(0.0, 6.5, 0.0), Vector3(52.0, 5.5, 52.0), 68, "a8e8ff")
+	ScenicKit.add_horizon_skyline(art, 146.0, 28, night_glass, night_wall, "76f0c8")
 
 func _populate_open_world() -> void:
 	add_rail_station_kiosk(Vector3(0.0, 0.0, 38.0), "物流港站")

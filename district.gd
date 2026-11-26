@@ -18,6 +18,7 @@ const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const ArtLib = preload("res://art_library.gd")
+const ScenicKit = preload("res://world/scenic_kit.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
@@ -179,8 +180,8 @@ func make_light() -> void:
 	env.fog_density = 0.0018
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.09
-	env.adjustment_contrast = 1.045
+	env.adjustment_saturation = 1.11
+	env.adjustment_contrast = 1.05
 	var environment := WorldEnvironment.new()
 	environment.environment = env
 	add_child(environment)
@@ -891,20 +892,20 @@ func _ow_wind_turbine(pos: Vector3, tower_h: float, speed: float) -> void:
 func build_open_world_expansion() -> void:
 	var pavers := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f0eadd"), Vector3.ONE * 0.28, 0.82)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("7a8b96"), Vector3.ONE * 0.22, 0.86)
-	var concrete := CC0.make_pbr_material("concrete", Color("ccd6db"), Vector3.ONE * 0.24, 0.78)
-	var plaster := CC0.make_pbr_material("plaster", Color("f2ece2"), Vector3.ONE * 0.24, 0.80)
-	var grass := material("5f9c6b", 0.92)
-	var water := material("5ec4d4", 0.18, 0.18, 0.22)
+	var concrete := CC0.make_pbr_material("arch_panel", Color("dce3e6"), Vector3.ONE * 0.24, 0.74)
+	var plaster := CC0.make_pbr_material("plaster", Color("f4eee4"), Vector3.ONE * 0.24, 0.78)
+	var grass := CC0.make_pbr_material("grass", Color("92c786"), Vector3.ONE * 0.24, 0.90)
 	var mint_glow := material("7ce8cc", 0.35, 0.0, 0.85)
-	var glass_sky := material("6393a3", 0.20, 0.38)
-	var trim_teal := material("416d73", 0.48, 0.25)
+	var glass_sky := ScenicKit.make_curtain_wall("529cb8", "e2ecef", "ffe3a8", 0.14)
+	var glass_teal := ScenicKit.make_curtain_wall("49969e", "dbe8e8", "d6f5ff", 0.14)
+	var trim_teal := CC0.make_pbr_material("metal", Color("6c9aa2"), Vector3.ONE * 0.34, 0.42, 0.44)
 
 	# 236m x 232m Open-World Ground Slabs arranged cleanly AROUND the original central street strip!
-	# (Original road at x=-3.8 y=-0.195 and east/west sidewalks stay 100% preserved)
+	# (Original street slabs span x:-16..12.7, z:-96.5..40.5 — non-overlapping bounds eliminate all Z-fighting!)
 	_ow_solid(Vector3(-67.0, -0.35, 0.0), Vector3(102.0, 0.70, 232.0), pavers, false)
 	_ow_solid(Vector3(65.35, -0.35, 0.0), Vector3(105.3, 0.70, 232.0), pavers, false)
-	_ow_solid(Vector3(-1.65, -0.35, 65.25), Vector3(28.7, 0.70, 101.5), asphalt, false)
-	_ow_solid(Vector3(-1.65, -0.35, -79.5), Vector3(28.7, 0.70, 73.0), asphalt, false)
+	_ow_solid(Vector3(-1.65, -0.35, 78.25), Vector3(28.7, 0.70, 75.5), asphalt, false)
+	_ow_solid(Vector3(-1.65, -0.35, -106.25), Vector3(28.7, 0.70, 19.5), asphalt, false)
 
 	# Outer 236m x 232m world perimeter walls
 	for spec in [
@@ -915,10 +916,9 @@ func build_open_world_expansion() -> void:
 	]:
 		_add_box_collider(colliders_root, spec[0], spec[1])
 
-	# --- Landmark 1: Elevated Pedestrian Skybridge & Rooftop Air-Burst Course (z = 24.5, y = 4.2m) ---
+	# --- Landmark 1: Elevated Glass-Roof Pedestrian Skybridge & Rooftop Air-Burst Course (z = 24.5, y = 4.2m) ---
 	_ow_solid(Vector3(0.0, 4.05, 24.5), Vector3(52.0, 0.32, 5.4), concrete)
-	part(art, 0.0, 4.65, 27.05, 52.0, 0.14, 0.14, mint_glow, false)
-	part(art, 0.0, 4.65, 21.95, 52.0, 0.14, 0.14, mint_glow, false)
+	ScenicKit.add_glass_skybridge_canopy(art, Vector3(0.0, 4.2, 24.5), 50.0, 5.4, 4.2, "7ce8cc")
 	for px in [-24.0, -11.0, 11.0, 24.0]:
 		_ow_solid(Vector3(px, 2.0, 24.5), Vector3(0.85, 4.0, 0.85), trim_teal)
 	_ow_ramp(Vector3(-26.0, 0.0, 39.0), Vector3(-26.0, 4.2, 27.0), 4.6, concrete)
@@ -934,14 +934,11 @@ func build_open_world_expansion() -> void:
 	_ow_solid(Vector3(-46.0, 2.8, 72.0), Vector3(9.5, 5.6, 4.2), plaster)
 	part(art, -46.0, 5.75, 72.0, 10.6, 0.4, 4.8, trim_teal, false)
 	word(art, "第七学区 · 学舍之园外墙门岗", Vector3(-46.0, 4.4, 69.8), 0.42, "f4fffa")
-	part(art, -46.0, 0.03, 56.0, 34.0, 0.06, 20.0, grass, false)
+	part(art, -46.0, 0.03, 56.0, 38.0, 0.06, 24.0, grass, false)
 
-	# --- Landmark 3: West Windmill Fountain Park (NW: x=-84..-24, z=-64..-10) ---
-	part(art, -54.0, 0.03, -34.0, 52.0, 0.06, 46.0, grass, false)
-	_ow_solid(Vector3(-54.0, 0.42, -34.0), Vector3(11.0, 0.84, 11.0), concrete)
-	part(art, -54.0, 0.88, -34.0, 9.4, 0.12, 9.4, water, false)
-	piece(art, Vector3(-54.0, 2.2, -34.0), Vector3(1.2, 2.8, 1.2), plaster, "column")
-	piece(art, Vector3(-54.0, 3.8, -34.0), Vector3(2.4, 0.4, 2.4), water, "column", false)
+	# --- Landmark 3: West Windmill Scenic Fountain Park (NW: x=-84..-24, z=-64..-10) ---
+	part(art, -54.0, 0.03, -34.0, 56.0, 0.06, 50.0, grass, false)
+	ScenicKit.add_scenic_fountain(art, colliders_root, Vector3(-54.0, 0.0, -34.0), 6.2)
 
 	# --- Landmark 4: North Science Observatory Plaza (N: z=-100..-64) ---
 	_ow_solid(Vector3(0.0, 1.2, -88.0), Vector3(22.0, 2.4, 22.0), concrete)
@@ -949,21 +946,50 @@ func build_open_world_expansion() -> void:
 	part(art, 0.0, 2.6, -76.8, 18.0, 0.25, 0.25, mint_glow, false)
 	word(art, "第七学区 · 科学观测广场", Vector3(0.0, 3.6, -76.7), 0.48, "eafff6")
 
-	# --- Surrounding Academy City Skyline Blocks (East Research Blvd & Outer Ring) ---
+	# --- High-Craft Academy City Skyscrapers (Curtain Wall + Podium + Comms Spires) ---
 	for i in range(6):
 		var bz := -76.0 + i * 28.0
-		var bh := 16.0 + float((i * 5) % 4) * 5.5
-		_ow_solid(Vector3(74.0, bh * 0.5, bz), Vector3(18.0, bh, 18.0), plaster if i % 2 == 0 else concrete)
-		part(art, 64.8, bh * 0.52, bz, 0.22, bh * 0.5, 13.0, glass_sky, false)
+		var bh := 18.0 + float((i * 5) % 4) * 6.5
+		ScenicKit.add_anime_tower(art, colliders_root, Vector3(74.0, 0.0, bz), 17.5, 17.5, bh, glass_sky if i % 2 == 0 else glass_teal, plaster if i % 2 == 0 else concrete, "7ce8cc")
 	for i in range(5):
 		var bx := -92.0 + i * 24.0
-		var bh := 18.0 + float((i * 3) % 4) * 6.0
-		_ow_solid(Vector3(bx, bh * 0.5, -104.0), Vector3(17.0, bh, 14.0), concrete if i % 2 == 0 else plaster)
-		part(art, bx, bh * 0.55, -96.8, 12.5, bh * 0.46, 0.22, glass_sky, false)
+		var bh := 20.0 + float((i * 3) % 4) * 7.0
+		ScenicKit.add_anime_tower(art, colliders_root, Vector3(bx, 0.0, -104.0), 16.5, 14.0, bh, glass_teal if i % 2 == 0 else glass_sky, concrete if i % 2 == 0 else plaster, "86e8ff")
 	for i in range(4):
 		var bx := 26.0 + i * 24.0
-		var bh := 14.0 + float(i % 3) * 5.0
-		_ow_solid(Vector3(bx, bh * 0.5, 92.0), Vector3(17.0, bh, 15.0), plaster if i % 2 == 0 else concrete)
+		var bh := 16.0 + float(i % 3) * 6.0
+		ScenicKit.add_anime_tower(art, colliders_root, Vector3(bx, 0.0, 92.0), 16.5, 14.5, bh, glass_sky, plaster if i % 2 == 0 else concrete, "7ce8cc")
+
+	# --- Lush Sakura Cherry-Blossom & Sunlit Summer Trees Across District 7 ---
+	for t_spec in [
+		[Vector3(-36.0, 0.0, -46.0), "sakura", 1.15],
+		[Vector3(-68.0, 0.0, -48.0), "sakura", 1.20],
+		[Vector3(-72.0, 0.0, -24.0), "emerald", 1.10],
+		[Vector3(-36.0, 0.0, -14.0), "sakura", 1.05],
+		[Vector3(-66.0, 0.0, -14.0), "emerald", 1.15],
+		[Vector3(-32.0, 0.0, 48.0), "sakura", 1.15],
+		[Vector3(-60.0, 0.0, 48.0), "sakura", 1.15],
+		[Vector3(-32.0, 0.0, 68.0), "emerald", 1.05],
+		[Vector3(-60.0, 0.0, 68.0), "sakura", 1.10],
+		[Vector3(-18.0, 0.0, 34.0), "sakura", 1.00],
+		[Vector3(18.0, 0.0, 34.0), "sakura", 1.00],
+		[Vector3(-18.0, 0.0, 52.0), "emerald", 1.05],
+		[Vector3(18.0, 0.0, 52.0), "emerald", 1.05],
+		[Vector3(-22.0, 0.0, -68.0), "sakura", 1.10],
+		[Vector3(22.0, 0.0, -68.0), "sakura", 1.10],
+		[Vector3(38.0, 0.0, -34.0), "emerald", 1.12],
+		[Vector3(38.0, 0.0, -4.0), "sakura", 1.08],
+		[Vector3(38.0, 0.0, 54.0), "emerald", 1.10],
+	]:
+		ScenicKit.add_scenic_tree(art, t_spec[0], str(t_spec[1]), float(t_spec[2]))
+
+	# Drifting Sakura petals in sunlit breeze + scenic boulevard flowerbeds & 360-degree Horizon Skyline
+	ScenicKit.add_flowerbed_island(art, Vector3(-20.0, 0.0, 44.0), 6.2)
+	ScenicKit.add_flowerbed_island(art, Vector3(20.0, 0.0, 44.0), 6.2)
+	ScenicKit.add_plaza_cafe_cluster(art, Vector3(-34.0, 0.0, 44.0), "f4faf8")
+	ScenicKit.add_plaza_cafe_cluster(art, Vector3(36.0, 0.0, 44.0), "fcebe6")
+	ScenicKit.add_ambient_particles(art, Vector3(-24.0, 7.5, 10.0), Vector3(68.0, 6.0, 68.0), 96, "ffdce8")
+	ScenicKit.add_horizon_skyline(art, 162.0, 32, glass_sky, concrete, "7ce8cc")
 
 	# --- 5 Iconic Rotating Academy City Wind Turbines ---
 	_ow_wind_turbine(Vector3(-66.0, 0.0, -46.0), 38.0, 0.72)
