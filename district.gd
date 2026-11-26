@@ -205,6 +205,7 @@ func make_light() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 88.0
+	WorldRegistry.apply_sun_quality(sun)
 	sun.shadow_normal_bias = 0.72
 	sun.shadow_bias = 0.05
 	sun.light_angular_distance = 0.75

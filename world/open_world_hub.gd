@@ -206,7 +206,9 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
 
 func _refresh_quality() -> void:
-	WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
+	if is_instance_valid(world_env_ref):
+		WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
+	WorldRegistry.apply_sun_quality(sun_ref)
 
 func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):

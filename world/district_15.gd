@@ -49,6 +49,7 @@ func _build_environment() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 76.0
+	WorldRegistry.apply_sun_quality(sun)
 	add_child(sun)
 	sun_light = sun
 

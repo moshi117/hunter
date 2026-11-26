@@ -53,9 +53,7 @@ func _build_environment() -> void:
 	GameSession.display_settings.quality_changed.connect(_update_port_shadows)
 
 func _update_port_shadows() -> void:
-	var tier := WorldRegistry.quality_tier
-	sun_light.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if tier == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
-	sun_light.directional_shadow_max_distance = [50.0, 64.0, 76.0][tier]
+	WorldRegistry.apply_sun_quality(sun_light)
 
 func _build_world_geometry() -> void:
 	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("a8bcc9"), Vector3.ONE * 0.24, 0.86)

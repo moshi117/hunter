@@ -60,6 +60,12 @@ static func get_time_label(time_id: String) -> String:
 			return "%s %s" % [str(t.get("label", "")), str(t.get("clock", ""))]
 	return "晴朗正午 13:30"
 
+static func apply_sun_quality(sun: DirectionalLight3D) -> void:
+	if not is_instance_valid(sun):
+		return
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS if quality_tier == 0 else DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+	sun.directional_shadow_max_distance = [52.0, 66.0, 78.0][quality_tier]
+
 static func apply_realtime_quality(env: Environment, time_id: String = "day") -> void:
 	if env == null:
 		return
@@ -70,10 +76,10 @@ static func apply_realtime_quality(env: Environment, time_id: String = "day") ->
 	env.ssao_radius = 1.25
 	env.ssao_intensity = 1.30
 	env.ssao_power = 1.45
-	env.ssil_enabled = true
+	env.ssil_enabled = quality_tier >= 1
 	env.ssil_radius = 3.8
 	env.ssil_intensity = [0.38, 0.48, 0.55][quality_tier]
-	env.ssr_enabled = true
+	env.ssr_enabled = quality_tier >= 1
 	env.ssr_max_steps = [14, 22, 40][quality_tier]
 	env.ssr_fade_in = 0.15
 	env.ssr_fade_out = 2.0
@@ -104,6 +110,7 @@ static func apply_time_atmosphere(world_env: WorldEnvironment, sun: DirectionalL
 	var scenic_kit: GDScript = load("res://world/scenic_kit.gd")
 	if scenic_kit != null:
 		scenic_kit.sync_time_of_day(time_id)
+	apply_sun_quality(sun)
 	match time_id:
 		"evening":
 			env.sky.sky_material = cc0_script.make_sky_material("evening", 1.02)
