@@ -1,0 +1,215 @@
+extends Node3D
+
+const Character = preload("res://kuse_character.gd")
+const DISTRICT = "res://district.tscn"
+const MOTIONS := ["Idle", "Walk", "Run"]
+const MoveBook = preload("res://act/moves.gd")
+const CLIP_LABELS := {
+	"Idle": "待机", "Walk": "行走", "Run": "奔跑",
+	"Punch1": "徒手一段", "Punch2": "徒手二段", "Punch3": "徒手三段",
+	"Staff1": "训练棍一段", "Staff2": "训练棍二段", "Staff3": "训练棍三段",
+	"JumpRise": "起跳", "JumpFall": "下落", "Land": "落地缓冲", "AirBurst": "空气爆发",
+	"DodgeForward": "前闪", "DodgeBack": "后闪", "DodgeLeft": "左闪", "DodgeRight": "右闪",
+	"Stagger": "受击", "DiveElbowLand": "肘击落地", "StaffPlungeLand": "砸棍落地",
+}
+const INK := Color("e4ece5")
+var hero: Node3D
+var camera: Camera3D
+var font: SystemFont
+var ui: Control
+var status: Label
+var action_picker: OptionButton
+var staff: MeshInstance3D
+var pose := 0
+var angle := -0.23
+var distance := 2.45
+var framing := 0.95
+
+func _ready() -> void:
+	hero = Character.new()
+	add_child(hero)
+	staff = hero.attach_staff()
+	hero.position.x = 0.37
+	hero.rotation.y = angle
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("2b444c")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("bfd6e1")
+	env.ambient_light_energy = 0.65
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 4.0
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	light(Vector3(-27, -26, 0), Color("fff5eb"), 1.72)
+	light(Vector3(-17, 146, 0), Color("86bcdf"), 0.92)
+	camera = Camera3D.new()
+	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+	add_child(camera)
+	set_framing(false)
+	make_interface()
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--model-capture="):
+			capture_samples(arg.trim_prefix("--model-capture="))
+
+func light(tilt: Vector3, hue: Color, energy: float) -> void:
+	var source := DirectionalLight3D.new()
+	source.rotation_degrees = tilt
+	source.light_color = hue
+	source.light_energy = energy
+	add_child(source)
+
+func set_framing(close: bool) -> void:
+	framing = 1.646 if close else 0.95
+	distance = 0.52 if close else 2.22
+	place_camera()
+
+func place_camera() -> void:
+	hero.position.x = lerpf(0.115, 0.37, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
+	camera.size = distance
+	var offset := 0.25 if distance > 1.2 else 0.058
+	camera.position = Vector3(offset, framing + 0.07, 4.4)
+	camera.look_at(Vector3(offset, framing, 0))
+
+func make_interface() -> void:
+	font = SystemFont.new()
+	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
+	var layer := CanvasLayer.new()
+	add_child(layer)
+	ui = Control.new()
+	layer.add_child(ui)
+	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	caption("H U N T E R", Rect2(49, 56, 275, 32), 20, Color("a9cbbd"))
+	caption("久世律", Rect2(48, 106, 318, 61), 44)
+	caption("白大褂常服　/　角色试模", Rect2(51, 190, 318, 32), 17, Color("c0d2c8"))
+	status = caption("待机", Rect2(51, 299, 299, 27), 15, Color("b2c8bf"))
+	bind_button("1  待机", Rect2(50, 337, 82, 37), select_pose.bind(0))
+	bind_button("2  行走", Rect2(140, 337, 82, 37), select_pose.bind(1))
+	bind_button("3  奔跑", Rect2(230, 337, 82, 37), select_pose.bind(2))
+	make_action_picker()
+	bind_button("重播", Rect2(260, 391, 79, 38), replay)
+	bind_button("F  全身 / 近景", Rect2(50, 449, 133, 38), toggle_framing)
+	bind_button("返回街区", Rect2(196, 449, 143, 38), leave)
+	caption("拖动右键旋转　滚轮缩放", Rect2(51, 640, 310, 27), 14, Color("b8cdc6"))
+
+func caption(title: String, area: Rect2, size: int, color: Color = INK) -> Label:
+	var label := Label.new()
+	label.position = area.position
+	label.size = area.size
+	label.text = title
+	label.add_theme_font_override("font", font)
+	label.add_theme_font_size_override("font_size", size)
+	label.add_theme_color_override("font_color", color)
+	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(label)
+	return label
+
+func bind_button(title: String, area: Rect2, callback: Callable) -> void:
+	var button := Button.new()
+	button.text = title
+	button.position = area.position
+	button.size = area.size
+	button.focus_mode = Control.FOCUS_NONE
+	button.add_theme_font_override("font", font)
+	button.add_theme_font_size_override("font_size", 15)
+	var shape := StyleBoxFlat.new()
+	shape.bg_color = Color("264047")
+	shape.border_color = Color("78928c")
+	shape.set_border_width_all(1)
+	shape.set_corner_radius_all(8)
+	button.add_theme_stylebox_override("normal", shape)
+	var hover := shape.duplicate() as StyleBoxFlat
+	hover.bg_color = Color("567d7d")
+	button.add_theme_stylebox_override("hover", hover)
+	button.pressed.connect(callback)
+	ui.add_child(button)
+
+func select_pose(index: int) -> void:
+	pose = index
+	var clip: String = MOTIONS[index]
+	for i in range(action_picker.item_count):
+		if action_picker.get_item_metadata(i) == clip:
+			action_picker.select(i)
+			break
+	replay()
+
+func make_action_picker() -> void:
+	var labels := CLIP_LABELS.duplicate()
+	for group in MoveBook.SPECIAL:
+		for entry in group.values():
+			labels[entry["clip"]] = entry["label"]
+	action_picker = OptionButton.new()
+	action_picker.position = Vector2(50, 391)
+	action_picker.size = Vector2(199, 38)
+	action_picker.add_theme_font_override("font", font)
+	action_picker.add_theme_font_size_override("font_size", 15)
+	action_picker.get_popup().add_theme_font_override("font", font)
+	action_picker.get_popup().max_size.y = 450
+	for id in labels:
+		if hero.animations.has_animation(id):
+			var slot := action_picker.item_count
+			action_picker.add_item(labels[id])
+			action_picker.set_item_metadata(slot, id)
+	action_picker.item_selected.connect(func(_index: int) -> void: replay())
+	ui.add_child(action_picker)
+	action_picker.select(0)
+
+func replay() -> void:
+	var index := action_picker.selected
+	var clip: String = action_picker.get_item_metadata(index)
+	if is_instance_valid(staff):
+		staff.visible = clip.contains("Staff") or clip == "LowSweep"
+	hero.play_motion(clip, 1.0, 0.09)
+	hero.animations.play(clip)
+	hero.animations.seek(0.0, true)
+	status.text = action_picker.get_item_text(index)
+
+func toggle_framing() -> void:
+	set_framing(distance > 1.2)
+
+func leave() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	get_tree().change_scene_to_file(DISTRICT)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo:
+		match event.keycode:
+			KEY_1: select_pose(0)
+			KEY_2: select_pose(1)
+			KEY_3: select_pose(2)
+			KEY_F: toggle_framing()
+			KEY_ESCAPE: leave()
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
+		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+			distance = clampf(distance * (0.85 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.18), 0.40, 3.0)
+			framing = lerpf(1.68, 0.95, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
+			place_camera()
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		angle += event.relative.x * 0.012
+		hero.rotation.y = angle
+
+func capture_frame(directory: String, key: String) -> void:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(directory.path_join(key + ".png"))
+
+func capture_samples(directory: String) -> void:
+	await get_tree().create_timer(1.7).timeout
+	await capture_frame(directory, "Kuse-Ritsu-Full")
+	set_framing(true)
+	hero.rotation.y = -0.29
+	hero.position.x = 0.115
+	await capture_frame(directory, "Kuse-Ritsu-Face")
+	hero.rotation.y = 1.38
+	await capture_frame(directory, "Kuse-Ritsu-Profile")
+	set_framing(false)
+	hero.position.x = 0.37
+	hero.rotation.y = -0.85
+	select_pose(2)
+	await get_tree().create_timer(0.31).timeout
+	await capture_frame(directory, "Kuse-Ritsu-Run")
+	print("MODEL_PREVIEW_OK: " + str(hero.animations.get_animation_list()))
+	get_tree().quit()

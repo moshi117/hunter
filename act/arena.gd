@@ -1,0 +1,341 @@
+extends Node3D
+
+const Player = preload("fighter.gd")
+const Opponent = preload("opponent.gd")
+const Stage = preload("stage.gd")
+const Hud = preload("hud.gd")
+const Sound = preload("sound.gd")
+const Fx = preload("impact_fx.gd")
+const ChaseCamera = preload("chase_camera.gd")
+
+var fighter: CharacterBody3D
+var opponents: Array[CharacterBody3D] = []
+var locked: CharacterBody3D
+var stage: Node3D
+var hud: Node
+var sound: Node3D
+var effects: Node3D
+var camera: Camera3D
+var camera_yaw := 0.0
+var camera_pitch := 0.37
+var shake := 0.0
+var hit_count := 0
+var hit_clock := 0.0
+var message_time := 0.0
+var phase := 0
+var halted := false
+var override_control := false
+var outcome := false
+var lock_distance_hold := false
+var terrain_trace := PhysicsRayQueryParameters3D.new()
+
+func _ready() -> void:
+	stage = Stage.new()
+	terrain_trace.collision_mask = 1
+	add_child(stage)
+	fighter = Player.new()
+	fighter.position = Stage.SPAWN
+	fighter.swing_hit.connect(resolve_swing)
+	fighter.dashed.connect(dash_effect)
+	fighter.hit_taken.connect(player_hit)
+	fighter.move_started.connect(show_message)
+	fighter.input_hint.connect(show_message)
+	add_child(fighter)
+	sound = Sound.new()
+	add_child(sound)
+	effects = Fx.new()
+	add_child(effects)
+	add_guard(Vector3(-8.0, 0.045, 0.5), Opponent.STRIKER)
+	add_guard(Vector3(-11.4, 0.045, -2.4), Opponent.GUARD)
+	if not GameSession.mission:
+		add_guard(Vector3(-5.4, 0.045, -3.65), Opponent.STRIKER)
+	hud = Hud.new()
+	hud.restart.connect(restart)
+	hud.leave.connect(leave)
+	hud.resume.connect(toggle_pause)
+	add_child(hud)
+	hud.title.text = "第十一学区  /  交付前夜" if GameSession.mission else "动作训练  /  装卸平台"
+	camera = ChaseCamera.new()
+	add_child(camera)
+	update_camera(1.0)
+	update_objective()
+	var args := OS.get_cmdline_user_args()
+	if "--act-check" in args or "--act-benchmark" in args or ("--smoke" in args and GameSession.mission):
+		var verifier := Node.new()
+		verifier.set_script(load("res://act/check.gd"))
+		verifier.arena = self
+		verifier.measure = "--act-benchmark" in args
+		verifier.chapter_handoff = "--smoke" in args
+		add_child(verifier)
+
+func add_guard(at: Vector3, kind: int) -> void:
+	var guard := Opponent.new()
+	guard.position = at
+	guard.behavior = kind
+	guard.destination = fighter
+	guard.attack_landed.connect(enemy_strike)
+	guard.defeated.connect(enemy_down)
+	add_child(guard)
+	opponents.append(guard)
+
+func active_count() -> int:
+	var count := 0
+	for opponent in opponents:
+		count += int(opponent.active)
+	return count
+
+func closest() -> CharacterBody3D:
+	var best: CharacterBody3D
+	var best_score := 19.0
+	for guard in opponents:
+		if guard.active:
+			var displacement := guard.global_position - fighter.global_position
+			var score: float = displacement.length() - fighter.aim.dot(displacement.normalized()) * 0.85
+			if score < best_score:
+				best_score = score
+				best = guard
+	return best
+
+func set_lock(target: CharacterBody3D) -> void:
+	if is_instance_valid(locked):
+		locked.lock_indicator.hide()
+	locked = target
+	lock_distance_hold = false
+	fighter.target = locked
+	if is_instance_valid(locked):
+		locked.lock_indicator.show()
+
+func acquire_lock() -> CharacterBody3D:
+	var best: CharacterBody3D
+	var shortest := 19.0
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
+	for guard in opponents:
+		if not guard.active or not camera.is_position_in_frustum(guard.global_position + Vector3.UP):
+			continue
+		var offset := guard.global_position - fighter.global_position
+		if offset.dot(forward) < -0.20:
+			continue
+		var gap := offset.length()
+		if gap < shortest:
+			best = guard
+			shortest = gap
+	return best if is_instance_valid(best) else closest()
+
+func cycle_lock() -> void:
+	if not is_instance_valid(locked):
+		set_lock(acquire_lock())
+		return
+	var origin := fighter.global_position
+	var from := locked.global_position - origin
+	from.y = 0.0
+	if from.length_squared() < 0.01:
+		from = fighter.aim
+	var best_angle := INF
+	var next: CharacterBody3D
+	for guard in opponents:
+		if guard == locked or not guard.active:
+			continue
+		var relative := guard.global_position - origin
+		if relative.length_squared() > 19.0 * 19.0:
+			continue
+		relative.y = 0.0
+		var angle := fposmod(from.signed_angle_to(relative, Vector3.UP), TAU)
+		if angle < best_angle:
+			best_angle = angle
+			next = guard
+	if is_instance_valid(next):
+		set_lock(next)
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventMouseButton:
+		if event.button_index == MOUSE_BUTTON_RIGHT:
+			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not halted else Input.MOUSE_MODE_VISIBLE
+		elif event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not halted:
+			fighter.request_attack()
+	if event is InputEventMouseMotion and not halted and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		camera_yaw -= event.relative.x * 0.004
+		camera_pitch = clampf(camera_pitch + event.relative.y * 0.0024, 0.20, 0.88)
+	if not event is InputEventKey or not event.pressed or event.echo:
+		return
+	if event.keycode == KEY_ESCAPE:
+		toggle_pause()
+		get_viewport().set_input_as_handled()
+	elif event.keycode == KEY_F11:
+		GameSession.toggle_fullscreen()
+	elif not halted:
+		match event.keycode:
+			KEY_F: fighter.request_attack()
+			KEY_G: fighter.request_attack(true)
+			KEY_Q: set_lock(null if is_instance_valid(locked) else acquire_lock())
+			KEY_TAB:
+				cycle_lock()
+				get_viewport().set_input_as_handled()
+			KEY_SHIFT: fighter.request_dash()
+			KEY_SPACE: fighter.request_jump()
+			KEY_1: fighter.switch_style(0)
+			KEY_2: fighter.switch_style(1)
+			KEY_E: finish()
+
+func _physics_process(_delta: float) -> void:
+	if halted:
+		return
+	camera.sample_collision(fighter.global_position + Vector3.UP * 1.25, camera_yaw, camera_pitch)
+	if override_control:
+		return
+	var move := Vector3(
+		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), 0.0,
+		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
+	).limit_length()
+	fighter.desire = move.rotated(Vector3.UP, camera_yaw)
+	var preparing := false
+	for guard in opponents:
+		if guard.active and guard.prep > 0.0:
+			preparing = true
+	for guard in opponents:
+		guard.can_start = not preparing or guard.prep > 0.0
+
+func _process(delta: float) -> void:
+	if halted:
+		return
+	update_camera(delta)
+	hit_clock = maxf(0.0, hit_clock - delta)
+	message_time = maxf(0.0, message_time - delta)
+	if hit_clock == 0.0:
+		hit_count = 0
+	if message_time == 0.0:
+		hud.flash_label.text = ""
+	hud.update_fighter(fighter, locked, hit_count)
+	if fighter.position.y < -3.2:
+		fighter.recover_platform(Vector3(-3.55, 0.055, 3.1) if phase > 0 else Stage.SPAWN)
+		show_message("失足  ·  返回平台")
+	if phase > 0:
+		update_objective()
+
+func update_camera(delta: float) -> void:
+	var anchor := fighter.global_position + Vector3.UP * 1.25
+	var focus := anchor
+	if is_instance_valid(locked) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+		var offset := locked.global_position - fighter.global_position
+		var plan := Vector2(offset.x, offset.z)
+		var release_distance := 1.30 if lock_distance_hold else 0.95
+		lock_distance_hold = plan.length_squared() < release_distance * release_distance
+		if not lock_distance_hold:
+			var goal := atan2(-offset.x, -offset.z)
+			var turn := wrapf(goal - camera_yaw, -PI, PI)
+			camera_yaw = wrapf(camera_yaw + clampf(turn * (1.0 - exp(-delta * 6.2)), -3.8 * delta, 3.8 * delta), -PI, PI)
+		focus += Vector3(plan.x, clampf(offset.y, -0.65, 1.65), plan.y).limit_length(5.0) * 0.16
+	shake = maxf(0.0, shake - delta * 1.9)
+	camera.follow(anchor, focus, camera_yaw, camera_pitch, shake, delta)
+
+func resolve_swing(move: Dictionary, direction: Vector3) -> void:
+	var center := fighter.global_position
+	var hit := 0
+	var blocked := false
+	for guard in opponents:
+		var offset := guard.global_position - center
+		if not guard.active or absf(offset.y) > 1.55:
+			continue
+		offset.y = 0
+		var distance := offset.length()
+		if distance <= float(move["reach"]) and (distance < 0.48 or direction.dot(offset.normalized()) >= float(move["arc"])):
+			if terrain_blocks(center, guard.global_position):
+				blocked = true
+				continue
+			var push_direction := offset.normalized() if move.get("dive", false) and distance > 0.03 else direction
+			guard.hurt(move, push_direction)
+			hit += 1
+			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
+	if hit > 0:
+		if move.get("jump_cancel", false):
+			fighter.offer_jump_cancel()
+		hit_count += hit
+		hit_clock = 1.6
+		fighter.hitstop = float(move["stop"])
+		shake = 0.115 if float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
+	elif blocked:
+		show_message("障碍挡住了攻击")
+	effects.slash(center, direction, float(move["reach"]), hit > 0)
+
+func terrain_blocks(from: Vector3, to: Vector3) -> bool:
+	terrain_trace.from = from + Vector3.UP * 0.87
+	terrain_trace.to = to + Vector3.UP * 0.87
+	return not get_world_3d().direct_space_state.intersect_ray(terrain_trace).is_empty()
+
+func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
+	if not guard.warns_at(fighter.global_position) or terrain_blocks(guard.global_position, fighter.global_position):
+		return
+	var offset := fighter.global_position - guard.global_position
+	offset.y = 0.0
+	if not fighter.take_damage(damage, offset.normalized()) and fighter.is_evading():
+		show_message("闪避成功")
+
+func player_hit(_damage: int) -> void:
+	shake = 0.13
+	hit_count = 0
+	sound.play_effect("hurt", fighter.global_position)
+	if fighter.health <= 0:
+		set_halted(true)
+		hud.show_modal("行动中止", "重试会从平台入口开始。", false)
+
+func enemy_down(guard: CharacterBody3D) -> void:
+	if guard == locked:
+		set_lock(closest())
+	if active_count() == 0:
+		phase = 1
+		stage.finish_marker.show()
+		show_message("目标区域开放")
+	update_objective()
+
+func finish() -> void:
+	if phase != 1 or fighter.global_position.distance_to(Stage.EXIT) > 2.25:
+		return
+	phase = 2
+	outcome = true
+	set_halted(true)
+	hud.show_modal("行动完成" if GameSession.mission else "训练完成", "已清场，并跨过了回收栈桥。", false, true)
+
+func update_objective() -> void:
+	if phase == 0:
+		hud.objective.text = "制伏护卫  ·  剩余 %d" % active_count()
+	elif fighter.global_position.distance_to(Stage.EXIT) < 2.25:
+		hud.objective.text = "E  " + ("接应技师" if GameSession.mission else "完成训练")
+	elif fighter.global_position.x < 3.10:
+		hud.objective.text = "到黄线跃起  ·  空中 Shift 跨过栈桥"
+	else:
+		hud.objective.text = "抵达对岸的绿色标记"
+
+func show_message(text: String) -> void:
+	hud.flash_label.text = text
+	message_time = 1.2
+
+func set_halted(value: bool) -> void:
+	halted = value
+	fighter.controls_enabled = not value
+	fighter.figure.animations.speed_scale = 0.0 if value else 1.0
+	for guard in opponents:
+		guard.set_physics_process(not value)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func toggle_pause() -> void:
+	if phase == 2 or fighter.health <= 0:
+		return
+	set_halted(not halted)
+	if halted:
+		hud.show_modal("战斗暂停", "可继续、从入口重试或离开。", true)
+	else:
+		hud.hide_modal()
+
+func restart() -> void:
+	GameSession.change(GameSession.ACT)
+
+func leave() -> void:
+	GameSession.return_from_act(outcome)
+
+func dash_effect(direction: Vector3, airborne: bool) -> void:
+	sound.play_effect("air", fighter.global_position)
+	show_message("空气爆发" if airborne else "闪避")
+	for i in range(4 if airborne else 2):
+		var trail := fighter.global_position - direction * i * 0.38
+		trail.y += 0.8 - i * 0.082
+		effects.pulse(trail, "air" if airborne else "dash", 0.44 - i * 0.078)

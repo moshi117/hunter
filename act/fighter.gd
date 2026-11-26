@@ -1,0 +1,339 @@
+extends CharacterBody3D
+
+const Figure = preload("res://kuse_character.gd")
+const MoveBook = preload("moves.gd")
+const MAX_HEALTH := 140
+const BASE_SPEED := 6.2
+const ACCEL := 38.0
+const GRAVITY := 20.0
+const BURST_LENGTH := 0.245
+const DODGE_LENGTH := 0.22
+signal swing_hit(move: Dictionary, direction: Vector3)
+signal dashed(direction: Vector3, air: bool)
+signal hit_taken(amount: int)
+signal move_started(label: String)
+signal input_hint(message: String)
+
+var health := MAX_HEALTH
+var style := 0
+var combo := -1
+var aim := Vector3.FORWARD
+var desire := Vector3.ZERO
+var target: Node3D
+var figure: Node3D
+var weapon: MeshInstance3D
+var controls_enabled := true
+var attack := {}
+var swing_clock := 0.0
+var resolved := false
+var chain_grace := 0.0
+var attack_buffer := 0.0
+var heavy_queued := false
+var jump_buffer := 0.0
+var jump_cancel := false
+var jump_cancel_left := 0.0
+var dodge_follow := 0.0
+var aerial_chain := 0
+var landing_clock := 0.0
+var dash_left := 0.0
+var dash_lock := 0.0
+var invulnerable := 0.0
+var evade_left := 0.0
+var hitstop := 0.0
+var stagger := 0.0
+var dash_direction := Vector3.FORWARD
+var can_air_burst := true
+var is_air_burst := false
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.33
+	capsule.height = 1.76
+	var shape := CollisionShape3D.new()
+	shape.shape = capsule
+	shape.position.y = 0.90
+	add_child(shape)
+	figure = Figure.new()
+	figure.dark_outfit = GameSession.mission
+	add_child(figure)
+	figure.rotation.y = PI
+	weapon = figure.attach_staff()
+
+func switch_style(next: int) -> void:
+	if not controls_enabled or not attack.is_empty():
+		return
+	style = clampi(next, 0, MoveBook.STYLES.size() - 1)
+	combo = -1
+	if is_instance_valid(weapon):
+		weapon.visible = style == 1
+
+func request_attack(heavy: bool = false) -> void:
+	if controls_enabled and health > 0:
+		attack_buffer = maxf(0.21, dash_left + 0.14)
+		if not attack.is_empty() and not attack.get("dive", false):
+			var until_chain := float(attack["length"]) * 0.70 - swing_clock
+			attack_buffer = maxf(attack_buffer, until_chain + 0.095)
+		heavy_queued = heavy
+
+func offer_jump_cancel() -> void:
+	jump_cancel = true
+	jump_cancel_left = 0.34
+
+func follow_up_hint() -> String:
+	if jump_cancel:
+		return "空格  跳起追击"
+	if not is_on_floor():
+		return "F  空中追击　G  下砸" if aerial_chain < 2 else "G  下砸收招"
+	if dodge_follow > 0.0:
+		return "F  闪避追打"
+	if chain_grace > 0.0 and combo >= 0:
+		return "F  继续连击　G  派生重击"
+	return ""
+
+func request_jump() -> void:
+	if not controls_enabled or not is_on_floor() or dash_left > 0.0 or stagger > 0.0:
+		return
+	if attack.is_empty() or jump_cancel:
+		leap()
+	else:
+		jump_buffer = 0.22
+
+func leap() -> void:
+	if jump_cancel:
+		# Pursuit jumps keep the airborne target in front even after a running start.
+		velocity.x *= 0.24
+		velocity.z *= 0.24
+	attack = {}
+	attack_buffer = 0.0
+	jump_buffer = 0.0
+	jump_cancel = false
+	combo = -1
+	landing_clock = 0.0
+	velocity.y = 7.1
+	can_air_burst = true
+	aerial_chain = 0
+
+func request_dash() -> bool:
+	if not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
+		return false
+	var airborne := not is_on_floor()
+	if airborne and not can_air_burst:
+		input_hint.emit("空气爆发已用过　落地后可再用")
+		return false
+	if not airborne and dash_lock > 0.0:
+		return false
+	dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
+	is_air_burst = airborne
+	dash_left = BURST_LENGTH if airborne else DODGE_LENGTH
+	dash_lock = 0.34
+	evade_left = 0.30 if airborne else 0.27
+	if airborne:
+		can_air_burst = false
+		velocity.y = 0.0
+	else:
+		dodge_follow = DODGE_LENGTH + 0.34
+	attack = {}
+	attack_buffer = 0.0
+	jump_cancel = false
+	jump_buffer = 0.0
+	combo = -1
+	dashed.emit(dash_direction, airborne)
+	return true
+
+func take_damage(amount: int, direction: Vector3) -> bool:
+	if invulnerable > 0.0 or is_evading() or health <= 0:
+		return false
+	health = maxi(0, health - amount)
+	stagger = 0.19
+	invulnerable = 0.62
+	attack = {}
+	jump_cancel = false
+	jump_buffer = 0.0
+	dodge_follow = 0.0
+	combo = -1
+	velocity.x = direction.x * 3.9
+	velocity.z = direction.z * 3.9
+	hit_taken.emit(amount)
+	return true
+
+func is_evading() -> bool:
+	return evade_left > 0.0
+
+func recover_platform(at: Vector3) -> void:
+	global_position = at
+	velocity = Vector3.ZERO
+	desire = Vector3.ZERO
+	attack = {}
+	attack_buffer = 0.0
+	jump_buffer = 0.0
+	jump_cancel = false
+	combo = -1
+	chain_grace = 0.0
+	stagger = 0.0
+	hitstop = 0.0
+	dash_left = 0.0
+	dash_lock = 0.0
+	evade_left = 0.0
+	dodge_follow = 0.0
+	is_air_burst = false
+	can_air_burst = true
+	aerial_chain = 0
+	landing_clock = 0.0
+
+func face_attack() -> void:
+	if is_instance_valid(target):
+		var offset := target.global_position - global_position
+		offset.y = 0.0
+		if offset.length_squared() > 0.05:
+			aim = offset.normalized()
+	elif desire.length_squared() > 0.05:
+		aim = desire.normalized()
+
+func attack_drive(power: float) -> Vector3:
+	if is_instance_valid(target):
+		var offset := target.global_position - global_position
+		offset.y = 0.0
+		if offset.length_squared() < 4.0:
+			var ahead := offset.dot(aim)
+			power = clampf((ahead - 0.62) * 12.0, 0.0, power)
+	return aim * power
+
+func start_attack() -> void:
+	var airborne := not is_on_floor()
+	var special := ""
+	attack_buffer = 0.0
+	jump_cancel = false
+	if airborne:
+		if not heavy_queued and aerial_chain >= 2:
+			input_hint.emit("空中轻击已接两段　G 可下砸")
+			return
+		special = "dive" if heavy_queued else "air_%d" % (aerial_chain + 1)
+		aerial_chain = 2 if heavy_queued else aerial_chain + 1
+	elif heavy_queued:
+		special = "branch" if combo >= 0 and chain_grace > 0.0 else "heavy"
+	elif dodge_follow > 0.0:
+		special = "counter"
+	dodge_follow = 0.0
+	var clip: String
+	if special.is_empty():
+		if chain_grace <= 0.0:
+			combo = -1
+		combo = (combo + 1) % 3
+		attack = MoveBook.MOVES[style][combo]
+		chain_grace = float(attack["length"]) + 0.30
+		clip = ("Punch" if style == 0 else "Staff") + str(combo + 1)
+	else:
+		combo = -1
+		chain_grace = 0.0
+		attack = MoveBook.SPECIAL[style][special]
+		clip = attack["clip"]
+		move_started.emit(attack["label"])
+		if airborne and not heavy_queued:
+			velocity.y = maxf(velocity.y, 0.8)
+	swing_clock = 0.0
+	resolved = false
+	face_attack()
+	figure.play_motion(clip, 1.0, 0.045)
+
+func play_travel_motion(moving: bool) -> void:
+	if dash_left > 0.0:
+		if is_air_burst:
+			figure.play_motion("AirBurst", 1.0, 0.05)
+		else:
+			var alignment := aim.dot(dash_direction)
+			var clip: String
+			if alignment > 0.59:
+				clip = "DodgeForward"
+			elif alignment < -0.59:
+				clip = "DodgeBack"
+			else:
+				clip = "DodgeLeft" if aim.cross(dash_direction).y > 0.0 else "DodgeRight"
+			figure.play_motion(clip, 1.0, 0.05)
+	elif stagger > 0.0:
+		figure.play_motion("Stagger", 1.0, 0.05)
+	elif not is_on_floor():
+		figure.play_motion("JumpRise" if velocity.y > 0.6 else "JumpFall", 1.0, 0.08)
+	elif landing_clock > (0.07 if moving else 0.0):
+		figure.play_motion("Land", 1.0, 0.07)
+	else:
+		figure.play_motion("Run" if moving else "Idle", 1.28 if moving else 1.0, 0.11)
+
+func _physics_process(delta: float) -> void:
+	if hitstop > 0.0:
+		figure.animations.speed_scale = 0.0
+		hitstop = maxf(hitstop - delta, 0.0)
+		return
+	if not controls_enabled or health <= 0:
+		return
+	dash_lock = maxf(dash_lock - delta, 0.0)
+	invulnerable = maxf(invulnerable - delta, 0.0)
+	evade_left = maxf(evade_left - delta, 0.0)
+	stagger = maxf(stagger - delta, 0.0)
+	chain_grace = maxf(chain_grace - delta, 0.0)
+	if jump_cancel:
+		jump_cancel_left = maxf(jump_cancel_left - delta, 0.0)
+		jump_cancel = jump_cancel_left > 0.0
+	dodge_follow = maxf(dodge_follow - delta, 0.0)
+	landing_clock = maxf(landing_clock - delta, 0.0)
+	var grounded := is_on_floor()
+	if grounded:
+		can_air_burst = true
+		aerial_chain = 0
+	elif dash_left <= 0.0 or not is_air_burst:
+		velocity.y -= GRAVITY * delta
+	if grounded and jump_buffer > 0.0 and jump_cancel:
+		leap()
+	jump_buffer = maxf(jump_buffer - delta, 0.0)
+	var desired_velocity := desire * BASE_SPEED
+	var finish_dive := false
+	if dash_left > 0.0:
+		var power := 23.5 if is_air_burst else 13.3
+		desired_velocity = dash_direction * power
+		dash_left = maxf(dash_left - delta, 0.0)
+		if is_air_burst:
+			velocity.y = 0.12
+	elif stagger > 0.0:
+		desired_velocity = Vector3.ZERO
+	elif not attack.is_empty():
+		swing_clock += delta
+		var diving: bool = attack.get("dive", false)
+		var warming_up := swing_clock < float(attack["windup"])
+		desired_velocity = attack_drive(float(attack.get("drive", 7.8))) if warming_up else Vector3.ZERO
+		if diving and not resolved and not warming_up:
+			if not grounded:
+				velocity.y = -16.5
+				desired_velocity = attack_drive(5.5)
+			finish_dive = true
+		elif not diving and not resolved and not warming_up:
+			resolved = true
+			swing_hit.emit(attack, aim)
+		if (not diving or resolved) and (swing_clock >= float(attack["length"]) or
+				(resolved and attack_buffer > 0.0 and swing_clock >= float(attack["length"]) * 0.70)):
+			attack = {}
+	elif desire.length_squared() > 0.05 or is_instance_valid(target):
+		face_attack()
+	if attack.is_empty() and dash_left <= 0.0 and attack_buffer > 0.0 and stagger <= 0.0:
+		start_attack()
+	attack_buffer = maxf(attack_buffer - delta, 0.0)
+	var response := 300.0 if dash_left > 0.0 else ACCEL
+	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
+	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
+	var fall_speed := velocity.y
+	move_and_slide()
+	if is_on_floor() and not grounded and fall_speed < -2.0:
+		landing_clock = 0.18
+	if finish_dive and is_on_floor() and not attack.is_empty():
+		resolved = true
+		swing_clock = float(attack["windup"])
+		figure.play_motion(attack["clip"] + "Land", 1.0, 0.045)
+		swing_hit.emit(attack, aim)
+	var facing := dash_direction if dash_left > 0.0 and is_air_burst else aim
+	figure.rotation.y = lerp_angle(figure.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-22.0 * delta))
+	if attack.is_empty():
+		play_travel_motion(desired_velocity.length_squared() > 3.7)
+	else:
+		figure.animations.speed_scale = 1.0
+	var swing_lean := -0.15 if not attack.is_empty() else 0.0
+	figure.rotation.z = lerpf(figure.rotation.z, swing_lean, minf(delta * 20.0, 1.0))

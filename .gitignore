@@ -1,0 +1,7 @@
+﻿# Godot
+.godot/
+*.import.tmp
+# Build and QA output
+build/
+logs/
+*.log

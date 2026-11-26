@@ -1,0 +1,25 @@
+config_version=5
+
+[application]
+config/name="学园都市 · HUNTER"
+config/description="科学侧群像动作 RPG"
+run/main_scene="res://shell.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+
+[autoload]
+GameSession="*res://game_session.gd"
+
+[display]
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/size/window_width_override=1280
+window/size/window_height_override=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/vsync/vsync_mode=1
+
+[rendering]
+renderer/rendering_method="mobile"
+renderer/rendering_method.mobile="mobile"
+environment/defaults/default_clear_color=Color(0.04, 0.08, 0.1, 1)
+textures/default_filters/use_nearest_mipmap_filter=false
