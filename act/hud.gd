@@ -20,6 +20,8 @@ var flash_label: Label
 var follow_label: Label
 var target_name: Label
 var target_health: ProgressBar
+var target_posture: ProgressBar
+var takedown_prompt: Label
 var footer_label: Label
 var modal: Control
 var settings_panel: Control
@@ -28,20 +30,26 @@ var modal_primary_btn: Button
 var modal_rebind_btn: Button
 var modal_settings_btn: Button
 var last_player: CharacterBody3D
+var last_takedown_target: CharacterBody3D
 var shown_style := -1
 var shown_count := -1
 var shown_hp := -1
 var shown_target_id := 0
+var shown_target_broken := false
 
 func _ready() -> void:
 	ui = UI.create_layer(self)
 	UI.panel(ui, Rect2(24, 24, 468, 91), Color("142431e8"))
 	title = UI.label(ui, "", Rect2(42, 36, 420, 30), 17, UI.MINT)
 	objective = UI.label(ui, "", Rect2(42, 73, 428, 29), 18)
-	UI.panel(ui, Rect2(926, 25, 328, 91), Color("142431e8"))
-	target_name = UI.label(ui, "", Rect2(944, 38, 282, 24), 15, UI.MUTED)
-	target_health = make_bar(Rect2(944, 77, 292, 11), UI.AMBER)
+	UI.panel(ui, Rect2(926, 25, 328, 114), Color("142431e8"))
+	target_name = UI.label(ui, "", Rect2(944, 34, 292, 22), 15, UI.MUTED)
+	target_health = make_bar(Rect2(944, 62, 292, 10), UI.AMBER)
 	target_health.hide()
+	target_posture = make_bar(Rect2(944, 78, 292, 7), Color("f6e3a1"))
+	target_posture.hide()
+	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
+	takedown_prompt.hide()
 	UI.panel(ui, Rect2(24, 575, 330, 96), Color("142431e8"))
 	UI.label(ui, "久世律", Rect2(44, 587, 113, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
@@ -65,7 +73,7 @@ func _on_input_updated(_mode: String) -> void:
 func refresh_hints() -> void:
 	var ic: Node = GameSession.input
 	if is_instance_valid(footer_label):
-		footer_label.text = "%s 移动　%s 镜头　%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避 / 空中爆发　%s 跳跃　%s 流派　%s 暂停" % [
+		footer_label.text = "%s 移动　%s 镜头　%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避 / 空中爆发　%s 跳跃　%s 压制/交互　%s 流派　%s 暂停" % [
 			ic.get_move_hint(),
 			ic.get_camera_hint(),
 			ic.get_action_hint("attack_light"),
@@ -74,13 +82,17 @@ func refresh_hints() -> void:
 			ic.get_action_hint("cycle_lock", "", true),
 			ic.get_action_hint("dash", "", true),
 			ic.get_action_hint("jump", "", true),
+			ic.get_action_hint("interact", "", true),
 			ic.get_style_hint(),
 			ic.get_action_hint("pause", "", true),
 		]
 	if shown_target_id == 0 and is_instance_valid(target_name):
 		target_name.text = "%s  锁定镜头内的目标" % ic.get_action_hint("lock_on", "", true)
 	if is_instance_valid(last_player) and is_instance_valid(follow_label):
-		follow_label.text = last_player.follow_up_hint()
+		var follow_text: String = last_player.follow_up_hint()
+		if follow_text.is_empty() and is_instance_valid(last_takedown_target):
+			follow_text = "%s  压制处决" % ic.get_action_hint("interact", "", true)
+		follow_label.text = follow_text
 
 func make_bar(area: Rect2, color: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
@@ -93,8 +105,9 @@ func make_bar(area: Rect2, color: Color) -> ProgressBar:
 	ui.add_child(bar)
 	return bar
 
-func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int) -> void:
+func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int, takedown_target: CharacterBody3D = null) -> void:
 	last_player = player
+	last_takedown_target = takedown_target
 	if shown_hp != player.health:
 		shown_hp = player.health
 		health.max_value = player.MAX_HEALTH
@@ -106,16 +119,38 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 		style_label.text = "流派   " + StyleBook.STYLES[shown_style]
 		combo_label.text = ("命中 %d 连" % count) if count > 0 else ("短距离快连击" if shown_style == 0 else "大范围打断")
 	var action: String = player.follow_up_hint()
+	var interact_key: String = GameSession.input.get_action_hint("interact", "", true)
+	if is_instance_valid(takedown_target) and action.is_empty():
+		action = "%s  压制处决" % interact_key
 	if follow_label.text != action:
 		follow_label.text = action
 	var target_id := target.get_instance_id() if is_instance_valid(target) else 0
-	if target_id != shown_target_id:
+	var target_broken := is_instance_valid(target) and bool(target.get("posture_broken"))
+	if target_id != shown_target_id or target_broken != shown_target_broken:
 		shown_target_id = target_id
+		shown_target_broken = target_broken
 		target_health.visible = target_id != 0
-		target_name.text = ("锁定  /  " + ("重型护卫" if target.behavior == target.GUARD else "机动护卫")) if target_id != 0 else ("%s  锁定镜头内的目标" % GameSession.input.get_action_hint("lock_on", "", true))
+		target_posture.visible = target_id != 0
+		if target_id != 0:
+			var label_str: String = target.get_display_name()
+			if target_broken:
+				label_str += "  [破绽]"
+			target_name.text = "锁定  /  " + label_str
+		else:
+			target_name.text = "%s  锁定镜头内的目标" % GameSession.input.get_action_hint("lock_on", "", true)
 	if target_id != 0:
 		target_health.max_value = target.maximum
 		target_health.value = target.health
+		target_posture.max_value = target.max_posture
+		target_posture.value = target.posture
+	if is_instance_valid(takedown_target):
+		takedown_prompt.text = "%s  压制处决" % interact_key
+		takedown_prompt.show()
+	elif target_id != 0 and target_broken:
+		takedown_prompt.text = "架势崩溃  ·  靠近按 %s 压制" % interact_key
+		takedown_prompt.show()
+	else:
+		takedown_prompt.hide()
 
 func show_modal(heading: String, body: String, can_resume: bool, passed: bool = false) -> void:
 	if is_instance_valid(modal):
