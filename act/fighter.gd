@@ -420,7 +420,7 @@ func _physics_process(delta: float) -> void:
 		elif not diving and not resolved and not warming_up:
 			resolved = true
 			swing_hit.emit(attack, aim)
-		if (not diving or resolved) and (swing_clock >= float(attack["length"]) or
+		if not attack.is_empty() and (not diving or resolved) and (swing_clock >= float(attack["length"]) or
 				(resolved and attack_buffer > 0.0 and swing_clock >= float(attack["length"]) * 0.70)):
 			attack = {}
 	elif desire.length_squared() > 0.05 or is_instance_valid(target):
