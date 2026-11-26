@@ -233,6 +233,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 		f.figure.play_motion("Idle", 1.0, 0.0)
 	f.reset_physics_interpolation()
 
+	arena.clear_transient_combat_objects()
 	arena.phase = 0
 	arena.outcome = false
 	arena.hit_count = 0
@@ -353,12 +354,7 @@ func _physics_process(delta: float) -> void:
 			for act in frame["actions"]:
 				arena.perform_action(str(act))
 			if bool(playback_data["snapshot"].get("update_guards", false)):
-				var preparing := false
-				for guard in arena.opponents:
-					if guard.active and guard.prep > 0.0:
-						preparing = true
-				for guard in arena.opponents:
-					guard.can_start = not preparing or guard.prep > 0.0
+				arena._arbitrate_attack_tokens()
 			playback_index += 1
 			tick_counter += 1
 		else:
@@ -436,7 +432,7 @@ func refresh_ui() -> void:
 		var lbl := enemy_labels[i]
 		if g.active:
 			lbl.global_position = g.global_position + Vector3.UP * 2.35
-			lbl.text = "HP %d/%d  prep %.2f\nstag %.2f  cd %.2f" % [g.health, g.maximum, g.prep, g.stagger, g.cooldown]
+			lbl.text = "HP %d/%d  PST %.0f/%.0f\nprep %.2f  stag %.2f" % [g.health, g.maximum, g.posture, g.max_posture, g.prep, g.stagger]
 			lbl.show()
 		else:
 			lbl.hide()

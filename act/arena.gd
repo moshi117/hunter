@@ -10,6 +10,13 @@ const Sound = preload("sound.gd")
 const Fx = preload("impact_fx.gd")
 const ChaseCamera = preload("chase_camera.gd")
 const Tuning = preload("tuning_tools.gd")
+const TokenManager = preload("attack_token_manager.gd")
+const HazardZoneScript = preload("hazard_zone.gd")
+const ElectricBoltScript = preload("electric_bolt.gd")
+
+const TAKEDOWN_RANGE := 2.6
+const TAKEDOWN_DURATION := 0.45
+const TAKEDOWN_DAMAGE := 75
 
 var fighter: CharacterBody3D
 var opponents: Array[CharacterBody3D] = []
@@ -53,6 +60,14 @@ var use_interpolated_camera := true
 var manual_camera := false
 var terrain_trace := PhysicsRayQueryParameters3D.new()
 var tuning: Node3D
+var token_manager := TokenManager.new(1, 0.55)
+var hazard_zones: Array[Node3D] = []
+var projectiles: Array[Node3D] = []
+var takedown_active := false
+var takedown_timer := 0.0
+var takedown_struck := false
+var takedown_target: CharacterBody3D = null
+var last_defeat_reason := ""
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -164,21 +179,41 @@ func set_finish_marker_visible(show_marker: bool) -> void:
 	if is_instance_valid(finish_marker):
 		finish_marker.visible = show_marker
 
-func add_guard(at: Vector3, kind: int, start_heading: Vector3 = Vector3.BACK, max_hp: int = 0) -> void:
+func add_guard(at: Vector3, kind: int, start_heading: Vector3 = Vector3.BACK, max_hp: int = 0) -> CharacterBody3D:
 	var guard := Opponent.new()
 	guard.position = at
 	guard.behavior = kind
 	guard.heading = start_heading.normalized() if start_heading.length_squared() > 0.001 else Vector3.BACK
 	guard.custom_max_health = max_hp
 	guard.destination = fighter
+	guard.token_manager = token_manager
 	guard.engaged = encounter_started
 	guard.fall_y_threshold = encounter.fall_y_threshold
 	guard.configure_bounds(use_enemy_bounds, enemy_bounds)
 	guard.attack_landed.connect(enemy_strike)
 	guard.defeated.connect(enemy_down)
+	guard.posture_broke.connect(_on_enemy_posture_broke)
+	guard.wall_bounced.connect(_on_enemy_wall_bounced)
+	guard.hazard_requested.connect(_on_enemy_hazard_requested)
 	add_child(guard)
 	guard.reset_physics_interpolation()
 	opponents.append(guard)
+	return guard
+
+func clear_transient_combat_objects() -> void:
+	for zone in hazard_zones:
+		if is_instance_valid(zone):
+			zone.queue_free()
+	hazard_zones.clear()
+	for bolt in projectiles:
+		if is_instance_valid(bolt):
+			bolt.queue_free()
+	projectiles.clear()
+	takedown_active = false
+	takedown_timer = 0.0
+	takedown_struck = false
+	takedown_target = null
+	token_manager.reset()
 
 func _on_encounter_triggered() -> void:
 	if encounter_started:
@@ -198,6 +233,90 @@ func active_count() -> int:
 func closest() -> CharacterBody3D:
 	return lock_controller.closest()
 
+func get_takedown_target() -> CharacterBody3D:
+	if not is_instance_valid(fighter) or fighter.health <= 0 or takedown_active:
+		return null
+	if is_instance_valid(locked) and locked.active and locked.posture_broken:
+		var offset_locked := locked.global_position - fighter.global_position
+		if absf(offset_locked.y) <= 1.5 and Vector2(offset_locked.x, offset_locked.z).length() <= TAKEDOWN_RANGE:
+			return locked
+	var best: CharacterBody3D = null
+	var best_dist := TAKEDOWN_RANGE + 0.001
+	for guard in opponents:
+		if not guard.active or not guard.posture_broken:
+			continue
+		var offset := guard.global_position - fighter.global_position
+		if absf(offset.y) > 1.5:
+			continue
+		var dist := Vector2(offset.x, offset.z).length()
+		if dist <= TAKEDOWN_RANGE and dist < best_dist:
+			best_dist = dist
+			best = guard
+	return best
+
+func start_takedown() -> bool:
+	var target_enemy := get_takedown_target()
+	if not is_instance_valid(target_enemy):
+		return false
+	set_lock(target_enemy)
+	takedown_active = true
+	takedown_timer = TAKEDOWN_DURATION
+	takedown_struck = false
+	takedown_target = target_enemy
+
+	fighter.controls_enabled = false
+	fighter.invulnerable = maxf(fighter.invulnerable, TAKEDOWN_DURATION + 0.30)
+	fighter.attack = {}
+	fighter.attack_buffer = 0.0
+	fighter.jump_cancel = false
+	fighter.jump_buffer = 0.0
+	fighter.dash_left = 0.0
+	fighter.stagger = 0.0
+	fighter.velocity = Vector3.ZERO
+	fighter.desire = Vector3.ZERO
+
+	var delta_xz := fighter.global_position - target_enemy.global_position
+	delta_xz.y = 0.0
+	var approach: Vector3 = delta_xz.normalized() if delta_xz.length_squared() > 0.01 else Vector3(target_enemy.heading)
+	var stand_pos: Vector3 = target_enemy.global_position + approach * 1.15
+	stand_pos.y = target_enemy.global_position.y
+	fighter.global_position = stand_pos
+	fighter.aim = -approach
+	fighter.figure.rotation.y = atan2(fighter.aim.x, fighter.aim.z)
+	fighter.reset_physics_interpolation()
+
+	target_enemy.freeze = maxf(target_enemy.freeze, TAKEDOWN_DURATION)
+	fighter.figure.play_motion("StepPunch" if fighter.style == 0 else "StaffReturn", 1.0, 0.04)
+	effects.pulse(fighter.global_position + Vector3.UP, "air", 0.38)
+	show_message("压制技！")
+	return true
+
+func _process_takedown(delta: float) -> void:
+	fighter.invulnerable = maxf(fighter.invulnerable, 0.25)
+	takedown_timer = maxf(0.0, takedown_timer - delta)
+	if not takedown_struck and takedown_timer <= TAKEDOWN_DURATION * 0.45:
+		takedown_struck = true
+		if is_instance_valid(takedown_target) and takedown_target.active:
+			var dmg := maxi(TAKEDOWN_DAMAGE, takedown_target.health) if takedown_target.health <= int(ceil(float(takedown_target.maximum) * 0.45)) else TAKEDOWN_DAMAGE
+			takedown_target.freeze = 0.0
+			takedown_target.apply_takedown(dmg, fighter.aim)
+			if takedown_target.active:
+				takedown_target.freeze = 0.08
+			fighter.hitstop = 0.08
+			shake = maxf(shake, 0.16)
+			hit_count += 1
+			hit_clock = 1.6
+			effects.pulse(takedown_target.global_position + Vector3.UP, "contact", 0.58)
+			effects.slash(fighter.global_position, fighter.aim, 2.6, true)
+			sound.play_effect("heavy", takedown_target.global_position)
+	if takedown_timer <= 0.0:
+		takedown_active = false
+		takedown_target = null
+		if not halted:
+			fighter.controls_enabled = true
+		if is_instance_valid(fighter.figure):
+			fighter.figure.play_motion("Idle", 1.0, 0.08)
+
 func set_lock(target: CharacterBody3D) -> void:
 	lock_controller.set_lock(target)
 
@@ -208,7 +327,7 @@ func cycle_lock() -> void:
 	lock_controller.cycle_lock(camera_yaw)
 
 func perform_action(action: String) -> void:
-	if halted:
+	if halted or takedown_active:
 		return
 	if is_instance_valid(tuning):
 		tuning.record_action(action)
@@ -221,6 +340,12 @@ func perform_action(action: String) -> void:
 		"jump": fighter.request_jump()
 		"style_0": fighter.switch_style(0)
 		"style_1": fighter.switch_style(1)
+		"takedown": start_takedown()
+		"interact":
+			if is_instance_valid(get_takedown_target()):
+				start_takedown()
+			else:
+				finish()
 		"finish": finish()
 
 func _on_input_changed(_mode: String) -> void:
@@ -274,7 +399,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif event.is_action_pressed("style_staff"):
 			perform_action("style_1")
 		elif event.is_action_pressed("interact"):
-			perform_action("finish")
+			perform_action("takedown" if is_instance_valid(get_takedown_target()) else "finish")
 		elif event is InputEventKey and event.pressed and not event.echo:
 			match event.keycode:
 				KEY_F3:
@@ -290,25 +415,37 @@ func _unhandled_input(event: InputEvent) -> void:
 					if is_instance_valid(tuning):
 						tuning.replay_last()
 
-func _physics_process(_delta: float) -> void:
+func _arbitrate_attack_tokens() -> void:
+	var candidates: Array = []
+	for guard in opponents:
+		if not guard.active or not guard.engaged or guard.posture_broken:
+			continue
+		if not guard.can_start or guard.stagger > 0.0 or guard.prep > 0.0 or guard.cooldown > 0.0:
+			continue
+		var offset := guard.global_position - fighter.global_position
+		var dist := Vector2(offset.x, offset.z).length()
+		if dist < guard.range_of_attack() * 0.94:
+			candidates.append({"enemy": guard, "priority": guard._attack_priority(dist)})
+	token_manager.arbitrate_candidates(candidates)
+
+func _physics_process(delta: float) -> void:
 	if halted:
 		return
 	camera.sample_collision(fighter.global_position + Vector3.UP * 1.25, camera_yaw, camera_pitch)
 	if not encounter_started and is_instance_valid(stage_markers):
 		stage_markers.check_overlap(fighter)
+	token_manager.tick(delta)
+	if takedown_active:
+		_process_takedown(delta)
 	if override_control:
 		if is_instance_valid(tuning) and tuning.is_recording:
 			tuning.commit_recorded_frame()
 		return
-	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-	var move := Vector3(input_vec.x, 0.0, input_vec.y)
-	fighter.desire = move.rotated(Vector3.UP, camera_yaw)
-	var preparing := false
-	for guard in opponents:
-		if guard.active and guard.engaged and guard.prep > 0.0:
-			preparing = true
-	for guard in opponents:
-		guard.can_start = guard.engaged and (not preparing or guard.prep > 0.0)
+	if not takedown_active:
+		var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		var move := Vector3(input_vec.x, 0.0, input_vec.y)
+		fighter.desire = move.rotated(Vector3.UP, camera_yaw)
+	_arbitrate_attack_tokens()
 	if is_instance_valid(tuning) and tuning.is_recording:
 		tuning.commit_recorded_frame()
 
@@ -327,7 +464,7 @@ func _process(delta: float) -> void:
 		hit_count = 0
 	if message_time == 0.0:
 		hud.flash_label.text = ""
-	hud.update_fighter(fighter, locked, hit_count)
+	hud.update_fighter(fighter, locked, hit_count, get_takedown_target())
 	if fighter.position.y < encounter.fall_y_threshold:
 		var recover_at := spawn_point if (two_phase_respawn and phase == 0) else respawn_point
 		fighter.recover_platform(recover_at)
@@ -361,6 +498,9 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 	var center := fighter.global_position
 	var hit := 0
 	var blocked := false
+	var any_unblocked_hit := false
+	var strong_break := false
+	var feedback_msg := ""
 	for guard in opponents:
 		var offset := guard.global_position - center
 		if not guard.active or absf(offset.y) > 1.55:
@@ -372,17 +512,49 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 				blocked = true
 				continue
 			var push_direction := offset.normalized() if move.get("dive", false) and distance > 0.03 else direction
-			guard.hurt(move, push_direction)
+			var hit_move := move.duplicate()
+			hit_move["airborne"] = not fighter.is_on_floor()
+			hit_move["attacker_pos"] = center
+			guard.hurt(hit_move, push_direction)
 			hit += 1
-			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
+			match guard.last_hit_outcome:
+				"blocked":
+					effects.pulse(guard.global_position + Vector3.UP * 0.95 + guard.heading * 0.45, "miss", 0.28)
+					if feedback_msg.is_empty():
+						feedback_msg = "正面格挡"
+				"shield_break":
+					any_unblocked_hit = true
+					strong_break = true
+					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.46)
+					feedback_msg = "破盾！"
+				"armor_shatter":
+					any_unblocked_hit = true
+					strong_break = true
+					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.50)
+					feedback_msg = "击碎霸体！"
+				"super_armor":
+					any_unblocked_hit = true
+					effects.pulse(guard.global_position + Vector3.UP, "strike", 0.28)
+					if feedback_msg.is_empty():
+						feedback_msg = "敌方霸体"
+				"posture_broken":
+					any_unblocked_hit = true
+					strong_break = true
+					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.50)
+					feedback_msg = "破绽暴露！"
+				_:
+					any_unblocked_hit = true
+					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
 	if hit > 0:
-		if move.get("jump_cancel", false):
+		if move.get("jump_cancel", false) and any_unblocked_hit:
 			fighter.offer_jump_cancel()
 		hit_count += hit
 		hit_clock = 1.6
-		fighter.hitstop = float(move["stop"])
-		shake = 0.115 if float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		fighter.hitstop = float(move["stop"]) if any_unblocked_hit else float(move["stop"]) * 0.4
+		shake = 0.125 if strong_break or float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
 		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
+		if not feedback_msg.is_empty():
+			show_message(feedback_msg)
 	elif blocked:
 		show_message("障碍挡住了攻击")
 	effects.slash(center, direction, float(move["reach"]), hit > 0)
@@ -393,12 +565,77 @@ func terrain_blocks(from: Vector3, to: Vector3) -> bool:
 	return not get_world_3d().direct_space_state.intersect_ray(terrain_trace).is_empty()
 
 func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
+	if guard.behavior == Opponent.RANGED:
+		var origin := guard.global_position + Vector3.UP * 1.05
+		var target_pt := fighter.global_position + Vector3.UP * 0.90
+		var aim_dir: Vector3 = guard.heading
+		var to_target := target_pt - origin
+		var horiz := Vector2(to_target.x, to_target.z)
+		if horiz.length() > 0.2:
+			var flat_dir := Vector3(horiz.x, 0.0, horiz.y).normalized()
+			if guard.heading.dot(flat_dir) >= float(guard.pattern["arc"]) - 0.05:
+				aim_dir = to_target.normalized()
+		var bolt := ElectricBoltScript.new()
+		var speed := float(guard.pattern.get("projectile_speed", 22.0))
+		bolt.configure(origin, aim_dir, speed, damage, guard, fighter, guard.range_of_attack() + 1.5)
+		bolt.hit_fighter.connect(_on_bolt_hit_fighter)
+		bolt.blocked_by_terrain.connect(_on_bolt_blocked)
+		add_child(bolt)
+		projectiles.append(bolt)
+		effects.pulse(origin + aim_dir * 0.4, "air", 0.26)
+		sound.play_effect("light", origin)
+		return
 	if not guard.warns_at(fighter.global_position) or terrain_blocks(guard.global_position, fighter.global_position):
 		return
 	var offset := fighter.global_position - guard.global_position
 	offset.y = 0.0
 	if not fighter.take_damage(damage, offset.normalized()) and fighter.is_evading():
 		show_message("闪避成功")
+
+func _on_bolt_hit_fighter(bolt: Node3D, hit_pos: Vector3, direction: Vector3, damage: int) -> void:
+	projectiles.erase(bolt)
+	effects.pulse(hit_pos, "air", 0.34)
+	if not fighter.take_damage(damage, direction) and fighter.is_evading():
+		show_message("闪避成功")
+
+func _on_bolt_blocked(bolt: Node3D, hit_pos: Vector3) -> void:
+	projectiles.erase(bolt)
+	effects.pulse(hit_pos, "miss", 0.25)
+
+func _on_enemy_posture_broke(guard: CharacterBody3D) -> void:
+	effects.pulse(guard.global_position + Vector3.UP * 1.1, "contact", 0.52)
+	sound.play_effect("heavy", guard.global_position)
+	shake = maxf(shake, 0.11)
+	show_message("破绽暴露！")
+
+func _on_enemy_wall_bounced(_guard: CharacterBody3D, point: Vector3, _normal: Vector3) -> void:
+	effects.pulse(point + Vector3.UP * 0.4, "contact", 0.48)
+	sound.play_effect("heavy", point)
+	shake = maxf(shake, 0.12)
+	show_message("撞墙弹回")
+
+func _on_enemy_hazard_requested(guard: CharacterBody3D, target_pos: Vector3, radius: float, delay: float, impact: int) -> void:
+	var zone := HazardZoneScript.new()
+	var floor_y := guard.global_position.y
+	if absf(target_pos.y - floor_y) < 1.2 and fighter.is_on_floor():
+		floor_y = target_pos.y
+	zone.configure(Vector3(target_pos.x, floor_y, target_pos.z), radius, delay, impact, guard)
+	zone.erupted.connect(_on_hazard_erupted)
+	add_child(zone)
+	hazard_zones.append(zone)
+	show_message("警戒：区域封锁")
+
+func _on_hazard_erupted(zone: Node3D, origin: Vector3, radius: float, impact: int) -> void:
+	hazard_zones.erase(zone)
+	effects.pulse(origin + Vector3.UP * 0.5, "strike", radius * 0.65)
+	sound.play_effect("heavy", origin)
+	shake = maxf(shake, 0.11)
+	if zone.contains_point(fighter.global_position):
+		var dir := fighter.global_position - origin
+		dir.y = 0.0
+		dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.BACK
+		if not fighter.take_damage(impact, dir) and fighter.is_evading():
+			show_message("闪避成功")
 
 func player_hit(_damage: int) -> void:
 	shake = 0.13
@@ -409,11 +646,17 @@ func player_hit(_damage: int) -> void:
 		hud.show_modal("行动中止", "重试会从平台入口开始。", false)
 
 func enemy_down(guard: CharacterBody3D) -> void:
+	if not guard.defeat_reason.is_empty():
+		last_defeat_reason = guard.defeat_reason
+	if guard.defeat_reason == "fall":
+		show_message("坠落淘汰")
+	token_manager.release_token(guard, false)
 	lock_controller.on_target_defeated(guard)
 	if active_count() == 0:
 		phase = 1
 		set_finish_marker_visible(true)
-		show_message("目标区域开放")
+		if guard.defeat_reason != "fall":
+			show_message("目标区域开放")
 	update_objective()
 
 func finish() -> void:
@@ -460,10 +703,16 @@ func show_message(text: String) -> void:
 
 func set_halted(value: bool) -> void:
 	halted = value
-	fighter.controls_enabled = not value
+	fighter.controls_enabled = (not value) and (not takedown_active)
 	fighter.figure.animations.speed_scale = 0.0 if value else 1.0
 	for guard in opponents:
 		guard.set_physics_process(not value)
+	for zone in hazard_zones:
+		if is_instance_valid(zone):
+			zone.set_physics_process(not value)
+	for bolt in projectiles:
+		if is_instance_valid(bolt):
+			bolt.set_physics_process(not value)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 func toggle_pause() -> void:
