@@ -14,21 +14,28 @@
       "speaker": "佐天泪子",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "我决定了，商业街试跑前一天戒甜。今天的芭菲算提前庆祝。"
+      "text": "我决定了！第十五学区商业街办的应援试跑前一天开始戒甜。今天的限定芭菲就算提前庆祝！"
     },
     {
       "character_id": "uiharu_kazari",
       "speaker": "初春饰利",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "那你刚才那杯焦糖牛奶，算庆祝哪一天？"
+      "text": "那你刚才喝完的那杯焦糖牛奶，算庆祝哪一天？"
     },
     {
       "character_id": "saten_ruiko",
       "speaker": "佐天泪子",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "庆祝我还来得及戒。"
+      "text": "庆祝我还来得及戒嘛！对了，等白井同学出院能走动了，咱们也叫上她一起来吃吧。"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "那个家伙要是听见有联谊甜点会，估计会直接把病号服掀了冲过来。"
     }
   ]
 }

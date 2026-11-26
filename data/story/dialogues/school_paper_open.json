@@ -13,14 +13,21 @@
       "speaker": "久世律",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "两组都用一张纸。想比桥的结构，先想想哪项条件得一样。"
+      "text": "这周第二堂外聘课做纸桥承重。两组都只用同样的一张纸，想公平比较不同桥型的结构强度，动工前先把哪项条件对齐？"
     },
     {
       "character_id": "misaka_mikoto",
       "speaker": "御坂美琴",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "那我先把隔壁桌的砝码借来。她们桥垮了还不让我看。"
+      "text": "那我先把隔壁桌多出来的砝码借过来。她们刚才折的瓦楞桥塌了还不让我看呢。"
+    },
+    {
+      "character_id": "kongou_mitsuko",
+      "speaker": "婚后光子",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "控制变量法可是实验铁则，这次可不能靠运气蒙混过关哦，御坂同学。"
     }
   ]
 }

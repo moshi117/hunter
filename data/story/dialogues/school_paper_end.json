@@ -13,14 +13,21 @@
       "speaker": "久世律",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "支座在同一组刻度上了。现在一块一块加。"
+      "text": "支座都对在同一组刻度上了。现在把砝码一块一块往上加，记录第一次发生明显挠曲的重量。"
     },
     {
       "character_id": "misaka_mikoto",
       "speaker": "御坂美琴",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "这次大家都看见了吧？等着，我去拿记录表。"
+      "text": "哇，折成三角形肋板真的多撑了整整四块！这回大家都看清了吧？等着，我去拿记录表。"
+    },
+    {
+      "character_id": "tsuchimikado_maika",
+      "speaker": "土御门舞夏",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "今日份缭乱研修协勤的器材清点也告一段落啦。久世老师，下周的外聘课记得按门岗时段来签收教具箱哦。"
     }
   ]
 }

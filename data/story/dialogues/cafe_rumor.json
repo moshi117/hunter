@@ -14,28 +14,28 @@
       "speaker": "佐天泪子",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "第三个版本说，是常盘台某位大小姐把机器电坏了。"
+      "text": "对了御坂学姐，最近都市传说板又冒出新版本了！第三个版本说，第十一学区那边有家研究所的校准数据被人调包了，害得好几所学校临时发复测通知，还有人瞎猜是常盘台某位大小姐把机器电坏了。"
     },
     {
       "character_id": "misaka_mikoto",
       "speaker": "御坂美琴",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "我那天在排队买芭菲。要看小票吗？"
+      "text": "哈？！为什么每次仪器出毛病都能扯到我头上啊！我那天明明在排队买限定芭菲，要看小票吗？"
     },
     {
       "character_id": "uiharu_kazari",
       "speaker": "初春饰利",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "你先别发第四版。御坂学姐，你同学愿意和我们聊聊吗？"
+      "text": "佐天同学，你先别急着编第四版。不过复测通知这件事确实有人反映过异常……御坂学姐，你班上接到通知的同学愿意和我们聊聊吗？"
     },
     {
       "character_id": "misaka_mikoto",
       "speaker": "御坂美琴",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "我明天问她。"
+      "text": "行，我明天问问她。不过先说好，只是帮你们核对情况，别让黑子在病房里听见了又跟着瞎紧张。"
     }
   ]
 }

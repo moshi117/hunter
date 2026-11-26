@@ -1,0 +1,19 @@
+{
+  "id": "warehouse_b_aisle",
+  "pool": "warehouse_comm",
+  "visibility": "classified",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "encrypted_comm",
+      "speaker": "加密通讯",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "B 区货架通道侦测到持盾守卫与远程电击手，善用货箱掩体并拆解正面盾防。"
+    }
+  ]
+}

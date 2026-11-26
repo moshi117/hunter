@@ -119,6 +119,20 @@ func _run() -> void:
 	if not _assert(not game.story.dialogues_by_id.has("__ext_test_cafe_event"), "cleanup did not remove temp cafe event on reload"):
 		return
 
+	# Verify T11 warehouse comm beats and Chapter 1 summary UI
+	for beat_id in ["warehouse_a_entry", "warehouse_b_aisle", "warehouse_c_bridge", "warehouse_d_elite", "cafe_banter_festival", "cafe_banter_tokiwadai"]:
+		if not _assert(game.story.dialogues_by_id.has(beat_id), "missing T11 dialogue entry: " + beat_id):
+			return
+	game.day = 2
+	game.lesson_done = true
+	game.bridge_answer_done = true
+	game.open_chapter_summary()
+	if not _assert(game.summary_open and is_instance_valid(game.overlay), "Chapter 1 summary panel failed to open"):
+		return
+	game.close_overlay()
+	if not _assert(not game.summary_open and not is_instance_valid(game.overlay), "Chapter 1 summary panel failed to close"):
+		return
+
 	# 2. Verify lint_story catches public classified leaks, HUD leaks, knowledge breaches, and canon violations.
 	var base_bundle := StoryLint.load_project_bundle()
 

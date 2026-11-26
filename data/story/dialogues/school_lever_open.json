@@ -13,21 +13,28 @@
       "speaker": "久世律",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "今天在外围实验栋只做杠杆。左边三个等重砝码，离支点二十厘米。右边只有两个，放在哪一格能平衡？"
+      "text": "今天在外围实验栋只做基础杠杆与复测对照。左边挂三个等重砝码，离支点二十厘米。右边只留两个，放在哪一格能维持水平？"
+    },
+    {
+      "character_id": "kongou_mitsuko",
+      "speaker": "婚后光子",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "呵呵，这种基础力矩换算，对我婚后光子来说简直不费吹灰之力呢。"
     },
     {
       "character_id": "misaka_mikoto",
       "speaker": "御坂美琴",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "先说好，要是平衡了，最后一遍给我自己来。"
+      "text": "先说好，读数归零复测那一遍，最后让我自己放砝码试试，别光让我抄表。"
     },
     {
       "character_id": "tsuchimikado_maika",
       "speaker": "土御门舞夏",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "我是从缭乱家政女学校过来做馆舍研修协勤的。我去拿抹布，砝码又滚下来的话，你们自己捡。"
+      "text": "我是从缭乱家政女学校过来做馆舍研修协勤的。我去拿抹布，砝码要是又滚下台面，你们可得自己捡。"
     }
   ]
 }

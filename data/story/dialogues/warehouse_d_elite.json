@@ -1,0 +1,19 @@
+{
+  "id": "warehouse_d_elite",
+  "pool": "warehouse_comm",
+  "visibility": "classified",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "encrypted_comm",
+      "speaker": "加密通讯",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "D 区确认目标：护卫队长黑崎与扣押技师的平台近在眼前。击破架势并以压制技收尾。"
+    }
+  ]
+}

@@ -13,21 +13,28 @@
       "speaker": "御坂美琴",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "三十厘米。……这回总算安分了。"
+      "text": "三十厘米。……这回指针总算安分停在正中间了。"
     },
     {
       "character_id": "kuse_ritsu",
       "speaker": "久世律",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "把第一次的数据也写上。板子往哪边歪，照实记。"
+      "text": "把第一次偏移的读数和刚才复测的结果一并写上。板子往哪边歪、差了几毫米，照实记，别只抄漂亮数字。"
+    },
+    {
+      "character_id": "kongou_mitsuko",
+      "speaker": "婚后光子",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "原来失败的读数也要留档对照……久世老师的要求意外严谨呢。"
     },
     {
       "character_id": "tsuchimikado_maika",
       "speaker": "土御门舞夏",
       "location_id": "loc_d7_tokiwadai_school",
       "visibility": "public",
-      "text": "这次我按研修要求把砝码擦净收进器材箱了。桌子归你们，常盘台的各位请自便。"
+      "text": "这次我按研修协勤的规矩把砝码擦净收进器材箱了。桌子归你们，常盘台的各位请自便。"
     }
   ]
 }

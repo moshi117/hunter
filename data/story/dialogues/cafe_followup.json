@@ -10,18 +10,32 @@
   "effects": { "set": { "cafe_followed": true } },
   "lines": [
     {
-      "character_id": "uiharu_kazari",
-      "speaker": "初春饰利",
-      "location_id": "loc_d7_famires_julian",
-      "visibility": "public",
-      "text": "我写了预约时间。她愿意来的话，我们就当面听她说。黑子还在医院静养没法一块来，等她好些我再转告她。"
-    },
-    {
       "character_id": "saten_ruiko",
       "speaker": "佐天泪子",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "那这边靠窗的位置给她留着。芭菲菜单我也留了一份。"
+      "text": "御坂学姐、初春！你们听说了吗，传闻已经更新到第四版了——听说前晚第十一学区物流仓库那边有帮不明人士闹事，结果不知怎么自己把货箱掀翻，还惊动了回收车把遗失的原始记录全找回来了！"
+    },
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "真神奇呢，学校那边的复测风波也跟着撤销了。预约单我还是替她留着，等黑子出院了我也一并转告她。"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "不管第四版又安在哪个怪人头上，反正没再扯到我身上就行。久世老师，您点的黑咖啡凉了哦。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "多谢提醒。看来大霸星祭前街区又能安静几天了。"
     }
   ]
 }

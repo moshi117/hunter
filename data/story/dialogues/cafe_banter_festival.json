@@ -1,0 +1,27 @@
+{
+  "id": "cafe_banter_festival",
+  "pool": "cafe",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": -10,
+  "repeatable": false,
+  "counts_as_cafe_seen": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "二日站口昨天已经把大霸星祭的宣传旗全挂起来了，连街边小摊都开始卖印着学区编号的应援头带。"
+    },
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "警备员和各支部也在忙着疏导试跑人流，最近中午连餐厅靠窗的位置都特别抢手。"
+    }
+  ]
+}

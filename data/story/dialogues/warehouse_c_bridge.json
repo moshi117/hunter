@@ -1,0 +1,19 @@
+{
+  "id": "warehouse_c_bridge",
+  "pool": "warehouse_comm",
+  "visibility": "classified",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "encrypted_comm",
+      "speaker": "加密通讯",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "C 区桥面重装突击手蓄力时具备霸体，注意闪避追打击碎其架势。"
+    }
+  ]
+}

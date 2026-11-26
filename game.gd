@@ -59,6 +59,8 @@ var selected_district := 7
 var map_route_label: Label
 var map_travel_button: Button
 var map_buttons: Array[Button] = []
+var chapter_start_usec := 0
+var summary_open := false
 
 var day: int:
 	get: return int(story.get_flag("day", 1))
@@ -85,6 +87,7 @@ var market_task: int:
 	set(value): story.set_flag("market_task", value)
 
 func _ready() -> void:
+	chapter_start_usec = Time.get_ticks_usec()
 	main_font = SystemFont.new()
 	main_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
 	scene_view = SubViewport.new()
@@ -455,6 +458,7 @@ func close_overlay() -> void:
 	dialogue_button = null
 	map_close_button = null
 	key_dialogue = false
+	summary_open = false
 	update_hud_identity(false)
 
 func speak(lines: Array, on_done: Callable = Callable()) -> void:
@@ -649,23 +653,90 @@ func travel_selected() -> void:
 func station_here() -> int:
 	return int(story.get_scene_config(scene).get("station_here", 0))
 
+func open_chapter_summary() -> void:
+	var layer := draw_overlay()
+	summary_open = true
+	save_checkpoint("chapter1_complete", "第一章 · 交付前夜结算完成")
+	panel(Rect2(256, 118, 768, 484), SURFACE, BORDER, layer)
+	label("第一章「交付前夜」 · 章节结算", Rect2(292, 146, 696, 44), 30, WHITE, false, false, layer)
+	label("学园都市 · 第七学区 / 第十一学区", Rect2(294, 194, 680, 26), 15, MINT, false, false, layer)
+
+	var stats: Dictionary = GameSession.last_mission_stats
+	var elapsed_total := snappedf((Time.get_ticks_usec() - chapter_start_usec) / 1000000.0, 0.1)
+	var mission_sec := float(stats.get("elapsed_sec", 0.0))
+	var hits_taken := int(stats.get("hits_taken", 0))
+	var takedowns := int(stats.get("takedowns", 0))
+	var moves_arr: Array = stats.get("moves_used", [])
+	var moves_text := "、".join(moves_arr) if not moves_arr.is_empty() else "基础体术"
+	var optional_done := 0
+	if cafe_seen >= 1:
+		optional_done += 1
+	if cafe_followed:
+		optional_done += 1
+	if market_task >= 3:
+		optional_done += 1
+
+	var rows := [
+		"本段行程用时：%.1f 秒（仓库行动 %.1f 秒）" % [elapsed_total, mission_sec],
+		"战斗受击次数：%d 次　　压制技处决：%d 次" % [hits_taken, takedowns],
+		"记录招式（%d 项）：%s" % [moves_arr.size(), moves_text],
+		"实验授课：杠杆平衡 %s　·　纸桥承重 %s" % ["已完成" if lesson_done else "未完成", "已完成" if bridge_answer_done else "未完成"],
+		"可选日常进度：%d / 3（餐厅传闻 %d 场 · 后续 %s · 佐天支线 %s）" % [
+			optional_done,
+			cafe_seen,
+			"已看" if cafe_followed else "未看",
+			"已完成" if market_task >= 3 else "进行中",
+		],
+		"已自动保存至进度存档（已解锁仓库战区训练挑战）。",
+	]
+	for idx in range(rows.size()):
+		label(rows[idx], Rect2(296, 238 + idx * 44, 688, 36), 17, WHITE if idx < 3 else MUTED, true, false, layer)
+
+	var stay_btn := button("继续自由漫游", Rect2(296, 522, 324, 48), close_overlay, layer, true)
+	var menu_btn := button("返回主菜单", Rect2(660, 522, 324, 48), func() -> void:
+		close_overlay()
+		return_to_menu()
+	, layer, true)
+	style_button(menu_btn, false)
+	stay_btn.focus_neighbor_left = stay_btn.get_path_to(menu_btn)
+	stay_btn.focus_neighbor_right = stay_btn.get_path_to(menu_btn)
+	menu_btn.focus_neighbor_left = menu_btn.get_path_to(stay_btn)
+	menu_btn.focus_neighbor_right = menu_btn.get_path_to(stay_btn)
+	stay_btn.grab_focus()
+
 func open_pause_menu() -> void:
 	if transition or is_instance_valid(overlay) or scene == "railcar":
 		return
 	var layer := draw_overlay()
-	panel(Rect2(420, 162, 440, 396), SURFACE, BORDER, layer)
-	label("行程菜单", Rect2(448, 184, 384, 42), 28, WHITE, false, false, layer)
-	var resume_btn := button("继续行程", Rect2(448, 240, 384, 44), close_overlay, layer, true)
-	var quick_btn := button("前往当前目标", Rect2(448, 294, 384, 42), func() -> void:
+	var can_summary := day > 1 and bridge_answer_done
+	var card_h := 448 if can_summary else 396
+	panel(Rect2(420, 146, 440, card_h), SURFACE, BORDER, layer)
+	label("行程菜单", Rect2(448, 168, 384, 42), 28, WHITE, false, false, layer)
+	var items: Array[Button] = []
+	var y_cursor := 224
+	var resume_btn := button("继续行程", Rect2(448, y_cursor, 384, 44), close_overlay, layer, true)
+	items.append(resume_btn)
+	y_cursor += 54
+	var quick_btn := button("前往当前目标", Rect2(448, y_cursor, 384, 42), func() -> void:
 		close_overlay()
 		quick_action()
 	, layer, true)
-	var map_m := button("城市地图", Rect2(448, 346, 384, 42), func() -> void:
+	items.append(quick_btn)
+	y_cursor += 52
+	if can_summary:
+		var sum_btn := button("查看第一章结算", Rect2(448, y_cursor, 384, 42), func() -> void:
+			open_chapter_summary()
+		, layer, true)
+		items.append(sum_btn)
+		y_cursor += 52
+	var map_m := button("城市地图", Rect2(448, y_cursor, 384, 42), func() -> void:
 		close_overlay()
 		var spot := nearest_marker()
 		open_map(station_here() if spot.get("id", "") == "rail" else 0)
 	, layer, true)
-	var rebind_m := button("按键设置", Rect2(448, 398, 384, 42), func() -> void:
+	items.append(map_m)
+	y_cursor += 52
+	var rebind_m := button("按键设置", Rect2(448, y_cursor, 384, 42), func() -> void:
 		if not is_instance_valid(rebind_panel):
 			rebind_panel = RebindPanel.open_in(root, func() -> void:
 				rebind_panel = null
@@ -673,13 +744,15 @@ func open_pause_menu() -> void:
 					resume_btn.grab_focus()
 			)
 	, layer, true)
-	var menu_m := button("返回主菜单", Rect2(448, 450, 384, 42), func() -> void:
+	items.append(rebind_m)
+	y_cursor += 52
+	var menu_m := button("返回主菜单", Rect2(448, y_cursor, 384, 42), func() -> void:
 		close_overlay()
 		return_to_menu()
 	, layer, true)
-	for b in [quick_btn, map_m, rebind_m, menu_m]:
-		style_button(b, false)
-	var items := [resume_btn, quick_btn, map_m, rebind_m, menu_m]
+	items.append(menu_m)
+	for i in range(1, items.size()):
+		style_button(items[i], false)
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
