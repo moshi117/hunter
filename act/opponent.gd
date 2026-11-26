@@ -29,6 +29,7 @@ var lock_indicator: Label3D
 var body_color: StandardMaterial3D
 var arms: Array[MeshInstance3D] = []
 var strike_pose := 0.0
+var fall_tween: Tween
 
 func _ready() -> void:
 	pattern = ATTACKS[behavior]
@@ -120,10 +121,40 @@ func hurt(move: Dictionary, direction: Vector3) -> void:
 	if health == 0:
 		active = false
 		lock_indicator.hide()
-		var fall := create_tween().set_parallel()
-		fall.tween_property(body, "rotation:z", 1.43, 0.28).set_trans(Tween.TRANS_QUAD)
-		fall.tween_property(body, "position:y", -0.54, 0.28)
+		if is_instance_valid(fall_tween):
+			fall_tween.kill()
+		fall_tween = create_tween().set_parallel()
+		fall_tween.tween_property(body, "rotation:z", 1.43, 0.28).set_trans(Tween.TRANS_QUAD)
+		fall_tween.tween_property(body, "position:y", -0.54, 0.28)
 		defeated.emit(self)
+
+func reset_state(at: Vector3, start_heading: Vector3 = Vector3.BACK) -> void:
+	if is_instance_valid(fall_tween):
+		fall_tween.kill()
+		fall_tween = null
+	position = at
+	velocity = Vector3.ZERO
+	move_and_slide()
+	active = true
+	health = maximum
+	can_start = true
+	prep = 0.0
+	cooldown = 0.20
+	stagger = 0.0
+	freeze = 0.0
+	momentum = Vector3.ZERO
+	heading = start_heading
+	strike_pose = 0.0
+	warning.hide()
+	feedback.hide()
+	lock_indicator.hide()
+	body.position = Vector3.ZERO
+	body.rotation = Vector3(0.0, atan2(heading.x, heading.z), 0.0)
+	if arms.size() >= 2:
+		arms[0].rotation = Vector3.ZERO
+		arms[1].rotation = Vector3.ZERO
+		arms[1].position.z = 0.04
+	set_physics_process(true)
 
 func _physics_process(delta: float) -> void:
 	if not active or not is_instance_valid(destination):

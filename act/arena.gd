@@ -7,6 +7,7 @@ const Hud = preload("hud.gd")
 const Sound = preload("sound.gd")
 const Fx = preload("impact_fx.gd")
 const ChaseCamera = preload("chase_camera.gd")
+const Tuning = preload("tuning_tools.gd")
 
 var fighter: CharacterBody3D
 var opponents: Array[CharacterBody3D] = []
@@ -28,6 +29,7 @@ var override_control := false
 var outcome := false
 var lock_distance_hold := false
 var terrain_trace := PhysicsRayQueryParameters3D.new()
+var tuning: Node3D
 
 func _ready() -> void:
 	stage = Stage.new()
@@ -59,6 +61,9 @@ func _ready() -> void:
 	add_child(camera)
 	update_camera(1.0)
 	update_objective()
+	tuning = Tuning.new()
+	tuning.arena = self
+	add_child(tuning)
 	var args := OS.get_cmdline_user_args()
 	if "--act-check" in args or "--act-benchmark" in args or ("--smoke" in args and GameSession.mission):
 		var verifier := Node.new()
@@ -146,12 +151,28 @@ func cycle_lock() -> void:
 	if is_instance_valid(next):
 		set_lock(next)
 
+func perform_action(action: String) -> void:
+	if halted:
+		return
+	if is_instance_valid(tuning):
+		tuning.record_action(action)
+	match action:
+		"light": fighter.request_attack()
+		"heavy": fighter.request_attack(true)
+		"lock": set_lock(null if is_instance_valid(locked) else acquire_lock())
+		"cycle_lock": cycle_lock()
+		"dash": fighter.request_dash()
+		"jump": fighter.request_jump()
+		"style_0": fighter.switch_style(0)
+		"style_1": fighter.switch_style(1)
+		"finish": finish()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		if event.button_index == MOUSE_BUTTON_RIGHT:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not halted else Input.MOUSE_MODE_VISIBLE
 		elif event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not halted:
-			fighter.request_attack()
+			perform_action("light")
 	if event is InputEventMouseMotion and not halted and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		camera_yaw -= event.relative.x * 0.004
 		camera_pitch = clampf(camera_pitch + event.relative.y * 0.0024, 0.20, 0.88)
@@ -164,23 +185,37 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameSession.toggle_fullscreen()
 	elif not halted:
 		match event.keycode:
-			KEY_F: fighter.request_attack()
-			KEY_G: fighter.request_attack(true)
-			KEY_Q: set_lock(null if is_instance_valid(locked) else acquire_lock())
+			KEY_F: perform_action("light")
+			KEY_G: perform_action("heavy")
+			KEY_Q: perform_action("lock")
 			KEY_TAB:
-				cycle_lock()
+				perform_action("cycle_lock")
 				get_viewport().set_input_as_handled()
-			KEY_SHIFT: fighter.request_dash()
-			KEY_SPACE: fighter.request_jump()
-			KEY_1: fighter.switch_style(0)
-			KEY_2: fighter.switch_style(1)
-			KEY_E: finish()
+			KEY_SHIFT: perform_action("dash")
+			KEY_SPACE: perform_action("jump")
+			KEY_1: perform_action("style_0")
+			KEY_2: perform_action("style_1")
+			KEY_E: perform_action("finish")
+			KEY_F3:
+				if is_instance_valid(tuning):
+					tuning.toggle_debug()
+			KEY_F4:
+				if is_instance_valid(tuning):
+					tuning.cycle_time_scale()
+			KEY_F5:
+				if is_instance_valid(tuning):
+					tuning.toggle_recording()
+			KEY_F6:
+				if is_instance_valid(tuning):
+					tuning.replay_last()
 
 func _physics_process(_delta: float) -> void:
 	if halted:
 		return
 	camera.sample_collision(fighter.global_position + Vector3.UP * 1.25, camera_yaw, camera_pitch)
 	if override_control:
+		if is_instance_valid(tuning) and tuning.is_recording:
+			tuning.commit_recorded_frame()
 		return
 	var move := Vector3(
 		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), 0.0,
@@ -193,6 +228,8 @@ func _physics_process(_delta: float) -> void:
 			preparing = true
 	for guard in opponents:
 		guard.can_start = not preparing or guard.prep > 0.0
+	if is_instance_valid(tuning) and tuning.is_recording:
+		tuning.commit_recorded_frame()
 
 func _process(delta: float) -> void:
 	if halted:
