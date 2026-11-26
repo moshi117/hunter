@@ -13,9 +13,13 @@ var ui: Control
 var title: Label
 var objective: Label
 var health: ProgressBar
+var health_trail: ProgressBar
 var numbers: Label
 var style_label: Label
 var combo_label: Label
+var rank_panel: Panel
+var rank_letter: Label
+var rank_sub: Label
 var flash_label: Label
 var follow_label: Label
 var target_name: Label
@@ -50,13 +54,21 @@ func _ready() -> void:
 	target_posture.hide()
 	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
 	takedown_prompt.hide()
-	UI.panel(ui, Rect2(24, 575, 330, 96), Color("142431e8"))
+	UI.panel(ui, Rect2(24, 575, 330, 96), Color("101e2ae6"))
 	UI.label(ui, "久世律", Rect2(44, 587, 113, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
+	health_trail = make_bar(Rect2(43, 624, 292, 16), Color("f5b971"))
 	health = make_bar(Rect2(43, 624, 292, 16), UI.MINT)
-	UI.panel(ui, Rect2(933, 574, 323, 97), Color("142431e8"))
+	health.add_theme_stylebox_override("background", UI.style(Color.TRANSPARENT, Color.TRANSPARENT, 4, 0, 0.0))
+	UI.panel(ui, Rect2(933, 574, 323, 97), Color("101e2ae6"))
 	style_label = UI.label(ui, "", Rect2(953, 587, 273, 30), 19, UI.MINT)
 	combo_label = UI.label(ui, "", Rect2(953, 627, 280, 24), 14, UI.MUTED)
+	rank_panel = UI.panel(ui, Rect2(1142, 468, 114, 92), Color("112230e0"), Color("7ce8cc88"))
+	rank_letter = UI.label(rank_panel, "D", Rect2(0, 6, 114, 54), 40, UI.MINT)
+	rank_letter.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rank_sub = UI.label(rank_panel, "连段评级", Rect2(0, 60, 114, 22), 12, UI.MUTED)
+	rank_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	rank_panel.hide()
 	flash_label = UI.label(ui, "", Rect2(426, 588, 428, 40), 21, UI.AMBER)
 	flash_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	follow_label = UI.label(ui, "", Rect2(426, 629, 428, 27), 16, UI.MINT)
@@ -105,6 +117,41 @@ func make_bar(area: Rect2, color: Color) -> ProgressBar:
 	ui.add_child(bar)
 	return bar
 
+func _process(delta: float) -> void:
+	if is_instance_valid(health_trail) and is_instance_valid(health):
+		if health_trail.value > health.value:
+			health_trail.value = move_toward(health_trail.value, health.value, delta * 95.0)
+		else:
+			health_trail.value = health.value
+
+func _update_rank_badge(count: int) -> void:
+	if not is_instance_valid(rank_panel):
+		return
+	if count <= 0:
+		rank_panel.hide()
+		return
+	rank_panel.show()
+	var grade := "D"
+	var tone := UI.MUTED
+	if count >= 14:
+		grade = "SS"
+		tone = Color("ffcf5c")
+	elif count >= 10:
+		grade = "S"
+		tone = Color("ffaf57")
+	elif count >= 7:
+		grade = "A"
+		tone = Color("7cf2cb")
+	elif count >= 4:
+		grade = "B"
+		tone = Color("79d6f2")
+	elif count >= 2:
+		grade = "C"
+		tone = UI.MINT
+	rank_letter.text = grade
+	rank_letter.add_theme_color_override("font_color", tone)
+	rank_sub.text = "%d HIT" % count
+
 func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int, takedown_target: CharacterBody3D = null) -> void:
 	last_player = player
 	last_takedown_target = takedown_target
@@ -112,12 +159,17 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 		shown_hp = player.health
 		health.max_value = player.MAX_HEALTH
 		health.value = shown_hp
+		if is_instance_valid(health_trail):
+			health_trail.max_value = player.MAX_HEALTH
+			if health_trail.value < shown_hp:
+				health_trail.value = shown_hp
 		numbers.text = "%d / %d" % [shown_hp, player.MAX_HEALTH]
 	if shown_style != player.style or shown_count != count:
 		shown_style = player.style
 		shown_count = count
 		style_label.text = "流派   " + StyleBook.STYLES[shown_style]
 		combo_label.text = ("命中 %d 连" % count) if count > 0 else ("短距离快连击" if shown_style == 0 else "大范围打断")
+		_update_rank_badge(count)
 	var action: String = player.follow_up_hint()
 	var interact_key: String = GameSession.input.get_action_hint("interact", "", true)
 	if is_instance_valid(takedown_target) and action.is_empty():

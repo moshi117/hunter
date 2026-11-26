@@ -1,11 +1,13 @@
 extends RefCounted
 
-const BACK := Color("101c27f5")
-const BORDER := Color("526573")
-const TEXT := Color("eff2f0")
-const MUTED := Color("a7b7bf")
-const MINT := Color("a0e8cb")
-const AMBER := Color("f3b879")
+const BACK := Color("0d1822eb")
+const BACK_GLASS := Color("11202cd8")
+const BORDER := Color("598f9488")
+const ACCENT := Color("7fe8cf")
+const TEXT := Color("f2f7f6")
+const MUTED := Color("a5bbc4")
+const MINT := Color("9ef0d2")
+const AMBER := Color("f7be78")
 
 static func create_layer(owner: Node) -> Control:
 	var canvas := CanvasLayer.new()
@@ -21,22 +23,44 @@ static func create_layer(owner: Node) -> Control:
 	root.theme = theme
 	return root
 
-static func style(color: Color, edge: Color, radius: int = 10, border_width: int = 1) -> StyleBoxFlat:
+static func style(color: Color, edge: Color, radius: int = 11, border_width: int = 1, shadow_alpha: float = 0.24) -> StyleBoxFlat:
 	var shape := StyleBoxFlat.new()
 	shape.bg_color = color
 	shape.border_color = edge
 	shape.set_border_width_all(border_width)
 	shape.set_corner_radius_all(radius)
+	if shadow_alpha > 0.0:
+		shape.shadow_color = Color(0.02, 0.06, 0.10, shadow_alpha)
+		shape.shadow_size = 6
+		shape.shadow_offset = Vector2(0, 3)
 	return shape
 
-static func panel(parent: Control, rect: Rect2, color: Color = BACK, edge: Color = BORDER) -> Panel:
+static func panel(parent: Control, rect: Rect2, color: Color = BACK, edge: Color = BORDER, top_accent: bool = true) -> Panel:
 	var node := Panel.new()
 	node.position = rect.position
 	node.size = rect.size
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	node.add_theme_stylebox_override("panel", style(color, edge))
+	node.add_theme_stylebox_override("panel", style(color, edge, 12, 1, 0.28))
 	parent.add_child(node)
+	if top_accent and rect.size.y >= 46.0:
+		var bar := ColorRect.new()
+		bar.color = Color("7ce8cc99")
+		bar.position = Vector2(14.0, 1.0)
+		bar.size = Vector2(maxf(24.0, rect.size.x - 28.0), 2.0)
+		bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		node.add_child(bar)
 	return node
+
+static func pill(parent: Control, text: String, rect: Rect2, fill: Color = Color("17313ee0"), ink: Color = MINT) -> Panel:
+	var box := Panel.new()
+	box.position = rect.position
+	box.size = rect.size
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	box.add_theme_stylebox_override("panel", style(fill, Color(ink.r, ink.g, ink.b, 0.45), int(rect.size.y * 0.5), 1, 0.18))
+	parent.add_child(box)
+	var lbl := label(box, text, Rect2(12, 0, rect.size.x - 24, rect.size.y), 14, ink)
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	return box
 
 static func label(parent: Control, title: String, rect: Rect2, size: int, color: Color = TEXT) -> Label:
 	var node := Label.new()
@@ -47,6 +71,8 @@ static func label(parent: Control, title: String, rect: Rect2, size: int, color:
 	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	node.add_theme_font_size_override("font_size", size)
 	node.add_theme_color_override("font_color", color)
+	node.add_theme_color_override("font_shadow_color", Color(0.03, 0.08, 0.12, 0.55))
+	node.add_theme_constant_override("shadow_offset_y", 1)
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(node)
 	return node
@@ -56,19 +82,31 @@ static func button(parent: Control, title: String, rect: Rect2, callback: Callab
 	node.position = rect.position
 	node.size = rect.size
 	node.text = title
+	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	node.add_theme_font_size_override("font_size", 17)
-	node.add_theme_stylebox_override("normal", style(Color("2f665e") if primary else Color("20303d"), Color("8ed9b9") if primary else BORDER))
-	node.add_theme_stylebox_override("hover", style(Color("3c746a"), MINT))
-	node.add_theme_stylebox_override("pressed", style(Color("245248"), MINT))
-	node.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, MINT, 10, 2))
+	node.add_theme_stylebox_override("normal", style(Color("276a61f0") if primary else Color("172834e6"), Color("90ebd0") if primary else BORDER, 10, 1, 0.22))
+	node.add_theme_stylebox_override("hover", style(Color("348478fa") if primary else Color("233b4cf4"), MINT, 10, 1, 0.28))
+	node.add_theme_stylebox_override("pressed", style(Color("1e544df5"), MINT, 10, 1, 0.12))
+	node.add_theme_stylebox_override("focus", style(Color("2f776df0") if primary else Color("203848f0"), MINT, 10, 2, 0.24))
+	node.add_theme_stylebox_override("disabled", style(Color("142028b8"), Color("3c4e5777"), 10, 1, 0.0))
+	node.add_theme_color_override("font_color", TEXT)
+	node.add_theme_color_override("font_hover_color", Color("ffffff"))
+	node.add_theme_color_override("font_disabled_color", Color("7a9099"))
 	node.pressed.connect(callback)
 	parent.add_child(node)
 	return node
 
 static func curtain(parent: Control) -> ColorRect:
 	var shade := ColorRect.new()
-	shade.color = Color("08131cc9")
+	shade.color = Color("07111ad1")
 	shade.mouse_filter = Control.MOUSE_FILTER_STOP
 	parent.add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	return shade
+
+static func pop_in(node: Control) -> void:
+	if not is_instance_valid(node) or not node.is_inside_tree():
+		return
+	node.modulate.a = 0.0
+	var tw := node.create_tween()
+	tw.tween_property(node, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

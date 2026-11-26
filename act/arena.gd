@@ -13,6 +13,7 @@ const Tuning = preload("tuning_tools.gd")
 const TokenManager = preload("attack_token_manager.gd")
 const HazardZoneScript = preload("hazard_zone.gd")
 const ElectricBoltScript = preload("electric_bolt.gd")
+const DamageNumbersScript = preload("damage_numbers.gd")
 
 const TAKEDOWN_RANGE := 2.6
 const TAKEDOWN_DURATION := 0.45
@@ -72,6 +73,9 @@ var run_start_usec := 0
 var hits_taken_count := 0
 var challenge_rules: Dictionary = {}
 var last_rank := ""
+var damage_numbers: CanvasLayer
+var perfect_dodge_timer := 0.0
+var perfect_dodge_active := false
 
 func _ready() -> void:
 	run_start_usec = Time.get_ticks_usec()
@@ -125,6 +129,8 @@ func _ready() -> void:
 	add_child(sound)
 	effects = Fx.new()
 	add_child(effects)
+	damage_numbers = DamageNumbersScript.new()
+	add_child(damage_numbers)
 	for spec in encounter.enemies:
 		add_guard(
 			spec.get("position", Vector3.ZERO),
@@ -325,6 +331,10 @@ func _process_takedown(delta: float) -> void:
 			effects.pulse(takedown_target.global_position + Vector3.UP, "contact", 0.58)
 			effects.slash(fighter.global_position, fighter.aim, 2.6, true)
 			sound.play_effect("heavy", takedown_target.global_position)
+			if is_instance_valid(camera):
+				camera.kick_fov(5.5)
+			if is_instance_valid(damage_numbers):
+				damage_numbers.spawn(takedown_target.global_position + Vector3.UP * 1.5, "压制 -%d!" % dmg, "takedown")
 	if takedown_timer <= 0.0:
 		takedown_active = false
 		takedown_target = null
@@ -473,7 +483,32 @@ func _physics_process(delta: float) -> void:
 	if is_instance_valid(tuning) and tuning.is_recording:
 		tuning.commit_recorded_frame()
 
+func _exit_tree() -> void:
+	if perfect_dodge_active:
+		perfect_dodge_active = false
+		Engine.time_scale = 1.0
+
+func _trigger_perfect_dodge() -> void:
+	fighter.perfect_counter_ready = true
+	if not override_control:
+		perfect_dodge_timer = 0.26
+		perfect_dodge_active = true
+		Engine.time_scale = 0.38
+	effects.pulse(fighter.global_position + Vector3.UP * 0.9, "air", 0.55)
+	sound.play_effect("air", fighter.global_position)
+	if is_instance_valid(camera):
+		camera.kick_fov(-5.0)
+	if is_instance_valid(damage_numbers):
+		damage_numbers.spawn(fighter.global_position + Vector3.UP * 1.65, "极限闪避！", "perfect")
+	show_message("闪避成功")
+
 func _process(delta: float) -> void:
+	if perfect_dodge_active:
+		var real_dt := delta / maxf(Engine.time_scale, 0.05)
+		perfect_dodge_timer = maxf(0.0, perfect_dodge_timer - real_dt)
+		if perfect_dodge_timer <= 0.0 or halted:
+			perfect_dodge_active = false
+			Engine.time_scale = 1.0
 	if halted:
 		return
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
@@ -539,36 +574,55 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 			var hit_move := move.duplicate()
 			hit_move["airborne"] = not fighter.is_on_floor()
 			hit_move["attacker_pos"] = center
+			if fighter.perfect_counter_ready:
+				fighter.perfect_counter_ready = false
+				hit_move["damage"] = roundi(float(hit_move.get("damage", 16)) * 1.4)
+				hit_move["posture_damage"] = float(hit_move.get("posture_damage", 24.0)) + 25.0
+				hit_move["counter"] = true
+			var hp_pre: int = guard.health
 			guard.hurt(hit_move, push_direction)
+			var dealt: int = maxi(0, hp_pre - guard.health)
 			hit += 1
 			match guard.last_hit_outcome:
 				"blocked":
 					effects.pulse(guard.global_position + Vector3.UP * 0.95 + guard.heading * 0.45, "miss", 0.28)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.45, "格挡 -%d" % dealt, "blocked")
 					if feedback_msg.is_empty():
 						feedback_msg = "正面格挡"
 				"shield_break":
 					any_unblocked_hit = true
 					strong_break = true
 					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.46)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.55, "破盾 -%d!" % dealt, "break")
 					feedback_msg = "破盾！"
 				"armor_shatter":
 					any_unblocked_hit = true
 					strong_break = true
 					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.50)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.55, "碎霸体 -%d!" % dealt, "break")
 					feedback_msg = "击碎霸体！"
 				"super_armor":
 					any_unblocked_hit = true
 					effects.pulse(guard.global_position + Vector3.UP, "strike", 0.28)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.45, "-%d" % dealt, "normal")
 					if feedback_msg.is_empty():
 						feedback_msg = "敌方霸体"
 				"posture_broken":
 					any_unblocked_hit = true
 					strong_break = true
 					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.50)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.55, "破绽 -%d!" % dealt, "break")
 					feedback_msg = "破绽暴露！"
 				_:
 					any_unblocked_hit = true
 					effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
+					if is_instance_valid(damage_numbers):
+						damage_numbers.spawn(guard.global_position + Vector3.UP * 1.45, "-%d" % dealt, "break" if float(move["push"]) > 2.0 else "normal")
 	if hit > 0:
 		if move.get("jump_cancel", false) and any_unblocked_hit:
 			fighter.offer_jump_cancel()
@@ -576,6 +630,8 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		hit_clock = 1.6
 		fighter.hitstop = float(move["stop"]) if any_unblocked_hit else float(move["stop"]) * 0.4
 		shake = 0.125 if strong_break or float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		if is_instance_valid(camera) and (strong_break or float(move["push"]) > 2.0 or move.get("dive", false)):
+			camera.kick_fov(3.8 if strong_break else 2.6)
 		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
 		if not feedback_msg.is_empty():
 			show_message(feedback_msg)
@@ -614,13 +670,13 @@ func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
 	var offset := fighter.global_position - guard.global_position
 	offset.y = 0.0
 	if not fighter.take_damage(damage, offset.normalized()) and fighter.is_evading():
-		show_message("闪避成功")
+		_trigger_perfect_dodge()
 
 func _on_bolt_hit_fighter(bolt: Node3D, hit_pos: Vector3, direction: Vector3, damage: int) -> void:
 	projectiles.erase(bolt)
 	effects.pulse(hit_pos, "air", 0.34)
 	if not fighter.take_damage(damage, direction) and fighter.is_evading():
-		show_message("闪避成功")
+		_trigger_perfect_dodge()
 
 func _on_bolt_blocked(bolt: Node3D, hit_pos: Vector3) -> void:
 	projectiles.erase(bolt)
@@ -636,6 +692,10 @@ func _on_enemy_wall_bounced(_guard: CharacterBody3D, point: Vector3, _normal: Ve
 	effects.pulse(point + Vector3.UP * 0.4, "contact", 0.48)
 	sound.play_effect("heavy", point)
 	shake = maxf(shake, 0.12)
+	if is_instance_valid(camera):
+		camera.kick_fov(3.2)
+	if is_instance_valid(damage_numbers):
+		damage_numbers.spawn(point + Vector3.UP * 1.2, "撞墙 -16!", "break")
 	show_message("撞墙弹回")
 
 func _on_enemy_hazard_requested(guard: CharacterBody3D, target_pos: Vector3, radius: float, delay: float, impact: int) -> void:
@@ -659,13 +719,15 @@ func _on_hazard_erupted(zone: Node3D, origin: Vector3, radius: float, impact: in
 		dir.y = 0.0
 		dir = dir.normalized() if dir.length_squared() > 0.001 else Vector3.BACK
 		if not fighter.take_damage(impact, dir) and fighter.is_evading():
-			show_message("闪避成功")
+			_trigger_perfect_dodge()
 
-func player_hit(_damage: int) -> void:
+func player_hit(damage: int) -> void:
 	hits_taken_count += 1
 	shake = 0.13
 	hit_count = 0
 	sound.play_effect("hurt", fighter.global_position)
+	if is_instance_valid(damage_numbers):
+		damage_numbers.spawn(fighter.global_position + Vector3.UP * 1.45, "-%d" % damage, "hurt")
 	if bool(challenge_rules.get("no_damage", false)):
 		set_halted(true)
 		hud.show_modal("无伤挑战失败", "已受到伤害。重试可立即重新挑战。", false)

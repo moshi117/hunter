@@ -2,6 +2,7 @@ extends Node3D
 
 const Markers = preload("res://act/stage_markers.gd")
 const KickableCrateScript = preload("res://act/kickable_crate.gd")
+const CC0 = preload("res://world/cc0_materials.gd")
 
 var materials := {}
 var gates := {}
@@ -34,14 +35,18 @@ func _mat(hex: String, rough: float = 0.82, metal: float = 0.08, emit_energy: fl
 
 func _build_environment() -> void:
 	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color("111c26")
+	var sky := Sky.new()
+	sky.sky_material = CC0.make_sky_material("night", 0.52)
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color("9fb8d4")
 	env.ambient_light_energy = 0.62
 	env.fog_enabled = true
 	env.fog_light_color = Color("1a2a38")
-	env.fog_density = 0.0085
+	env.fog_density = 0.0072
+	env.fog_sky_affect = 0.25
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -104,12 +109,12 @@ func _build_geometry() -> void:
 	geo.name = "WarehouseGeometry"
 	add_child(geo)
 
-	var floor_a := _mat("344653", 0.86, 0.05)
-	var floor_b := _mat("2f404c", 0.84, 0.06)
-	var floor_c := _mat("374a57", 0.82, 0.10)
-	var floor_d := _mat("2c3b48", 0.80, 0.10)
-	var wall_mat := _mat("4d5f6c", 0.78, 0.16)
-	var wall_accent := _mat("3c4f5c", 0.75, 0.20)
+	var floor_a := CC0.make_pbr_material("concrete", Color("5c7280"), Vector3.ONE * 0.22, 0.86, 0.05)
+	var floor_b := CC0.make_pbr_material("concrete", Color("506574"), Vector3.ONE * 0.22, 0.84, 0.06)
+	var floor_c := CC0.make_pbr_material("asphalt", Color("627a8a"), Vector3.ONE * 0.24, 0.82, 0.10)
+	var floor_d := CC0.make_pbr_material("concrete", Color("4d6272"), Vector3.ONE * 0.22, 0.80, 0.10)
+	var wall_mat := CC0.make_pbr_material("plaster", Color("6f8391"), Vector3.ONE * 0.25, 0.78, 0.12)
+	var wall_accent := CC0.make_pbr_material("concrete", Color("566e7d"), Vector3.ONE * 0.25, 0.75, 0.18)
 	var crate_teal := _mat("3a6e76", 0.72, 0.14)
 	var crate_amber := _mat("8c6244", 0.76, 0.10)
 	var stripe_gold := _mat("dfaf6e", 0.55, 0.0, 0.35)

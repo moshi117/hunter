@@ -2,7 +2,7 @@
 # Usage:
 #   powershell -ExecutionPolicy Bypass -File tools\bench_scenes.ps1 [-Scene all|district|cafe|warehouse_elite] [-Duration 60]
 param(
-    [ValidateSet('all', 'district', 'cafe', 'warehouse_elite')]
+    [ValidateSet('all', 'district', 'district15', 'district11', 'cafe', 'warehouse_elite')]
     [string]$Scene = 'all',
     [int]$Duration = 60,
     [double]$MinFps = 120.0,
@@ -30,7 +30,7 @@ $argsList = @(
     "--max-p99=$MaxP99"
 )
 
-$timeoutSec = [math]::Max(45, ($Duration * 3) + 45)
+$timeoutSec = [math]::Max(45, ($Duration * 6) + 45)
 $proc = Start-Process -FilePath $Runner -ArgumentList $argsList -NoNewWindow -PassThru `
     -RedirectStandardOutput $out -RedirectStandardError $err
 $null = $proc.Handle

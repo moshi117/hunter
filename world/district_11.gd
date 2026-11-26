@@ -1,0 +1,129 @@
+extends "res://world/open_district_base.gd"
+
+func _configure_district() -> void:
+	district_id = 11
+	district_name = "第十一学区 · 夜间物流港"
+	district_short = "第十一学区（夜）"
+	district_subtitle = "货运调度与夜间巡航  ·  开放漫游"
+	spawn_point = Vector3(0.0, 0.04, 24.0)
+	world_half_extent = 92.0
+	rng.seed = 11011
+
+func _build_environment() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	sky.sky_material = CC0.make_sky_material("night", 0.58)
+	sky.radiance_size = Sky.RADIANCE_SIZE_128
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("86a8cc")
+	env.ambient_light_energy = 0.54
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 3.8
+	env.glow_enabled = true
+	env.glow_bloom = 0.09
+	env.glow_intensity = 0.38
+	env.fog_enabled = true
+	env.fog_light_color = Color("18293b")
+	env.fog_light_energy = 0.7
+	env.fog_density = 0.0034
+	env.fog_sky_affect = 0.22
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+
+	var moon := DirectionalLight3D.new()
+	moon.rotation_degrees = Vector3(-42.0, -48.0, 0.0)
+	moon.light_color = Color("c8e0ff")
+	moon.light_energy = 1.15
+	moon.shadow_enabled = true
+	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	moon.directional_shadow_max_distance = 46.0
+	add_child(moon)
+
+func _build_world_geometry() -> void:
+	var concrete := CC0.make_pbr_material("concrete", Color("506372"), Vector3.ONE * 0.20, 0.86)
+	var asphalt := CC0.make_pbr_material("asphalt", Color("404f5c"), Vector3.ONE * 0.22, 0.88)
+	var steel_dark := material("344957", 0.62, 0.36)
+	var container_teal := material("316973", 0.70, 0.20)
+	var container_amber := material("96623d", 0.72, 0.16)
+	var container_slate := material("4c6173", 0.72, 0.22)
+	var lamp_sodium := material("ffd385", 0.35, 0.0, 1.15)
+	var beacon_mint := material("76f0c8", 0.32, 0.0, 1.05)
+
+	# 184m x 184m Logistics Port apron
+	solid_box(Vector3(0.0, -0.35, 0.0), Vector3(184.0, 0.70, 184.0), asphalt, false)
+	part(art, 0.0, 0.01, -12.0, 128.0, 0.02, 118.0, concrete, false)
+
+	# Warehouse Complex Exterior Landmark (North-East sector, leading to Warehouse A-D mission!)
+	solid_box(Vector3(46.0, 5.5, -42.0), Vector3(38.0, 11.0, 26.0), CC0.make_pbr_material("plaster", Color("5a6e7c"), Vector3.ONE * 0.22, 0.82))
+	part(art, 46.0, 8.6, -28.8, 34.0, 0.28, 0.24, beacon_mint, false)
+	add_word(art, "第十一学区 · 7号货运仓库", Vector3(46.0, 7.2, -28.7), 0.52, "d9fff0")
+
+	# Stacked Container Yard (West & Central-North) with climbable ramps & elevated crane walkway
+	var cont_mats := [container_teal, container_amber, container_slate]
+	for row in range(4):
+		for col in range(3):
+			var cx := -48.0 + col * 14.0
+			var cz := -48.0 + row * 18.0
+			var stacked := (row + col) % 2 == 0
+			solid_box(Vector3(cx, 1.45, cz), Vector3(9.8, 2.9, 3.8), cont_mats[(row + col) % 3], false)
+			if stacked:
+				solid_box(Vector3(cx, 4.35, cz), Vector3(9.8, 2.9, 3.8), cont_mats[(row + col + 1) % 3], false)
+
+	# Elevated Gantry Crane Catwalk (y = 4.6m spanning x: -24..+24 at z = -14)
+	solid_box(Vector3(0.0, 4.45, -14.0), Vector3(48.0, 0.34, 5.2), steel_dark)
+	for px: float in [-22.0, 0.0, 22.0]:
+		solid_box(Vector3(px, 2.2, -16.2), Vector3(0.8, 4.4, 0.8), steel_dark)
+		solid_box(Vector3(px, 2.2, -11.8), Vector3(0.8, 4.4, 0.8), steel_dark)
+		part(art, px, 6.8, -14.0, 1.2, 4.2, 1.2, container_amber, false)
+	part(art, 0.0, 8.8, -14.0, 50.0, 0.9, 1.4, container_amber, false)
+	part(art, 0.0, 4.9, -11.4, 48.0, 0.14, 0.14, lamp_sodium, false)
+	add_ramp(Vector3(24.0, 0.0, -2.0), Vector3(24.0, 4.6, -11.4), 4.4, steel_dark)
+	add_ramp(Vector3(-24.0, 0.0, -2.0), Vector3(-24.0, 4.6, -11.4), 4.4, steel_dark)
+
+	# High floodlight masts illuminating the port
+	for mx: float in [-58.0, -18.0, 18.0, 58.0]:
+		for mz: float in [-62.0, 8.0, 48.0]:
+			piece(art, Vector3(mx, 5.5, mz), Vector3(0.32, 11.0, 0.32), steel_dark, "column", false)
+			part(art, mx, 11.1, mz, 1.8, 0.24, 0.65, lamp_sodium, false)
+
+func _populate_open_world() -> void:
+	add_rail_station_kiosk(Vector3(0.0, 0.0, 38.0), "物流港站")
+	add_wind_turbine(Vector3(-76.0, 0.0, -72.0), 42.0, 0.52)
+	add_wind_turbine(Vector3(76.0, 0.0, -70.0), 38.0, 0.64)
+
+	# Teleport Anchors
+	hub.add_anchor("d11_port", "物流港电车站前", Vector3(-6.8, 0.0, 30.0), true)
+	hub.add_anchor("d11_crane", "高架起重栈道", Vector3(0.0, 4.62, -14.0), false)
+	hub.add_anchor("d11_depot_gate", "7号仓库装卸口", Vector3(36.0, 0.0, -24.0), false)
+
+	# Collectibles
+	hub.add_collectible("d11_c1", "龙门吊值班记录", Vector3(-16.0, 4.62, -14.0))
+	hub.add_collectible("d11_c2", "货柜堆场清点表", Vector3(-34.0, 5.82, -30.0))
+	hub.add_collectible("d11_c3", "北码头调度频段", Vector3(4.0, 0.0, -58.0))
+	hub.add_collectible("d11_c4", "货运线夜班时刻表", Vector3(-42.0, 0.0, 44.0))
+
+	# Direct portal into Warehouse A-D seamless 4-zone action stage!
+	add_portal(
+		Vector3(46.0, 0.0, -26.5),
+		"7号仓库入口（A–D 四区突袭）",
+		"进入 7 号仓库区（A–D 实战关卡）",
+		func() -> void:
+			GameSession.open_mission(GameSession.chapter_state)
+	)
+
+	# Open-world night patrol sparring combat zone
+	add_combat_zone(
+		"d11_patrol",
+		"物流港 · 夜间巡逻演练",
+		Vector3(-26.0, 1.1, 22.0),
+		Vector3(6.2, 2.2, 6.2),
+		Rect2(-46.0, 6.0, 38.0, 34.0),
+		[
+			{"pos": Vector3(-29.0, 0.06, 15.0), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
+			{"pos": Vector3(-23.0, 0.06, 15.0), "behavior": Opponent.BRUISER, "heading": Vector3.BACK},
+			{"pos": Vector3(-26.0, 0.06, 11.0), "behavior": Opponent.RANGED, "heading": Vector3.BACK},
+		]
+	)

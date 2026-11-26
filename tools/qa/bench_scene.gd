@@ -71,6 +71,31 @@ func _bench_district() -> Dictionary:
 	dist.puppet.desire = Vector3.ZERO
 	return _summarize("district", frames, prev - start, res)
 
+func _bench_open_district(scene_path: String, label_name: String) -> Dictionary:
+	change_scene_to_file(scene_path)
+	await scene_changed
+	_prepare_window()
+	await create_timer(1.2).timeout
+	var dist := current_scene
+	dist.override_control = true
+	await RenderingServer.frame_post_draw
+	var res := root.get_texture().get_image().get_size()
+
+	var frames: Array[float] = []
+	var start := Time.get_ticks_usec()
+	var prev := start
+	var limit_us := int(duration_sec * 1000000.0)
+	while prev - start < limit_us:
+		await process_frame
+		var now := Time.get_ticks_usec()
+		frames.append((now - prev) / 1000.0)
+		prev = now
+		var t := (now - start) / 1000000.0
+		dist.puppet.desire = Vector3(sin(t * 0.65) * 0.5, 0.0, -cos(t * 0.45))
+		dist.yaw = sin(t * 0.35) * 0.55
+	dist.puppet.desire = Vector3.ZERO
+	return _summarize(label_name, frames, prev - start, res)
+
 func _bench_cafe() -> Dictionary:
 	var gs: Node = root.get_node("GameSession")
 	gs.start_new_chapter(false)
@@ -147,7 +172,7 @@ func _bench_warehouse_elite() -> Dictionary:
 func _run() -> void:
 	var list: Array[String] = []
 	if target_scene == "all":
-		list = ["district", "cafe", "warehouse_elite"]
+		list = ["district", "district15", "district11", "cafe", "warehouse_elite"]
 	else:
 		list = [target_scene]
 
@@ -157,6 +182,10 @@ func _run() -> void:
 		match s:
 			"district":
 				result = await _bench_district()
+			"district15":
+				result = await _bench_open_district("res://world/district_15.tscn", "district15")
+			"district11":
+				result = await _bench_open_district("res://world/district_11.tscn", "district11")
 			"cafe":
 				result = await _bench_cafe()
 			"warehouse_elite":

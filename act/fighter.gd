@@ -23,6 +23,7 @@ signal input_hint(message: String)
 var current_mode: int = Mode.COMBAT
 var current_state: int = State.GROUND
 var sprint_held: bool = false
+var allow_roam_traversal: bool = false
 var dark_outfit_override: int = -1:
 	set(value):
 		dark_outfit_override = value
@@ -58,6 +59,7 @@ var stagger := 0.0
 var dash_direction := Vector3.FORWARD
 var can_air_burst := true
 var is_air_burst := false
+var perfect_counter_ready := false
 
 func _ready() -> void:
 	collision_layer = 2
@@ -113,6 +115,7 @@ func set_mode(next_mode: int) -> void:
 		hitstop = 0.0
 		is_air_burst = false
 		can_air_burst = true
+		perfect_counter_ready = false
 		landing_clock = 0.0
 		target = null
 		if is_instance_valid(weapon):
@@ -177,7 +180,15 @@ func follow_up_hint() -> String:
 	return ""
 
 func request_jump() -> void:
-	if current_mode == Mode.ROAM or not controls_enabled or not is_on_floor() or dash_left > 0.0 or stagger > 0.0:
+	if current_mode == Mode.ROAM:
+		if not allow_roam_traversal or not controls_enabled or not is_on_floor() or dash_left > 0.0:
+			return
+		velocity.y = 7.45
+		can_air_burst = true
+		landing_clock = 0.0
+		_refresh_state()
+		return
+	if not controls_enabled or not is_on_floor() or dash_left > 0.0 or stagger > 0.0:
 		return
 	if attack.is_empty() or jump_cancel:
 		leap()
@@ -201,7 +212,18 @@ func leap() -> void:
 	_refresh_state()
 
 func request_dash() -> bool:
-	if current_mode == Mode.ROAM or not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
+	if current_mode == Mode.ROAM:
+		if not allow_roam_traversal or not controls_enabled or dash_left > 0.0 or is_on_floor() or not can_air_burst:
+			return false
+		dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
+		is_air_burst = true
+		dash_left = BURST_LENGTH
+		can_air_burst = false
+		velocity.y = 0.22
+		_refresh_state()
+		dashed.emit(dash_direction, true)
+		return true
+	if not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
 		return false
 	var airborne := not is_on_floor()
 	if airborne and not can_air_burst:
@@ -266,6 +288,7 @@ func recover_platform(at: Vector3) -> void:
 	dodge_follow = 0.0
 	is_air_burst = false
 	can_air_burst = true
+	perfect_counter_ready = false
 	aerial_chain = 0
 	landing_clock = 0.0
 	_refresh_state()
@@ -351,21 +374,37 @@ func play_travel_motion(moving: bool) -> void:
 
 func _process_roam_physics(delta: float) -> void:
 	var grounded := is_on_floor()
-	if not grounded:
+	if grounded:
+		can_air_burst = true
+	elif dash_left <= 0.0 or not is_air_burst:
 		velocity.y -= GRAVITY * delta
 	var roam_speed := ROAM_RUN_SPEED if sprint_held else ROAM_WALK_SPEED
 	var desired_velocity := desire * roam_speed
-	velocity.x = move_toward(velocity.x, desired_velocity.x, ACCEL * delta)
-	velocity.z = move_toward(velocity.z, desired_velocity.z, ACCEL * delta)
+	var response := ACCEL
+	if dash_left > 0.0 and is_air_burst:
+		desired_velocity = dash_direction * 21.5
+		dash_left = maxf(dash_left - delta, 0.0)
+		velocity.y = 0.14
+		response = 260.0
+		if dash_left <= 0.0:
+			is_air_burst = false
+	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
+	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
 	move_and_slide()
 	if desire.length_squared() > 0.001:
 		aim = Vector3(desire.x, 0.0, desire.z).normalized()
 	if is_instance_valid(figure):
-		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-11.0 * delta))
+		var facing := dash_direction if (dash_left > 0.0 and is_air_burst) else aim
+		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-11.0 * delta))
 		figure.rotation.z = lerpf(figure.rotation.z, 0.0, minf(delta * 20.0, 1.0))
-		var horiz_speed_sq := Vector2(get_real_velocity().x, get_real_velocity().z).length_squared()
-		var moving := horiz_speed_sq > 0.05 and desire.length_squared() > 0.001
-		figure.play_motion(("Run" if sprint_held else "Walk") if moving else "Idle", 1.0, 0.15)
+		if dash_left > 0.0 and is_air_burst:
+			figure.play_motion("AirBurst", 1.0, 0.05)
+		elif not is_on_floor():
+			figure.play_motion("JumpRise" if velocity.y > 0.6 else "JumpFall", 1.0, 0.08)
+		else:
+			var horiz_speed_sq := Vector2(get_real_velocity().x, get_real_velocity().z).length_squared()
+			var moving := horiz_speed_sq > 0.05 and desire.length_squared() > 0.001
+			figure.play_motion(("Run" if sprint_held else "Walk") if moving else "Idle", 1.0, 0.15)
 	_refresh_state()
 
 func _physics_process(delta: float) -> void:

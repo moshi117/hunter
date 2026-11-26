@@ -9,12 +9,13 @@ var boom_length := 0.0
 var reference_point := Vector3.ZERO
 var look_point := Vector3.ZERO
 var initialized := false
+var fov_kick := 0.0
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	fov = 64.0
 	near = 0.16
-	far = 96.0
+	far = 420.0
 	var radius := SphereShape3D.new()
 	radius.radius = 0.25
 	sweep.shape = radius
@@ -33,6 +34,9 @@ func sample_collision(body_focus: Vector3, yaw: float, pitch: float) -> void:
 	var fractions := get_world_3d().direct_space_state.cast_motion(sweep)
 	sweep_result = fractions[0] if not fractions.is_empty() else 1.0
 
+func kick_fov(amount: float) -> void:
+	fov_kick = clampf(fov_kick + amount, -8.0, 9.0)
+
 func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, shake: float, delta: float) -> void:
 	var teleported := not initialized or reference_point.distance_squared_to(body_focus) > TELEPORT_DISTANCE * TELEPORT_DISTANCE
 	if teleported:
@@ -49,7 +53,8 @@ func follow(body_focus: Vector3, aim_focus: Vector3, yaw: float, pitch: float, s
 		boom_length = available
 	else:
 		boom_length = lerpf(boom_length, available, 1.0 - exp(-delta * 7.0))
-	var lens := lerpf(80.0, 64.0, smoothstep(0.75, 2.80, boom_length))
+	fov_kick = lerpf(fov_kick, 0.0, 1.0 - exp(-delta * 10.5))
+	var lens := clampf(lerpf(80.0, 64.0, smoothstep(0.75, 2.80, boom_length)) + fov_kick, 52.0, 88.0)
 	if absf(fov - lens) > 0.05:
 		fov = lens
 	var tick := Time.get_ticks_msec() * 0.10

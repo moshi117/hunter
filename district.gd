@@ -10,11 +10,14 @@ const LockOn = preload("res://act/lock_on_controller.gd")
 const ChaseCamera = preload("res://act/chase_camera.gd")
 const Sound = preload("res://act/sound.gd")
 const Fx = preload("res://act/impact_fx.gd")
+const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const MoveBook = preload("res://act/moves.gd")
 const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
+const CC0 = preload("res://world/cc0_materials.gd")
+const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PORTRAIT = "res://art/kuse-portrait.png"
@@ -78,6 +81,15 @@ var combat_active := false
 var practice_rearm_required := false
 var practice_trigger: Area3D
 var practice_marker: MeshInstance3D
+var west_combat_trigger: Area3D
+var west_combat_marker: MeshInstance3D
+var west_rearm_required := false
+var active_combat_zone := "practice"
+var hub: Node
+var damage_numbers: CanvasLayer
+var colliders_root: Node3D
+var perfect_dodge_active := false
+var perfect_dodge_timer := 0.0
 var sound: Node3D
 var effects: Node3D
 var terrain_trace := PhysicsRayQueryParameters3D.new()
@@ -134,20 +146,19 @@ func _ready() -> void:
 	build_practice_trigger()
 	make_player()
 	make_interface()
+	build_open_world_expansion()
 	if "--district-benchmark" in args:
 		benchmark()
+
+func _exit_tree() -> void:
+	if perfect_dodge_active:
+		perfect_dodge_active = false
+		Engine.time_scale = 1.0
 
 func make_light() -> void:
 	var env := Environment.new()
 	var sky := Sky.new()
-	if ResourceLoader.exists(PANORAMA):
-		var panorama := PanoramaSkyMaterial.new()
-		panorama.panorama = load(PANORAMA)
-		sky.sky_material = panorama
-	else:
-		var clouds := ShaderMaterial.new()
-		clouds.shader = SkyShader
-		sky.sky_material = clouds
+	sky.sky_material = CC0.make_sky_material("day", 1.05)
 	sky.radiance_size = Sky.RADIANCE_SIZE_128
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
@@ -162,7 +173,7 @@ func make_light() -> void:
 	env.fog_enabled = true
 	env.fog_light_color = Color("b3cedd")
 	env.fog_light_energy = 0.78
-	env.fog_density = 0.0026
+	env.fog_density = 0.0018
 	env.fog_sky_affect = 0.0
 	env.adjustment_enabled = true
 	env.adjustment_saturation = 1.09
@@ -177,7 +188,7 @@ func make_light() -> void:
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_split_1 = 0.25
-	sun.directional_shadow_max_distance = 52.0
+	sun.directional_shadow_max_distance = 72.0
 	sun.shadow_normal_bias = 0.72
 	sun.shadow_bias = 0.07
 	sun.light_angular_distance = 0.75
@@ -279,9 +290,9 @@ func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String
 	parent.add_child(text)
 
 func build_street() -> void:
-	var stone := surface(Vector2i(0, 0), "f3ebdb", Vector3.ONE * 0.31)
-	var asphalt := surface(Vector2i(1, 0), "9aabb4", Vector3.ONE * 0.48)
-	var ivory := surface(Vector2i(0, 1), "f7f0e2", Vector3.ONE * 0.44)
+	var stone := CC0.make_pbr_material("pavers", Color("f2ebd9"), Vector3.ONE * 0.26, 0.84)
+	var asphalt := CC0.make_pbr_material("asphalt", Color("96a6b0"), Vector3.ONE * 0.28, 0.86)
+	var ivory := CC0.make_pbr_material("plaster", Color("f5ede0"), Vector3.ONE * 0.28, 0.82)
 	var glazed := surface(Vector2i(1, 1), "a8bfae", Vector3.ONE * 0.59)
 	var curb := material("ded6c1")
 	var stripes := material("e8e6dd")
@@ -766,6 +777,7 @@ func build_street_collisions() -> void:
 	var colliders := Node3D.new()
 	colliders.name = "StreetColliders"
 	add_child(colliders)
+	colliders_root = colliders
 	# Real ground slabs matching asphalt road (-0.195m) and east/west sidewalks (0.0m / -0.01m).
 	_add_box_collider(colliders, Vector3(-3.8, -0.375, -28.0), Vector3(10.0, 0.36, 137.0))
 	_add_box_collider(colliders, Vector3(6.805, -0.12, -28.0), Vector3(11.79, 0.24, 137.0))
@@ -773,11 +785,9 @@ func build_street_collisions() -> void:
 	# Smooth curb ramps so CharacterBody3D crosses between road and sidewalk without snagging.
 	_add_box_collider(colliders, Vector3(0.71, -0.125, -28.0), Vector3(0.46, 0.06, 137.0), 0.444)
 	_add_box_collider(colliders, Vector3(-8.58, -0.13, -28.0), Vector3(0.46, 0.06, 137.0), -0.43)
-	# Perimeter walking boundaries (accounting for 0.33m player capsule radius).
-	_add_box_collider(colliders, Vector3(0.0, 2.5, 15.13), Vector3(30.0, 6.0, 1.0))
-	_add_box_collider(colliders, Vector3(0.0, 2.5, -43.83), Vector3(30.0, 6.0, 1.0))
-	_add_box_collider(colliders, Vector3(-12.18, 2.5, -14.0), Vector3(1.0, 6.0, 64.0))
-	_add_box_collider(colliders, Vector3(10.83, 2.5, -14.0), Vector3(1.0, 6.0, 64.0))
+	# Storefront building walls along the central core street (South z>14.5 & North z<-43 open into the 240m district!).
+	_add_box_collider(colliders, Vector3(-12.18, 2.5, -14.0), Vector3(1.0, 6.0, 56.0))
+	_add_box_collider(colliders, Vector3(10.83, 2.5, -14.0), Vector3(1.0, 6.0, 56.0))
 	# Road bus obstacle and sidewalk pillars (trees, station sign, notice board).
 	_add_box_collider(colliders, Vector3(-6.39, 1.2, -15.65), Vector3(2.24, 2.8, 8.44))
 	for xz in [
@@ -828,9 +838,198 @@ func build_practice_trigger() -> void:
 	sign_lbl.position = Vector3(0.0, 1.85, 0.0)
 	practice_marker.add_child(sign_lbl)
 
+func _ow_solid(center: Vector3, size: Vector3, mat: Material, shadow: bool = true, rot: Vector3 = Vector3.ZERO) -> StaticBody3D:
+	var body := StaticBody3D.new()
+	body.collision_layer = 1
+	body.collision_mask = 0
+	body.position = center
+	body.rotation = rot
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = size
+	shape.shape = box
+	body.add_child(shape)
+	colliders_root.add_child(body)
+	var mesh := piece(art, center, size, mat, "box", shadow)
+	mesh.rotation = rot
+	return body
+
+func _ow_ramp(start_pos: Vector3, end_pos: Vector3, width: float, mat: Material) -> void:
+	var delta := end_pos - start_pos
+	var horiz := Vector2(delta.x, delta.z).length()
+	var length := delta.length()
+	var mid := (start_pos + end_pos) * 0.5 - Vector3(0.0, 0.14, 0.0)
+	var yaw_angle := atan2(delta.x, delta.z)
+	var pitch_angle := -atan2(delta.y, maxf(horiz, 0.01))
+	_ow_solid(mid, Vector3(width, 0.28, length + 0.45), mat, true, Vector3(pitch_angle, yaw_angle, 0.0))
+
+func _ow_wind_turbine(pos: Vector3, tower_h: float, speed: float) -> void:
+	var tower_mat := material("e7eef2", 0.50, 0.16)
+	var accent_mat := material("5aa8a1", 0.45, 0.24)
+	piece(art, pos + Vector3(0.0, tower_h * 0.5, 0.0), Vector3(1.5, tower_h, 1.5), tower_mat, "column", false)
+	piece(art, pos + Vector3(0.0, 0.7, 0.0), Vector3(3.0, 1.4, 3.0), accent_mat, "column", false)
+	part(art, pos.x, pos.y + tower_h + 0.4, pos.z, 1.6, 1.6, 3.2, tower_mat, false)
+	var rotor := Node3D.new()
+	rotor.name = "WindRotor"
+	rotor.position = pos + Vector3(0.0, tower_h + 0.4, 1.8)
+	add_child(rotor)
+	piece(rotor, Vector3.ZERO, Vector3(1.2, 1.2, 1.2), accent_mat, "sphere", false)
+	var blade_len := tower_h * 0.43
+	for i in range(3):
+		var pivot_b := Node3D.new()
+		pivot_b.rotation.z = i * TAU / 3.0
+		rotor.add_child(pivot_b)
+		part(pivot_b, 0.0, blade_len * 0.5, 0.0, 0.68, blade_len, 0.16, tower_mat, false)
+	if is_instance_valid(hub):
+		hub.register_rotor(rotor, speed)
+
+func build_open_world_expansion() -> void:
+	var pavers := CC0.make_pbr_material("pavers", Color("eee5d4"), Vector3.ONE * 0.20, 0.84)
+	var asphalt := CC0.make_pbr_material("asphalt", Color("7a8b96"), Vector3.ONE * 0.22, 0.86)
+	var concrete := CC0.make_pbr_material("concrete", Color("ccd6db"), Vector3.ONE * 0.24, 0.78)
+	var plaster := CC0.make_pbr_material("plaster", Color("f2ece2"), Vector3.ONE * 0.24, 0.80)
+	var grass := material("5f9c6b", 0.92)
+	var water := material("5ec4d4", 0.18, 0.18, 0.22)
+	var mint_glow := material("7ce8cc", 0.35, 0.0, 0.85)
+	var glass_sky := material("6393a3", 0.20, 0.38)
+	var trim_teal := material("416d73", 0.48, 0.25)
+
+	# 236m x 232m Open-World Ground Slabs arranged cleanly AROUND the original central street strip!
+	# (Original road at x=-3.8 y=-0.195 and east/west sidewalks stay 100% preserved)
+	_ow_solid(Vector3(-67.0, -0.35, 0.0), Vector3(102.0, 0.70, 232.0), pavers, false)
+	_ow_solid(Vector3(65.35, -0.35, 0.0), Vector3(105.3, 0.70, 232.0), pavers, false)
+	_ow_solid(Vector3(-1.65, -0.35, 65.25), Vector3(28.7, 0.70, 101.5), asphalt, false)
+	_ow_solid(Vector3(-1.65, -0.35, -79.5), Vector3(28.7, 0.70, 73.0), asphalt, false)
+
+	# Outer 236m x 232m world perimeter walls
+	for spec in [
+		[Vector3(0.0, 3.0, 116.5), Vector3(238.0, 7.0, 1.5)],
+		[Vector3(0.0, 3.0, -116.5), Vector3(238.0, 7.0, 1.5)],
+		[Vector3(-118.5, 3.0, 0.0), Vector3(1.5, 7.0, 234.0)],
+		[Vector3(118.5, 3.0, 0.0), Vector3(1.5, 7.0, 234.0)],
+	]:
+		_add_box_collider(colliders_root, spec[0], spec[1])
+
+	# --- Landmark 1: Elevated Pedestrian Skybridge & Rooftop Air-Burst Course (z = 24.5, y = 4.2m) ---
+	_ow_solid(Vector3(0.0, 4.05, 24.5), Vector3(52.0, 0.32, 5.4), concrete)
+	part(art, 0.0, 4.65, 27.05, 52.0, 0.14, 0.14, mint_glow, false)
+	part(art, 0.0, 4.65, 21.95, 52.0, 0.14, 0.14, mint_glow, false)
+	for px in [-24.0, -11.0, 11.0, 24.0]:
+		_ow_solid(Vector3(px, 2.0, 24.5), Vector3(0.85, 4.0, 0.85), trim_teal)
+	_ow_ramp(Vector3(-26.0, 0.0, 39.0), Vector3(-26.0, 4.2, 27.0), 4.6, concrete)
+	_ow_ramp(Vector3(26.0, 0.0, 39.0), Vector3(26.0, 4.2, 27.0), 4.6, concrete)
+	# Rooftop Air-Burst parkour stepping decks east of the skybridge
+	_ow_solid(Vector3(38.0, 5.05, 24.5), Vector3(8.0, 0.34, 7.0), plaster)
+	_ow_solid(Vector3(52.0, 6.05, 24.5), Vector3(9.5, 0.34, 8.5), plaster)
+	part(art, 52.0, 6.42, 28.6, 9.0, 0.12, 0.12, mint_glow, false)
+
+	# --- Landmark 2: School Garden Outer Wall & Gatehouse Promenade (SW: x=-68..-24, z=48..88) ---
+	_ow_solid(Vector3(-46.0, 2.2, 82.0), Vector3(44.0, 4.4, 1.4), plaster)
+	_ow_solid(Vector3(-68.0, 2.2, 66.0), Vector3(1.4, 4.4, 32.0), plaster)
+	_ow_solid(Vector3(-46.0, 2.8, 72.0), Vector3(9.5, 5.6, 4.2), plaster)
+	part(art, -46.0, 5.75, 72.0, 10.6, 0.4, 4.8, trim_teal, false)
+	word(art, "第七学区 · 学舍之园外墙门岗", Vector3(-46.0, 4.4, 69.8), 0.42, "f4fffa")
+	part(art, -46.0, 0.03, 56.0, 34.0, 0.06, 20.0, grass, false)
+
+	# --- Landmark 3: West Windmill Fountain Park (NW: x=-84..-24, z=-64..-10) ---
+	part(art, -54.0, 0.03, -34.0, 52.0, 0.06, 46.0, grass, false)
+	_ow_solid(Vector3(-54.0, 0.42, -34.0), Vector3(11.0, 0.84, 11.0), concrete)
+	part(art, -54.0, 0.88, -34.0, 9.4, 0.12, 9.4, water, false)
+	piece(art, Vector3(-54.0, 2.2, -34.0), Vector3(1.2, 2.8, 1.2), plaster, "column")
+	piece(art, Vector3(-54.0, 3.8, -34.0), Vector3(2.4, 0.4, 2.4), water, "column", false)
+
+	# --- Landmark 4: North Science Observatory Plaza (N: z=-100..-64) ---
+	_ow_solid(Vector3(0.0, 1.2, -88.0), Vector3(22.0, 2.4, 22.0), concrete)
+	piece(art, Vector3(0.0, 6.2, -88.0), Vector3(15.5, 10.0, 15.5), glass_sky, "sphere", false)
+	part(art, 0.0, 2.6, -76.8, 18.0, 0.25, 0.25, mint_glow, false)
+	word(art, "第七学区 · 科学观测广场", Vector3(0.0, 3.6, -76.7), 0.48, "eafff6")
+
+	# --- Surrounding Academy City Skyline Blocks (East Research Blvd & Outer Ring) ---
+	for i in range(6):
+		var bz := -76.0 + i * 28.0
+		var bh := 16.0 + float((i * 5) % 4) * 5.5
+		_ow_solid(Vector3(74.0, bh * 0.5, bz), Vector3(18.0, bh, 18.0), plaster if i % 2 == 0 else concrete)
+		part(art, 64.8, bh * 0.52, bz, 0.22, bh * 0.5, 13.0, glass_sky, false)
+	for i in range(5):
+		var bx := -92.0 + i * 24.0
+		var bh := 18.0 + float((i * 3) % 4) * 6.0
+		_ow_solid(Vector3(bx, bh * 0.5, -104.0), Vector3(17.0, bh, 14.0), concrete if i % 2 == 0 else plaster)
+		part(art, bx, bh * 0.55, -96.8, 12.5, bh * 0.46, 0.22, glass_sky, false)
+	for i in range(4):
+		var bx := 26.0 + i * 24.0
+		var bh := 14.0 + float(i % 3) * 5.0
+		_ow_solid(Vector3(bx, bh * 0.5, 92.0), Vector3(17.0, bh, 15.0), plaster if i % 2 == 0 else concrete)
+
+	# --- 5 Iconic Rotating Academy City Wind Turbines ---
+	_ow_wind_turbine(Vector3(-66.0, 0.0, -46.0), 38.0, 0.72)
+	_ow_wind_turbine(Vector3(-92.0, 0.0, -14.0), 42.0, 0.62)
+	_ow_wind_turbine(Vector3(-84.0, 0.0, 56.0), 36.0, 0.80)
+	_ow_wind_turbine(Vector3(82.0, 0.0, -82.0), 44.0, 0.56)
+	_ow_wind_turbine(Vector3(86.0, 0.0, 62.0), 38.0, 0.68)
+
+	# --- Second Open-World Seamless Combat Zone (West Windmill Park) ---
+	west_combat_trigger = Area3D.new()
+	west_combat_trigger.name = "WestParkCombatTrigger"
+	west_combat_trigger.collision_layer = 0
+	west_combat_trigger.collision_mask = 2
+	west_combat_trigger.monitoring = true
+	west_combat_trigger.monitorable = false
+	west_combat_trigger.position = Vector3(-40.0, 1.0, -24.0)
+	var wshape := CollisionShape3D.new()
+	var wbox := BoxShape3D.new()
+	wbox.size = Vector3(5.6, 2.2, 5.6)
+	wshape.shape = wbox
+	west_combat_trigger.add_child(wshape)
+	add_child(west_combat_trigger)
+
+	var wpad := BoxMesh.new()
+	wpad.size = Vector3(5.6, 0.04, 5.6)
+	west_combat_marker = MeshInstance3D.new()
+	west_combat_marker.mesh = wpad
+	west_combat_marker.position = Vector3(-40.0, 0.05, -24.0)
+	var wmat := StandardMaterial3D.new()
+	wmat.albedo_color = Color(0.95, 0.56, 0.40, 0.30)
+	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	wmat.emission_enabled = true
+	wmat.emission = Color("ff8e6b")
+	wmat.emission_energy_multiplier = 0.52
+	west_combat_marker.material_override = wmat
+	west_combat_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(west_combat_marker)
+	var wlbl := Label3D.new()
+	wlbl.font = font
+	wlbl.text = "风车公园 · 开放切磋场"
+	wlbl.font_size = 34
+	wlbl.pixel_size = 0.0052
+	wlbl.outline_size = 4
+	wlbl.modulate = Color("ffd5c4")
+	wlbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	wlbl.position = Vector3(0.0, 1.95, 0.0)
+	west_combat_marker.add_child(wlbl)
+
+	# --- Register Open-World Anchors, Collectibles & POIs on Hub ---
+	if is_instance_valid(hub):
+		hub.add_static_poi(STATION_PORTAL, "station", "二日站")
+		hub.add_static_poi(PRACTICE_TRIGGER_CENTER, "combat", "街头模拟演练")
+		hub.add_static_poi(Vector3(-40.0, 0.0, -24.0), "combat", "风车公园切磋")
+		hub.add_static_poi(CAFE_PORTAL, "portal", "家庭餐厅")
+
+		hub.add_anchor("d7_futsuka", "二日站前广场", Vector3(4.6, 0.0, -15.5), true)
+		hub.add_anchor("d7_skybridge", "南大道高架连廊", Vector3(0.0, 4.22, 24.5), false)
+		hub.add_anchor("d7_garden_gate", "学舍之园外墙门岗", Vector3(-46.0, 0.0, 62.0), false)
+		hub.add_anchor("d7_windmill_park", "西区风车公园", Vector3(-54.0, 0.0, -18.0), false)
+
+		hub.add_collectible("d7_c1", "高架连廊风速记", Vector3(12.0, 4.22, 24.5))
+		hub.add_collectible("d7_c2", "屋顶跃迁终端", Vector3(52.0, 6.22, 24.5))
+		hub.add_collectible("d7_c3", "学舍外墙手记", Vector3(-58.0, 0.0, 74.0))
+		hub.add_collectible("d7_c4", "风车公园观测日志", Vector3(-64.0, 0.0, -36.0))
+		hub.add_collectible("d7_c5", "北区观测塔频段", Vector3(0.0, 0.0, -72.0))
+		hub.add_collectible("d7_c6", "东大道试跑路标", Vector3(46.0, 0.0, -18.0))
+
 func make_player() -> void:
 	puppet = PlayerScene.instantiate() as CharacterBody3D
 	puppet.dark_outfit_override = 0
+	puppet.allow_roam_traversal = true
 	puppet.set_mode(PlayerScript.Mode.ROAM)
 	puppet.position = ENTRY_POINT
 	puppet.swing_hit.connect(resolve_swing)
@@ -845,6 +1044,8 @@ func make_player() -> void:
 	add_child(sound)
 	effects = Fx.new()
 	add_child(effects)
+	damage_numbers = DamageNumbersScript.new()
+	add_child(damage_numbers)
 
 	pivot = node_at(self, puppet.position + Vector3(0, 1.07, 0))
 	camera = ChaseCamera.new()
@@ -908,19 +1109,26 @@ func make_interface() -> void:
 	panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(panels)
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var banner := panel(Rect2(26, 27, 352, 103), "17282ddd", "8caaa76b")
+	var banner := panel(Rect2(26, 27, 352, 103), "0d1822eb", "7be8cc66")
 	var hud_identity := story.get_hud_identity("city", false)
 	caption(str(hud_identity["title"]), Rect2(17, 10, 178, 29), 18, Color("eaf5e4"), banner)
-	caption("第七学区 · 二日站街口", Rect2(17, 38, 319, 32), 22, TINT, banner)
+	caption("第七学区 · 二日站与风车公园", Rect2(17, 38, 319, 32), 21, TINT, banner)
 	caption("大霸星祭筹备期", Rect2(204, 9, 125, 26), 13, Color("a9c8b9"), banner)
-	detail = caption("前方公告栏 · 试跑路线有变", Rect2(17, 75, 318, 19), 13, Color("c1d7cb"), banner)
-	story_button = control("进入序章", Rect2(1054, 28, 192, 43), enter_story)
-	viewer_button = control("模型查看", Rect2(1054, 77, 192, 34), open_character_viewer)
-	panel(Rect2(26, 652, 560, 41), "17282ddd", "8caaa76b")
-	footer_hint = caption("", Rect2(42, 659, 530, 25), 13)
-	preview = panel(Rect2(937, 624, 309, 68), "17282dea", "8caaa76b")
-	action = caption("", Rect2(16, 8, 280, 49), 17, Color("e4f3e2"), preview)
+	detail = caption("按 M 打开导航/电车换乘 · 空格+Shift 屋顶跃迁", Rect2(17, 75, 324, 19), 13, Color("c1d7cb"), banner)
+	story_button = control("进入序章", Rect2(1054, 24, 192, 36), enter_story)
+	viewer_button = control("模型查看", Rect2(1054, 64, 94, 32), open_character_viewer)
+	control("电车导航 M", Rect2(1152, 64, 94, 32), func() -> void:
+		if is_instance_valid(hub) and not combat_active and not reading:
+			hub.open_map(puppet)
+	)
+	panel(Rect2(26, 652, 680, 41), "0d1822df", "7be8cc55")
+	footer_hint = caption("", Rect2(42, 659, 648, 25), 13)
+	preview = panel(Rect2(920, 624, 326, 68), "0d1c28ee", "7ef5c699")
+	action = caption("", Rect2(16, 8, 294, 49), 17, Color("e4f3e2"), preview)
 	preview.hide()
+	hub = OpenWorldHub.new()
+	add_child(hub)
+	hub.setup(self, panels, 7, "第七学区（昼）", 0.56)
 	GameSession.input.device_changed.connect(_on_input_changed)
 	GameSession.input.bindings_changed.connect(refresh_hints)
 	refresh_hints()
@@ -958,11 +1166,12 @@ func refresh_hints() -> void:
 				ic.get_action_hint("pause", "", true),
 			]
 		else:
-			footer_hint.text = "%s 移动　%s 奔跑　按住右键转动镜头　%s 菜单　%s 全屏" % [
+			footer_hint.text = "%s 移动　%s 奔跑/空爆　%s 跳跃　%s 地图/电车　右键转镜头　%s 菜单" % [
 				ic.get_move_hint(),
 				ic.get_action_hint("dash", "", true),
+				ic.get_action_hint("jump", "", true),
+				ic.get_action_hint("open_map", "", true),
 				ic.get_action_hint("pause", "", true),
-				ic.get_action_hint("toggle_fullscreen", "", true),
 			]
 	if is_instance_valid(dialogue_button):
 		dialogue_button.text = "继续　" + _interact_prompt_key()
@@ -1048,7 +1257,10 @@ func interact() -> void:
 		if near_cafe_portal():
 			enter_story("cafe")
 		elif near_station_portal():
-			enter_story("city")
+			if is_instance_valid(hub):
+				hub.open_map(puppet)
+			else:
+				enter_story("city")
 		return
 	detail_seen = detail_seen or at_notice
 	reading = true
@@ -1090,6 +1302,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		GameSession.toggle_fullscreen()
 		get_viewport().set_input_as_handled()
 		return
+	if is_instance_valid(hub) and hub.is_map_open():
+		if event.is_action_pressed("open_map") or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			hub.close_map()
+			get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(menu_layer):
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 			close_district_menu()
@@ -1099,6 +1316,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 			close_conversation()
 			get_viewport().set_input_as_handled()
+		return
+
+	if not combat_active and event.is_action_pressed("open_map"):
+		if is_instance_valid(hub):
+			hub.open_map(puppet)
+		get_viewport().set_input_as_handled()
 		return
 
 	if combat_active:
@@ -1135,7 +1358,13 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 
-	if not combat_active and (event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant()))):
+	if not combat_active and event.is_action_pressed("jump"):
+		puppet.request_jump()
+		get_viewport().set_input_as_handled()
+	elif not combat_active and event.is_action_pressed("dash") and not puppet.is_on_floor():
+		puppet.request_dash()
+		get_viewport().set_input_as_handled()
+	elif not combat_active and (event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant()))):
 		interact()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("open_model_viewer"):
@@ -1278,6 +1507,7 @@ func update_combat_hud() -> void:
 func start_practice_combat() -> void:
 	if combat_active:
 		return
+	active_combat_zone = "practice"
 	combat_active = true
 	hit_count = 0
 	hit_clock = 0.0
@@ -1313,11 +1543,58 @@ func start_practice_combat() -> void:
 	refresh_hints()
 	show_combat_message("街头体术模拟演练开始")
 
+func start_west_combat() -> void:
+	if combat_active:
+		return
+	active_combat_zone = "west"
+	combat_active = true
+	hit_count = 0
+	hit_clock = 0.0
+	combat_message_time = 0.0
+	puppet.health = puppet.MAX_HEALTH
+	puppet.sprint_held = false
+	puppet.set_mode(PlayerScript.Mode.COMBAT)
+	if is_instance_valid(west_combat_marker):
+		west_combat_marker.hide()
+
+	var specs := [
+		{"pos": Vector3(-44.0, 0.05, -28.0), "behavior": Opponent.STRIKER, "heading": Vector3.RIGHT},
+		{"pos": Vector3(-44.0, 0.05, -20.0), "behavior": Opponent.GUARD, "heading": Vector3.RIGHT},
+		{"pos": Vector3(-48.0, 0.05, -24.0), "behavior": Opponent.RANGED, "heading": Vector3.RIGHT},
+	]
+	var west_bounds := Rect2(-66.0, -48.0, 38.0, 36.0)
+	for spec in specs:
+		var guard := Opponent.new()
+		guard.position = spec["pos"]
+		guard.behavior = int(spec["behavior"])
+		guard.heading = spec["heading"]
+		guard.destination = puppet
+		guard.engaged = true
+		guard.fall_y_threshold = -4.0
+		guard.configure_bounds(true, west_bounds)
+		guard.attack_landed.connect(enemy_strike)
+		guard.defeated.connect(enemy_down)
+		add_child(guard)
+		guard.reset_physics_interpolation()
+		combat_opponents.append(guard)
+
+	lock_controller.configure(puppet, camera, combat_opponents)
+	lock_controller.set_lock(null)
+	build_combat_hud()
+	refresh_hints()
+	show_combat_message("风车公园开放切磋开始")
+
 func end_practice_combat(cleared: bool) -> void:
 	if not combat_active:
 		return
 	combat_active = false
-	practice_rearm_required = true
+	if active_combat_zone == "west":
+		west_rearm_required = true
+	else:
+		practice_rearm_required = true
+	if perfect_dodge_active:
+		perfect_dodge_active = false
+		Engine.time_scale = 1.0
 	hit_count = 0
 	hit_clock = 0.0
 	lock_controller.set_lock(null)
@@ -1332,6 +1609,8 @@ func end_practice_combat(cleared: bool) -> void:
 	puppet.set_mode(PlayerScript.Mode.ROAM)
 	if is_instance_valid(practice_marker):
 		practice_marker.show()
+	if is_instance_valid(west_combat_marker):
+		west_combat_marker.show()
 	refresh_hints()
 	if is_instance_valid(detail):
 		detail.text = "演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游"
@@ -1360,9 +1639,19 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 				blocked_by_wall = true
 				continue
 			var push_direction := offset.normalized() if move.get("dive", false) and distance > 0.03 else direction
-			guard.hurt(move, push_direction)
+			var hit_move := move
+			if puppet.perfect_counter_ready:
+				puppet.perfect_counter_ready = false
+				hit_move = move.duplicate(true)
+				hit_move["damage"] = int(round(float(move["damage"]) * 1.4))
+				hit_move["posture"] = float(move.get("posture", 16.0)) + 25.0
+			var hp_pre: int = guard.health
+			guard.hurt(hit_move, push_direction)
+			var dealt: int = maxi(0, hp_pre - guard.health)
 			hit += 1
 			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
+			if is_instance_valid(damage_numbers):
+				damage_numbers.spawn(guard.global_position + Vector3.UP * 1.45, "-%d" % dealt, "break" if float(move["push"]) > 2.0 else "normal")
 	if hit > 0:
 		if move.get("jump_cancel", false):
 			puppet.offer_jump_cancel()
@@ -1370,6 +1659,8 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		hit_clock = 1.6
 		puppet.hitstop = float(move["stop"])
 		shake = 0.115 if float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		if is_instance_valid(camera) and (float(move["push"]) > 2.0 or move.get("dive", false)):
+			camera.kick_fov(3.0)
 		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
 	elif blocked_by_wall:
 		show_combat_message("障碍挡住了攻击")
@@ -1383,14 +1674,25 @@ func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
 	var offset := puppet.global_position - guard.global_position
 	offset.y = 0.0
 	if not puppet.take_damage(damage, offset.normalized()) and puppet.is_evading():
+		puppet.perfect_counter_ready = true
+		if not override_control:
+			perfect_dodge_active = true
+			perfect_dodge_timer = 0.24
+			Engine.time_scale = 0.38
+		if is_instance_valid(camera):
+			camera.kick_fov(-4.8)
+		if is_instance_valid(damage_numbers):
+			damage_numbers.spawn(puppet.global_position + Vector3.UP * 1.6, "极限闪避！", "perfect")
 		show_combat_message("闪避成功")
 
-func player_hit(_damage: int) -> void:
+func player_hit(damage: int) -> void:
 	if not combat_active:
 		return
 	shake = 0.13
 	hit_count = 0
 	sound.play_effect("hurt", puppet.global_position)
+	if is_instance_valid(damage_numbers):
+		damage_numbers.spawn(puppet.global_position + Vector3.UP * 1.45, "-%d" % damage, "hurt")
 	if puppet.health <= 0:
 		end_practice_combat(false)
 
@@ -1402,10 +1704,9 @@ func enemy_down(guard: CharacterBody3D) -> void:
 		end_practice_combat(true)
 
 func dash_effect(direction: Vector3, airborne: bool) -> void:
-	if not combat_active:
-		return
 	sound.play_effect("air", puppet.global_position)
-	show_combat_message("空气爆发" if airborne else "闪避")
+	if combat_active:
+		show_combat_message("空气爆发" if airborne else "闪避")
 	for i in range(4 if airborne else 2):
 		var trail := puppet.global_position - direction * i * 0.38
 		trail.y += 0.8 - i * 0.082
@@ -1415,10 +1716,11 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(puppet) or not is_instance_valid(camera):
 		return
 	camera.sample_collision(puppet.global_position + Vector3.UP * 1.25, yaw, pitch)
+	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
 	if motion != Vector3.ZERO:
 		puppet.desire = motion
 		puppet.sprint_held = false
-	elif reading or is_instance_valid(menu_layer):
+	elif blocked_ui:
 		puppet.desire = Vector3.ZERO
 		puppet.sprint_held = false
 	elif not override_control:
@@ -1426,13 +1728,21 @@ func _physics_process(_delta: float) -> void:
 		puppet.desire = Vector3(move_vec.x, 0.0, move_vec.y).rotated(Vector3.UP, yaw)
 		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
 
-	if not combat_active and not reading and not is_instance_valid(menu_layer) and is_instance_valid(practice_trigger):
+	if not combat_active and not blocked_ui and is_instance_valid(practice_trigger):
 		var inside := practice_trigger.overlaps_body(puppet)
 		if practice_rearm_required:
 			if not inside:
 				practice_rearm_required = false
 		elif inside:
 			start_practice_combat()
+
+	if not combat_active and not blocked_ui and is_instance_valid(west_combat_trigger):
+		var inside_w := west_combat_trigger.overlaps_body(puppet)
+		if west_rearm_required:
+			if not inside_w:
+				west_rearm_required = false
+		elif inside_w:
+			start_west_combat()
 
 	if combat_active:
 		var preparing := false
@@ -1477,9 +1787,16 @@ func update_camera(delta: float, snap: bool = false) -> void:
 
 func _process(delta: float) -> void:
 	elapsed += delta
+	if perfect_dodge_active:
+		var real_dt := delta / maxf(Engine.time_scale, 0.05)
+		perfect_dodge_timer = maxf(0.0, perfect_dodge_timer - real_dt)
+		if perfect_dodge_timer <= 0.0:
+			perfect_dodge_active = false
+			Engine.time_scale = 1.0
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	manual_camera = cam_vec.length_squared() > 0.01
-	if not reading and not is_instance_valid(menu_layer) and cam_vec.length_squared() > 0.0:
+	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+	if not blocked_ui and cam_vec.length_squared() > 0.0:
 		yaw = wrapf(yaw - cam_vec.x * 2.5 * delta, -PI, PI)
 		pitch = clampf(pitch + cam_vec.y * 1.45 * delta, 0.20, 0.88)
 	update_camera(delta)
@@ -1487,6 +1804,8 @@ func _process(delta: float) -> void:
 	pivot.rotation.y = yaw
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
+	if is_instance_valid(hub):
+		hub.tick(delta, puppet.global_position, yaw, sound)
 	if combat_active:
 		hit_clock = maxf(0.0, hit_clock - delta)
 		combat_message_time = maxf(0.0, combat_message_time - delta)
@@ -1495,9 +1814,9 @@ func _process(delta: float) -> void:
 		if combat_message_time == 0.0 and is_instance_valid(combat_flash_label):
 			combat_flash_label.text = ""
 		update_combat_hud()
-	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal()) and not reading and not is_instance_valid(menu_layer)
+	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal()) and not blocked_ui
 	if preview.visible:
-		var prompt_label := "查看大霸星祭通告" if near_notice() else ("和相原聊聊" if near_assistant() else ("进入家庭餐厅（序章）" if near_cafe_portal() else "进入二日站（序章主线）"))
+		var prompt_label := "查看大霸星祭通告" if near_notice() else ("和相原聊聊" if near_assistant() else ("进入家庭餐厅（序章）" if near_cafe_portal() else "二日站电车换乘 / 锚点地图"))
 		action.text = "%s　%s" % [_interact_prompt_key(), prompt_label]
 	if detail_seen:
 		detail.text = "已阅 · 二日站试跑通告"

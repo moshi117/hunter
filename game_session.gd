@@ -4,6 +4,8 @@ const DisplaySettings = preload("res://display_settings.gd")
 const InputConfigScript = preload("res://input_config.gd")
 const SaveManager = preload("res://save_manager.gd")
 const DISTRICT := "res://district.tscn"
+const DISTRICT_15 := "res://world/district_15.tscn"
+const DISTRICT_11 := "res://world/district_11.tscn"
 const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
 const ACT := "res://act/arena.tscn"
@@ -32,6 +34,9 @@ var active_challenge_rules: Dictionary = {}
 var challenge_records: Dictionary = {}
 var cleared_encounters: Array[String] = []
 var unlocked_challenges: Array[String] = []
+var unlocked_anchors: Array[String] = ["d7_futsuka", "d15_plaza", "d11_port"]
+var collected_world_nodes: Array[String] = []
+var current_open_district := 7
 var encounter_path := ""
 var display_settings: Node
 var save_manager: Node
@@ -91,6 +96,11 @@ func continue_from_save(path: String = "") -> bool:
 	var enc_cp: Dictionary = loaded.get("encounter_checkpoint", {})
 	cleared_encounters = SaveManager._to_string_array(enc_cp.get("cleared_encounters", []))
 	unlocked_challenges = SaveManager._to_string_array(loaded.get("unlocked_challenges", []))
+	var saved_anchors := SaveManager._to_string_array(loaded.get("unlocked_anchors", []))
+	for aid in saved_anchors:
+		if not unlocked_anchors.has(aid):
+			unlocked_anchors.append(aid)
+	collected_world_nodes = SaveManager._to_string_array(loaded.get("collected_world_nodes", []))
 	chapter_state = {
 		"scene": str(loaded.get("scene", "city")),
 		"location": loaded.get("location", [430.0, 394.0]).duplicate(),
@@ -140,6 +150,8 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 			"cleared_encounters": cleared_encounters.duplicate(),
 		},
 		"unlocked_challenges": unlocked_challenges.duplicate(),
+		"unlocked_anchors": unlocked_anchors.duplicate(),
+		"collected_world_nodes": collected_world_nodes.duplicate(),
 	})
 
 func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
@@ -231,6 +243,31 @@ func return_from_act(completed: bool) -> void:
 		change(CHAPTER)
 	else:
 		change(SHELL)
+
+func unlock_anchor(anchor_id: String) -> void:
+	if not anchor_id.is_empty() and not unlocked_anchors.has(anchor_id):
+		unlocked_anchors.append(anchor_id)
+
+func is_anchor_unlocked(anchor_id: String) -> bool:
+	return unlocked_anchors.has(anchor_id)
+
+func collect_world_node(node_id: String) -> void:
+	if not node_id.is_empty() and not collected_world_nodes.has(node_id):
+		collected_world_nodes.append(node_id)
+
+func is_world_node_collected(node_id: String) -> bool:
+	return collected_world_nodes.has(node_id)
+
+func open_district(district_id: int) -> void:
+	current_open_district = district_id
+	match district_id:
+		15:
+			change(DISTRICT_15)
+		11:
+			change(DISTRICT_11)
+		_:
+			current_open_district = 7
+			change(DISTRICT)
 
 func change(path: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

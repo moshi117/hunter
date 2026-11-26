@@ -209,6 +209,8 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 	if raw.has("unlocked_challenges") and not raw["unlocked_challenges"] is Array:
 		return {}
 	var unlocked := _to_string_array(raw.get("unlocked_challenges", []))
+	var anchors := _to_string_array(raw.get("unlocked_anchors", []))
+	var collected := _to_string_array(raw.get("collected_world_nodes", []))
 
 	var saved_at := str(raw.get("saved_at", ""))
 	if saved_at.is_empty():
@@ -224,6 +226,8 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"flags": flags,
 		"encounter_checkpoint": enc_cp,
 		"unlocked_challenges": unlocked,
+		"unlocked_anchors": anchors,
+		"collected_world_nodes": collected,
 	}
 
 func migrate_save(raw: Dictionary) -> Dictionary:
@@ -257,6 +261,8 @@ func build_save_data(params: Dictionary) -> Dictionary:
 	var loc := _sanitize_location(params.get("location", null), scene_name, day_val)
 	var enc_cp := _sanitize_encounter_checkpoint(params.get("encounter_checkpoint", {}))
 	var unlocked := _to_string_array(params.get("unlocked_challenges", []))
+	var anchors := _to_string_array(params.get("unlocked_anchors", []))
+	var collected := _to_string_array(params.get("collected_world_nodes", []))
 	var saved_at := str(params.get("saved_at", ""))
 	if saved_at.is_empty():
 		saved_at = Time.get_datetime_string_from_system(false, true)
@@ -270,6 +276,8 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"flags": flags,
 		"encounter_checkpoint": enc_cp,
 		"unlocked_challenges": unlocked,
+		"unlocked_anchors": anchors,
+		"collected_world_nodes": collected,
 	}
 
 func save_to(path: String = "", data: Dictionary = {}) -> Error:

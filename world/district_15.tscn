@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/district_15.gd" id="1_d15"]
+
+[node name="District15" type="Node3D"]
+script = ExtResource("1_d15")

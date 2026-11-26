@@ -65,6 +65,7 @@ if (-not $UseExe) {
     $results += Invoke-Step 'story-lint' ($Base + @('--headless', '--script', 'res://tools/qa/lint_story.gd')) 'STORY_LINT_OK'
     $results += Invoke-Step 'story-ext' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_story_extensibility.gd')) 'STORY_EXTENSIBILITY_OK'
     $results += Invoke-Step 'weak-linear' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_weak_linear.gd')) 'WEAK_LINEAR_CHECK_OK'
+    $results += Invoke-Step 'open-world' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_open_world.gd')) 'OPEN_WORLD_CHECK_OK'
 }
 $results += Invoke-Step 'act-check' ($Base + @('--headless', '--fixed-fps', '60', '--', '--act-check')) 'ACT_CHECK_OK'
 $results += Invoke-Step 'smoke' ($Base + @('--headless', '--fixed-fps', '60', '--', '--smoke')) 'SMOKE_OK'
