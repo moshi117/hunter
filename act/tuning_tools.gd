@@ -241,7 +241,7 @@ func restore_snapshot(snap: Dictionary) -> void:
 	arena.set_halted(false)
 	arena.hud.hide_modal()
 	arena.hud.flash_label.text = ""
-	arena.stage.finish_marker.hide()
+	arena.set_finish_marker_visible(false)
 
 	var opps: Array = snap["opponents"]
 	for i in range(mini(opps.size(), arena.opponents.size())):

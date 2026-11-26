@@ -2,7 +2,8 @@ extends Node3D
 
 const Player = preload("fighter.gd")
 const Opponent = preload("opponent.gd")
-const Stage = preload("stage.gd")
+const EncounterDefScript = preload("encounter_def.gd")
+const Markers = preload("stage_markers.gd")
 const Hud = preload("hud.gd")
 const Sound = preload("sound.gd")
 const Fx = preload("impact_fx.gd")
@@ -13,6 +14,16 @@ var fighter: CharacterBody3D
 var opponents: Array[CharacterBody3D] = []
 var locked: CharacterBody3D
 var stage: Node3D
+var stage_markers: Markers
+var finish_marker: MeshInstance3D
+var encounter: EncounterDefScript
+var spawn_point := Vector3.ZERO
+var respawn_point := Vector3.ZERO
+var exit_point := Vector3.ZERO
+var two_phase_respawn := false
+var use_enemy_bounds := false
+var enemy_bounds := Rect2()
+var encounter_started := true
 var hud: Node
 var sound: Node3D
 var effects: Node3D
@@ -32,11 +43,43 @@ var terrain_trace := PhysicsRayQueryParameters3D.new()
 var tuning: Node3D
 
 func _ready() -> void:
-	stage = Stage.new()
+	var args := OS.get_cmdline_user_args()
+	var encounter_path := GameSession.get_encounter_path()
+	for arg in args:
+		if arg.begins_with("--encounter="):
+			encounter_path = arg.trim_prefix("--encounter=")
+			break
+	encounter = load(encounter_path) as EncounterDefScript
+	assert(encounter != null, "Failed to load EncounterDef: " + encounter_path)
+	if encounter_path != GameSession.get_encounter_path():
+		GameSession.mission = encounter.is_mission
+
+	var stage_scene := load(encounter.stage_scene_path) as PackedScene
+	assert(stage_scene != null, "Failed to load stage scene: " + encounter.stage_scene_path)
+	stage = stage_scene.instantiate()
 	terrain_trace.collision_mask = 1
 	add_child(stage)
+	stage_markers = Markers.resolve_for_stage(stage)
+	stage_markers.encounter_triggered.connect(_on_encounter_triggered)
+
+	spawn_point = stage_markers.spawn_point if (stage_markers.has_spawn_point and encounter.spawn_point == Vector3.ZERO) else encounter.spawn_point
+	respawn_point = stage_markers.respawn_point if (stage_markers.has_respawn_point and encounter.respawn_point == Vector3.ZERO) else encounter.respawn_point
+	if respawn_point == Vector3.ZERO and not stage_markers.has_respawn_point:
+		respawn_point = spawn_point
+	exit_point = stage_markers.exit_point if (stage_markers.has_exit_point and encounter.exit_point == Vector3.ZERO) else encounter.exit_point
+	two_phase_respawn = encounter.two_phase_respawn or stage_markers.two_phase_respawn
+	use_enemy_bounds = encounter.use_enemy_bounds or stage_markers.has_enemy_bounds
+	enemy_bounds = encounter.enemy_bounds if encounter.use_enemy_bounds else stage_markers.enemy_bounds
+	encounter_started = not stage_markers.requires_trigger()
+
+	finish_marker = stage_markers.finish_marker
+	if not is_instance_valid(finish_marker):
+		finish_marker = _create_fallback_finish_marker(exit_point)
+	elif stage_markers.has_exit_point and not exit_point.is_equal_approx(stage_markers.exit_point):
+		finish_marker.global_position = exit_point + Vector3(0.0, 0.04, 0.0)
+
 	fighter = Player.new()
-	fighter.position = Stage.SPAWN
+	fighter.position = spawn_point
 	fighter.swing_hit.connect(resolve_swing)
 	fighter.dashed.connect(dash_effect)
 	fighter.hit_taken.connect(player_hit)
@@ -47,16 +90,24 @@ func _ready() -> void:
 	add_child(sound)
 	effects = Fx.new()
 	add_child(effects)
-	add_guard(Vector3(-8.0, 0.045, 0.5), Opponent.STRIKER)
-	add_guard(Vector3(-11.4, 0.045, -2.4), Opponent.GUARD)
-	if not GameSession.mission:
-		add_guard(Vector3(-5.4, 0.045, -3.65), Opponent.STRIKER)
+	for spec in encounter.enemies:
+		add_guard(
+			spec.get("position", Vector3.ZERO),
+			int(spec.get("behavior", Opponent.STRIKER)),
+			spec.get("heading", Vector3.BACK),
+			int(spec.get("max_health", 0))
+		)
 	hud = Hud.new()
 	hud.restart.connect(restart)
 	hud.leave.connect(leave)
 	hud.resume.connect(toggle_pause)
 	add_child(hud)
-	hud.title.text = "第十一学区  /  交付前夜" if GameSession.mission else "动作训练  /  装卸平台"
+	hud.title.text = encounter.title
+	if encounter.enemies.is_empty():
+		phase = 1
+		set_finish_marker_visible(true)
+	else:
+		set_finish_marker_visible(not encounter.require_clear_for_exit)
 	camera = ChaseCamera.new()
 	add_child(camera)
 	update_camera(1.0)
@@ -64,7 +115,6 @@ func _ready() -> void:
 	tuning = Tuning.new()
 	tuning.arena = self
 	add_child(tuning)
-	var args := OS.get_cmdline_user_args()
 	if "--act-check" in args or "--act-benchmark" in args or ("--smoke" in args and GameSession.mission):
 		var verifier := Node.new()
 		verifier.set_script(load("res://act/check.gd"))
@@ -73,15 +123,50 @@ func _ready() -> void:
 		verifier.chapter_handoff = "--smoke" in args
 		add_child(verifier)
 
-func add_guard(at: Vector3, kind: int) -> void:
+func _create_fallback_finish_marker(at: Vector3) -> MeshInstance3D:
+	var shape := BoxMesh.new()
+	shape.size = Vector3(2.25, 0.065, 2.20)
+	var marker := MeshInstance3D.new()
+	marker.mesh = shape
+	marker.position = at + Vector3(0.0, 0.04, 0.0)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color("84d4b3")
+	mat.emission_enabled = true
+	mat.emission = Color("84d4b3")
+	mat.emission_energy_multiplier = 0.50
+	marker.material_override = mat
+	marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage.add_child(marker)
+	marker.hide()
+	return marker
+
+func set_finish_marker_visible(show_marker: bool) -> void:
+	if is_instance_valid(finish_marker):
+		finish_marker.visible = show_marker
+
+func add_guard(at: Vector3, kind: int, start_heading: Vector3 = Vector3.BACK, max_hp: int = 0) -> void:
 	var guard := Opponent.new()
 	guard.position = at
 	guard.behavior = kind
+	guard.heading = start_heading.normalized() if start_heading.length_squared() > 0.001 else Vector3.BACK
+	guard.custom_max_health = max_hp
 	guard.destination = fighter
+	guard.engaged = encounter_started
+	guard.fall_y_threshold = encounter.fall_y_threshold
+	guard.configure_bounds(use_enemy_bounds, enemy_bounds)
 	guard.attack_landed.connect(enemy_strike)
 	guard.defeated.connect(enemy_down)
 	add_child(guard)
 	opponents.append(guard)
+
+func _on_encounter_triggered() -> void:
+	if encounter_started:
+		return
+	encounter_started = true
+	for guard in opponents:
+		guard.engaged = true
+	show_message("遭遇敌人")
+	update_objective()
 
 func active_count() -> int:
 	var count := 0
@@ -213,6 +298,8 @@ func _physics_process(_delta: float) -> void:
 	if halted:
 		return
 	camera.sample_collision(fighter.global_position + Vector3.UP * 1.25, camera_yaw, camera_pitch)
+	if not encounter_started and is_instance_valid(stage_markers):
+		stage_markers.check_overlap(fighter)
 	if override_control:
 		if is_instance_valid(tuning) and tuning.is_recording:
 			tuning.commit_recorded_frame()
@@ -224,10 +311,10 @@ func _physics_process(_delta: float) -> void:
 	fighter.desire = move.rotated(Vector3.UP, camera_yaw)
 	var preparing := false
 	for guard in opponents:
-		if guard.active and guard.prep > 0.0:
+		if guard.active and guard.engaged and guard.prep > 0.0:
 			preparing = true
 	for guard in opponents:
-		guard.can_start = not preparing or guard.prep > 0.0
+		guard.can_start = guard.engaged and (not preparing or guard.prep > 0.0)
 	if is_instance_valid(tuning) and tuning.is_recording:
 		tuning.commit_recorded_frame()
 
@@ -242,10 +329,11 @@ func _process(delta: float) -> void:
 	if message_time == 0.0:
 		hud.flash_label.text = ""
 	hud.update_fighter(fighter, locked, hit_count)
-	if fighter.position.y < -3.2:
-		fighter.recover_platform(Vector3(-3.55, 0.055, 3.1) if phase > 0 else Stage.SPAWN)
+	if fighter.position.y < encounter.fall_y_threshold:
+		var recover_at := spawn_point if (two_phase_respawn and phase == 0) else respawn_point
+		fighter.recover_platform(recover_at)
 		show_message("失足  ·  返回平台")
-	if phase > 0:
+	if phase > 0 or not encounter.require_clear_for_exit:
 		update_objective()
 
 func update_camera(delta: float) -> void:
@@ -320,25 +408,37 @@ func enemy_down(guard: CharacterBody3D) -> void:
 		set_lock(closest())
 	if active_count() == 0:
 		phase = 1
-		stage.finish_marker.show()
+		set_finish_marker_visible(true)
 		show_message("目标区域开放")
 	update_objective()
 
 func finish() -> void:
-	if phase != 1 or fighter.global_position.distance_to(Stage.EXIT) > 2.25:
+	var can_finish := phase == 1 or (phase == 0 and not encounter.require_clear_for_exit)
+	if not can_finish or fighter.global_position.distance_to(exit_point) > 2.25:
 		return
 	phase = 2
 	outcome = true
 	set_halted(true)
-	hud.show_modal("行动完成" if GameSession.mission else "训练完成", "已清场，并跨过了回收栈桥。", false, true)
+	hud.show_modal(encounter.finish_title, encounter.finish_body, false, true)
+
+func _format_combat_objective(template: String, remaining: int) -> String:
+	if "%d" in template:
+		return template % remaining
+	if "{count}" in template:
+		return template.replace("{count}", str(remaining))
+	return template
 
 func update_objective() -> void:
-	if phase == 0:
-		hud.objective.text = "制伏护卫  ·  剩余 %d" % active_count()
-	elif fighter.global_position.distance_to(Stage.EXIT) < 2.25:
-		hud.objective.text = "E  " + ("接应技师" if GameSession.mission else "完成训练")
-	elif fighter.global_position.x < 3.10:
-		hud.objective.text = "到黄线跃起  ·  空中 Shift 跨过栈桥"
+	var can_finish := phase == 1 or (phase == 0 and not encounter.require_clear_for_exit)
+	if can_finish and fighter.global_position.distance_to(exit_point) < 2.25:
+		hud.objective.text = encounter.objective_exit
+	elif phase == 0:
+		if not encounter_started:
+			hud.objective.text = "前往战斗区域触发遭遇"
+		else:
+			hud.objective.text = _format_combat_objective(encounter.objective_combat, active_count())
+	elif not encounter.objective_traversal.is_empty() and fighter.global_position.x < encounter.bridge_hint_threshold_x:
+		hud.objective.text = encounter.objective_traversal
 	else:
 		hud.objective.text = "抵达对岸的绿色标记"
 
