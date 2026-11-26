@@ -13,6 +13,8 @@ var rebind_btn: Button
 var controls_btn: Button
 var settings_panel: Control
 var settings_button: Button
+var challenges_layer: Control
+var challenges_button: Button
 var continue_button: Button
 var chapter_button: Button
 var save_hint_label: Label
@@ -45,6 +47,7 @@ func _ready() -> void:
 	UI.label(root, "HUNTER", Rect2(64, 98, 566, 93), 76)
 	UI.label(root, "大霸星祭筹备期", Rect2(69, 202, 536, 30), 18, UI.MUTED)
 	var training := UI.button(root, "动作训练", Rect2(70, 284, 398, 58), GameSession.open_training, true)
+	challenges_button = UI.button(root, "挑战列表", Rect2(478, 284, 132, 58), show_challenges.bind(root))
 	var save_preview: Dictionary = GameSession.save_manager.load_from() if is_instance_valid(GameSession.save_manager) else {}
 	var has_save := not save_preview.is_empty()
 	var chapter_row: Array = []
@@ -68,7 +71,7 @@ func _ready() -> void:
 	UI.label(root, "久世律", Rect2(1000, 645, 225, 33), 21)
 
 	_wire_menu_focus([
-		[training],
+		[training, challenges_button],
 		chapter_row,
 		[district_btn, model_btn],
 		[controls_btn, rebind_btn],
@@ -173,7 +176,7 @@ func close_controls() -> void:
 			controls_btn.grab_focus()
 
 func show_display_settings(root: Control) -> void:
-	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
+	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
 		return
 	settings_panel = DisplaySettingsPanel.new()
 	settings_panel.closed.connect(func() -> void:
@@ -187,12 +190,46 @@ func close_display_settings() -> void:
 	if is_instance_valid(settings_panel):
 		settings_panel.close()
 
+func show_challenges(target_root: Control) -> void:
+	if is_instance_valid(challenges_layer) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
+		return
+	challenges_layer = UI.curtain(target_root)
+	var card := UI.panel(challenges_layer, Rect2(250, 96, 780, 528))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UI.label(card, "训练挑战列表", Rect2(28, 22, 480, 42), 28)
+	UI.label(card, "序章中遭遇过的战区会自动解锁，可随时在训练模式重打。", Rect2(28, 68, 720, 26), 14, UI.MUTED)
+	var unlocked: Array[String] = GameSession.get_unlocked_challenge_ids()
+	var rows: Array[Array] = []
+	for idx in range(GameSession.CHALLENGE_CATALOG.size()):
+		var item: Dictionary = GameSession.CHALLENGE_CATALOG[idx]
+		var cid := str(item["id"])
+		var is_open := bool(item.get("always_unlocked", false)) or unlocked.has(cid)
+		var label_text := str(item["title"]) if is_open else ("%s（未解锁）" % str(item["title"]))
+		var btn := UI.button(card, label_text, Rect2(28, 108 + idx * 56, 724, 46), GameSession.open_training_challenge.bind(str(item["path"])), idx == 0)
+		btn.disabled = not is_open
+		if is_open:
+			rows.append([btn])
+	var back_btn := UI.button(card, "返回", Rect2(576, 460, 176, 44), close_challenges)
+	rows.append([back_btn])
+	_wire_menu_focus(rows)
+	rows[0][0].grab_focus()
+
+func close_challenges() -> void:
+	if is_instance_valid(challenges_layer):
+		challenges_layer.queue_free()
+		challenges_layer = null
+		if is_instance_valid(challenges_button):
+			challenges_button.grab_focus()
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(rebind_panel):
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		if is_instance_valid(settings_panel):
 			close_display_settings()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(challenges_layer):
+			close_challenges()
 			get_viewport().set_input_as_handled()
 		elif is_instance_valid(controls_layer):
 			close_controls()

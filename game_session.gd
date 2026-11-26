@@ -7,15 +7,26 @@ const DISTRICT := "res://district.tscn"
 const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
 const ACT := "res://act/arena.tscn"
+const WAREHOUSE_MISSION := "res://act/warehouse_mission.tscn"
 const MODEL := "res://character_viewer.tscn"
 const TRAINING_ENCOUNTER := "res://act/data/encounters/dock_training.tres"
 const MISSION_ENCOUNTER := "res://act/data/encounters/dock_mission.tres"
+const CHALLENGE_CATALOG := [
+	{"id": "dock_training", "title": "基础动作训练场", "path": "res://act/data/encounters/dock_training.tres", "always_unlocked": true},
+	{"id": "warehouse_a_yard", "title": "仓库区 A · 外场装卸道", "path": "res://act/data/encounters/warehouse_a_yard.tres", "always_unlocked": false},
+	{"id": "warehouse_b_aisle", "title": "仓库区 B · 货架通道", "path": "res://act/data/encounters/warehouse_b_aisle.tres", "always_unlocked": false},
+	{"id": "warehouse_c_bridge", "title": "仓库区 C · 回收栈桥", "path": "res://act/data/encounters/warehouse_c_bridge.tres", "always_unlocked": false},
+	{"id": "warehouse_d_elite", "title": "仓库区 D · 护卫队长黑崎（精英）", "path": "res://act/data/encounters/warehouse_d_elite.tres", "always_unlocked": false},
+	{"id": "dock_mission", "title": "经典码头行动挑战", "path": "res://act/data/encounters/dock_mission.tres", "always_unlocked": false},
+]
 
 var input: Node
 var mission := false
 var mission_complete := false
 var chapter_state := {}
 var pending_load_save: Dictionary = {}
+var pending_warehouse_zone := ""
+var last_mission_stats: Dictionary = {}
 var cleared_encounters: Array[String] = []
 var unlocked_challenges: Array[String] = []
 var encounter_path := ""
@@ -48,11 +59,14 @@ func open_mission(state: Dictionary) -> void:
 	chapter_state = state.duplicate(true)
 	mission = true
 	mission_complete = false
-	encounter_path = MISSION_ENCOUNTER
-	change(ACT)
+	encounter_path = "res://act/data/encounters/warehouse_a_yard.tres"
+	pending_warehouse_zone = ""
+	change(WAREHOUSE_MISSION)
 
 func start_new_chapter(enter_scene: bool = true) -> void:
 	pending_load_save = {}
+	pending_warehouse_zone = ""
+	last_mission_stats = {}
 	chapter_state = {}
 	mission = false
 	mission_complete = false
@@ -81,11 +95,20 @@ func continue_from_save(path: String = "") -> bool:
 	}
 	if bool(enc_cp.get("active", false)) and not str(enc_cp.get("encounter_path", "")).is_empty():
 		mission_complete = false
-		open_encounter(str(enc_cp["encounter_path"]))
+		var cp_id := str(enc_cp.get("encounter_id", ""))
+		var cp_path := str(enc_cp.get("encounter_path", ""))
+		if cp_id.begins_with("warehouse_") or cp_path.contains("warehouse_"):
+			mission = true
+			encounter_path = cp_path
+			pending_warehouse_zone = cp_id
+			change(WAREHOUSE_MISSION)
+		else:
+			open_encounter(cp_path)
 	else:
 		mission = false
 		mission_complete = false
 		encounter_path = ""
+		pending_warehouse_zone = ""
 		change(CHAPTER)
 	return true
 
@@ -147,6 +170,22 @@ func mark_encounter_cleared(encounter_id: String, auto_save_now: bool = true) ->
 			false
 		)
 		save_manager.auto_save(payload)
+
+func open_training_challenge(path: String) -> void:
+	mission = false
+	mission_complete = false
+	encounter_path = path
+	change(ACT)
+
+func get_unlocked_challenge_ids() -> Array[String]:
+	var ids: Array[String] = unlocked_challenges.duplicate()
+	if is_instance_valid(save_manager):
+		var preview: Dictionary = save_manager.load_from()
+		for item in preview.get("unlocked_challenges", []):
+			var s := str(item)
+			if not s.is_empty() and not ids.has(s):
+				ids.append(s)
+	return ids
 
 func open_encounter(path: String) -> void:
 	encounter_path = path

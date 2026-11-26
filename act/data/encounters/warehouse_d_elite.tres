@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EncounterDef" format=3]
+
+[ext_resource type="Script" path="res://act/encounter_def.gd" id="1_wh_d"]
+
+[resource]
+script = ExtResource("1_wh_d")
+id = "warehouse_d_elite"
+title = "仓库区 D  /  核心装卸平台"
+subtitle = "精英战 · 护卫队长黑崎与技师接应"
+is_mission = true
+stage_scene_path = "res://act/stages/warehouse_stage.tscn"
+spawn_point = Vector3(27.8, 0.045, 0)
+respawn_point = Vector3(27.8, 0.045, 0)
+two_phase_respawn = false
+exit_point = Vector3(47, 0.05, 0)
+use_enemy_bounds = true
+enemy_bounds = Rect2(27, -8.3, 22, 16.6)
+enemies = Array[Dictionary]([{
+"behavior": 4,
+"heading": Vector3(-1, 0, 0),
+"max_health": 165,
+"position": Vector3(38.8, 0.045, 0)
+}, {
+"behavior": 1,
+"heading": Vector3(-1, 0, 0),
+"max_health": 78,
+"position": Vector3(36.5, 0.045, -3.2)
+}])
+require_clear_for_exit = true
+bridge_hint_threshold_x = 30.0
+fall_y_threshold = -3.2
+objective_combat = "制伏护卫队长黑崎与随行护卫  ·  剩余 %d"
+objective_traversal = "前往平台东端绿色标记接应技师"
+objective_exit = "E  接应技师并撤离"
+finish_title = "交付前夜 · 撤离成功"
+finish_body = "测定报告原件已封存，技师安全脱险。"
+challenge_rules = {
+"no_damage": false,
+"par_seconds": 90.0,
+"style_lock": -1
+}

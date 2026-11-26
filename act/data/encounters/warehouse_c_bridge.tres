@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="EncounterDef" format=3]
+
+[ext_resource type="Script" path="res://act/encounter_def.gd" id="1_wh_c"]
+
+[resource]
+script = ExtResource("1_wh_c")
+id = "warehouse_c_bridge"
+title = "仓库区 C  /  回收栈桥"
+subtitle = "遭遇战 3 · 空中爆发跨桥与碎霸体反击"
+is_mission = true
+stage_scene_path = "res://act/stages/warehouse_stage.tscn"
+spawn_point = Vector3(6, 0.045, 0)
+respawn_point = Vector3(17.2, 0.045, 0)
+two_phase_respawn = false
+exit_point = Vector3(24.8, 0.05, 0)
+use_enemy_bounds = true
+enemy_bounds = Rect2(16.5, -6.5, 8.8, 13)
+enemies = Array[Dictionary]([{
+"behavior": 3,
+"heading": Vector3(-1, 0, 0),
+"max_health": 115,
+"position": Vector3(20.8, 0.045, -0.6)
+}, {
+"behavior": 0,
+"heading": Vector3(-1, 0, 0),
+"max_health": 56,
+"position": Vector3(22.4, 0.045, 2.4)
+}])
+require_clear_for_exit = true
+bridge_hint_threshold_x = 16.0
+fall_y_threshold = -3.2
+objective_combat = "清理 C 区栈桥守卫  ·  剩余 %d"
+objective_traversal = "到黄线跃起  ·  空中 Shift 跨过栈桥"
+objective_exit = "E  完成 C 区演练"
+finish_title = "仓库区 C 清空"
+finish_body = "已跨越回收栈桥并制伏重装守卫。"
+challenge_rules = {
+"no_damage": false,
+"par_seconds": 65.0,
+"style_lock": -1
+}

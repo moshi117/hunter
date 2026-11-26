@@ -312,50 +312,68 @@ func _test_chapter_roundtrips() -> bool:
 		return false
 	await scene_changed
 	await wait_frames(2)
-	var arena := current_scene
-	if not expect(arena.get("encounter") != null and arena.encounter.id == "dock_mission" and session.mission, "mission launches dock_mission arena"):
+	var warehouse := current_scene
+	if not expect(warehouse.get("encounter") != null and warehouse.encounter.id == "warehouse_a_yard" and session.mission, "mission launches seamless warehouse_a_yard"):
 		return false
 	var saved_enc: Dictionary = sm.load_from(TEMP_SAVE_PATH)
 	var enc_cp: Dictionary = saved_enc.get("encounter_checkpoint", {})
 	if not expect(
 		bool(enc_cp.get("active", false)) == true
-		and str(enc_cp.get("encounter_id", "")) == "dock_mission"
-		and session.unlocked_challenges.has("dock_mission")
+		and str(enc_cp.get("encounter_id", "")) == "warehouse_a_yard"
+		and session.unlocked_challenges.has("warehouse_a_yard")
 		and session.cleared_encounters.is_empty(),
-		"encounter entry writes active encounter_checkpoint and unlocks challenge"
+		"warehouse entry writes active encounter_checkpoint and unlocks warehouse_a_yard challenge"
 	):
+		return false
+
+	# Clear Zone A so checkpoint advances to Zone B, then verify restart restores directly at Zone B with Zone A cleared
+	warehouse.override_control = true
+	warehouse.trigger_zone(0)
+	for enemy in warehouse.opponents:
+		enemy.set_physics_process(false)
+		enemy.position = warehouse.fighter.position + Vector3.RIGHT
+	warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
+	await wait_frames(2)
+	if not expect(warehouse.cleared_zones[0] and session.cleared_encounters.has("warehouse_a_yard"), "clearing Zone A marks warehouse_a_yard cleared"):
+		return false
+	var saved_zone_b: Dictionary = sm.load_from(TEMP_SAVE_PATH)
+	var cp_b: Dictionary = saved_zone_b.get("encounter_checkpoint", {})
+	if not expect(bool(cp_b.get("active", false)) and str(cp_b.get("encounter_id", "")) == "warehouse_b_aisle", "clearing Zone A auto-saves Zone B checkpoint"):
 		return false
 
 	await _simulate_restart_and_continue()
-	arena = current_scene
-	var reloaded_enc: Dictionary = sm.load_from(TEMP_SAVE_PATH)
+	warehouse = current_scene
 	if not expect(
-		arena.get("encounter") != null
-		and arena.encounter.id == "dock_mission"
+		warehouse.get("encounter") != null
+		and warehouse.encounter.id == "warehouse_b_aisle"
 		and session.mission
-		and reloaded_enc.get("encounter_checkpoint", {}) == enc_cp
-		and session.cleared_encounters.is_empty()
-		and session.unlocked_challenges == ["dock_mission"],
-		"Checkpoint 4 restores directly into active encounter entrance with preserved state"
+		and warehouse.cleared_zones[0]
+		and not warehouse.cleared_zones[1]
+		and session.cleared_encounters.has("warehouse_a_yard")
+		and session.unlocked_challenges.has("warehouse_b_aisle"),
+		"Checkpoint 4 restores directly into Warehouse Zone B with Zone A preserved cleared"
 	):
 		return false
 
-	# Complete dock_mission and advance to Day 2 Paper Bridge Experiment
-	arena.override_control = true
-	for enemy in arena.opponents:
-		enemy.set_physics_process(false)
-		enemy.position = arena.fighter.position + Vector3.FORWARD
-	arena.resolve_swing(Moves.MOVES[1][2].merged({"damage": 150}, true), Vector3.FORWARD)
-	if not expect(arena.phase == 1 and arena.active_count() == 0, "defeating mission opponents opens exit"):
+	# Clear Zones B, C, D and complete extraction to advance to Day 2 Paper Bridge Experiment
+	warehouse.override_control = true
+	for z_idx in [1, 2, 3]:
+		warehouse.trigger_zone(z_idx)
+		for enemy in warehouse.opponents:
+			enemy.set_physics_process(false)
+			enemy.position = warehouse.fighter.position + Vector3.RIGHT
+		warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
+		await wait_frames(2)
+	if not expect(warehouse.phase == 1 and warehouse.active_count() == 0, "defeating all warehouse zones opens extraction"):
 		return false
-	arena.fighter.position = arena.exit_point
-	arena.finish()
-	if not expect(arena.outcome and session.cleared_encounters == ["dock_mission"], "finishing mission marks encounter cleared"):
+	warehouse.fighter.position = warehouse.exit_point
+	warehouse.finish()
+	if not expect(warehouse.outcome and session.cleared_encounters.has("warehouse_d_elite"), "finishing warehouse marks warehouse_d_elite cleared"):
 		return false
 	var post_clear_save: Dictionary = sm.load_from(TEMP_SAVE_PATH)
-	if not expect(bool(post_clear_save.get("encounter_checkpoint", {}).get("active", true)) == false, "finishing mission clears active encounter flag"):
+	if not expect(bool(post_clear_save.get("encounter_checkpoint", {}).get("active", true)) == false, "finishing warehouse clears active encounter flag"):
 		return false
-	arena.leave()
+	warehouse.leave()
 	await scene_changed
 	await wait_frames(2)
 	game = current_scene

@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://act/warehouse_stage.gd" id="1_whstage"]
+[ext_resource type="Script" path="res://act/stage_markers.gd" id="2_markers"]
+
+[node name="WarehouseStage" type="Node3D"]
+script = ExtResource("1_whstage")
+
+[node name="StageMarkers" type="Node3D" parent="."]
+script = ExtResource("2_markers")
+auto_start = true
+
+[node name="SpawnPoint" type="Marker3D" parent="StageMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0.045, 0)
+
+[node name="RespawnPoint" type="Marker3D" parent="StageMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -41, 0.045, 0)
+
+[node name="ExitPoint" type="Marker3D" parent="StageMarkers"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 47, 0.05, 0)
