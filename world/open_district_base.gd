@@ -172,6 +172,12 @@ func solid_box(center: Vector3, size: Vector3, mat: Material, shadow: bool = tru
 	body.collision_mask = 0
 	body.position = center
 	body.rotation = rot
+	if mat is StandardMaterial3D and is_instance_valid(mat.albedo_texture):
+		var texture_path: String = mat.albedo_texture.resource_path
+		if texture_path.ends_with("/warehouse_catwalk_metal.png"):
+			body.set_meta("footstep_surface", "metal")
+		elif texture_path.ends_with("/anime_park_grass.png"):
+			body.set_meta("footstep_surface", "grass")
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()
 	box.size = size
@@ -490,6 +496,7 @@ func _start_zone_combat(zone: Dictionary) -> void:
 	if combat_active:
 		return
 	combat_active = true
+	GameSession.audio.set_combat(self, true)
 	active_zone = zone
 	hit_count = 0
 	hit_clock = 0.0
@@ -527,6 +534,7 @@ func _end_zone_combat(cleared: bool) -> void:
 	if not combat_active:
 		return
 	combat_active = false
+	GameSession.audio.set_combat(self, false)
 	var street_spar := str(active_zone.get("id", "")) == "street_event"
 	if not active_zone.is_empty():
 		active_zone["rearm"] = true
@@ -607,6 +615,7 @@ func _resolve_swing(move: Dictionary, direction: Vector3) -> void:
 				hit_move["posture"] = float(move.get("posture", 16.0)) + 25.0
 			var hp_pre: int = guard.health
 			guard.hurt(hit_move, direction)
+			sound.play_impact_outcome(guard.last_hit_outcome, guard.global_position + Vector3.UP)
 			var dealt: int = maxi(0, hp_pre - guard.health)
 			hit += 1
 			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.40 if float(move["push"]) > 2.0 else 0.24)
@@ -637,6 +646,7 @@ func _enemy_strike(guard: CharacterBody3D, damage: int) -> void:
 			perfect_dodge_active = true
 			perfect_dodge_timer = 0.24
 			Engine.time_scale = 0.38
+		GameSession.audio.play_perfect_dodge()
 		if is_instance_valid(camera):
 			camera.kick_fov(-4.8)
 		if is_instance_valid(damage_numbers):

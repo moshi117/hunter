@@ -254,9 +254,13 @@ func _run_all() -> void:
 		if kind == "spar":
 			if not expect(d03.combat_active and d03.combat_opponents.size() == 1 and gs.exploration_points == points, "spar starts real combat without paying reward early"):
 				return
+			if not expect(gs.audio.requested_track == "battle" and gs.audio.base_track == "day", "street spar selects battle music while preserving district music"):
+				return
 			var sparring_partner: CharacterBody3D = d03.combat_opponents[0]
 			sparring_partner.apply_takedown(150, Vector3.RIGHT)
 			if not expect(not d03.combat_active and d03.puppet.health == 74, "spar victory restores pre-spar health and returns to roaming"):
+				return
+			if not expect(gs.audio.requested_track == "day", "street spar victory restores the district music"):
 				return
 		if not expect(street.current.is_empty() and d03.hub.tracked_pin_id.is_empty() and gs.exploration_points == points + (4 if kind == "spar" else 2), "event rewards once, clears pins and tracking: " + kind):
 			return

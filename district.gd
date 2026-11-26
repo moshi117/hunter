@@ -63,6 +63,7 @@ var yaw := 0.0
 var pitch := 0.30
 var elapsed := 0.0
 var elevated_train: Node3D
+var train_was_audible := false
 var street_bus: Node3D
 var reading := false
 var dialogue_focus_point := Vector3.ZERO
@@ -883,6 +884,12 @@ func _ow_wind_turbine(pos: Vector3, tower_h: float, speed: float) -> void:
 	if is_instance_valid(hub):
 		hub.register_rotor(rotor, speed)
 
+func is_grass_at(feet: Vector3) -> bool:
+	if absf(feet.y) > 0.2:
+		return false
+	var map_point := Vector2(feet.x, feet.z)
+	return Rect2(-65, 44, 38, 24).has_point(map_point) or Rect2(-82, -59, 56, 50).has_point(map_point)
+
 func build_open_world_expansion() -> void:
 	var pavers := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f0eadd"), Vector3.ONE * 0.28, 0.82)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("7a8b96"), Vector3.ONE * 0.22, 0.86)
@@ -1605,6 +1612,7 @@ func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rec
 		return
 	active_combat_zone = zone
 	combat_active = true
+	GameSession.audio.set_combat(self, true)
 	hit_count = 0
 	hit_clock = 0.0
 	combat_message_time = 0.0
@@ -1639,6 +1647,7 @@ func end_practice_combat(cleared: bool) -> void:
 	if not combat_active:
 		return
 	combat_active = false
+	GameSession.audio.set_combat(self, false)
 	if active_combat_zone == "west":
 		west_rearm_required = true
 	elif active_combat_zone == "practice":
@@ -1700,6 +1709,7 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 				hit_move["posture"] = float(move.get("posture", 16.0)) + 25.0
 			var hp_pre: int = guard.health
 			guard.hurt(hit_move, push_direction)
+			sound.play_impact_outcome(guard.last_hit_outcome, guard.global_position + Vector3.UP)
 			var dealt: int = maxi(0, hp_pre - guard.health)
 			hit += 1
 			effects.pulse(guard.global_position + Vector3.UP, "contact", 0.41 if float(move["push"]) > 2.0 else 0.23)
@@ -1732,6 +1742,7 @@ func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
 			perfect_dodge_active = true
 			perfect_dodge_timer = 0.24
 			Engine.time_scale = 0.38
+		GameSession.audio.play_perfect_dodge()
 		if is_instance_valid(camera):
 			camera.kick_fov(-4.8)
 		if is_instance_valid(damage_numbers):
@@ -1864,6 +1875,11 @@ func _process(delta: float) -> void:
 	pivot.position = puppet.position + Vector3(0, 1.07, 0)
 	pivot.rotation.y = yaw
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
+	if GameSession.audio.is_audio_active():
+		var train_at := elevated_train.global_position
+		var in_range := train_at.distance_squared_to(puppet.global_position) < 24.0 * 24.0
+		GameSession.audio.update_rail_pass(train_at, in_range, in_range and not train_was_audible)
+		train_was_audible = in_range
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
 	if is_instance_valid(hub):
 		hub.tick(delta, puppet.global_position, yaw, sound, camera)

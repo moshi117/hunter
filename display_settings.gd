@@ -5,6 +5,7 @@ const VSYNC_OPTIONS := [0, 1, 2]
 const FPS_OPTIONS := [0, 60, 120, 144, 240]
 const SCALE_OPTIONS := [0.75, 0.85, 1.0, 1.25]
 const RESOLUTION_OPTIONS := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+const AUDIO_DEFAULTS := {"Master": 0.90, "Music": 0.78, "SFX": 0.88}
 const BENCH_FLAGS := [
 	"--act-benchmark",
 	"--benchmark",
@@ -26,6 +27,7 @@ var render_scale := 1.0
 var fullscreen := false
 var resolution := Vector2i(1280, 720)
 var live_dialogue := true
+var audio_levels: Dictionary = AUDIO_DEFAULTS.duplicate()
 var startup_override_skipped := false
 var runtime_applied := false
 
@@ -94,6 +96,7 @@ func to_dict() -> Dictionary:
 		"fullscreen": fullscreen,
 		"resolution": [resolution.x, resolution.y],
 		"live_dialogue": live_dialogue,
+		"audio_levels": audio_levels.duplicate(),
 	}
 
 func apply_dict(data: Dictionary) -> void:
@@ -104,6 +107,13 @@ func apply_dict(data: Dictionary) -> void:
 	resolution = sanitize_resolution(data.get("resolution", Vector2i(1280, 720)))
 	var dialogue_value: Variant = data.get("live_dialogue", true)
 	live_dialogue = dialogue_value if dialogue_value is bool else true
+	var saved_levels: Variant = data.get("audio_levels")
+	audio_levels = AUDIO_DEFAULTS.duplicate()
+	if saved_levels is Dictionary:
+		for channel in AUDIO_DEFAULTS:
+			var level: Variant = saved_levels.get(channel)
+			if (level is float or level is int) and is_finite(float(level)):
+				audio_levels[channel] = clampf(float(level), 0.0, 1.0)
 
 func load_settings(path: String = SAVE_PATH) -> bool:
 	apply_dict({})
@@ -198,6 +208,11 @@ func set_live_dialogue(enabled: bool, persist: bool = true, path: String = SAVE_
 
 func toggle_dialogue_presentation() -> void:
 	set_live_dialogue(not live_dialogue)
+
+func set_audio_level(channel: String, value: float) -> void:
+	if audio_levels.has(channel) and is_finite(value):
+		audio_levels[channel] = clampf(value, 0.0, 1.0)
+		settings_changed.emit()
 
 func dialogue_mode_label() -> String:
 	return "3D 实景对话" if live_dialogue else "2D 动画背景"

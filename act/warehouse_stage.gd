@@ -74,6 +74,8 @@ func _add_solid_box(parent: Node3D, node_name: String, center: Vector3, size: Ve
 	body.collision_layer = 1
 	body.collision_mask = 0
 	body.position = center
+	if node_name.begins_with("FloorZoneC"):
+		body.set_meta("footstep_surface", "metal")
 
 	var shape := CollisionShape3D.new()
 	var box := BoxShape3D.new()

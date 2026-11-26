@@ -33,6 +33,7 @@ func configure(from_name: String, to_name: String, callback: Callable, instant: 
 
 	if not instant and not headless:
 		_build_realtime_3d_railcar()
+		GameSession.audio.play_rail_cabin()
 	else:
 		var bg := ColorRect.new()
 		bg.color = Color("071019f0")

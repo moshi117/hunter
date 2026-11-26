@@ -479,7 +479,7 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 	for pad in jump_pads:
 		if is_instance_valid(pad) and pad.try_launch(player):
 			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
-				sound_node.play_effect("air", pad.global_position)
+				sound_node.play_effect("wind_field", pad.global_position)
 			if is_instance_valid(cam) and cam.has_method("kick_fov"):
 				cam.kick_fov(4.5)
 			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
@@ -531,7 +531,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			lbl.text = "联络锚点 · " + str(a["title"])
 			lbl.modulate = Color("9ef5d4")
 			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
-				sound_node.play_effect("air", a["pos"])
+				sound_node.play_effect("anchor", a["pos"])
 			show_toast("已激活联络锚点 · " + str(a["title"]))
 			if tracked_pin_id == aid:
 				clear_waypoint()

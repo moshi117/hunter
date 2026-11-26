@@ -3,6 +3,9 @@ extends SceneTree
 const DisplaySettings = preload("res://display_settings.gd")
 
 var ds: Node
+var original_settings: PackedByteArray
+var had_settings := false
+var settings_backed_up := false
 
 func _initialize() -> void:
 	call_deferred("exercise")
@@ -24,9 +27,12 @@ func cleanup() -> void:
 	if is_instance_valid(ds):
 		ds.apply_dict({})
 		ds.runtime_applied = false
-	var path := ProjectSettings.globalize_path(DisplaySettings.SAVE_PATH)
-	if FileAccess.file_exists(DisplaySettings.SAVE_PATH):
-		DirAccess.remove_absolute(path)
+	if settings_backed_up:
+		if had_settings:
+			var file := FileAccess.open(DisplaySettings.SAVE_PATH, FileAccess.WRITE)
+			file.store_buffer(original_settings)
+		elif FileAccess.file_exists(DisplaySettings.SAVE_PATH):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(DisplaySettings.SAVE_PATH))
 
 func wait_frames(n: int = 2) -> void:
 	for i in range(n):
@@ -40,8 +46,11 @@ func exercise() -> void:
 
 	# Ensure clean slate before tests.
 	var save_abs := ProjectSettings.globalize_path(DisplaySettings.SAVE_PATH)
-	if FileAccess.file_exists(DisplaySettings.SAVE_PATH):
+	had_settings = FileAccess.file_exists(DisplaySettings.SAVE_PATH)
+	if had_settings:
+		original_settings = FileAccess.get_file_as_bytes(DisplaySettings.SAVE_PATH)
 		DirAccess.remove_absolute(save_abs)
+	settings_backed_up = true
 
 	# 1. Verify CLI override suppression for benchmark/QA flags.
 	if not expect(ds.startup_override_skipped, "--script suppresses startup display override"):
@@ -154,9 +163,21 @@ func exercise() -> void:
 	panel.screen_buttons[false].pressed.emit()
 	if not expect(ds.vsync_mode == 0 and ds.fps_limit == 120 and Engine.max_fps == 120 and is_equal_approx(ds.render_scale, 0.75) and is_equal_approx(get_root().scaling_3d_scale, 0.75) and ds.fullscreen == false, "panel buttons update and apply settings immediately"):
 		return
+	panel.page_button.pressed.emit()
+	panel.sliders["Master"].value = 62
+	panel.sliders["Music"].value = 0
+	panel.sliders["SFX"].value = 43
+	if not expect(panel.audio_page.visible and is_equal_approx(ds.audio_levels["Master"], 0.62) and ds.audio_levels["Music"] == 0.0 and is_equal_approx(ds.audio_levels["SFX"], 0.43), "audio sliders immediately update all three mix levels"):
+		return
 	panel.back_button.pressed.emit()
 	await wait_frames(2)
 	if not expect(not is_instance_valid(shell.settings_panel) and shell.settings_button.has_focus(), "closing shell settings panel restores focus"):
+		return
+	ds.apply_dict({})
+	if not expect(ds.load_settings() and is_equal_approx(ds.audio_levels["Master"], 0.62) and ds.audio_levels["Music"] == 0.0 and is_equal_approx(ds.audio_levels["SFX"], 0.43), "audio sliders save on close and reload, including mute"):
+		return
+	ds.apply_dict({"audio_levels": {"Master": 1.5, "Music": -0.4, "SFX": "broken"}})
+	if not expect(ds.audio_levels["Master"] == 1.0 and ds.audio_levels["Music"] == 0.0 and ds.audio_levels["SFX"] == DisplaySettings.AUDIO_DEFAULTS["SFX"], "audio values are clamped and invalid values use defaults"):
 		return
 
 	# 6. Verify ACT HUD pause modal UI integration.
@@ -186,7 +207,7 @@ func exercise() -> void:
 		return
 
 	cleanup()
-	if not expect(not FileAccess.file_exists(DisplaySettings.SAVE_PATH), "temporary user://display_settings.json cleaned up"):
+	if not expect(FileAccess.file_exists(DisplaySettings.SAVE_PATH) == had_settings and (not had_settings or FileAccess.get_file_as_bytes(DisplaySettings.SAVE_PATH) == original_settings), "original display and audio settings restored"):
 		return
-	print("DISPLAY_SETTINGS_CHECK_OK: vsync(0/1/2), fps(0/60/120/144/240), scaling_3d(0.75/0.85/1.0/1.25 + SubViewport), fullscreen sync, CLI skip flags, JSON round-trip, shell & HUD UI")
+	print("DISPLAY_SETTINGS_CHECK_OK: vsync, FPS, rendering scale, fullscreen, audio slider persistence and mute, shell & HUD UI")
 	quit()

@@ -1,0 +1,285 @@
+extends Node3D
+
+const MUSIC_FADE_SECONDS := 0.8
+const DODGE_HOLD := 0.24
+const DODGE_RELEASE := 0.40
+const AUDIO_PATH := "res://art/audio/"
+const MUSIC := {
+	"menu": "menu_theme",
+	"day": "district_day",
+	"evening": "district_evening",
+	"night": "district_night",
+	"battle": "combat_drive",
+}
+const SCENE_MUSIC := {
+	"res://shell.tscn": "menu",
+	"res://character_viewer.tscn": "menu",
+	"res://district.tscn": "day",
+	"res://world/district_03.tscn": "day",
+	"res://world/district_15.tscn": "evening",
+	"res://world/district_11.tscn": "night",
+	"res://act/arena.tscn": "battle",
+	"res://act/warehouse_mission.tscn": "battle",
+}
+const SFX := {
+	"light": [-5.0, 28.0], "heavy": [-3.0, 34.0], "hurt": [-6.0, 28.0],
+	"shield_break": [-2.0, 36.0], "air": [-8.0, 24.0], "wind_field": [-3.0, 45.0],
+	"anchor": [-3.0, 24.0],
+}
+
+var settings: Node
+var base_track := "menu"
+var requested_track := ""
+var _combat_scene: Node
+var _enabled := false
+var _music_players: Dictionary = {}
+var _music_gains: Dictionary = {}
+var _music_positions: Dictionary = {}
+var _fade_start_gains: Dictionary = {}
+var _fade_started := -1.0
+var _dodge_started := -1.0
+var _hover_time := -1.0
+var _hearing_bus := -1
+var _low_pass: AudioEffectLowPassFilter
+var _one_shots: Dictionary = {}
+var _world_voices: Array[AudioStreamPlayer3D] = []
+var _world_cursor := 0
+var _hover: AudioStreamPlayer
+var _click: AudioStreamPlayer
+var _accent: AudioStreamPlayer
+var _cabin: AudioStreamPlayer
+var _rail: AudioStreamPlayer3D
+var _rng := RandomNumberGenerator.new()
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	get_tree().scene_changed.connect(_scene_changed)
+	_scene_changed.call_deferred()
+	_enabled = DisplayServer.get_name() != "headless"
+	if not _enabled:
+		set_process(false)
+		return
+
+	_add_bus("Hearing", "Master")
+	_add_bus("Music", "Hearing")
+	_add_bus("SFX", "Master")
+	_add_bus("WorldAudio", "SFX")
+	_add_bus("UIAudio", "SFX")
+	# Duck the world independently from UI and the dodge accent.
+	_low_pass = AudioEffectLowPassFilter.new()
+	_low_pass.resonance = 0.5
+	_hearing_bus = AudioServer.get_bus_index("Hearing")
+	AudioServer.add_bus_effect(_hearing_bus, _low_pass)
+	AudioServer.set_bus_effect_enabled(_hearing_bus, 0, false)
+	AudioServer.add_bus_effect(AudioServer.get_bus_index("WorldAudio"), _low_pass)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("WorldAudio"), 0, false)
+	settings.settings_changed.connect(_apply_volumes)
+	_apply_volumes()
+
+	_hover = _new_2d("UIAudio", -12.0)
+	_click = _new_2d("UIAudio", -8.0)
+	_accent = _new_2d("SFX", -7.0)
+	_cabin = _new_2d("WorldAudio", -13.0)
+	for i in range(12):
+		_world_voices.append(_new_3d(4.0))
+	_rail = _new_3d(12.0)
+	_rail.max_distance = 48.0
+	_rail.volume_db = -8.0
+	_rng.randomize()
+	get_tree().node_added.connect(_bind_button)
+
+func _add_bus(bus_name: String, destination: String) -> void:
+	AudioServer.add_bus()
+	var index := AudioServer.bus_count - 1
+	AudioServer.set_bus_name(index, bus_name)
+	AudioServer.set_bus_send(index, destination)
+
+func _new_2d(bus_name: String, db: float) -> AudioStreamPlayer:
+	var player := AudioStreamPlayer.new()
+	player.bus = bus_name
+	player.volume_db = db
+	add_child(player)
+	return player
+
+func _new_3d(unit: float) -> AudioStreamPlayer3D:
+	var player := AudioStreamPlayer3D.new()
+	player.bus = "WorldAudio"
+	player.unit_size = unit
+	add_child(player)
+	return player
+
+func _apply_volumes() -> void:
+	for bus_name in ["Master", "Music", "SFX"]:
+		var bus := AudioServer.get_bus_index(bus_name)
+		var level: float = settings.audio_levels[bus_name]
+		AudioServer.set_bus_mute(bus, is_zero_approx(level))
+		AudioServer.set_bus_volume_db(bus, linear_to_db(maxf(0.0001, level)))
+
+func _scene_changed() -> void:
+	var scene := get_tree().current_scene
+	if not is_instance_valid(scene):
+		return
+	if _combat_scene != scene:
+		_combat_scene = null
+	if scene.scene_file_path in SCENE_MUSIC:
+		base_track = SCENE_MUSIC[scene.scene_file_path]
+	elif scene.scene_file_path != "res://main.tscn":
+		base_track = "menu"
+	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
+	if _enabled:
+		_set_dodge_filter(false)
+		_dodge_started = -1.0
+		_rail.stop()
+		_accent.stop()
+		_cabin.stop()
+		for voice in _world_voices:
+			voice.stop()
+
+func set_story_music(location: String) -> void:
+	match location:
+		"railcar":
+			play_rail_cabin()
+			return
+		"market":
+			base_track = "evening"
+		"depot", "warehouse":
+			base_track = "night"
+		_:
+			base_track = "day"
+	_request_music(base_track)
+
+func set_combat(scene: Node, active: bool) -> void:
+	if active:
+		_combat_scene = scene
+	elif _combat_scene == scene:
+		_combat_scene = null
+	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
+
+func _request_music(key: String) -> void:
+	if requested_track == key:
+		return
+	requested_track = key
+	if not _enabled:
+		return
+	if not _music_players.has(key):
+		var stream := load(AUDIO_PATH + MUSIC[key] + ".ogg") as AudioStreamOggVorbis
+		stream.loop = true
+		var player := _new_2d("Music", -80.0)
+		player.stream = stream
+		_music_players[key] = player
+		_music_gains[key] = 0.0
+	var incoming: AudioStreamPlayer = _music_players[key]
+	if not incoming.playing:
+		incoming.play(_music_positions.get(key, 0.0))
+	_fade_start_gains = _music_gains.duplicate()
+	_fade_started = _now()
+
+func _update_music(now: float) -> void:
+	if _fade_started < 0.0:
+		return
+	var progress := clampf((now - _fade_started) / MUSIC_FADE_SECONDS, 0.0, 1.0)
+	var blend := sin(progress * PI * 0.5) ** 2
+	for key in _music_players:
+		var player: AudioStreamPlayer = _music_players[key]
+		var previous: float = _fade_start_gains[key]
+		var gain := sqrt(lerpf(previous * previous, 1.0 if key == requested_track else 0.0, blend))
+		_music_gains[key] = gain
+		player.volume_db = linear_to_db(maxf(0.0001, gain))
+		if progress >= 1.0 and key != requested_track and player.playing:
+			_music_positions[key] = fposmod(player.get_playback_position(), player.stream.get_length())
+			player.stop()
+	if progress >= 1.0:
+		_fade_started = -1.0
+
+func _sample(id: String) -> AudioStream:
+	if not _one_shots.has(id):
+		_one_shots[id] = load(AUDIO_PATH + id + ".wav")
+	return _one_shots[id]
+
+func play_effect(id: String, at: Vector3) -> void:
+	if not _enabled or not SFX.has(id):
+		return
+	var profile: Array = SFX[id]
+	_play_spatial(id, at, profile[0], profile[1], _rng.randf_range(0.94, 1.06))
+
+func _play_spatial(id: String, at: Vector3, db: float, distance: float, pitch: float) -> void:
+	var index := _world_cursor
+	for i in range(_world_voices.size()):
+		var candidate := (_world_cursor + i) % _world_voices.size()
+		if not _world_voices[candidate].playing:
+			index = candidate
+			break
+	_world_cursor = (index + 1) % _world_voices.size()
+	var voice := _world_voices[index]
+	voice.stop()
+	voice.stream = _sample(id)
+	voice.volume_db = db
+	voice.max_distance = distance
+	voice.pitch_scale = pitch
+	voice.global_position = at
+	voice.play()
+
+func play_step(surface: String, at: Vector3, variant: int, fast: bool) -> void:
+	if _enabled:
+		_play_spatial("step_%s_%d" % [surface, variant], at, -6.0 if fast else -9.0, 18.0, _rng.randf_range(0.94, 1.07))
+
+func is_audio_active() -> bool:
+	return _enabled
+
+func play_perfect_dodge() -> void:
+	if not _enabled:
+		return
+	_accent.stream = _sample("dodge")
+	_accent.play()
+	_dodge_started = _now()
+	_low_pass.cutoff_hz = 660.0
+	_set_dodge_filter(true)
+
+func _set_dodge_filter(enabled: bool) -> void:
+	AudioServer.set_bus_effect_enabled(_hearing_bus, 0, enabled)
+	AudioServer.set_bus_effect_enabled(AudioServer.get_bus_index("WorldAudio"), 0, enabled)
+
+func play_rail_cabin() -> void:
+	if _enabled:
+		_cabin.stream = _sample("rail_cabin")
+		_cabin.play()
+
+func update_rail_pass(at: Vector3, in_range: bool, begin: bool) -> void:
+	if not _enabled:
+		return
+	if _rail.playing and not in_range:
+		_rail.stop()
+	_rail.global_position = at
+	if begin:
+		_rail.stream = _sample("rail_pass")
+		_rail.play()
+
+func _bind_button(node: Node) -> void:
+	if node is BaseButton:
+		node.mouse_entered.connect(_hover_button.bind(node))
+		node.focus_entered.connect(_hover_button.bind(node))
+		node.pressed.connect(_click_button)
+
+func _hover_button(button: BaseButton) -> void:
+	if button.disabled or not button.is_visible_in_tree() or _now() - _hover_time < 0.09:
+		return
+	_hover_time = _now()
+	_hover.stream = _sample("ui_hover")
+	_hover.play()
+
+func _click_button() -> void:
+	_click.stream = _sample("ui_click")
+	_click.play()
+
+func _process(_delta: float) -> void:
+	var now := _now()
+	_update_music(now)
+	if _dodge_started >= 0.0:
+		var progress := clampf((now - _dodge_started - DODGE_HOLD) / DODGE_RELEASE, 0.0, 1.0)
+		_low_pass.cutoff_hz = 660.0 * pow(21000.0 / 660.0, progress)
+		if progress >= 1.0:
+			_dodge_started = -1.0
+			_set_dodge_filter(false)
+
+func _now() -> float:
+	return Time.get_ticks_usec() * 0.000001

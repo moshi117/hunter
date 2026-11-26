@@ -1,6 +1,7 @@
 extends Node
 
 const DisplaySettings = preload("res://display_settings.gd")
+const AudioManager = preload("res://audio_manager.gd")
 const InputConfigScript = preload("res://input_config.gd")
 const SaveManager = preload("res://save_manager.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
@@ -43,11 +44,16 @@ var open_world_time_slot := ""
 var current_open_district := 7
 var encounter_path := ""
 var display_settings: Node
+var audio: AudioManager
 var save_manager: Node
 
 func _ready() -> void:
 	display_settings = DisplaySettings.new()
 	add_child(display_settings)
+	audio = AudioManager.new()
+	audio.name = "AudioManager"
+	audio.settings = display_settings
+	add_child(audio)
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
 	add_child(save_manager)

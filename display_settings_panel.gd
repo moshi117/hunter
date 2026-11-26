@@ -43,6 +43,14 @@ var reset_button: Button
 var back_button: Button
 var settings_ref: Node
 var focus_rows: Array[Array] = []
+var display_page: Control
+var audio_page: Control
+var title_label: Label
+var page_button: Button
+var sliders: Dictionary = {}
+var level_labels: Dictionary = {}
+var audio_save: Timer
+var audio_save_pending := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -61,44 +69,53 @@ func _ready() -> void:
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 	var card := UI.panel(self, Rect2(290, 54, 700, 612))
-	UI.label(card, "画面设置", Rect2(32, 20, 300, 44), 28)
+	title_label = UI.label(card, "画面设置", Rect2(32, 20, 300, 44), 28)
 	UI.label(card, "修改后立即生效并保存到本地配置", Rect2(34, 64, 480, 24), 14, UI.MUTED)
+	page_button = UI.button(card, "音量设置", Rect2(518, 25, 150, 42), _toggle_page)
 
 	settings_ref = _resolve_settings()
 	if is_instance_valid(settings_ref) and not settings_ref.settings_changed.is_connected(_refresh):
 		settings_ref.settings_changed.connect(_refresh)
 
+	display_page = Control.new()
+	card.add_child(display_page)
+	display_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	display_page.mouse_filter = MOUSE_FILTER_IGNORE
 	focus_rows.clear()
-	focus_rows.append(_build_row(card, "垂直同步", 106, VSYNC_LABELS, vsync_buttons, func(val: Variant) -> void:
+	focus_rows.append([page_button])
+	focus_rows.append(_build_row(display_page, "垂直同步", 106, VSYNC_LABELS, vsync_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_vsync_mode(int(val))
 	))
-	focus_rows.append(_build_row(card, "帧率上限", 168, FPS_LABELS, fps_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "帧率上限", 168, FPS_LABELS, fps_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_fps_limit(int(val))
 	))
-	focus_rows.append(_build_row(card, "3D 渲染缩放", 230, SCALE_LABELS, scale_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "3D 渲染缩放", 230, SCALE_LABELS, scale_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_render_scale(float(val))
 	))
-	focus_rows.append(_build_row(card, "显示模式", 292, SCREEN_LABELS, screen_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "显示模式", 292, SCREEN_LABELS, screen_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_fullscreen(bool(val))
 	))
-	focus_rows.append(_build_row(card, "窗口分辨率", 354, RESOLUTION_LABELS, resolution_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "窗口分辨率", 354, RESOLUTION_LABELS, resolution_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref) and val is Vector2i:
 			settings_ref.set_resolution(val)
 	))
-	focus_rows.append(_build_row(card, "对话演出", 416, DIALOGUE_LABELS, dialogue_buttons, func(val: Variant) -> void:
+	focus_rows.append(_build_row(display_page, "对话演出", 416, DIALOGUE_LABELS, dialogue_buttons, func(val: Variant) -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.set_live_dialogue(bool(val))
 	))
 
-	status_label = UI.label(card, "", Rect2(32, 478, 636, 40), 13, UI.MINT)
+	status_label = UI.label(display_page, "", Rect2(32, 478, 636, 40), 13, UI.MINT)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_build_audio_page(card)
 	reset_button = UI.button(card, "恢复默认", Rect2(32, 544, 150, 42), func() -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.reset_defaults()
+			audio_save.stop()
+			audio_save_pending = false
 	)
 	back_button = UI.button(card, "返回", Rect2(518, 544, 150, 42), close, true)
 	focus_rows.append([reset_button, back_button])
@@ -107,8 +124,63 @@ func _ready() -> void:
 	back_button.grab_focus()
 
 func _exit_tree() -> void:
+	if audio_save_pending:
+		_save_audio()
 	if is_instance_valid(settings_ref) and settings_ref.settings_changed.is_connected(_refresh):
 		settings_ref.settings_changed.disconnect(_refresh)
+
+func _build_audio_page(card: Control) -> void:
+	audio_save = Timer.new()
+	audio_save.one_shot = true
+	audio_save.ignore_time_scale = true
+	audio_save.process_mode = Node.PROCESS_MODE_ALWAYS
+	audio_save.timeout.connect(_save_audio)
+	add_child(audio_save)
+	audio_page = Control.new()
+	card.add_child(audio_page)
+	audio_page.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	audio_page.mouse_filter = MOUSE_FILTER_IGNORE
+	audio_page.hide()
+	var y := 128.0
+	for entry in [["Master", "总音量"], ["Music", "背景音乐"], ["SFX", "音效与界面"]]:
+		var channel: String = entry[0]
+		UI.label(audio_page, entry[1], Rect2(32, y, 146, 42), 18)
+		var slider := HSlider.new()
+		slider.position = Vector2(190, y)
+		slider.size = Vector2(392, 42)
+		slider.min_value = 0.0
+		slider.max_value = 100.0
+		slider.step = 1.0
+		slider.accessibility_name = entry[1]
+		slider.value_changed.connect(_on_audio_level.bind(channel))
+		audio_page.add_child(slider)
+		sliders[channel] = slider
+		level_labels[channel] = UI.label(audio_page, "", Rect2(600, y, 68, 42), 17, UI.MINT)
+		y += 88.0
+
+func _toggle_page() -> void:
+	var show_audio := not audio_page.visible
+	audio_page.visible = show_audio
+	display_page.visible = not show_audio
+	title_label.text = "音量设置" if show_audio else "画面设置"
+	page_button.text = "画面设置" if show_audio else "音量设置"
+	if show_audio:
+		var rows: Array[Array] = [[page_button], [sliders["Master"]], [sliders["Music"]], [sliders["SFX"]], [reset_button, back_button]]
+		_wire_focus(rows)
+	else:
+		_wire_focus(focus_rows)
+	page_button.grab_focus()
+
+func _on_audio_level(value: float, channel: String) -> void:
+	if is_instance_valid(settings_ref):
+		settings_ref.set_audio_level(channel, value * 0.01)
+		audio_save_pending = true
+		audio_save.start(0.20)
+
+func _save_audio() -> void:
+	audio_save_pending = false
+	if is_instance_valid(settings_ref):
+		settings_ref.save_settings()
 
 func _resolve_settings() -> Node:
 	if typeof(GameSession) != TYPE_NIL and is_instance_valid(GameSession):
@@ -138,15 +210,18 @@ func _wire_focus(rows: Array[Array]) -> void:
 		var prev_row: Array = rows[(r - 1 + rows.size()) % rows.size()]
 		var next_row: Array = rows[(r + 1) % rows.size()]
 		for c in range(row.size()):
-			var btn: Button = row[c]
-			if row.size() > 1:
+			var btn: Control = row[c]
+			if btn is HSlider:
+				btn.focus_neighbor_left = NodePath()
+				btn.focus_neighbor_right = NodePath()
+			elif row.size() > 1:
 				btn.focus_neighbor_left = btn.get_path_to(row[(c - 1 + row.size()) % row.size()])
 				btn.focus_neighbor_right = btn.get_path_to(row[(c + 1) % row.size()])
 			else:
 				btn.focus_neighbor_left = btn.get_path_to(btn)
 				btn.focus_neighbor_right = btn.get_path_to(btn)
-			var up_target: Button = prev_row[mini(c, prev_row.size() - 1)]
-			var down_target: Button = next_row[mini(c, next_row.size() - 1)]
+			var up_target: Control = prev_row[mini(c, prev_row.size() - 1)]
+			var down_target: Control = next_row[mini(c, next_row.size() - 1)]
 			btn.focus_neighbor_top = btn.get_path_to(up_target)
 			btn.focus_neighbor_bottom = btn.get_path_to(down_target)
 
@@ -169,6 +244,10 @@ func _refresh() -> void:
 		_apply_button_active(resolution_buttons[key], key == settings_ref.resolution)
 	for key in dialogue_buttons:
 		_apply_button_active(dialogue_buttons[key], bool(key) == settings_ref.live_dialogue)
+	for channel in sliders:
+		var percent := roundi(settings_ref.audio_levels[channel] * 100.0)
+		sliders[channel].set_value_no_signal(percent)
+		level_labels[channel].text = "%d%%" % percent
 	var vsync_text := "关闭" if settings_ref.vsync_mode == 0 else ("开启" if settings_ref.vsync_mode == 1 else "自适应")
 	var fps_text := "不限" if settings_ref.fps_limit == 0 else "%d FPS" % settings_ref.fps_limit
 	var scale_text := "%d%%" % roundi(settings_ref.render_scale * 100.0)

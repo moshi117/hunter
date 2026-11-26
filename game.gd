@@ -360,6 +360,7 @@ func stop_player() -> void:
 
 func go_scene(next: String, from_marker: String = "", save_checkpoint_now: bool = true) -> void:
 	scene = next
+	GameSession.audio.set_story_music(scene)
 	stop_player()
 	var cfg := story.get_scene_config(scene)
 	world.lesson_answer = 30 if lesson_done else 0

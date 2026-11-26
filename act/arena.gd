@@ -495,7 +495,7 @@ func _trigger_perfect_dodge() -> void:
 		perfect_dodge_active = true
 		Engine.time_scale = 0.38
 	effects.pulse(fighter.global_position + Vector3.UP * 0.9, "air", 0.55)
-	sound.play_effect("air", fighter.global_position)
+	GameSession.audio.play_perfect_dodge()
 	if is_instance_valid(camera):
 		camera.kick_fov(-5.0)
 	if is_instance_valid(damage_numbers):
@@ -581,6 +581,7 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 				hit_move["counter"] = true
 			var hp_pre: int = guard.health
 			guard.hurt(hit_move, push_direction)
+			sound.play_impact_outcome(guard.last_hit_outcome, guard.global_position + Vector3.UP)
 			var dealt: int = maxi(0, hp_pre - guard.health)
 			hit += 1
 			match guard.last_hit_outcome:

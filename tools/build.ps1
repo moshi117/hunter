@@ -32,6 +32,7 @@ Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
 
 Copy-Item (Resolve-Path $Template).Path "$Out\HUNTER.exe"
 Copy-Item "$Root\README.md" "$Out\README.md"
+Copy-Item "$Root\art\audio\ATTRIBUTION.md" "$Out\AUDIO-ATTRIBUTION.md"
 foreach ($f in 'LICENSE.txt', 'COPYRIGHT.txt') { if (Test-Path "$Tooling\$f") { Copy-Item "$Tooling\$f" "$Out\$f" } }
 git -C $Root archive --format=zip -o "$Out\Godot-Source.zip" HEAD
 @(

@@ -57,6 +57,9 @@ var evade_left := 0.0
 var hitstop := 0.0
 var stagger := 0.0
 var dash_direction := Vector3.FORWARD
+var _step_distance := 0.0
+var _step_variant := 0
+var _stepping := false
 var can_air_burst := true
 var is_air_burst := false
 var perfect_counter_ready := false
@@ -372,6 +375,40 @@ func play_travel_motion(moving: bool) -> void:
 	else:
 		figure.play_motion("Run" if moving else "Idle", 1.28 if moving else 1.0, 0.11)
 
+func _update_footsteps(delta: float) -> void:
+	if not GameSession.audio.is_audio_active():
+		return
+	var moving := get_real_velocity()
+	var speed := Vector2(moving.x, moving.z).length()
+	if not is_on_floor() or desire.length_squared() < 0.01 or speed < 0.75 or dash_left > 0.0 or stagger > 0.0 or not attack.is_empty():
+		_stepping = false
+		return
+	var fast := speed > 4.65
+	var stride := 1.88 if fast else 1.4
+	if not _stepping:
+		_stepping = true
+		_step_distance = 0.68 * stride
+	_step_distance += speed * delta
+	if _step_distance < stride:
+		return
+	_step_distance -= stride
+	_step_variant = _step_variant % 3 + 1
+	GameSession.audio.play_step(_footstep_surface(), global_position + Vector3.UP * 0.1, _step_variant, fast)
+
+func _footstep_surface() -> String:
+	var feet := global_position
+	var floor_probe := PhysicsRayQueryParameters3D.create(feet + Vector3.UP * 0.45, feet - Vector3.UP * 0.45, 1, [get_rid()])
+	var floor_hit := get_world_3d().direct_space_state.intersect_ray(floor_probe)
+	if not floor_hit.is_empty():
+		var surface: String = floor_hit.collider.get_meta("footstep_surface", "")
+		if not surface.is_empty():
+			return surface
+	var scene := get_tree().current_scene
+	if is_instance_valid(scene) and scene.has_method("is_grass_at"):
+		if scene.is_grass_at(feet):
+			return "grass"
+	return "asphalt"
+
 func _process_roam_physics(delta: float) -> void:
 	var grounded := is_on_floor()
 	if grounded:
@@ -391,6 +428,7 @@ func _process_roam_physics(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
 	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
 	move_and_slide()
+	_update_footsteps(delta)
 	if desire.length_squared() > 0.001:
 		aim = Vector3(desire.x, 0.0, desire.z).normalized()
 	if is_instance_valid(figure):
@@ -472,6 +510,7 @@ func _physics_process(delta: float) -> void:
 	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
 	var fall_speed := velocity.y
 	move_and_slide()
+	_update_footsteps(delta)
 	if is_on_floor() and not grounded and fall_speed < -2.0:
 		landing_clock = 0.18
 	if finish_dive and is_on_floor() and not attack.is_empty():
