@@ -1,0 +1,42 @@
+[gd_resource type="Resource" script_class="EncounterDef" format=3]
+
+[ext_resource type="Script" path="res://act/encounter_def.gd" id="1_36gwm"]
+
+[resource]
+script = ExtResource("1_36gwm")
+id = "courtyard_test"
+title = "第七学区  /  中庭演练场"
+subtitle = "纯数据触发区、广域巡逻边界与撤离验证"
+stage_scene_path = "res://act/stages/courtyard_test_stage.tscn"
+spawn_point = Vector3(0, 0.05, 13)
+respawn_point = Vector3(8.5, 0.05, 0)
+exit_point = Vector3(17, 0.05, 0)
+use_enemy_bounds = true
+enemy_bounds = Rect2(-6.5, -8.5, 16, 17)
+enemies = Array[Dictionary]([{
+"behavior": 0,
+"heading": Vector3(0, 0, 1),
+"max_health": 60,
+"position": Vector3(-1.5, 0.05, 1.8)
+}, {
+"behavior": 0,
+"heading": Vector3(0, 0, 1),
+"max_health": 60,
+"position": Vector3(4.5, 0.05, -2.2)
+}, {
+"behavior": 1,
+"heading": Vector3(0, 0, 1),
+"max_health": 90,
+"position": Vector3(2, 0.05, -5)
+}])
+bridge_hint_threshold_x = 13.5
+objective_combat = "制伏庭院守卫  ·  剩余 %d"
+objective_traversal = "前往东侧边缘  ·  跃过缺口抵达撤离点"
+objective_exit = "E  完成场地演练"
+finish_title = "庭院演练完成"
+finish_body = "已触发遭遇战、制伏全部目标并抵达撤离点。"
+challenge_rules = {
+"no_damage": false,
+"par_seconds": 75.0,
+"style_lock": -1
+}

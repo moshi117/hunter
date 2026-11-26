@@ -14,6 +14,7 @@ var health := 60
 var maximum := 60
 var destination: CharacterBody3D
 var active := true
+var engaged := true
 var can_start := true
 var prep := 0.0
 var cooldown := 0.20
@@ -21,6 +22,10 @@ var stagger := 0.0
 var freeze := 0.0
 var momentum := Vector3.ZERO
 var heading := Vector3.BACK
+var custom_max_health := 0
+var has_move_bounds := false
+var move_bounds := Rect2()
+var fall_y_threshold := -3.2
 var pattern: Dictionary
 var feedback: MeshInstance3D
 var warning: MeshInstance3D
@@ -33,7 +38,7 @@ var fall_tween: Tween
 
 func _ready() -> void:
 	pattern = ATTACKS[behavior]
-	maximum = 78 if behavior == GUARD else 56
+	maximum = custom_max_health if custom_max_health > 0 else (78 if behavior == GUARD else 56)
 	health = maximum
 	collision_layer = 4
 	collision_mask = 1
@@ -71,6 +76,11 @@ func _ready() -> void:
 	lock_indicator.position.y = 2.07
 	add_child(lock_indicator)
 	lock_indicator.hide()
+	body.rotation = Vector3(0.0, atan2(heading.x, heading.z), 0.0)
+
+func configure_bounds(enabled: bool, bounds: Rect2) -> void:
+	has_move_bounds = enabled
+	move_bounds = bounds
 
 func tint(color: Color, glow: float = 0.0) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
@@ -161,6 +171,23 @@ func _physics_process(delta: float) -> void:
 		if not active:
 			feedback.hide()
 		return
+	if not engaged:
+		feedback.hide()
+		warning.hide()
+		prep = 0.0
+		strike_pose = 0.0
+		velocity.y -= 20.0 * delta
+		velocity.x = 0.0
+		velocity.z = 0.0
+		move_and_slide()
+		if global_position.y < fall_y_threshold:
+			hurt({"damage": health, "push": 0.0, "stop": 0.0}, Vector3.ZERO)
+		body.rotation.x = lerpf(body.rotation.x, -0.26 if not is_on_floor() else 0.0, minf(1.0, delta * 12.0))
+		body.rotation.y = lerp_angle(body.rotation.y, atan2(heading.x, heading.z), minf(1.0, delta * 15.0))
+		arms[0].rotation.x = 0.0
+		arms[1].rotation.x = 0.0
+		arms[1].position.z = 0.04
+		return
 	if freeze > 0.0:
 		freeze = maxf(freeze - delta, 0.0)
 		return
@@ -199,13 +226,20 @@ func _physics_process(delta: float) -> void:
 			warning.show()
 		elif distance > range_of_attack() * 0.76 and absf(height) < 1.35:
 			motion = direction * (2.05 if behavior == GUARD else 2.85)
-	if global_position.x > -3.1:
-		motion.x = minf(motion.x, 0.0)
+	if has_move_bounds:
+		if global_position.x < move_bounds.position.x:
+			motion.x = maxf(motion.x, 0.0)
+		if global_position.x > move_bounds.end.x:
+			motion.x = minf(motion.x, 0.0)
+		if global_position.z < move_bounds.position.y:
+			motion.z = maxf(motion.z, 0.0)
+		if global_position.z > move_bounds.end.y:
+			motion.z = minf(motion.z, 0.0)
 	velocity.x = motion.x
 	velocity.z = motion.z
 	move_and_slide()
 	body.rotation.x = lerpf(body.rotation.x, -0.26 if not is_on_floor() else 0.0, minf(1.0, delta * 12.0)) if prep <= 0.0 else body.rotation.x
-	if global_position.y < -3.2:
+	if global_position.y < fall_y_threshold:
 		hurt({"damage": health, "push": 0.0, "stop": 0.0}, Vector3.ZERO)
 	body.rotation.y = lerp_angle(body.rotation.y, atan2(heading.x, heading.z), minf(1.0, delta * 15.0))
 	strike_pose = maxf(strike_pose - delta, 0.0)

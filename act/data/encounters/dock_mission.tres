@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="EncounterDef" format=3]
+
+[ext_resource type="Script" path="res://act/encounter_def.gd" id="1_83iae"]
+
+[resource]
+script = ExtResource("1_83iae")
+id = "dock_mission"
+title = "第十一学区  /  交付前夜"
+subtitle = "追回测定报告并接应技师"
+is_mission = true
+stage_scene_path = "res://act/stages/dock_stage.tscn"
+spawn_point = Vector3(-8.45, 0.045, 4.7)
+respawn_point = Vector3(-3.55, 0.055, 3.1)
+two_phase_respawn = true
+exit_point = Vector3(6.7, 0.05, -1.8)
+use_enemy_bounds = true
+enemy_bounds = Rect2(-17.1, -8.5, 14, 17)
+enemies = Array[Dictionary]([{
+"behavior": 0,
+"heading": Vector3(0, 0, 1),
+"max_health": 56,
+"position": Vector3(-8, 0.045, 0.5)
+}, {
+"behavior": 1,
+"heading": Vector3(0, 0, 1),
+"max_health": 78,
+"position": Vector3(-11.4, 0.045, -2.4)
+}])
+objective_combat = "制伏护卫  ·  剩余 %d"
+objective_traversal = "到黄线跃起  ·  空中 Shift 跨过栈桥"
+objective_exit = "E  接应技师"
+finish_title = "行动完成"
+finish_body = "已清场，并跨过了回收栈桥。"

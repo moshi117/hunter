@@ -54,6 +54,7 @@ if (-not $UseExe) {
     $results += Invoke-Step 'feel' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_feel.gd')) 'FEEL_CHECK_OK'
     $results += Invoke-Step 'actions' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_actions.gd')) 'MOVE_CHECK_OK'
     $results += Invoke-Step 'tuning' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_tuning.gd')) 'TUNING_CHECK_OK'
+    $results += Invoke-Step 'encounters' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_encounters.gd')) 'ENCOUNTER_CHECK_OK'
 }
 $results += Invoke-Step 'act-check' ($Base + @('--headless', '--fixed-fps', '60', '--', '--act-check')) 'ACT_CHECK_OK'
 $results += Invoke-Step 'smoke' ($Base + @('--headless', '--fixed-fps', '60', '--', '--smoke')) 'SMOKE_OK'
