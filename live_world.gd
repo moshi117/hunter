@@ -2,6 +2,10 @@ extends Node3D
 
 const FloorShader = preload("res://surface.gdshader")
 const ArtLib = preload("res://art_library.gd")
+const KuseFigure = preload("res://kuse_character.gd")
+const DialogueCamera = preload("res://dialogue_camera.gd")
+const WindowSkyShader = preload("res://room_window_sky.gdshader")
+const CurtainShader = preload("res://room_curtain.gdshader")
 const W := 920.0
 const H := 515.0
 const PPU := 45.0
@@ -33,6 +37,12 @@ var hero_model: Node3D
 var drawing_agents := true
 var dialogue_camera_active := false
 var dialogue_focus_2d := Vector2(460.0, 340.0)
+var dialogue_camera_weight := 0.0
+var camera_aim := Vector3.ZERO
+var dialogue_lens: CameraAttributesPractical
+var window_sky: ShaderMaterial
+var sky_weights := Vector3.RIGHT
+var sky_target := Vector3.RIGHT
 var base_cam_pos := Vector3(0.0, 19.0, 12.32)
 var base_cam_size := H / PPU
 
@@ -62,28 +72,41 @@ func _ready() -> void:
 	add_child(camera)
 	camera.look_at(Vector3.ZERO)
 	camera.current = true
+	dialogue_lens = DialogueCamera.attach(camera, 5.0)
 
 func set_dialogue_focus(active: bool, focus_2d: Vector2 = Vector2(460.0, 340.0)) -> void:
 	dialogue_camera_active = active
 	dialogue_focus_2d = focus_2d
 
 func _process(delta: float) -> void:
-	if not is_instance_valid(camera):
-		return
+	var blend := 1.0 - exp(-delta * 8.5)
+	var target_weight := 1.0 if dialogue_camera_active else 0.0
+	dialogue_camera_weight = lerpf(dialogue_camera_weight, target_weight, blend)
+	if absf(dialogue_camera_weight - target_weight) < 0.005:
+		dialogue_camera_weight = target_weight
 	var target_size := base_cam_size
 	var target_look := Vector3.ZERO
 	var target_pos := base_cam_pos
 	if dialogue_camera_active:
 		var focus_3d := ground(dialogue_focus_2d, 1.15)
-		focus_3d.x = clampf(focus_3d.x, -4.5, 4.5)
-		focus_3d.z = clampf(focus_3d.z, -2.5, 2.5)
-		target_size = base_cam_size * 0.72
-		target_look = focus_3d
-		target_pos = focus_3d + Vector3(0.0, 14.2, 10.6)
-	var blend := 1.0 - exp(-delta * 8.5)
+		focus_3d.x = clampf(focus_3d.x, -4.9, 4.9)
+		focus_3d.z = clampf(focus_3d.z, -2.5, 4.5)
+		if scene in ["school", "cafe"]:
+			target_size = 5.8
+			target_look = focus_3d + Vector3.UP * 0.67
+			target_pos = target_look + Vector3(1.1 if scene == "cafe" else -0.8, 1.8, 8.7)
+		else:
+			target_size = 7.1
+			target_look = focus_3d + Vector3.UP * 0.29
+			target_pos = target_look + Vector3(0.0, 4.1, 9.5)
 	camera.size = lerpf(camera.size, target_size, blend)
 	camera.position = camera.position.lerp(target_pos, blend)
-	camera.look_at(target_look)
+	camera_aim = camera_aim.lerp(target_look, blend)
+	camera.look_at(camera_aim)
+	DialogueCamera.update(dialogue_lens, camera, camera_aim, dialogue_camera_weight, 1.15)
+	if scene in ["school", "cafe"] and window_sky != null and sky_weights != sky_target:
+		sky_weights = sky_weights.move_toward(sky_target, delta * 1.15)
+		window_sky.set_shader_parameter("sky_weights", sky_weights)
 
 func show_scene(next: String) -> void:
 	scene = next
@@ -106,22 +129,24 @@ func show_scene(next: String) -> void:
 func set_time_slot(slot: String) -> void:
 	if slot in ["afternoon", "evening", "night"] and time_slot != slot:
 		time_slot = slot
+		sky_target = Vector3(0, 1, 0) if slot == "evening" else (Vector3(0, 0, 1) if slot == "night" else Vector3.RIGHT)
 		if is_instance_valid(light_rig):
 			setup_lighting(scene)
 
 func setup_lighting(next: String) -> void:
 	for light in light_rig.get_children():
 		light.free()
-	var night := next in ["warehouse", "market"] or (time_slot == "night" and next in ["city", "depot"])
-	var dusk := (not night) and time_slot == "evening" and next in ["city", "depot"]
+	var time_driven := next in ["city", "depot", "school", "cafe"]
+	var night := next in ["warehouse", "market"] or (time_slot == "night" and time_driven)
+	var dusk := time_slot == "evening" and time_driven
 	var indoor := next in ["school", "cafe", "railcar", "depot"]
 	environment.background_color = Color("233044") if night else (Color("7f645c") if dusk else Color("938681"))
-	environment.ambient_light_color = Color("7098ba") if night else (Color("c29682") if dusk else Color("9caebe"))
+	environment.ambient_light_color = Color("7098ba") if night else (Color("b8aabc") if dusk else Color("a5b5c5"))
 	environment.ambient_light_energy = 0.47 if night else (0.58 if dusk else 0.66)
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -32 if indoor else 36, 0)
-	sun.light_color = Color("9ebcfa") if night else (Color("ffb886") if dusk else Color("ffd8ac"))
-	sun.light_energy = 1.05 if night else (1.35 if dusk else 1.52)
+	sun.light_color = Color("9ebcfa") if night else (Color("ffcba7") if dusk else Color("fff0df" if indoor else "ffd8ac"))
+	sun.light_energy = 1.05 if night else (1.13 if indoor else (1.35 if dusk else 1.52))
 	sun.shadow_enabled = true
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 31.0
@@ -136,7 +161,7 @@ func setup_lighting(next: String) -> void:
 		point_light(226, 321, 1.5, "ff845e", 2.7, 5.5)
 		point_light(650, 302, 2.0, "5adbc8", 2.5, 5.1)
 	elif next in ["school", "cafe"]:
-		point_light(462, 274, 3.6, "ffe4ab", 1.55, 7.1)
+		point_light(462, 274, 3.6, "ffe4ab" if next == "cafe" else "fff1cc", 1.15, 7.1)
 	elif next == "depot":
 		point_light(277, 316, 3.1, "8ddadb", 1.8, 6.1)
 
@@ -343,17 +368,23 @@ func school(cafe: bool) -> void:
 	var back := shade("d2c8ae")
 	var trim := shade("647d71")
 	var frame := shade("526e6d", 0.49, 0.28)
-	var glass := shade("9bbcc2", 0.28, 0.2, 0.12)
 	slab(-15, 6, 950, 522, ArtLib.make_tiled_material("school_lab_surface.png", Color("e4d4be") if cafe else Color("f0e8da"), Vector3.ONE * 0.56, 0.72))
-	solid(13, 93, 893, 11, 3.95, back)
+	solid(13, 93, 893, 11, 1.10, back)
+	solid(13, 93, 893, 11, 0.71, back, 3.29)
 	solid(18, 105, 885, 3, 0.12, trim, 0.16)
-	solid(18, 104, 884, 3, 0.055, shade("8f8b6d"), 1.22)
 	solid(15, 105, 10, 238, 2.75, back)
 	solid(897, 105, 10, 225, 2.75, back)
-	for x in [47, 163, 685, 802]:
-		window(x, 109, 92, 1.10, 2.19, glass, frame)
-		solid(x - 3, 107, 99, 11, 0.087, shade("e4d6b6"), 1.03)
-		solid(x + 43, 112, 5.2, 1.5, 1.0, shade("9aab9e"), 1.23, null, false)
+	var openings: Array[Vector2] = [Vector2(47, 92), Vector2(163, 92)]
+	if cafe:
+		openings.append_array([Vector2(328, 137), Vector2(474, 137)])
+	openings.append_array([Vector2(685, 92), Vector2(802, 92)])
+	var wall_start := 13.0
+	for opening in openings:
+		solid(wall_start, 93, opening.x - wall_start, 11, 2.19, back, 1.10)
+		room_window(opening.x, opening.y, frame, not cafe)
+		wall_start = opening.x + opening.y
+	solid(wall_start, 93, 906.0 - wall_start, 11, 2.19, back, 1.10)
+	build_window_sky()
 	for x in [278, 495, 601]:
 		solid(x, 146, 77, 6, 0.11, trim, 3.13)
 		solid(x + 6, 149, 65, 2.4, 0.065, shade("f0cf9b" if cafe else "f5e4b9", 0.55, 0.0, 1.20), 3.07, null, false)
@@ -361,13 +392,18 @@ func school(cafe: bool) -> void:
 		for x in [153, 421, 652]:
 			booth(x, 234)
 			booth(x, 353)
-		panel_sign("JULIAN", 461, 143, 2.52, "e9c998", 35)
+		panel_sign("JULIAN", 461, 111, 3.64, "e9c998", 30)
 		solid(744, 163, 99, 43, 1.20, shade("827260"))
 		solid(738, 158, 112, 52, 0.09, shade("ba976f"), 1.21)
 		return
 	solid(274, 109, 371, 4, 1.72, shade("928467"), 1.43)
 	solid(284, 112, 350, 5, 1.52, shade("234741"), 1.54)
 	solid(286, 118, 345, 7, 0.055, shade("9ba495"), 1.52)
+	solid(286, 124, 345, 1.0, 0.041, shade("738478"), 1.57, null, false)
+	for index in range(4):
+		var chalk := solid(408 + index * 9, 120 + index % 2, 6, 0.9, 0.021, shade(["f9f3df", "efbeaf", "f4e2a0", "c1e3e0"][index]), 1.575, null, false)
+		chalk.rotation.y = (index - 1.5) * 0.17
+	solid(452, 119, 9, 3.6, 0.055, shade("bd936e"), 1.575, null, false)
 	signpost("纸桥与测量" if paper_lesson else "基础理科  /  杠杆平衡", 459, 126, 2.52, 34, "dae7cd")
 	for x in [104, 216, 602, 751]:
 		for y in [234, 342]:
@@ -398,6 +434,50 @@ func school(cafe: bool) -> void:
 		for row in range(2):
 			piece(lever, Vector3(1.53, 0.064 + row * 0.083, 0), Vector3(0.28, 0.083, 0.22), shade("bf8553", 0.45, 0.51))
 
+func room_window(x: float, width: float, frame: Material, curtains: bool) -> void:
+	solid(x - 2, 94, width + 4, 14, 0.075, frame, 3.25)
+	solid(x - 4, 94, width + 8, 15, 0.085, shade("eadfc8"), 1.08)
+	for edge in [x, x + width * 0.5, x + width - 1.8]:
+		solid(edge, 97, 1.85, 9, 2.15, frame, 1.15, null, false)
+	solid(x, 98, width, 7, 0.042, frame, 2.25, null, false)
+	if not curtains:
+		return
+	solid(x - 2, 112, width + 4, 1.6, 0.042, shade("9d9a86", 0.48, 0.30), 3.34, null, false)
+	if not primitives.has("curtain"):
+		var cloth := QuadMesh.new()
+		cloth.size = Vector2(0.61, 1.94)
+		cloth.subdivide_width = 24
+		cloth.subdivide_depth = 10
+		cloth.custom_aabb = AABB(Vector3(-0.46, -1.05, -0.16), Vector3(0.92, 2.10, 0.36))
+		primitives["curtain"] = cloth
+		var cloth_material := ShaderMaterial.new()
+		cloth_material.shader = CurtainShader
+		materials["curtain"] = cloth_material
+	for offset in [12.0, width - 12.0]:
+		var drape := MeshInstance3D.new()
+		drape.mesh = primitives["curtain"]
+		drape.material_override = materials["curtain"]
+		drape.set_instance_shader_parameter("breeze_phase", (x + offset) * 0.034)
+		drape.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		drape.position = ground(Vector2(x + offset, 113), 2.36)
+		building.add_child(drape)
+
+func build_window_sky() -> void:
+	if window_sky == null:
+		window_sky = ShaderMaterial.new()
+		window_sky.shader = WindowSkyShader
+		for slot in ["day", "evening", "night"]:
+			window_sky.set_shader_parameter(slot + "_sky", ArtLib.load_tex(ArtLib.TEX_DIR + "anime_sky_%s.png" % slot))
+		window_sky.set_shader_parameter("sky_weights", sky_weights)
+	var quad := QuadMesh.new()
+	quad.size = Vector2(36, 13)
+	var sky_view := MeshInstance3D.new()
+	sky_view.mesh = quad
+	sky_view.material_override = window_sky
+	sky_view.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sky_view.position = Vector3(0, 1.15, -7.05)
+	building.add_child(sky_view)
+
 func table(x: float, y: float, w: float, d: float) -> void:
 	var metal := shade("59716f", 0.54, 0.3)
 	for p in [Vector2(x + 5, y + 7), Vector2(x + w - 9, y + 7), Vector2(x + 5, y + d - 8), Vector2(x + w - 9, y + d - 8)]:
@@ -421,6 +501,17 @@ func booth(x: float, y: float) -> void:
 	table(x, y, 70, 64)
 	piece(building, ground(Vector2(x + 24, y + 32), 0.86), Vector3(0.155, 0.15, 0.155), shade("efcb99"), "cylinder")
 	piece(building, ground(Vector2(x + 43, y + 28), 0.87), Vector3(0.17, 0.17, 0.17), shade("b96d61"), "cylinder")
+	var lamp_pos := ground(Vector2(x + 54, y + 11), 0.85)
+	var brass := shade("ba9565", 0.42, 0.44)
+	piece(building, lamp_pos + Vector3.UP * 0.018, Vector3(0.20, 0.035, 0.20), brass, "cylinder", false)
+	piece(building, lamp_pos + Vector3.UP * 0.17, Vector3(0.026, 0.31, 0.026), brass, "cylinder", false)
+	piece(building, lamp_pos + Vector3.UP * 0.31, Vector3(0.30, 0.18, 0.30), shade("ffdcb1", 0.66, 0.0, 0.55), "cone", false)
+	var lamp := OmniLight3D.new()
+	lamp.position = lamp_pos + Vector3.UP * 0.27
+	lamp.light_color = Color("ffd5a2")
+	lamp.light_energy = 0.72
+	lamp.omni_range = 1.58
+	building.add_child(lamp)
 
 func depot(night: bool) -> void:
 	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("aeb8be"), Vector3.ONE * 0.44, 0.78)
@@ -517,11 +608,16 @@ func clear_people() -> void:
 	for agent in agent_models:
 		agent.free()
 	agent_models.clear()
-	if is_instance_valid(hero_model):
-		hero_model.free()
-	hero_model = figure("21343e" if scene == "warehouse" else "e6ceac", "283137", "262c2d", true)
+	var dark := scene == "warehouse"
+	if not is_instance_valid(hero_model):
+		hero_model = KuseFigure.new()
+		hero_model.dark_outfit = dark
+		add_child(hero_model)
+	elif hero_model.dark_outfit != dark:
+		hero_model.dark_outfit = dark
+		hero_model.style_meshes(hero_model)
 
-func figure(coat: String, trousers: String, hair: String, lead: bool) -> Node3D:
+func figure(coat: String, trousers: String, hair: String) -> Node3D:
 	var person := Node3D.new()
 	add_child(person)
 	var cloth := shade(coat, 0.88)
@@ -530,17 +626,12 @@ func figure(coat: String, trousers: String, hair: String, lead: bool) -> Node3D:
 	var black := shade("25323b")
 	var torso := piece(person, Vector3(0, 1.17, 0), Vector3(0.47, 0.60, 0.28), cloth, "sphere")
 	torso.scale.z = 0.37
-	piece(person, Vector3(0, 0.98, -0.003), Vector3(0.383, 0.36 if lead else 0.247, 0.276), cloth)
+	piece(person, Vector3(0, 0.98, -0.003), Vector3(0.383, 0.247, 0.276), cloth)
 	piece(person, Vector3(0, 1.59, 0), Vector3(0.274, 0.326, 0.265), skin, "sphere")
 	piece(person, Vector3(0, 1.68, -0.028), Vector3(0.302, 0.205, 0.307), shade(hair, 0.85), "sphere")
 	for x in [-0.094, 0.09]:
 		piece(person, Vector3(x * 0.51, 1.597, 0.122), Vector3(0.025, 0.017, 0.025), black, "sphere", false)
 		piece(person, Vector3(x, 1.627, 0.076), Vector3(0.122, 0.114, 0.125), shade(hair, 0.85), "sphere")
-	if lead and scene == "warehouse":
-		piece(person, Vector3(0, 1.405, 0.048), Vector3(0.322, 0.100, 0.227), shade("46636a"), "sphere")
-	elif lead:
-		piece(person, Vector3(0, 1.271, 0.16), Vector3(0.111, 0.24, 0.035), shade("587679"))
-		piece(person, Vector3(-0.121, 1.196, 0.168), Vector3(0.081, 0.082, 0.018), shade("c3c4ad"), "box", false)
 	for i in range(2):
 		var side := -1.0 if i == 0 else 1.0
 		var arm := Node3D.new()
@@ -558,17 +649,22 @@ func figure(coat: String, trousers: String, hair: String, lead: bool) -> Node3D:
 		piece(leg, Vector3(0, -0.815, 0.048), Vector3(0.173, 0.130, 0.236), black, "sphere")
 	return person
 
-func update_people(p: Vector2, face: Vector2, gait: float, lift: float, people: Array, enemies: Array) -> void:
+func update_people(p: Vector2, face: Vector2, moving: bool, lift: float, people: Array, enemies: Array) -> void:
 	if not is_instance_valid(hero_model):
 		return
-	pose(hero_model, p, face, gait / 6.5, lift / 26.0)
+	hero_model.position = ground(p, lift / 26.0)
+	var toward_speaker := dialogue_focus_2d - p
+	if dialogue_camera_active and toward_speaker.length_squared() > 100.0:
+		face = toward_speaker
+	hero_model.rotation.y = atan2(face.x, face.y)
+	hero_model.play_motion("Walk" if moving else "Idle")
 	var count := people.size() + enemies.size()
 	while agent_models.size() < count:
 		var i := agent_models.size()
 		var tone: String = ["716a6c", "6b8278", "8b7370", "617c8b", "ddc0a2", "8b8065", "676d86"][i % 7]
 		if scene == "warehouse":
 			tone = "9c7056" if i < people.size() else "5e4545"
-		agent_models.append(figure(tone, "384757", "4c3937" if i % 3 == 0 else "2b3940", false))
+		agent_models.append(figure(tone, "384757", "4c3937" if i % 3 == 0 else "2b3940"))
 	for i in range(count):
 		var model := agent_models[i]
 		if i < people.size():

@@ -37,7 +37,7 @@ git -C $Root archive --format=zip -o "$Out\Godot-Source.zip" HEAD
 @(
     "commit: $commit$(if (git -C $Root status --porcelain) { ' (dirty working tree)' })"
     "built: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss zzz')"
-    'engine: Godot 4.7.2 stable, Forward Mobile / Vulkan'
+    'engine: Godot 4.7.2 stable, Forward+ / Vulkan'
 ) | Set-Content -Encoding utf8 "$Out\BUILD-INFO.txt"
 
 Write-Host 'Checking exported build ...'

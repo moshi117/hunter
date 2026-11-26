@@ -25,6 +25,7 @@ var fps_limit := 0
 var render_scale := 1.0
 var fullscreen := false
 var resolution := Vector2i(1280, 720)
+var live_dialogue := true
 var startup_override_skipped := false
 var runtime_applied := false
 
@@ -92,6 +93,7 @@ func to_dict() -> Dictionary:
 		"render_scale": render_scale,
 		"fullscreen": fullscreen,
 		"resolution": [resolution.x, resolution.y],
+		"live_dialogue": live_dialogue,
 	}
 
 func apply_dict(data: Dictionary) -> void:
@@ -100,6 +102,8 @@ func apply_dict(data: Dictionary) -> void:
 	render_scale = sanitize_scale(data.get("render_scale", 1.0))
 	fullscreen = bool(data.get("fullscreen", false))
 	resolution = sanitize_resolution(data.get("resolution", Vector2i(1280, 720)))
+	var dialogue_value: Variant = data.get("live_dialogue", true)
+	live_dialogue = dialogue_value if dialogue_value is bool else true
 
 func load_settings(path: String = SAVE_PATH) -> bool:
 	apply_dict({})
@@ -185,6 +189,18 @@ func set_resolution(res: Vector2i, persist: bool = true, path: String = SAVE_PAT
 	apply_settings()
 	if persist:
 		save_settings(path)
+
+func set_live_dialogue(enabled: bool, persist: bool = true, path: String = SAVE_PATH) -> void:
+	live_dialogue = enabled
+	if persist:
+		save_settings(path)
+	settings_changed.emit()
+
+func toggle_dialogue_presentation() -> void:
+	set_live_dialogue(not live_dialogue)
+
+func dialogue_mode_label() -> String:
+	return "3D 实景对话" if live_dialogue else "2D 动画背景"
 
 func reset_defaults(persist: bool = true, path: String = SAVE_PATH) -> void:
 	apply_dict({})

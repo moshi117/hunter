@@ -18,12 +18,13 @@ const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const ArtLib = preload("res://art_library.gd")
+const DialogueCamera = preload("res://dialogue_camera.gd")
+const DialogueStage = preload("res://dialogue_stage.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
-const PORTRAIT = "res://art/portraits/kuse_ritsu_casual_neutral.png"
 const PANORAMA = "res://art/street-sky.png"
 const BOOKSHOP = "res://art/shop-interior.png"
 const TINT = Color("dff5e7")
@@ -43,12 +44,14 @@ var pivot: Node3D
 var camera: Camera3D
 var font: SystemFont
 var panels: Control
+var district_hud: Control
 var detail: Label
 var action: Label
 var footer_hint: Label
 var story_button: Button
 var viewer_button: Button
 var dialogue: Panel
+var conversation_layer: Control
 var dialogue_button: Button
 var menu_layer: Control
 var rebind_panel: Control
@@ -64,6 +67,7 @@ var street_bus: Node3D
 var reading := false
 var dialogue_focus_point := Vector3.ZERO
 var dialogue_cam_blend := 0.0
+var dialogue_lens: CameraAttributesPractical
 var detail_seen := false
 var capture_dir := ""
 var rng := RandomNumberGenerator.new()
@@ -1111,6 +1115,7 @@ func make_player() -> void:
 	pivot = node_at(self, puppet.position + Vector3(0, 1.07, 0))
 	camera = ChaseCamera.new()
 	add_child(camera)
+	dialogue_lens = DialogueCamera.attach(camera, 3.6)
 	lock_controller.configure(puppet, camera, combat_opponents)
 	update_camera(1.0, true)
 	pivot.reset_physics_interpolation()
@@ -1129,7 +1134,7 @@ func panel(area: Rect2, fill: String, edge: String, parent: Control = null) -> P
 	node.size = area.size
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.add_theme_stylebox_override("panel", style(fill, edge))
-	(panels if parent == null else parent).add_child(node)
+	(district_hud if parent == null else parent).add_child(node)
 	return node
 
 func caption(text: String, area: Rect2, size: int, tint: Color = TINT, parent: Control = null) -> Label:
@@ -1142,7 +1147,7 @@ func caption(text: String, area: Rect2, size: int, tint: Color = TINT, parent: C
 	node.add_theme_color_override("font_color", tint)
 	node.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	(panels if parent == null else parent).add_child(node)
+	(district_hud if parent == null else parent).add_child(node)
 	return node
 
 func control(text: String, area: Rect2, callback: Callable, parent: Control = null, allow_focus: bool = false) -> Button:
@@ -1160,7 +1165,7 @@ func control(text: String, area: Rect2, callback: Callable, parent: Control = nu
 	focus_box.set_border_width_all(2)
 	button.add_theme_stylebox_override("focus", focus_box)
 	button.pressed.connect(callback)
-	(panels if parent == null else parent).add_child(button)
+	(district_hud if parent == null else parent).add_child(button)
 	return button
 
 func make_interface() -> void:
@@ -1170,6 +1175,10 @@ func make_interface() -> void:
 	panels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(panels)
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	district_hud = Control.new()
+	district_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panels.add_child(district_hud)
+	district_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var banner := panel(Rect2(26, 27, 352, 103), "0d1822eb", "7be8cc66")
 	var hud_identity := story.get_hud_identity("city", false)
 	caption(str(hud_identity["title"]), Rect2(17, 10, 178, 29), 18, Color("eaf5e4"), banner)
@@ -1189,7 +1198,7 @@ func make_interface() -> void:
 	preview.hide()
 	hub = OpenWorldHub.new()
 	add_child(hub)
-	hub.setup(self, panels, 7, "第七学区（昼）", 0.56)
+	hub.setup(self, district_hud, 7, "第七学区（昼）", 0.56)
 	GameSession.input.device_changed.connect(_on_input_changed)
 	GameSession.input.bindings_changed.connect(refresh_hints)
 	refresh_hints()
@@ -1251,11 +1260,14 @@ func enter_story(target_scene: String = "") -> void:
 	get_tree().change_scene_to_file.call_deferred(SCENE_GAME)
 
 func close_conversation() -> void:
-	if is_instance_valid(dialogue):
-		dialogue.queue_free()
-		dialogue = null
+	if is_instance_valid(conversation_layer):
+		conversation_layer.hide()
+		conversation_layer.queue_free()
+		conversation_layer = null
+	dialogue = null
 	dialogue_button = null
 	reading = false
+	district_hud.show()
 
 func open_district_menu() -> void:
 	if is_instance_valid(menu_layer):
@@ -1267,7 +1279,7 @@ func open_district_menu() -> void:
 				g.set_physics_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
-	var card := UI.panel(menu_layer, Rect2(420, 148, 440, 424))
+	var card := UI.panel(menu_layer, Rect2(420, 122, 440, 476))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.label(card, "街区菜单", Rect2(28, 22, 384, 42), 28)
 	var resume_btn := UI.button(card, "继续漫游", Rect2(28, 82, 384, 44), close_district_menu, true)
@@ -1288,11 +1300,14 @@ func open_district_menu() -> void:
 			)
 	)
 	var full_m := UI.button(card, "切换全屏", Rect2(28, 292, 384, 42), GameSession.toggle_fullscreen)
-	var main_m := UI.button(card, "返回主菜单", Rect2(28, 344, 384, 42), func() -> void:
+	var settings := GameSession.display_settings
+	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 344, 384, 42), settings.toggle_dialogue_presentation)
+	mode_m.pressed.connect(func() -> void: mode_m.text = settings.dialogue_mode_label())
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 396, 384, 42), func() -> void:
 		close_district_menu()
 		GameSession.change(GameSession.SHELL)
 	)
-	var items := [resume_btn, story_m, model_m, rebind_m, full_m, main_m]
+	var items := [resume_btn, story_m, model_m, rebind_m, full_m, mode_m, main_m]
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
@@ -1330,29 +1345,29 @@ func interact() -> void:
 		return
 	detail_seen = detail_seen or at_notice
 	reading = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	dialogue_focus_point = NOTICE_POINT if at_notice else ASSISTANT_POINT
-	dialogue = panel(Rect2(252, 471, 775, 184), "17282df9", "8caaa7b9")
-	dialogue.mouse_filter = Control.MOUSE_FILTER_STOP
-	var inset := 25
-	if at_notice and ResourceLoader.exists(PORTRAIT):
-		var portrait := TextureRect.new()
-		portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		portrait.texture = load(PORTRAIT)
-		dialogue.add_child(portrait)
-		portrait.position = Vector2(15, 17)
-		portrait.size = Vector2(144, 144)
-		inset = 179
+	district_hud.hide()
+	conversation_layer = Control.new()
+	conversation_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	panels.add_child(conversation_layer)
+	conversation_layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var stage := DialogueStage.new()
+	var use_live: bool = GameSession.display_settings.live_dialogue
+	stage.setup(conversation_layer, null if use_live else ArtLib.get_scene_backdrop("city"))
+	dialogue = panel(Rect2(148, 518, 984, 174), "10202af0", "7ce8cc88", conversation_layer)
 	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
 	var entry := story.get_dialogue_by_id(dialogue_id)
 	var line_data: Dictionary = entry.get("lines", [{}])[0] if not entry.is_empty() else {}
 	var speaker := str(line_data.get("speaker", "久世律" if at_notice else "相原 · 实验助手"))
 	var remark := str(line_data.get("text", ""))
-	caption(speaker, Rect2(inset, 22, 240, 28), 20, Color("b2e1cc"), dialogue)
-	var line := caption(remark, Rect2(inset, 58, 551, 77), 20, TINT, dialogue)
+	if not at_notice:
+		stage.present(0, ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.62)
+	stage.show_speaker(speaker, ArtLib.get_portrait_for_line(speaker, remark))
+	caption(speaker, Rect2(26, 15, 710, 29), 20, Color("b2e1cc"), dialogue)
+	var line := caption(remark, Rect2(26, 51, 906, 72), 22, TINT, dialogue)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_button = control("继续　" + _interact_prompt_key(), Rect2(627, 124, 124, 40), close_conversation, dialogue, true)
+	dialogue_button = control("继续　" + _interact_prompt_key(), Rect2(806, 120, 148, 39), close_conversation, dialogue, true)
 	dialogue_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1841,18 +1856,23 @@ func update_camera(delta: float, snap: bool = false) -> void:
 		yaw = cam_track["yaw"]
 		focus = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
-	dialogue_cam_blend = lerpf(dialogue_cam_blend, 1.0 if reading else 0.0, 1.0 if snap else (1.0 - exp(-delta * 8.0)))
+	var use_dialogue_camera: bool = reading and GameSession.display_settings.live_dialogue
+	dialogue_cam_blend = lerpf(dialogue_cam_blend, 1.0 if use_dialogue_camera else 0.0, 1.0 if snap else (1.0 - exp(-delta * 8.0)))
+	camera.follow(anchor, focus, yaw, pitch, shake, delta)
 	if dialogue_cam_blend > 0.01:
 		var mid := (fighter_origin + dialogue_focus_point) * 0.5 + Vector3.UP * 1.32
 		var side_dir := (dialogue_focus_point - fighter_origin)
 		side_dir.y = 0.0
-		var cam_side := Vector3(-side_dir.z, 0.0, side_dir.x).normalized() if side_dir.length_squared() > 0.04 else Vector3.RIGHT
-		var dlg_pos := mid + cam_side * 2.15 + Vector3.UP * 0.28 - (side_dir.normalized() if side_dir.length_squared() > 0.04 else Vector3.FORWARD) * 1.25
-		camera.follow(anchor, focus, yaw, pitch, shake, delta)
-		camera.global_position = camera.global_position.lerp(dlg_pos, dialogue_cam_blend)
-		camera.look_at(focus.lerp(mid, dialogue_cam_blend), Vector3.UP)
-	else:
-		camera.follow(anchor, focus, yaw, pitch, shake, delta)
+		var direction := side_dir.normalized() if side_dir.length_squared() > 0.04 else Vector3.FORWARD
+		var cam_side := direction.cross(Vector3.UP)
+		if cam_side.x > 0.0:
+			cam_side = -cam_side
+		var shot := mid + cam_side * 2.35 + Vector3.UP * 0.31 - direction * 0.85
+		shot.x = minf(shot.x, 9.85)
+		camera.global_position = camera.global_position.lerp(shot, dialogue_cam_blend)
+		focus = focus.lerp(mid, dialogue_cam_blend)
+		camera.look_at(focus, Vector3.UP)
+	DialogueCamera.update(dialogue_lens, camera, focus, dialogue_cam_blend, 0.75)
 
 func _process(delta: float) -> void:
 	elapsed += delta

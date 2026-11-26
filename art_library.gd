@@ -4,12 +4,21 @@ const PORTRAIT_DIR := "res://art/portraits/"
 const TEX_DIR := "res://art/textures/"
 
 const BACKDROPS := {
+	"city": "market_evening_backdrop.png",
 	"cafe": "cafe_window_backdrop.png",
 	"school": "school_lab_backdrop.png",
 	"depot": "depot_night_backdrop.png",
 	"warehouse": "depot_night_backdrop.png",
 	"market": "market_evening_backdrop.png",
 	"railcar": "railcar_interior_backdrop.png",
+}
+
+const OPTIONAL_PORTRAITS := {
+	"御坂": "misaka_mikoto_neutral.png",
+	"佐天": "saten_ruiko_cheerful.png",
+	"初春": "uiharu_kazari_gentle.png",
+	"舞夏": "tsuchimikado_maika_neutral.png",
+	"婚后": "kongou_mitsuko_neutral.png",
 }
 
 static var _tex_cache := {}
@@ -50,6 +59,9 @@ static func get_portrait_for_line(speaker: String, text: String = "", classified
 		if text.contains("谢") or text.contains("不错") or text.contains("甜") or text.contains("走吧") or text.contains("好"):
 			return get_portrait_by_name("kuse_ritsu_casual_smile.png")
 		return get_portrait_by_name("kuse_ritsu_casual_neutral.png")
+	for name: String in OPTIONAL_PORTRAITS:
+		if speaker.contains(name):
+			return get_portrait_by_name(OPTIONAL_PORTRAITS[name])
 	return null
 
 static func is_left_speaker(speaker: String) -> bool:

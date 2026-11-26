@@ -6,6 +6,7 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const TransitMap = preload("res://transit_map.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const ArtLib = preload("res://art_library.gd")
+const DialogueStage = preload("res://dialogue_stage.gd")
 const UI = preload("res://interface.gd")
 const BG = Color("111b20")
 const SURFACE = Color("1c292f")
@@ -24,6 +25,7 @@ var world: Node3D
 var scene_view: SubViewport
 var actors: Node2D
 var root: Control
+var hud: Control
 var main_font: SystemFont
 var hud_title_label: Label
 var hud_subtitle_label: Label
@@ -42,6 +44,9 @@ var controls_hint: Label
 var overlay: Control
 var rebind_panel: Control
 var dialogue_button: Button
+var dialogue_stage: Control
+var dialogue_speaker: Label
+var dialogue_line: Label
 var map_close_button: Button
 
 var scene := "city"
@@ -147,6 +152,10 @@ func configure_hud() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	hud = Control.new()
+	hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(hud)
+	hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel(Rect2(20, 19, 395, 82), Color("142127ed"), BORDER)
 	hud_title_label = label("", Rect2(36, 25, 156, 44), 18, WHITE, false, true)
 	hud_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
@@ -271,7 +280,7 @@ func restore_chapter() -> void:
 		if raw_loc is Array and raw_loc.size() >= 2:
 			location = constrain(Vector2(float(raw_loc[0]), float(raw_loc[1])))
 			actors.player = location
-			world.update_people(location, facing, 0.0, 0.0, actors.people, [])
+			world.update_people(location, facing, false, 0.0, actors.people, [])
 			actors.queue_redraw()
 		GameSession.pending_load_save = {}
 		if not from_save:
@@ -298,7 +307,7 @@ func panel(area: Rect2, fill: Color, border: Color, parent: Control = null) -> P
 	node.size = area.size
 	node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	node.add_theme_stylebox_override("panel", make_style(fill, border))
-	(root if parent == null else parent).add_child(node)
+	(hud if parent == null else parent).add_child(node)
 	return node
 
 func label(content: String, area: Rect2, size: int, tint: Color, wrap: bool = false, tracked: bool = false, parent: Control = null) -> Label:
@@ -315,7 +324,7 @@ func label(content: String, area: Rect2, size: int, tint: Color, wrap: bool = fa
 		node.add_theme_color_override("font_outline_color", tint)
 	if wrap:
 		node.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	(root if parent == null else parent).add_child(node)
+	(hud if parent == null else parent).add_child(node)
 	return node
 
 func button(content: String, area: Rect2, callback: Callable, parent: Control = null, allow_focus: bool = false) -> Button:
@@ -329,7 +338,7 @@ func button(content: String, area: Rect2, callback: Callable, parent: Control = 
 	node.add_theme_font_size_override("font_size", 16)
 	style_button(node, true)
 	node.pressed.connect(callback)
-	(root if parent == null else parent).add_child(node)
+	(hud if parent == null else parent).add_child(node)
 	return node
 
 func style_button(node: Button, primary: bool) -> void:
@@ -362,7 +371,7 @@ func go_scene(next: String, from_marker: String = "", save_checkpoint_now: bool 
 		if not npc is Dictionary:
 			continue
 		var pt: Array = npc.get("p", [0, 0])
-		var item := {"p": Vector2(float(pt[0]), float(pt[1])), "color": Color(str(npc.get("color", "698187")))}
+		var item := {"p": Vector2(float(pt[0]), float(pt[1])), "color": Color(str(npc.get("color", "698187"))), "character_id": str(npc.get("character_id", ""))}
 		if npc.has("hair"):
 			item["hair"] = str(npc["hair"])
 		actors.people.append(item)
@@ -487,17 +496,18 @@ func interact(id: String) -> void:
 			else:
 				trigger_pool_dialogue("depot_mission")
 
-func draw_overlay() -> Control:
+func draw_overlay(dim_color: Color = Color("0a1319ba")) -> Control:
 	close_overlay()
 	overlay = Control.new()
 	overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	root.add_child(overlay)
 	overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var dim := ColorRect.new()
-	dim.color = Color("0a1319ba")
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	overlay.add_child(dim)
-	dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if dim_color.a > 0.0:
+		var dim := ColorRect.new()
+		dim.color = dim_color
+		dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		overlay.add_child(dim)
+		dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	stop_player()
 	return overlay
 
@@ -507,15 +517,24 @@ func close_overlay() -> void:
 		overlay.queue_free()
 		overlay = null
 	dialogue_button = null
+	dialogue_stage = null
 	map_close_button = null
+	if key_dialogue:
+		hud.show()
+		actors.show()
+		world.set_dialogue_focus(false)
 	key_dialogue = false
 	summary_open = false
 	quest_board_open = false
-	if is_instance_valid(world) and world.has_method("set_dialogue_focus"):
-		world.set_dialogue_focus(false)
 	update_hud_identity(false)
 
 func speak(lines: Array, on_done: Callable = Callable()) -> void:
+	if lines.is_empty():
+		if on_done.is_valid():
+			on_done.call()
+		return
+	if key_dialogue:
+		close_overlay()
 	dialogue_data = lines
 	dialogue_index = 0
 	dialogue_done = on_done
@@ -542,57 +561,44 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 	speak(entry.get("lines", []), on_done)
 
 func draw_dialogue() -> void:
-	var layer := draw_overlay()
-	key_dialogue = true
-	if is_instance_valid(world) and world.has_method("set_dialogue_focus"):
-		world.set_dialogue_focus(true, location)
+	var use_live: bool = GameSession.display_settings.live_dialogue
+	if not key_dialogue:
+		var layer := draw_overlay(Color.TRANSPARENT)
+		key_dialogue = true
+		hud.hide()
+		actors.hide()
+		dialogue_stage = DialogueStage.new()
+		dialogue_stage.setup(layer, null if use_live else ArtLib.get_scene_backdrop(scene))
+		panel(Rect2(148, 518, 984, 174), Color("10202af0"), Color("7ce8cc88"), layer)
+		dialogue_speaker = label("", Rect2(174, 533, 710, 29), 20, MINT, false, false, layer)
+		dialogue_line = label("", Rect2(174, 569, 906, 72), 22, WHITE, true, false, layer)
+		dialogue_button = button("", Rect2(954, 638, 148, 39), next_dialogue, layer, true)
+		dialogue_button.grab_focus()
 	var entry: Variant = dialogue_data[dialogue_index]
 	var speaker_text := ""
 	var line_text := ""
 	var line_vis := "public"
+	var character_id := ""
 	if entry is Dictionary:
 		speaker_text = str(entry.get("speaker", ""))
 		line_text = str(entry.get("text", ""))
 		line_vis = str(entry.get("visibility", "public"))
+		character_id = str(entry.get("character_id", ""))
 	elif entry is Array and entry.size() >= 2:
 		speaker_text = str(entry[0])
 		line_text = str(entry[1])
 	update_hud_identity(line_vis == "classified")
-	var backdrop_tex := ArtLib.get_scene_backdrop(scene)
-	if backdrop_tex != null:
-		var bg_rect := TextureRect.new()
-		bg_rect.texture = backdrop_tex
-		bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bg_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bg_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		bg_rect.modulate = Color("d8e4ea")
-		layer.add_child(bg_rect)
-		var vignette := ColorRect.new()
-		vignette.color = Color("09131c88")
-		vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		layer.add_child(vignette)
-	var portrait_tex := ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene)
-	if portrait_tex != null:
-		var bust := TextureRect.new()
-		bust.texture = portrait_tex
-		bust.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		bust.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		bust.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var on_left := ArtLib.is_left_speaker(speaker_text)
-		bust.position = Vector2(74, 118) if on_left else Vector2(768, 118)
-		bust.size = Vector2(438, 540)
-		layer.add_child(bust)
-		UI.pop_in(bust)
-	var dlg_box := UI.panel(layer, Rect2(148, 502, 984, 190), Color("0d1822f0"), Color("7ce8cc88"))
-	dlg_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	label(speaker_text, Rect2(174, 524, 710, 29), 20, MINT, false, false, layer)
-	label(line_text, Rect2(174, 560, 906, 80), 22, WHITE, true, false, layer)
-	var next := "结束" if dialogue_index == dialogue_data.size() - 1 else "继续"
-	var adv := _interact_prompt_key() if GameSession.input.is_gamepad() else "Enter"
-	dialogue_button = button("%s  ·  %s" % [next, adv], Rect2(954, 638, 148, 39), next_dialogue, layer, true)
-	dialogue_button.grab_focus()
+	var focus := location
+	if use_live and not character_id.is_empty():
+		for person: Dictionary in actors.people:
+			if person.get("character_id", "") == character_id:
+				focus = location.lerp(person["p"], 0.65)
+				break
+	world.set_dialogue_focus(use_live, focus)
+	dialogue_stage.show_speaker(speaker_text, ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene))
+	dialogue_speaker.text = speaker_text
+	dialogue_line.text = line_text
+	refresh_hints()
 
 func next_dialogue() -> void:
 	if not key_dialogue:
@@ -884,11 +890,12 @@ func open_pause_menu() -> void:
 		return
 	var layer := draw_overlay()
 	var can_summary := day > 1 and bridge_answer_done
-	var card_h := 500 if can_summary else 448
-	panel(Rect2(420, 120, 440, card_h), SURFACE, BORDER, layer)
-	label("行程菜单", Rect2(448, 142, 384, 42), 28, WHITE, false, false, layer)
+	var card_h := 552 if can_summary else 500
+	var card_y := (STAGE_SIZE.y - card_h) * 0.5
+	panel(Rect2(420, card_y, 440, card_h), SURFACE, BORDER, layer)
+	label("行程菜单", Rect2(448, card_y + 22, 384, 42), 28, WHITE, false, false, layer)
 	var items: Array[Button] = []
-	var y_cursor := 198
+	var y_cursor := card_y + 78
 	var resume_btn := button("继续行程", Rect2(448, y_cursor, 384, 44), close_overlay, layer, true)
 	items.append(resume_btn)
 	y_cursor += 54
@@ -926,6 +933,11 @@ func open_pause_menu() -> void:
 			)
 	, layer, true)
 	items.append(rebind_m)
+	y_cursor += 52
+	var settings := GameSession.display_settings
+	var mode_btn := button(settings.dialogue_mode_label(), Rect2(448, y_cursor, 384, 42), settings.toggle_dialogue_presentation, layer, true)
+	mode_btn.pressed.connect(func() -> void: mode_btn.text = settings.dialogue_mode_label())
+	items.append(mode_btn)
 	y_cursor += 52
 	var menu_m := button("返回主菜单", Rect2(448, y_cursor, 384, 42), func() -> void:
 		close_overlay()
@@ -1035,6 +1047,5 @@ func _process(delta: float) -> void:
 			var stride := sin(step_time * 0.049 + i * 1.64) * 17.0
 			actors.people[i]["p"].x = clampf(pivot + stride, 23.0, 896.0)
 	actors.player = location
-	var gait := sin(step_time) * 3.2 if moving else 0.0
-	world.update_people(location, facing, gait, 0.0, actors.people, [])
+	world.update_people(location, facing, moving, 0.0, actors.people, [])
 	actors.queue_redraw()

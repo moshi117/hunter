@@ -28,6 +28,7 @@ const RESOLUTION_LABELS := [
 	[Vector2i(1920, 1080), "1920×1080"],
 	[Vector2i(2560, 1440), "2560×1440"],
 ]
+const DIALOGUE_LABELS := [[true, "3D 实景对话"], [false, "2D 动画背景"]]
 
 signal closed
 
@@ -36,6 +37,7 @@ var fps_buttons: Dictionary = {}
 var scale_buttons: Dictionary = {}
 var screen_buttons: Dictionary = {}
 var resolution_buttons: Dictionary = {}
+var dialogue_buttons: Dictionary = {}
 var status_label: Label
 var reset_button: Button
 var back_button: Button
@@ -58,7 +60,7 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var card := UI.panel(self, Rect2(290, 84, 700, 552))
+	var card := UI.panel(self, Rect2(290, 54, 700, 612))
 	UI.label(card, "画面设置", Rect2(32, 20, 300, 44), 28)
 	UI.label(card, "修改后立即生效并保存到本地配置", Rect2(34, 64, 480, 24), 14, UI.MUTED)
 
@@ -87,14 +89,18 @@ func _ready() -> void:
 		if is_instance_valid(settings_ref) and val is Vector2i:
 			settings_ref.set_resolution(val)
 	))
+	focus_rows.append(_build_row(card, "对话演出", 416, DIALOGUE_LABELS, dialogue_buttons, func(val: Variant) -> void:
+		if is_instance_valid(settings_ref):
+			settings_ref.set_live_dialogue(bool(val))
+	))
 
-	status_label = UI.label(card, "", Rect2(32, 420, 636, 40), 13, UI.MINT)
+	status_label = UI.label(card, "", Rect2(32, 478, 636, 40), 13, UI.MINT)
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	reset_button = UI.button(card, "恢复默认", Rect2(32, 484, 150, 42), func() -> void:
+	reset_button = UI.button(card, "恢复默认", Rect2(32, 544, 150, 42), func() -> void:
 		if is_instance_valid(settings_ref):
 			settings_ref.reset_defaults()
 	)
-	back_button = UI.button(card, "返回", Rect2(518, 484, 150, 42), close, true)
+	back_button = UI.button(card, "返回", Rect2(518, 544, 150, 42), close, true)
 	focus_rows.append([reset_button, back_button])
 	_wire_focus(focus_rows)
 	_refresh()
@@ -161,6 +167,8 @@ func _refresh() -> void:
 		_apply_button_active(screen_buttons[key], bool(key) == settings_ref.fullscreen)
 	for key in resolution_buttons:
 		_apply_button_active(resolution_buttons[key], key == settings_ref.resolution)
+	for key in dialogue_buttons:
+		_apply_button_active(dialogue_buttons[key], bool(key) == settings_ref.live_dialogue)
 	var vsync_text := "关闭" if settings_ref.vsync_mode == 0 else ("开启" if settings_ref.vsync_mode == 1 else "自适应")
 	var fps_text := "不限" if settings_ref.fps_limit == 0 else "%d FPS" % settings_ref.fps_limit
 	var scale_text := "%d%%" % roundi(settings_ref.render_scale * 100.0)
