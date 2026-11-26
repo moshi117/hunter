@@ -54,6 +54,8 @@ func style_meshes(node: Node) -> void:
 		var model := node as MeshInstance3D
 		for index in range(model.mesh.get_surface_count()):
 			var source := model.mesh.surface_get_material(index) as StandardMaterial3D
+			if source == null:
+				continue
 			var shade := ShaderMaterial.new()
 			shade.shader = Toon
 			var id := source.resource_name

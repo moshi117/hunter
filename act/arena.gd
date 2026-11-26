@@ -1,7 +1,8 @@
 extends Node3D
 
-const Player = preload("fighter.gd")
+const PlayerScene = preload("player.tscn")
 const Opponent = preload("opponent.gd")
+const LockOn = preload("lock_on_controller.gd")
 const EncounterDefScript = preload("encounter_def.gd")
 const Markers = preload("stage_markers.gd")
 const Hud = preload("hud.gd")
@@ -12,7 +13,12 @@ const Tuning = preload("tuning_tools.gd")
 
 var fighter: CharacterBody3D
 var opponents: Array[CharacterBody3D] = []
-var locked: CharacterBody3D
+var lock_controller := LockOn.new()
+var locked: CharacterBody3D:
+	get:
+		return lock_controller.locked
+	set(value):
+		lock_controller.set_lock(value)
 var stage: Node3D
 var stage_markers: Markers
 var finish_marker: MeshInstance3D
@@ -38,7 +44,11 @@ var phase := 0
 var halted := false
 var override_control := false
 var outcome := false
-var lock_distance_hold := false
+var lock_distance_hold: bool:
+	get:
+		return lock_controller.lock_distance_hold
+	set(value):
+		lock_controller.lock_distance_hold = value
 var use_interpolated_camera := true
 var manual_camera := false
 var terrain_trace := PhysicsRayQueryParameters3D.new()
@@ -80,7 +90,7 @@ func _ready() -> void:
 	elif stage_markers.has_exit_point and not exit_point.is_equal_approx(stage_markers.exit_point):
 		finish_marker.global_position = exit_point + Vector3(0.0, 0.04, 0.0)
 
-	fighter = Player.new()
+	fighter = PlayerScene.instantiate() as CharacterBody3D
 	fighter.position = spawn_point
 	fighter.swing_hit.connect(resolve_swing)
 	fighter.dashed.connect(dash_effect)
@@ -113,6 +123,7 @@ func _ready() -> void:
 		set_finish_marker_visible(not encounter.require_clear_for_exit)
 	camera = ChaseCamera.new()
 	add_child(camera)
+	lock_controller.configure(fighter, camera, opponents)
 	update_camera(1.0, true)
 	update_objective()
 	GameSession.input.device_changed.connect(_on_input_changed)
@@ -185,66 +196,16 @@ func active_count() -> int:
 	return count
 
 func closest() -> CharacterBody3D:
-	var best: CharacterBody3D
-	var best_score := 19.0
-	for guard in opponents:
-		if guard.active:
-			var displacement := guard.global_position - fighter.global_position
-			var score: float = displacement.length() - fighter.aim.dot(displacement.normalized()) * 0.85
-			if score < best_score:
-				best_score = score
-				best = guard
-	return best
+	return lock_controller.closest()
 
 func set_lock(target: CharacterBody3D) -> void:
-	if is_instance_valid(locked):
-		locked.lock_indicator.hide()
-	locked = target
-	lock_distance_hold = false
-	fighter.target = locked
-	if is_instance_valid(locked):
-		locked.lock_indicator.show()
+	lock_controller.set_lock(target)
 
 func acquire_lock() -> CharacterBody3D:
-	var best: CharacterBody3D
-	var shortest := 19.0
-	var forward := Vector3.FORWARD.rotated(Vector3.UP, camera_yaw)
-	for guard in opponents:
-		if not guard.active or not camera.is_position_in_frustum(guard.global_position + Vector3.UP):
-			continue
-		var offset := guard.global_position - fighter.global_position
-		if offset.dot(forward) < -0.20:
-			continue
-		var gap := offset.length()
-		if gap < shortest:
-			best = guard
-			shortest = gap
-	return best if is_instance_valid(best) else closest()
+	return lock_controller.acquire_lock(camera_yaw)
 
 func cycle_lock() -> void:
-	if not is_instance_valid(locked):
-		set_lock(acquire_lock())
-		return
-	var origin := fighter.global_position
-	var from := locked.global_position - origin
-	from.y = 0.0
-	if from.length_squared() < 0.01:
-		from = fighter.aim
-	var best_angle := INF
-	var next: CharacterBody3D
-	for guard in opponents:
-		if guard == locked or not guard.active:
-			continue
-		var relative := guard.global_position - origin
-		if relative.length_squared() > 19.0 * 19.0:
-			continue
-		relative.y = 0.0
-		var angle := fposmod(from.signed_angle_to(relative, Vector3.UP), TAU)
-		if angle < best_angle:
-			best_angle = angle
-			next = guard
-	if is_instance_valid(next):
-		set_lock(next)
+	lock_controller.cycle_lock(camera_yaw)
 
 func perform_action(action: String) -> void:
 	if halted:
@@ -382,17 +343,17 @@ func _visual_origin(node: Node3D, snap: bool) -> Vector3:
 func update_camera(delta: float, snap: bool = false) -> void:
 	var fighter_origin := _visual_origin(fighter, snap)
 	var anchor := fighter_origin + Vector3.UP * 1.25
-	var focus := anchor
-	if is_instance_valid(locked) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not manual_camera:
-		var offset := _visual_origin(locked, snap) - fighter_origin
-		var plan := Vector2(offset.x, offset.z)
-		var release_distance := 1.30 if lock_distance_hold else 0.95
-		lock_distance_hold = plan.length_squared() < release_distance * release_distance
-		if not lock_distance_hold:
-			var goal := atan2(-offset.x, -offset.z)
-			var turn := wrapf(goal - camera_yaw, -PI, PI)
-			camera_yaw = wrapf(camera_yaw + clampf(turn * (1.0 - exp(-delta * 6.2)), -3.8 * delta, 3.8 * delta), -PI, PI)
-		focus += Vector3(plan.x, clampf(offset.y, -0.65, 1.65), plan.y).limit_length(5.0) * 0.16
+	var cam_track := lock_controller.update_camera_tracking(
+		anchor,
+		fighter_origin,
+		camera_yaw,
+		delta,
+		snap,
+		Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) or manual_camera,
+		use_interpolated_camera
+	)
+	camera_yaw = cam_track["yaw"]
+	var focus: Vector3 = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
 	camera.follow(anchor, focus, camera_yaw, camera_pitch, shake, delta)
 
@@ -448,8 +409,7 @@ func player_hit(_damage: int) -> void:
 		hud.show_modal("行动中止", "重试会从平台入口开始。", false)
 
 func enemy_down(guard: CharacterBody3D) -> void:
-	if guard == locked:
-		set_lock(closest())
+	lock_controller.on_target_defeated(guard)
 	if active_count() == 0:
 		phase = 1
 		set_finish_marker_visible(true)

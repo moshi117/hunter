@@ -4,15 +4,29 @@ const Figure = preload("res://kuse_character.gd")
 const MoveBook = preload("moves.gd")
 const MAX_HEALTH := 140
 const BASE_SPEED := 6.2
+const ROAM_WALK_SPEED := 3.78
+const ROAM_RUN_SPEED := 6.3
 const ACCEL := 38.0
 const GRAVITY := 20.0
 const BURST_LENGTH := 0.245
 const DODGE_LENGTH := 0.22
+
+enum Mode { ROAM, COMBAT }
+enum State { GROUND, AIR, ATTACK, DODGE, STAGGER }
+
 signal swing_hit(move: Dictionary, direction: Vector3)
 signal dashed(direction: Vector3, air: bool)
 signal hit_taken(amount: int)
 signal move_started(label: String)
 signal input_hint(message: String)
+
+var current_mode: int = Mode.COMBAT
+var current_state: int = State.GROUND
+var sprint_held: bool = false
+var dark_outfit_override: int = -1:
+	set(value):
+		dark_outfit_override = value
+		_apply_outfit_override()
 
 var health := MAX_HEALTH
 var style := 0
@@ -56,13 +70,76 @@ func _ready() -> void:
 	shape.position.y = 0.90
 	add_child(shape)
 	figure = Figure.new()
-	figure.dark_outfit = GameSession.mission
+	figure.dark_outfit = _resolve_dark_outfit()
 	add_child(figure)
 	figure.rotation.y = PI
 	weapon = figure.attach_staff()
+	set_mode(current_mode)
+
+func _resolve_dark_outfit() -> bool:
+	if dark_outfit_override == 0:
+		return false
+	if dark_outfit_override == 1:
+		return true
+	return GameSession.mission
+
+func _apply_outfit_override() -> void:
+	if is_instance_valid(figure):
+		var want_dark := _resolve_dark_outfit()
+		if figure.dark_outfit != want_dark:
+			figure.dark_outfit = want_dark
+			figure.style_meshes(figure)
+
+func set_mode(next_mode: int) -> void:
+	if next_mode != Mode.ROAM and next_mode != Mode.COMBAT:
+		return
+	current_mode = next_mode
+	if current_mode == Mode.ROAM:
+		attack = {}
+		attack_buffer = 0.0
+		heavy_queued = false
+		jump_buffer = 0.0
+		jump_cancel = false
+		jump_cancel_left = 0.0
+		dodge_follow = 0.0
+		chain_grace = 0.0
+		combo = -1
+		aerial_chain = 0
+		dash_left = 0.0
+		dash_lock = 0.0
+		evade_left = 0.0
+		invulnerable = 0.0
+		stagger = 0.0
+		hitstop = 0.0
+		is_air_burst = false
+		can_air_burst = true
+		landing_clock = 0.0
+		target = null
+		if is_instance_valid(weapon):
+			weapon.visible = false
+	else:
+		if is_instance_valid(weapon):
+			weapon.visible = style == 1
+	_refresh_state()
+
+func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:
+	if is_instance_valid(figure):
+		figure.play_motion(clip, speed, blend)
+
+func _refresh_state() -> void:
+	if stagger > 0.0:
+		current_state = State.STAGGER
+	elif dash_left > 0.0:
+		current_state = State.DODGE
+	elif not attack.is_empty():
+		current_state = State.ATTACK
+	elif not is_on_floor() or velocity.y > 0.1:
+		current_state = State.AIR
+	else:
+		current_state = State.GROUND
 
 func switch_style(next: int) -> void:
-	if not controls_enabled or not attack.is_empty():
+	if current_mode == Mode.ROAM or not controls_enabled or not attack.is_empty():
 		return
 	style = clampi(next, 0, MoveBook.STYLES.size() - 1)
 	combo = -1
@@ -70,6 +147,8 @@ func switch_style(next: int) -> void:
 		weapon.visible = style == 1
 
 func request_attack(heavy: bool = false) -> void:
+	if current_mode == Mode.ROAM:
+		return
 	if controls_enabled and health > 0:
 		attack_buffer = maxf(0.21, dash_left + 0.14)
 		if not attack.is_empty() and not attack.get("dive", false):
@@ -82,6 +161,8 @@ func offer_jump_cancel() -> void:
 	jump_cancel_left = 0.34
 
 func follow_up_hint() -> String:
+	if current_mode == Mode.ROAM:
+		return ""
 	var jump_key: String = GameSession.input.get_action_hint("jump", "", true)
 	var light_key: String = GameSession.input.get_action_hint("attack_light", "", true)
 	var heavy_key: String = GameSession.input.get_action_hint("attack_heavy", "", true)
@@ -96,7 +177,7 @@ func follow_up_hint() -> String:
 	return ""
 
 func request_jump() -> void:
-	if not controls_enabled or not is_on_floor() or dash_left > 0.0 or stagger > 0.0:
+	if current_mode == Mode.ROAM or not controls_enabled or not is_on_floor() or dash_left > 0.0 or stagger > 0.0:
 		return
 	if attack.is_empty() or jump_cancel:
 		leap()
@@ -117,9 +198,10 @@ func leap() -> void:
 	velocity.y = 7.1
 	can_air_burst = true
 	aerial_chain = 0
+	_refresh_state()
 
 func request_dash() -> bool:
-	if not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
+	if current_mode == Mode.ROAM or not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
 		return false
 	var airborne := not is_on_floor()
 	if airborne and not can_air_burst:
@@ -142,11 +224,12 @@ func request_dash() -> bool:
 	jump_cancel = false
 	jump_buffer = 0.0
 	combo = -1
+	_refresh_state()
 	dashed.emit(dash_direction, airborne)
 	return true
 
 func take_damage(amount: int, direction: Vector3) -> bool:
-	if invulnerable > 0.0 or is_evading() or health <= 0:
+	if current_mode == Mode.ROAM or invulnerable > 0.0 or is_evading() or health <= 0:
 		return false
 	health = maxi(0, health - amount)
 	stagger = 0.19
@@ -158,6 +241,7 @@ func take_damage(amount: int, direction: Vector3) -> bool:
 	combo = -1
 	velocity.x = direction.x * 3.9
 	velocity.z = direction.z * 3.9
+	_refresh_state()
 	hit_taken.emit(amount)
 	return true
 
@@ -184,6 +268,7 @@ func recover_platform(at: Vector3) -> void:
 	can_air_burst = true
 	aerial_chain = 0
 	landing_clock = 0.0
+	_refresh_state()
 	reset_physics_interpolation()
 
 func face_attack() -> void:
@@ -264,12 +349,34 @@ func play_travel_motion(moving: bool) -> void:
 	else:
 		figure.play_motion("Run" if moving else "Idle", 1.28 if moving else 1.0, 0.11)
 
+func _process_roam_physics(delta: float) -> void:
+	var grounded := is_on_floor()
+	if not grounded:
+		velocity.y -= GRAVITY * delta
+	var roam_speed := ROAM_RUN_SPEED if sprint_held else ROAM_WALK_SPEED
+	var desired_velocity := desire * roam_speed
+	velocity.x = move_toward(velocity.x, desired_velocity.x, ACCEL * delta)
+	velocity.z = move_toward(velocity.z, desired_velocity.z, ACCEL * delta)
+	move_and_slide()
+	if desire.length_squared() > 0.001:
+		aim = Vector3(desire.x, 0.0, desire.z).normalized()
+	if is_instance_valid(figure):
+		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(aim.x, aim.z), 1.0 - exp(-11.0 * delta))
+		figure.rotation.z = lerpf(figure.rotation.z, 0.0, minf(delta * 20.0, 1.0))
+		var horiz_speed_sq := Vector2(get_real_velocity().x, get_real_velocity().z).length_squared()
+		var moving := horiz_speed_sq > 0.05 and desire.length_squared() > 0.001
+		figure.play_motion(("Run" if sprint_held else "Walk") if moving else "Idle", 1.0, 0.15)
+	_refresh_state()
+
 func _physics_process(delta: float) -> void:
 	if hitstop > 0.0:
 		figure.animations.speed_scale = 0.0
 		hitstop = maxf(hitstop - delta, 0.0)
 		return
 	if not controls_enabled or health <= 0:
+		return
+	if current_mode == Mode.ROAM:
+		_process_roam_physics(delta)
 		return
 	dash_lock = maxf(dash_lock - delta, 0.0)
 	invulnerable = maxf(invulnerable - delta, 0.0)
@@ -341,3 +448,4 @@ func _physics_process(delta: float) -> void:
 		figure.animations.speed_scale = 1.0
 	var swing_lean := -0.15 if not attack.is_empty() else 0.0
 	figure.rotation.z = lerpf(figure.rotation.z, swing_lean, minf(delta * 20.0, 1.0))
+	_refresh_state()
