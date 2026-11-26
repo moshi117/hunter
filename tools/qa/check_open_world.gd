@@ -88,12 +88,13 @@ func _run_all() -> void:
 		return
 
 	# Verify ROAM jump + Air Burst traversal
-	d7.puppet.position = Vector3(0.0, 0.1, 35.0)
+	d7.puppet.position = Vector3(4.0, 0.08, 35.0)
 	d7.puppet.velocity = Vector3.ZERO
-	await tick(10)
+	await tick(12)
+	var ground_y: float = d7.puppet.global_position.y
 	d7.puppet.request_jump()
-	await tick(5)
-	if not expect(d7.puppet.global_position.y > 0.35, "District 7 ROAM jump lifts player cleanly"):
+	await tick(6)
+	if not expect(d7.puppet.global_position.y > ground_y + 0.35, "District 7 ROAM jump lifts player cleanly (ground=%.2f cur=%.2f)" % [ground_y, d7.puppet.global_position.y]):
 		return
 	var burst_ok: bool = d7.puppet.request_dash()
 	if not expect(burst_ok and d7.puppet.is_air_burst, "District 7 ROAM airborne dash triggers Air Burst"):
