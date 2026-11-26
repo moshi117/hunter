@@ -2,9 +2,12 @@ extends Node
 
 const UI = preload("res://interface.gd")
 const StyleBook = preload("moves.gd")
+const RebindPanel = preload("res://rebind_panel.gd")
+
 signal restart
 signal leave
 signal resume
+
 var ui: Control
 var title: Label
 var objective: Label
@@ -16,7 +19,13 @@ var flash_label: Label
 var follow_label: Label
 var target_name: Label
 var target_health: ProgressBar
+var footer_label: Label
 var modal: Control
+var rebind_panel: Control
+var modal_primary_btn: Button
+var modal_rebind_btn: Button
+var last_player: CharacterBody3D
+
 var shown_style := -1
 var shown_count := -1
 var shown_hp := -1
@@ -43,8 +52,33 @@ func _ready() -> void:
 	follow_label = UI.label(ui, "", Rect2(426, 629, 428, 27), 16, UI.MINT)
 	follow_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	UI.panel(ui, Rect2(24, 680, 1232, 31), Color("142431e8"))
-	UI.label(ui, "WASD 移动　右键 镜头　左键 / F 轻击　G 重击　Q 锁定　Tab 换锁　Shift 闪避 / 空中爆发　空格 跳跃　1 / 2 流派　Esc 暂停", Rect2(43, 681, 1168, 27), 13, UI.MUTED)
-	target_name.text = "Q  锁定镜头内的目标"
+	footer_label = UI.label(ui, "", Rect2(38, 681, 1204, 27), 13, UI.MUTED)
+	GameSession.input.device_changed.connect(_on_input_updated)
+	GameSession.input.bindings_changed.connect(refresh_hints)
+	refresh_hints()
+
+func _on_input_updated(_mode: String) -> void:
+	refresh_hints()
+
+func refresh_hints() -> void:
+	var ic: Node = GameSession.input
+	if is_instance_valid(footer_label):
+		footer_label.text = "%s 移动　%s 镜头　%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避 / 空中爆发　%s 跳跃　%s 流派　%s 暂停" % [
+			ic.get_move_hint(),
+			ic.get_camera_hint(),
+			ic.get_action_hint("attack_light"),
+			ic.get_action_hint("attack_heavy", "", true),
+			ic.get_action_hint("lock_on", "", true),
+			ic.get_action_hint("cycle_lock", "", true),
+			ic.get_action_hint("dash", "", true),
+			ic.get_action_hint("jump", "", true),
+			ic.get_style_hint(),
+			ic.get_action_hint("pause", "", true),
+		]
+	if shown_target_id == 0 and is_instance_valid(target_name):
+		target_name.text = "%s  锁定镜头内的目标" % ic.get_action_hint("lock_on", "", true)
+	if is_instance_valid(last_player) and is_instance_valid(follow_label):
+		follow_label.text = last_player.follow_up_hint()
 
 func make_bar(area: Rect2, color: Color) -> ProgressBar:
 	var bar := ProgressBar.new()
@@ -58,6 +92,7 @@ func make_bar(area: Rect2, color: Color) -> ProgressBar:
 	return bar
 
 func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int) -> void:
+	last_player = player
 	if shown_hp != player.health:
 		shown_hp = player.health
 		health.max_value = player.MAX_HEALTH
@@ -75,7 +110,7 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 	if target_id != shown_target_id:
 		shown_target_id = target_id
 		target_health.visible = target_id != 0
-		target_name.text = ("锁定  /  " + ("重型护卫" if target.behavior == target.GUARD else "机动护卫")) if target_id != 0 else "Q  锁定镜头内的目标"
+		target_name.text = ("锁定  /  " + ("重型护卫" if target.behavior == target.GUARD else "机动护卫")) if target_id != 0 else ("%s  锁定镜头内的目标" % GameSession.input.get_action_hint("lock_on", "", true))
 	if target_id != 0:
 		target_health.max_value = target.maximum
 		target_health.value = target.health
@@ -84,20 +119,62 @@ func show_modal(heading: String, body: String, can_resume: bool, passed: bool = 
 	if is_instance_valid(modal):
 		return
 	modal = UI.curtain(ui)
-	var card := UI.panel(modal, Rect2(387, 203, 506, 311))
+	var card_rect := Rect2(387, 178, 506, 358) if can_resume else Rect2(387, 203, 506, 311)
+	var card := UI.panel(modal, card_rect)
 	UI.label(card, heading, Rect2(29, 25, 432, 55), 32)
 	UI.label(card, body, Rect2(29, 93, 438, 36), 17, UI.MUTED)
-	var main := UI.button(card, "继续战斗" if can_resume else ("继续" if passed else "重试"), Rect2(29, 167, 446, 53), resume.emit if can_resume else (leave.emit if passed else restart.emit), true)
+	var main := UI.button(card, "继续战斗" if can_resume else ("继续" if passed else "重试"), Rect2(29, 152 if can_resume else 167, 446, 50 if can_resume else 53), resume.emit if can_resume else (leave.emit if passed else restart.emit), true)
+	modal_primary_btn = main
+	modal_rebind_btn = null
 	if can_resume:
-		UI.button(card, "重试", Rect2(29, 234, 214, 43), restart.emit)
-		UI.button(card, "离开", Rect2(259, 234, 216, 43), leave.emit)
-	elif passed:
-		UI.button(card, "再打一场", Rect2(29, 234, 446, 43), restart.emit)
+		modal_rebind_btn = UI.button(card, "按键设置", Rect2(29, 214, 446, 44), open_rebind)
+		var retry_btn := UI.button(card, "重试", Rect2(29, 272, 214, 44), restart.emit)
+		var leave_btn := UI.button(card, "离开", Rect2(259, 272, 216, 44), leave.emit)
+		main.focus_neighbor_top = main.get_path_to(retry_btn)
+		main.focus_neighbor_bottom = main.get_path_to(modal_rebind_btn)
+		modal_rebind_btn.focus_neighbor_top = modal_rebind_btn.get_path_to(main)
+		modal_rebind_btn.focus_neighbor_bottom = modal_rebind_btn.get_path_to(retry_btn)
+		retry_btn.focus_neighbor_top = retry_btn.get_path_to(modal_rebind_btn)
+		retry_btn.focus_neighbor_bottom = retry_btn.get_path_to(main)
+		retry_btn.focus_neighbor_right = retry_btn.get_path_to(leave_btn)
+		retry_btn.focus_neighbor_left = retry_btn.get_path_to(leave_btn)
+		leave_btn.focus_neighbor_top = leave_btn.get_path_to(modal_rebind_btn)
+		leave_btn.focus_neighbor_bottom = leave_btn.get_path_to(main)
+		leave_btn.focus_neighbor_left = leave_btn.get_path_to(retry_btn)
+		leave_btn.focus_neighbor_right = leave_btn.get_path_to(retry_btn)
 	else:
-		UI.button(card, "离开", Rect2(29, 234, 446, 43), leave.emit)
+		var second_btn: Button
+		if passed:
+			second_btn = UI.button(card, "再打一场", Rect2(29, 234, 446, 43), restart.emit)
+		else:
+			second_btn = UI.button(card, "离开", Rect2(29, 234, 446, 43), leave.emit)
+		main.focus_neighbor_top = main.get_path_to(second_btn)
+		main.focus_neighbor_bottom = main.get_path_to(second_btn)
+		second_btn.focus_neighbor_top = second_btn.get_path_to(main)
+		second_btn.focus_neighbor_bottom = second_btn.get_path_to(main)
 	main.grab_focus()
 
+func open_rebind() -> void:
+	if is_instance_valid(rebind_panel):
+		return
+	rebind_panel = RebindPanel.open_in(ui, _on_rebind_closed)
+
+func _on_rebind_closed() -> void:
+	rebind_panel = null
+	if is_instance_valid(modal_rebind_btn):
+		modal_rebind_btn.grab_focus()
+	elif is_instance_valid(modal_primary_btn):
+		modal_primary_btn.grab_focus()
+
+func is_rebind_open() -> bool:
+	return is_instance_valid(rebind_panel)
+
 func hide_modal() -> void:
+	if is_instance_valid(rebind_panel):
+		rebind_panel.queue_free()
+		rebind_panel = null
 	if is_instance_valid(modal):
 		modal.queue_free()
 		modal = null
+	modal_primary_btn = null
+	modal_rebind_btn = null
