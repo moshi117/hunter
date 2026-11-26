@@ -3,6 +3,7 @@ extends Node
 const DisplaySettings = preload("res://display_settings.gd")
 const InputConfigScript = preload("res://input_config.gd")
 const SaveManager = preload("res://save_manager.gd")
+const WorldRegistry = preload("res://world/world_registry.gd")
 const DISTRICT := "res://district.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
@@ -37,6 +38,7 @@ var unlocked_challenges: Array[String] = []
 var unlocked_anchors: Array[String] = ["d7_futsuka", "d15_plaza", "d11_port"]
 var collected_world_nodes: Array[String] = []
 var completed_trials: Dictionary = {}
+var exploration_points := 0
 var open_world_time_slot := ""
 var current_open_district := 7
 var encounter_path := ""
@@ -49,6 +51,10 @@ func _ready() -> void:
 	save_manager = SaveManager.new()
 	save_manager.name = "SaveManager"
 	add_child(save_manager)
+	if not save_manager.should_skip_auto_save():
+		var saved: Dictionary = save_manager.load_from()
+		if not saved.is_empty():
+			_apply_saved_exploration(saved)
 
 func apply_viewport_settings(viewport: Viewport) -> void:
 	if is_instance_valid(display_settings):
@@ -98,14 +104,7 @@ func continue_from_save(path: String = "") -> bool:
 	var enc_cp: Dictionary = loaded.get("encounter_checkpoint", {})
 	cleared_encounters = SaveManager._to_string_array(enc_cp.get("cleared_encounters", []))
 	unlocked_challenges = SaveManager._to_string_array(loaded.get("unlocked_challenges", []))
-	var saved_anchors := SaveManager._to_string_array(loaded.get("unlocked_anchors", []))
-	for aid in saved_anchors:
-		if not unlocked_anchors.has(aid):
-			unlocked_anchors.append(aid)
-	collected_world_nodes = SaveManager._to_string_array(loaded.get("collected_world_nodes", []))
-	var saved_trials: Variant = loaded.get("completed_trials", {})
-	completed_trials = saved_trials.duplicate(true) if saved_trials is Dictionary else {}
-	open_world_time_slot = str(loaded.get("open_world_time_slot", ""))
+	_apply_saved_exploration(loaded)
 	chapter_state = {
 		"scene": str(loaded.get("scene", "city")),
 		"location": loaded.get("location", [430.0, 394.0]).duplicate(),
@@ -158,6 +157,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"unlocked_anchors": unlocked_anchors.duplicate(),
 		"collected_world_nodes": collected_world_nodes.duplicate(),
 		"completed_trials": completed_trials.duplicate(true),
+		"exploration_points": exploration_points,
 		"open_world_time_slot": open_world_time_slot,
 	})
 
@@ -275,16 +275,48 @@ func record_trial_clear(trial_id: String, elapsed_sec: float) -> void:
 func is_trial_cleared(trial_id: String) -> bool:
 	return completed_trials.has(trial_id)
 
+func _apply_saved_exploration(payload: Dictionary) -> void:
+	for aid in SaveManager._to_string_array(payload.get("unlocked_anchors", [])):
+		unlock_anchor(aid)
+	collected_world_nodes = SaveManager._to_string_array(payload.get("collected_world_nodes", []))
+	var saved_trials: Variant = payload.get("completed_trials", {})
+	completed_trials = saved_trials.duplicate(true) if saved_trials is Dictionary else {}
+	exploration_points = SaveManager.sanitize_exploration_points(payload.get("exploration_points", 0))
+	open_world_time_slot = str(payload.get("open_world_time_slot", ""))
+
+func award_exploration_points(amount: int) -> void:
+	if amount > 0:
+		exploration_points = SaveManager.sanitize_exploration_points(exploration_points + amount)
+		_save_exploration()
+
+func spend_exploration_points(amount: int) -> bool:
+	if amount < 1 or amount > exploration_points:
+		return false
+	exploration_points -= amount
+	_save_exploration()
+	return true
+
+func _save_exploration() -> void:
+	if save_manager.should_skip_auto_save():
+		return
+	var payload: Dictionary = save_manager.load_from()
+	if payload.is_empty():
+		payload = _build_save_payload("open_world_entry", "开放漫游 · 探索记录", false)
+	payload["unlocked_anchors"] = unlocked_anchors.duplicate()
+	payload["collected_world_nodes"] = collected_world_nodes.duplicate()
+	payload["completed_trials"] = completed_trials.duplicate(true)
+	payload["open_world_time_slot"] = open_world_time_slot
+	payload["exploration_points"] = exploration_points
+	save_manager.auto_save(payload)
+
 func open_district(district_id: int) -> void:
-	current_open_district = district_id
-	match district_id:
-		15:
-			change(DISTRICT_15)
-		11:
-			change(DISTRICT_11)
-		_:
-			current_open_district = 7
-			change(DISTRICT)
+	var entry := WorldRegistry.get_district(district_id)
+	if bool(entry.get("playable", false)):
+		current_open_district = district_id
+		change(str(entry["scene"]))
+	else:
+		current_open_district = 7
+		change(DISTRICT)
 
 func change(path: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

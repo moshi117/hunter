@@ -66,6 +66,9 @@ static func _is_number(value: Variant) -> bool:
 	var t := typeof(value)
 	return t == TYPE_INT or t == TYPE_FLOAT
 
+static func sanitize_exploration_points(value: Variant) -> int:
+	return int(clampf(float(value), 0.0, 999999.0)) if _is_number(value) and is_finite(float(value)) else 0
+
 static func _to_string_array(raw_val: Variant) -> Array[String]:
 	var result: Array[String] = []
 	if not raw_val is Array:
@@ -239,6 +242,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
 	}
 
 func migrate_save(raw: Dictionary) -> Dictionary:
@@ -300,6 +304,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),
 	}
 
 func save_to(path: String = "", data: Dictionary = {}) -> Error:

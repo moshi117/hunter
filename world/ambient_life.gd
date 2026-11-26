@@ -76,10 +76,13 @@ func add_patrol_drone(center: Vector3, radius_x: float, radius_z: float, altitud
 	})
 
 func add_cleaning_bot(point_a: Vector3, point_b: Vector3, speed: float = 1.65, phase: float = 0.0) -> void:
-	# Iconic Academy City cylindrical autonomous street-cleaning robot
+	var root := make_cleaner()
+	add_child(root)
+	bots.append({"node": root, "a": point_a, "b": point_b, "speed": speed, "phase": phase})
+
+func make_cleaner(beacon_color: Color = Color.TRANSPARENT) -> Node3D:
 	var root := Node3D.new()
 	root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	add_child(root)
 
 	var body := MeshInstance3D.new()
 	var cyl := CylinderMesh.new()
@@ -115,18 +118,18 @@ func add_cleaning_bot(point_a: Vector3, point_b: Vector3, speed: float = 1.65, p
 	bm.rings = 4
 	beacon.mesh = bm
 	beacon.position = Vector3(0.0, 0.94, 0.0)
-	beacon.material_override = mat_glow
+	if beacon_color.a > 0.0:
+		var alarm := mat_glow.duplicate() as StandardMaterial3D
+		alarm.albedo_color = beacon_color
+		alarm.emission = beacon_color
+		beacon.material_override = alarm
+	else:
+		beacon.material_override = mat_glow
 	beacon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	beacon.visibility_range_end = 115.0
 	root.add_child(beacon)
 
-	bots.append({
-		"node": root,
-		"a": point_a,
-		"b": point_b,
-		"speed": speed,
-		"phase": phase,
-	})
+	return root
 
 func _process(delta: float) -> void:
 	clock += delta

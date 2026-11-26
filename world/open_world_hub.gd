@@ -10,6 +10,17 @@ const RailTransitOverlay = preload("res://world/rail_transit_overlay.gd")
 const JumpPadScript = preload("res://world/jump_pad.gd")
 const AmbientLifeScript = preload("res://world/ambient_life.gd")
 const TimeTrialScript = preload("res://world/time_trial.gd")
+const ScenicKit = preload("res://world/scenic_kit.gd")
+const StreetPopulation = preload("res://world/street_population.gd")
+const StreetEvents = preload("res://world/street_events.gd")
+
+const DRINK_PRICE := 1
+const DRINK_HEAL := 32
+const DRINKS := [
+	["学园柚子汽水", "今日实验，气泡合格"],
+	["电解质柠檬水", "本机通过了口渴测试"],
+	["薄荷乌龙", "请勿将茶水倒入量筒"],
+]
 
 signal fast_traveled(anchor_id: String, target_pos: Vector3)
 signal time_of_day_changed(time_id: String)
@@ -31,6 +42,9 @@ var jump_pads: Array[Area3D] = []
 var trials: Array[Node3D] = []
 var rotors: Array[Dictionary] = []
 var ambient_life: Node3D
+var street_population: StreetPopulation
+var street_events: StreetEvents
+var vending_points: Array[Vector3] = []
 
 var minimap: Control
 var compass: Control
@@ -38,6 +52,7 @@ var waypoint_marker: Control
 var waypoint_label: Label
 var explore_pill: Panel
 var explore_label: Label
+var point_label: Label
 var trial_banner: Panel
 var trial_label: Label
 var toast_panel: Panel
@@ -88,19 +103,98 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	minimap.configure(Rect2(1108, 126, 152, 164), world_scale_px, dist_short)
 	ui_parent.add_child(minimap)
 
-	explore_pill = UI.panel(ui_parent, Rect2(1108, 296, 152, 34), Color("0d1c27df"), Color("7ce8cc66"))
+	explore_pill = UI.panel(ui_parent, Rect2(1108, 296, 152, 55), Color("0d1c27df"), Color("7ce8cc66"))
 	explore_label = UI.label(explore_pill, "探索 0 / 0", Rect2(8, 3, 136, 26), 13, UI.MINT)
 	explore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	point_label = UI.label(explore_pill, "", Rect2(8, 28, 136, 21), 13, Color("dcbcff"))
+	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_refresh_points()
 
 	trial_banner = UI.panel(ui_parent, Rect2(440, 62, 400, 42), Color("162430ee"), Color("ffcf5caa"))
 	trial_label = UI.label(trial_banner, "", Rect2(14, 4, 372, 32), 16, Color("ffe38a"))
 	trial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	trial_banner.hide()
 
-	toast_panel = UI.panel(ui_parent, Rect2(430, 114, 420, 44), Color("0c1c28ee"), Color("7ef5c6aa"))
-	toast_label = UI.label(toast_panel, "", Rect2(16, 4, 388, 34), 16, UI.MINT)
+	toast_panel = UI.panel(ui_parent, Rect2(374, 114, 532, 44), Color("0c1c28ee"), Color("7ef5c6aa"))
+	toast_label = UI.label(toast_panel, "", Rect2(16, 4, 500, 34), 16, UI.MINT)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_panel.hide()
+	_setup_street(reg)
+
+func _setup_street(reg: Dictionary) -> void:
+	var street: Dictionary = reg.get("street", {})
+	street_population = StreetPopulation.new()
+	street_population.name = "StreetPopulation"
+	world_root.add_child(street_population)
+	for route in street.get("walkers", []):
+		street_population.add_route(_street_point(route[0]), _street_point(route[1]))
+	var sites: Array[Vector3] = []
+	for coordinates in street.get("event_sites", []):
+		sites.append(_street_point(coordinates))
+	street_events = StreetEvents.new()
+	street_events.name = "StreetEvents"
+	world_root.add_child(street_events)
+	street_events.configure(world_root, district_id, str(reg.get("station", "电车站")), sites, ambient_life)
+	street_events.discovered.connect(func(title: String) -> void: show_toast("附近突发事件 · " + title))
+	street_events.resolved.connect(_resolve_street_event)
+	for vending in street.get("vending", []):
+		var origin := _street_point(vending["pos"])
+		var yaw := float(vending.get("yaw", 0.0))
+		if bool(vending.get("build", false)):
+			ScenicKit.add_vending_and_kiosk(world_root, world_root.get_node_or_null("DistrictColliders"), origin, yaw)
+		vending_points.append(origin + Vector3(-0.68, 0, 1.15).rotated(Vector3.UP, yaw))
+
+static func _street_point(values: Array) -> Vector3:
+	return Vector3(float(values[0]), float(values[1]), float(values[2]))
+
+func _refresh_points() -> void:
+	point_label.text = "探索点 %d" % GameSession.exploration_points
+
+func _resolve_street_event(id: String, text: String, points: int) -> void:
+	if tracked_pin_id == id:
+		clear_waypoint()
+	if points > 0:
+		GameSession.award_exploration_points(points)
+		_refresh_points()
+		text += "  ·  探索点 +%d" % points
+	show_toast(text, 3.4)
+
+func _vending_at(player_pos: Vector3) -> int:
+	for index in range(vending_points.size()):
+		if player_pos.distance_squared_to(vending_points[index]) < 2.25 * 2.25:
+			return index
+	return -1
+
+func street_prompt(player_pos: Vector3) -> String:
+	if transit_in_progress or is_instance_valid(active_trial()):
+		return ""
+	var event_prompt := street_events.prompt_at(player_pos)
+	if not event_prompt.is_empty():
+		return event_prompt
+	return "购买饮料 · 1 探索点" if _vending_at(player_pos) >= 0 else ""
+
+func interact_street(player: CharacterBody3D) -> bool:
+	if transit_in_progress or is_map_open() or is_instance_valid(active_trial()):
+		return false
+	var event_id := str(street_events.current.get("id", ""))
+	if street_events.interact(player):
+		if tracked_pin_id == event_id:
+			clear_waypoint()
+		return true
+	var index := _vending_at(player.global_position)
+	if index < 0:
+		return false
+	var heal := mini(DRINK_HEAL, player.MAX_HEALTH - player.health)
+	if heal <= 0:
+		show_toast("生命值已满 · 贩卖机：请保持这个状态")
+	elif not GameSession.spend_exploration_points(DRINK_PRICE):
+		show_toast("探索点不足 · 街头事件和情报终端可获得探索点")
+	else:
+		player.health += heal
+		var drink: Array = DRINKS[(district_id + index) % DRINKS.size()]
+		show_toast("%s +%d HP · %s" % [drink[0], heal, drink[1]], 3.4)
+		_refresh_points()
+	return true
 
 func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -> void:
 	world_env_ref = world_env
@@ -379,7 +473,7 @@ func clear_waypoint() -> void:
 	if is_instance_valid(waypoint_marker):
 		waypoint_marker.hide()
 
-func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3D = null) -> void:
+func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3D = null, delta: float = 0.0) -> void:
 	if not is_instance_valid(player):
 		return
 	for pad in jump_pads:
@@ -389,11 +483,14 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 			if is_instance_valid(cam) and cam.has_method("kick_fov"):
 				cam.kick_fov(4.5)
 			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
+	if not transit_in_progress and not is_instance_valid(active_trial()):
+		street_events.tick_roam(delta, player.global_position)
 
 func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null) -> void:
 	_beacon_clock += delta
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
+	street_population.tick(delta, player_pos)
 
 	for r in rotors:
 		var n: Node3D = r["node"]
@@ -406,6 +503,9 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			toast_panel.hide()
 
 	var pois: Array[Dictionary] = []
+	var event_pin := street_events.map_pin()
+	if not event_pin.is_empty():
+		pois.append(event_pin)
 	for sp in static_pois:
 		pois.append(sp)
 
@@ -503,7 +603,9 @@ func collect_node(node_id: String, sound_node: Node = null) -> bool:
 				root.hide()
 			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
 				sound_node.play_effect("light", c["pos"])
-			show_toast("已回收街头情报 · " + str(c["title"]))
+			GameSession.award_exploration_points(1)
+			_refresh_points()
+			show_toast("已回收街头情报 · " + str(c["title"]) + " · 探索点 +1")
 			if tracked_pin_id == node_id:
 				clear_waypoint()
 			_refresh_explore_counter()
@@ -540,12 +642,11 @@ func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 	close_map()
 	var from_label := str(current_info.get("station", district_title))
 	var to_label := "%s %s" % [str(target_info["short"]), str(target_info["station"])]
-	var scene_path := str(target_info["scene"])
 	GameSession.current_open_district = target_district_id
 	var overlay := RailTransitOverlay.new()
 	world_root.get_tree().root.add_child(overlay)
 	overlay.configure(from_label, to_label, func() -> void:
-		GameSession.change(scene_path)
+		GameSession.open_district(target_district_id)
 	, instant)
 	return true
 
@@ -554,6 +655,9 @@ func is_map_open() -> bool:
 
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
+	var event_pin := street_events.map_pin()
+	if not event_pin.is_empty():
+		pins.append(event_pin)
 	for sp in static_pois:
 		pins.append(sp)
 	for a in anchors:
@@ -597,7 +701,7 @@ func open_map(player: CharacterBody3D) -> void:
 	card.add_child(canvas)
 
 	# Map legend + quick anchor bar under canvas
-	UI.label(card, "图例：● 薄荷=锚点  ● 冰蓝=电车站  ● 金=情报/试跑  ● 橙=切磋场  ● 青=气浪风场", Rect2(28, 502, 540, 22), 12, UI.MUTED)
+	UI.label(card, "薄荷 锚点  冰蓝 电车  金 情报/试跑  橙 切磋  青 风场  ◆ 紫 街头事件", Rect2(28, 502, 495, 22), 12, UI.MUTED)
 	var ax := 28.0
 	for a in anchors:
 		var aid := str(a["id"])

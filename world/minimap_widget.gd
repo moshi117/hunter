@@ -61,6 +61,9 @@ func _draw() -> void:
 			"collectible":
 				col = Color("ffd966")
 				r = 3.8
+			"street_event":
+				col = Color("dbacff")
+				r = 5.5
 			"portal":
 				col = Color("b6e9ff")
 				r = 4.4

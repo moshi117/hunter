@@ -1,5 +1,7 @@
 extends SceneTree
 
+const DistrictMapCanvas := preload("res://world/district_map_canvas.gd")
+
 func _initialize() -> void:
 	call_deferred("_run_all")
 
@@ -14,6 +16,15 @@ func expect(ok: bool, detail: String) -> bool:
 		quit(1)
 	return ok
 
+func interact(scene: Node) -> void:
+	var event := InputEventAction.new()
+	event.action = &"interact"
+	event.pressed = true
+	scene._unhandled_input(event)
+
+func has_event_pin(pins: Array) -> bool:
+	return pins.any(func(pin: Dictionary) -> bool: return pin["kind"] == "street_event")
+
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
 	var Moves: GDScript = load("res://act/moves.gd")
@@ -23,8 +34,9 @@ func _run_all() -> void:
 	var prev_nodes: Array[String] = gs.collected_world_nodes.duplicate()
 	var prev_trials: Dictionary = gs.completed_trials.duplicate(true)
 	var prev_ow_time: String = gs.open_world_time_slot
+	var prev_points: int = gs.exploration_points
 
-	if not expect(WorldRegistry.get_playable_districts().size() == 3 and WorldRegistry.get_all_districts().size() >= 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads districts.json with 3 playable districts, expansion slots, and 3 time slots"):
+	if not expect(WorldRegistry.get_playable_districts().size() == 4 and WorldRegistry.get_all_districts().size() >= 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads four playable districts, expansion slots, and three time slots"):
 		return
 
 	# 0. Verify all 21 runtime 2D anime portraits, backdrops, and seamless tile textures resolve cleanly
@@ -62,6 +74,8 @@ func _run_all() -> void:
 	if not expect(d7.hub.anchors.size() == 4 and d7.hub.collectibles.size() == 6 and d7.hub.rotors.size() == 5 and d7.hub.jump_pads.size() >= 2 and d7.hub.trials.size() >= 1, "District 7 registers 4 anchors, 6 collectibles, 5 wind turbines, jump pads, and time trial"):
 		return
 	if not expect(is_instance_valid(d7.hub.ambient_life) and d7.hub.ambient_life.drones.size() >= 3 and d7.hub.ambient_life.bots.size() >= 3, "District 7 spawns ambient patrol drones and cleaning robots"):
+		return
+	if not expect(d7.hub.street_population.routes.size() >= 4 and d7.hub.vending_points.size() >= 1, "District 7 registers walker routes and vending"):
 		return
 
 	# Verify Air-Current Jump Pad launches player cleanly upward
@@ -135,7 +149,7 @@ func _run_all() -> void:
 	if not expect(not d7.hub.is_map_open(), "Open-world map closes cleanly"):
 		return
 
-	# 2. Railcar cross-district switching: District 7 -> District 15 -> District 11 -> District 7
+	# 2. Railcar cross-district switching: District 7 -> District 15 -> District 11 -> District 03 -> District 7
 	if not expect(d7.hub.travel_to_district(15, true), "Railcar travel to District 15 starts"):
 		return
 	await scene_changed
@@ -144,6 +158,24 @@ func _run_all() -> void:
 	if not expect(d15.district_id == 15 and d15.hub.anchors.size() == 3 and d15.hub.collectibles.size() == 4, "District 15 loads with 3 anchors and 4 collectibles"):
 		return
 	if not expect(d15.puppet.is_on_floor() and d15.puppet.global_position.y > -0.2, "District 15 player stands solidly on ground (floor=%s y=%.2f)" % [d15.puppet.is_on_floor(), d15.puppet.global_position.y]):
+		return
+	if not expect(d15.hub.street_population.routes.size() >= 4 and not d15.hub.vending_points.is_empty(), "District 15 registers walkers and vending"):
+		return
+	var walker: Dictionary = d15.hub.street_population.routes[0]
+	if not expect(walker["figure"] != null and walker["animation"].current_animation == &"Walk", "nearby walker uses looping rigged walk"):
+		return
+	d15.hub.street_population.tick(0.31, Vector3(-82, 0, -80))
+	if not expect(not walker["figure"].visible and not walker["animation"].active, "distant walker hides and suspends animation"):
+		return
+	gs.exploration_points = 3
+	d15.puppet.position = d15.hub.vending_points[0]
+	d15.puppet.health = 61
+	interact(d15)
+	if not expect(d15.puppet.health == 93 and gs.exploration_points == 2 and d15.hub.toast_label.text.contains("+32 HP"), "vending restores health once and spends one exploration point"):
+		return
+	d15.puppet.health = d15.puppet.MAX_HEALTH
+	interact(d15)
+	if not expect(gs.exploration_points == 2, "full-health vending does not charge"):
 		return
 
 	if not expect(d15.hub.travel_to_district(11, true), "Railcar travel to District 11 starts"):
@@ -155,8 +187,83 @@ func _run_all() -> void:
 		return
 	if not expect(d11.puppet.is_on_floor() and d11.puppet.global_position.y > -0.2, "District 11 player stands solidly on ground (floor=%s y=%.2f)" % [d11.puppet.is_on_floor(), d11.puppet.global_position.y]):
 		return
+	if not expect(d11.hub.street_population.routes.size() >= 4 and not d11.hub.vending_points.is_empty(), "District 11 registers walkers and vending"):
+		return
 
-	if not expect(d11.hub.travel_to_district(7, true), "Railcar return travel to District 7 starts"):
+	d11.hub.open_map(d11.puppet)
+	var third_button: Button
+	for button: Button in d11.hub.map_layer.find_children("*", "Button", true, false):
+		if button.text.begins_with("03区"):
+			third_button = button
+			break
+	if not expect(is_instance_valid(third_button) and not third_button.disabled, "district 03 is an enabled destination on the rail map"):
+		return
+	third_button.pressed.emit()
+	await scene_changed
+	await tick(14)
+	var d03 := current_scene
+	d03.override_control = true
+	if not expect(d03.district_id == 3 and gs.current_open_district == 3 and d03.world_half_extent == 95.0, "rail route loads district 03 with 190 m playable extent"):
+		return
+	if not expect(d03.hub.anchors.size() == 3 and d03.hub.collectibles.size() == 4 and d03.hub.jump_pads.size() == 2 and d03.hub.trials.size() == 1 and d03.combat_zones.size() == 1, "district 03 registers the complete exploration route"):
+		return
+	if not expect(d03.puppet.is_on_floor(), "district 03 arrival stands on the station plaza"):
+		return
+	d03.puppet.recover_platform(Vector3(-31, 0.44, -16))
+	await tick(16)
+	if not expect(d03.puppet.is_on_floor() and d03.puppet.position.y > 0.12 and gs.is_anchor_unlocked("d03_boardwalk"), "waterfront deck is walkable and unlocks its anchor"):
+		return
+	d03.puppet.recover_platform(Vector3(-8, 4.34, -17))
+	await tick(18)
+	if not expect(d03.puppet.is_on_floor() and absf(d03.puppet.position.y - 4.0) < 0.15, "district 03 elevated bridge supports the player"):
+		return
+
+	var origin := Vector3(0, 0.06, 54)
+	d03.puppet.recover_platform(origin)
+	var street: Node = d03.hub.street_events
+	street.rng.seed = 303
+	street.seconds_until_event = 0.0
+	await tick(6)
+	if not expect(not street.current.is_empty(), "roaming countdown spawns an event"):
+		return
+	var meters: float = d03.puppet.position.distance_to(street.current["pos"])
+	if not expect(meters >= 35.0 and meters <= 75.0 and has_event_pin(d03.hub.compass.pois), "event spawns 35–75 m away and appears on compass"):
+		return
+	d03.hub.open_map(d03.puppet)
+	var spatial_has_event := false
+	for control: Control in d03.hub.map_layer.find_children("*", "Control", true, false):
+		if control is DistrictMapCanvas:
+			spatial_has_event = has_event_pin(control.pins)
+	if not expect(spatial_has_event, "event also appears on the interactive spatial map"):
+		return
+	d03.hub.close_map()
+	street.retire("", 0)
+	await tick(2)
+
+	for kind in ["directions", "cleaner", "spar"]:
+		d03.puppet.recover_platform(origin)
+		await tick(2)
+		var points: int = gs.exploration_points
+		if not expect(street.spawn_near(origin, kind), "event type has a reachable placement: " + kind):
+			return
+		var pin: Dictionary = street.map_pin()
+		d03.hub.set_waypoint(pin["id"], pin["label"], pin["pos"])
+		d03.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
+		d03.puppet.health = 74
+		interact(d03)
+		if kind == "spar":
+			if not expect(d03.combat_active and d03.combat_opponents.size() == 1 and gs.exploration_points == points, "spar starts real combat without paying reward early"):
+				return
+			var sparring_partner: CharacterBody3D = d03.combat_opponents[0]
+			sparring_partner.apply_takedown(150, Vector3.RIGHT)
+			if not expect(not d03.combat_active and d03.puppet.health == 74, "spar victory restores pre-spar health and returns to roaming"):
+				return
+		if not expect(street.current.is_empty() and d03.hub.tracked_pin_id.is_empty() and gs.exploration_points == points + (4 if kind == "spar" else 2), "event rewards once, clears pins and tracking: " + kind):
+			return
+		if not expect(not d03.hub.interact_street(d03.puppet) and gs.exploration_points == points + (4 if kind == "spar" else 2), "completed event does not pay again"):
+			return
+
+	if not expect(d03.hub.travel_to_district(7, true), "Railcar return travel to District 7 starts"):
 		return
 	await scene_changed
 	await tick(4)
@@ -170,10 +277,22 @@ func _run_all() -> void:
 		"unlocked_anchors": ["d7_futsuka", "d7_skybridge"],
 		"collected_world_nodes": ["d7_c1"],
 		"completed_trials": {"d7_skyrun": 18.4},
+		"exploration_points": 15,
 		"open_world_time_slot": "evening",
 	})
 	var migrated: Dictionary = gs.save_manager.migrate_save(payload)
-	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1") and migrated.get("completed_trials", {}).has("d7_skyrun") and str(migrated.get("open_world_time_slot", "")) == "evening", "SaveManager preserves anchors, collectibles, completed_trials, and open_world_time_slot"):
+	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1") and migrated.get("completed_trials", {}).has("d7_skyrun") and str(migrated.get("open_world_time_slot", "")) == "evening" and migrated["exploration_points"] == 15, "SaveManager preserves exploration progress and point balance"):
+		return
+	var isolated := "user://hunter_qa_exploration_%d.json" % OS.get_process_id()
+	gs.save_manager.set_isolated_save_path(isolated)
+	migrated["checkpoint_id"] = "chapter_test_checkpoint"
+	var wrote: Error = gs.save_manager.save_to(isolated, migrated)
+	gs.exploration_points = 17
+	gs.award_exploration_points(2)
+	var persisted: Dictionary = gs.save_manager.load_from(isolated)
+	gs.save_manager.delete_save(isolated)
+	gs.save_manager.reset_save_path()
+	if not expect(wrote == OK and persisted.get("exploration_points", -1) == 19 and persisted.get("checkpoint_id", "") == "chapter_test_checkpoint", "event autosave updates balance without replacing chapter checkpoint"):
 		return
 
 	# 4. Verify Perfect Dodge slow-mo, DamageNumbers, and Combo Rank in combat (override_control=false)
@@ -211,7 +330,8 @@ func _run_all() -> void:
 	gs.collected_world_nodes = prev_nodes
 	gs.completed_trials = prev_trials
 	gs.open_world_time_slot = prev_ow_time
-	print("OPEN_WORLD_CHECK_OK: WorldRegistry, JumpPads, CompassBar, SpatialMap, Time-of-Day clock, TimeTrials, AmbientLife, railcar switching 7->15->11->7, save persistence, and Perfect Dodge/DamageNumbers/Combo Rank verified")
+	gs.exploration_points = prev_points
+	print("OPEN_WORLD_CHECK_OK: rail 7->15->11->03->7, district 03 content, street events, vending, pedestrian culling, save persistence, and existing roam/combat features verified")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()

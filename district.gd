@@ -124,6 +124,7 @@ var combat_shown_count := -1
 var combat_shown_target_id := 0
 
 func _ready() -> void:
+	GameSession.current_open_district = 7
 	var args := OS.get_cmdline_user_args()
 	if "--character-preview" in args:
 		get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
@@ -1326,6 +1327,8 @@ func interact() -> void:
 				hub.open_map(puppet)
 			else:
 				enter_story("city")
+		elif is_instance_valid(hub):
+			hub.interact_street(puppet)
 		return
 	detail_seen = detail_seen or at_notice
 	reading = true
@@ -1570,73 +1573,56 @@ func update_combat_hud() -> void:
 		combat_target_bar.value = current_locked.health
 
 func start_practice_combat() -> void:
-	if combat_active:
-		return
-	active_combat_zone = "practice"
-	combat_active = true
-	hit_count = 0
-	hit_clock = 0.0
-	combat_message_time = 0.0
-	puppet.health = puppet.MAX_HEALTH
-	puppet.sprint_held = false
-	puppet.set_mode(PlayerScript.Mode.COMBAT)
-	if is_instance_valid(practice_marker):
-		practice_marker.hide()
-
-	var specs := [
+	_begin_open_combat("practice", "街头体术模拟演练", practice_marker, PRACTICE_ENEMY_BOUNDS, -3.2, [
 		{"pos": Vector3(5.2, 0.05, -39.5), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
 		{"pos": Vector3(8.2, 0.05, -39.0), "behavior": Opponent.GUARD, "heading": Vector3.BACK},
-	]
-	for spec in specs:
-		var guard := Opponent.new()
-		guard.position = spec["pos"]
-		guard.behavior = int(spec["behavior"])
-		guard.heading = spec["heading"]
-		guard.destination = puppet
-		guard.engaged = true
-		guard.fall_y_threshold = -3.2
-		guard.configure_bounds(true, PRACTICE_ENEMY_BOUNDS)
-		guard.attack_landed.connect(enemy_strike)
-		guard.defeated.connect(enemy_down)
-		add_child(guard)
-		guard.reset_physics_interpolation()
-		combat_opponents.append(guard)
-
-	lock_controller.configure(puppet, camera, combat_opponents)
-	lock_controller.set_lock(null)
-	build_combat_hud()
-	refresh_hints()
-	show_combat_message("街头体术模拟演练开始")
+	])
 
 func start_west_combat() -> void:
-	if combat_active:
-		return
-	active_combat_zone = "west"
-	combat_active = true
-	hit_count = 0
-	hit_clock = 0.0
-	combat_message_time = 0.0
-	puppet.health = puppet.MAX_HEALTH
-	puppet.sprint_held = false
-	puppet.set_mode(PlayerScript.Mode.COMBAT)
-	if is_instance_valid(west_combat_marker):
-		west_combat_marker.hide()
-
-	var specs := [
+	_begin_open_combat("west", "风车公园开放切磋", west_combat_marker, Rect2(-66.0, -48.0, 38.0, 36.0), -4.0, [
 		{"pos": Vector3(-44.0, 0.05, -28.0), "behavior": Opponent.STRIKER, "heading": Vector3.RIGHT},
 		{"pos": Vector3(-44.0, 0.05, -20.0), "behavior": Opponent.GUARD, "heading": Vector3.RIGHT},
 		{"pos": Vector3(-48.0, 0.05, -24.0), "behavior": Opponent.RANGED, "heading": Vector3.RIGHT},
-	]
-	var west_bounds := Rect2(-66.0, -48.0, 38.0, 36.0)
+	])
+
+func start_street_spar(location: Vector3) -> bool:
+	if combat_active:
+		return false
+	var toward := puppet.global_position - location
+	toward.y = 0.0
+	_begin_open_combat("street_event", "临时体术切磋", null, Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)), -4.0, [
+		{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
+		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": 62},
+	])
+	return true
+
+func cancel_street_spar() -> void:
+	if active_combat_zone == "street_event":
+		end_practice_combat(false)
+
+func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rect2, fall_y: float, specs: Array) -> void:
+	if combat_active:
+		return
+	active_combat_zone = zone
+	combat_active = true
+	hit_count = 0
+	hit_clock = 0.0
+	combat_message_time = 0.0
+	puppet.health = puppet.MAX_HEALTH
+	puppet.sprint_held = false
+	puppet.set_mode(PlayerScript.Mode.COMBAT)
+	if is_instance_valid(marker):
+		marker.hide()
 	for spec in specs:
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
+		guard.custom_max_health = int(spec.get("health", 0))
 		guard.heading = spec["heading"]
 		guard.destination = puppet
 		guard.engaged = true
-		guard.fall_y_threshold = -4.0
-		guard.configure_bounds(true, west_bounds)
+		guard.fall_y_threshold = fall_y
+		guard.configure_bounds(true, bounds)
 		guard.attack_landed.connect(enemy_strike)
 		guard.defeated.connect(enemy_down)
 		add_child(guard)
@@ -1647,7 +1633,7 @@ func start_west_combat() -> void:
 	lock_controller.set_lock(null)
 	build_combat_hud()
 	refresh_hints()
-	show_combat_message("风车公园开放切磋开始")
+	show_combat_message(title + "开始")
 
 func end_practice_combat(cleared: bool) -> void:
 	if not combat_active:
@@ -1655,7 +1641,7 @@ func end_practice_combat(cleared: bool) -> void:
 	combat_active = false
 	if active_combat_zone == "west":
 		west_rearm_required = true
-	else:
+	elif active_combat_zone == "practice":
 		practice_rearm_required = true
 	if perfect_dodge_active:
 		perfect_dodge_active = false
@@ -1677,6 +1663,8 @@ func end_practice_combat(cleared: bool) -> void:
 	if is_instance_valid(west_combat_marker):
 		west_combat_marker.show()
 	refresh_hints()
+	if active_combat_zone == "street_event":
+		hub.street_events.finish_spar(cleared)
 	if is_instance_valid(detail):
 		detail.text = "演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游"
 
@@ -1794,7 +1782,7 @@ func _physics_process(_delta: float) -> void:
 		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
 
 	if not combat_active and not blocked_ui and is_instance_valid(hub):
-		hub.physics_tick(puppet, sound, camera)
+		hub.physics_tick(puppet, sound, camera, _delta)
 
 	if not combat_active and not blocked_ui and is_instance_valid(practice_trigger):
 		var inside := practice_trigger.overlaps_body(puppet)
@@ -1888,7 +1876,8 @@ func _process(delta: float) -> void:
 			combat_flash_label.text = ""
 		update_combat_hud()
 	var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
-	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal() or is_instance_valid(near_trial)) and not blocked_ui
+	var street_hint: String = hub.street_prompt(puppet.global_position) if not combat_active and not blocked_ui and is_instance_valid(hub) else ""
+	preview.visible = not combat_active and not blocked_ui and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal() or is_instance_valid(near_trial) or not street_hint.is_empty())
 	if preview.visible:
 		var prompt_label := ""
 		if is_instance_valid(near_trial):
@@ -1899,8 +1888,10 @@ func _process(delta: float) -> void:
 			prompt_label = "和相原聊聊"
 		elif near_cafe_portal():
 			prompt_label = "进入家庭餐厅（序章）"
-		else:
+		elif near_station_portal():
 			prompt_label = "二日站电车换乘 / 锚点地图"
+		else:
+			prompt_label = street_hint
 		action.text = "%s　%s" % [_interact_prompt_key(), prompt_label]
 	if detail_seen:
 		detail.text = "已阅 · 二日站试跑通告"

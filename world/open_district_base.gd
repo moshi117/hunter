@@ -77,6 +77,7 @@ var combat_flash_label: Label
 var combat_follow_label: Label
 
 func _ready() -> void:
+	_configure_district()
 	GameSession.current_open_district = district_id
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
@@ -88,7 +89,6 @@ func _ready() -> void:
 	colliders.name = "DistrictColliders"
 	add_child(colliders)
 
-	_configure_district()
 	_build_environment()
 	_build_world_geometry()
 	_build_perimeter_walls()
@@ -505,6 +505,7 @@ func _start_zone_combat(zone: Dictionary) -> void:
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
+		guard.custom_max_health = int(spec.get("health", 0))
 		guard.heading = spec.get("heading", Vector3.BACK)
 		guard.destination = puppet
 		guard.engaged = true
@@ -526,6 +527,7 @@ func _end_zone_combat(cleared: bool) -> void:
 	if not combat_active:
 		return
 	combat_active = false
+	var street_spar := str(active_zone.get("id", "")) == "street_event"
 	if not active_zone.is_empty():
 		active_zone["rearm"] = true
 		var marker: MeshInstance3D = active_zone.get("marker", null)
@@ -547,7 +549,27 @@ func _end_zone_combat(cleared: bool) -> void:
 	puppet.set_mode(PlayerScript.Mode.ROAM)
 	refresh_hints()
 	if is_instance_valid(hub):
-		hub.show_toast("街头切磋完成 · 已恢复开放漫游" if cleared else "切磋中止 · 已恢复状态")
+		if street_spar:
+			hub.street_events.finish_spar(cleared)
+		else:
+			hub.show_toast("街头切磋完成 · 已恢复开放漫游" if cleared else "切磋中止 · 已恢复状态")
+
+func start_street_spar(location: Vector3) -> bool:
+	if combat_active:
+		return false
+	var facing := puppet.global_position - location
+	facing.y = 0.0
+	_start_zone_combat({
+		"id": "street_event", "title": "临时体术切磋", "marker": null,
+		"bounds": Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)),
+		"specs": [{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
+			"heading": facing.normalized() if facing.length_squared() > 0.01 else Vector3.BACK, "health": 62}],
+	})
+	return true
+
+func cancel_street_spar() -> void:
+	if str(active_zone.get("id", "")) == "street_event":
+		_end_zone_combat(false)
 
 func _active_enemy_count() -> int:
 	var n := 0
@@ -774,6 +796,8 @@ func _unhandled_input(event: InputEvent) -> void:
 				cb.call()
 		elif _near_station() and is_instance_valid(hub):
 			hub.open_map(puppet)
+		elif is_instance_valid(hub):
+			hub.interact_street(puppet)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -797,7 +821,7 @@ func _physics_process(_delta: float) -> void:
 
 	if not combat_active and not blocked_ui:
 		if is_instance_valid(hub):
-			hub.physics_tick(puppet, sound, camera)
+			hub.physics_tick(puppet, sound, camera, _delta)
 		for zone in combat_zones:
 			var trig: Area3D = zone["trigger"]
 			if not is_instance_valid(trig):
@@ -883,6 +907,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(prompt_panel):
 		var portal := _nearby_portal()
 		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
+		var street_hint: String = hub.street_prompt(puppet.global_position) if not combat_active and not blocked_ui and is_instance_valid(hub) else ""
 		var key_hint: String = GameSession.input.get_action_hint("interact", "", true)
 		if not combat_active and not blocked_ui and is_instance_valid(near_trial):
 			prompt_label.text = "%s　开启限时试跑 · %s" % [key_hint, str(near_trial.trial_title)]
@@ -892,6 +917,9 @@ func _process(delta: float) -> void:
 			prompt_panel.show()
 		elif not combat_active and not blocked_ui and _near_station():
 			prompt_label.text = "%s　乘坐电车切换学区 / 锚点地图" % key_hint
+			prompt_panel.show()
+		elif not street_hint.is_empty():
+			prompt_label.text = "%s　%s" % [key_hint, street_hint]
 			prompt_panel.show()
 		else:
 			prompt_panel.hide()

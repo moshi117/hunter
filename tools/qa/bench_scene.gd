@@ -75,9 +75,12 @@ func _bench_open_district(scene_path: String, label_name: String) -> Dictionary:
 	change_scene_to_file(scene_path)
 	await scene_changed
 	_prepare_window()
-	await create_timer(1.2).timeout
 	var dist := current_scene
 	dist.override_control = true
+	if label_name == "district03":
+		dist.hub.street_events.rng.seed = 303
+		dist.hub.street_events.seconds_until_event = 0.0
+	await create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	var res := root.get_texture().get_image().get_size()
 
@@ -172,7 +175,7 @@ func _bench_warehouse_elite() -> Dictionary:
 func _run() -> void:
 	var list: Array[String] = []
 	if target_scene == "all":
-		list = ["district", "district15", "district11", "cafe", "warehouse_elite"]
+		list = ["district", "district15", "district11", "district03", "cafe", "warehouse_elite"]
 	else:
 		list = [target_scene]
 
@@ -186,6 +189,8 @@ func _run() -> void:
 				result = await _bench_open_district("res://world/district_15.tscn", "district15")
 			"district11":
 				result = await _bench_open_district("res://world/district_11.tscn", "district11")
+			"district03":
+				result = await _bench_open_district("res://world/district_03.tscn", "district03")
 			"cafe":
 				result = await _bench_cafe()
 			"warehouse_elite":

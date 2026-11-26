@@ -63,16 +63,23 @@ func _draw() -> void:
 
 	for item in pois:
 		var p: Vector3 = item.get("pos", Vector3.ZERO)
+		var kind := str(item.get("kind", "poi"))
 		var delta_xz := Vector2(p.x - player_pos.x, p.z - player_pos.z)
 		var dist := delta_xz.length()
-		if dist < 2.0 or dist > 155.0:
+		if dist > 155.0 or (dist < 2.0 and kind != "street_event"):
 			continue
 		var angle := atan2(delta_xz.x, -delta_xz.y)
 		var rel := _bearing_delta(angle)
-		if absf(rel) > fov_span * 0.5:
+		if kind == "street_event":
+			rel = clampf(rel, -fov_span * 0.48, fov_span * 0.48)
+		elif absf(rel) > fov_span * 0.5:
 			continue
 		var x := cx + (rel / (fov_span * 0.5)) * (w * 0.44)
-		var kind := str(item.get("kind", "poi"))
+		if kind == "street_event":
+			var p2 := Vector2(x, h - 8.0)
+			draw_colored_polygon(PackedVector2Array([p2 + Vector2(0, -7), p2 + Vector2(7, 0), p2 + Vector2(0, 7), p2 + Vector2(-7, 0)]), Color("dbacff"))
+			draw_string(font, p2 + Vector2(-2.4, 3), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("312047"))
+			continue
 		var col := Color("9ef0d2")
 		match kind:
 			"station": col = Color("6de0ff")

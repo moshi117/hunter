@@ -1,8 +1,8 @@
 # HUNTER per-scene 2560x1440 performance sampler (T14 / A6).
 # Usage:
-#   powershell -ExecutionPolicy Bypass -File tools\bench_scenes.ps1 [-Scene all|district|cafe|warehouse_elite] [-Duration 60]
+#   powershell -ExecutionPolicy Bypass -File tools\bench_scenes.ps1 [-Scene all|district|district15|district11|district03|cafe|warehouse_elite] [-Duration 60]
 param(
-    [ValidateSet('all', 'district', 'district15', 'district11', 'cafe', 'warehouse_elite')]
+    [ValidateSet('all', 'district', 'district15', 'district11', 'district03', 'cafe', 'warehouse_elite')]
     [string]$Scene = 'all',
     [int]$Duration = 60,
     [double]$MinFps = 120.0,
