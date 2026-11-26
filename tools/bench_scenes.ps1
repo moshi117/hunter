@@ -4,6 +4,8 @@
 param(
     [ValidateSet('all', 'district', 'district15', 'district11', 'district03', 'cafe', 'warehouse_elite')]
     [string]$Scene = 'all',
+    [ValidateSet('clear', 'cloudy', 'rain', 'sakura_breeze')]
+    [string]$Weather = 'clear',
     [int]$Duration = 60,
     [double]$MinFps = 120.0,
     [double]$MaxP99 = 8.33,
@@ -25,6 +27,7 @@ $argsList = @(
     '--script', 'res://tools/qa/bench_scene.gd',
     '--',
     "--bench-scene=$Scene",
+    "--bench-weather=$Weather",
     "--bench-duration=$Duration",
     "--min-fps=$MinFps",
     "--max-p99=$MaxP99"

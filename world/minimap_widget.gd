@@ -1,5 +1,6 @@
 extends Control
 
+const UI := preload("res://interface.gd")
 var world_scale := 1.15
 var player_pos := Vector3.ZERO
 var player_yaw := 0.0
@@ -12,7 +13,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
-	district_plate.bg_color = Color("09141ce8")
+	district_plate.bg_color = UI.SEA_GLASS
 	district_plate.set_corner_radius_all(7)
 
 func configure(rect: Rect2, scale_px_per_m: float, label_text: String) -> void:
@@ -31,12 +32,12 @@ func update_radar(pos: Vector3, yaw: float, pois: Array[Dictionary]) -> void:
 func _draw() -> void:
 	var center := size * 0.5
 	var radius := minf(size.x, size.y) * 0.46
-	draw_circle(center, radius + 3.0, Color("09141cd8"))
-	draw_circle(center, radius, Color("112330df"))
-	draw_arc(center, radius, 0.0, TAU, 48, Color("7be8cc88"), 2.0, true)
-	draw_arc(center, radius * 0.52, 0.0, TAU, 32, Color("6ca9b036"), 1.0, true)
-	draw_line(center + Vector2(-radius + 8, 0), center + Vector2(radius - 8, 0), Color("6ca9b024"), 1.0)
-	draw_line(center + Vector2(0, -radius + 8), center + Vector2(0, radius - 8), Color("6ca9b024"), 1.0)
+	var breath := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.002)
+	draw_circle(center, radius, UI.SEA_GLASS, true, -1.0, true)
+	draw_arc(center, radius, 0.0, TAU, 50, UI.GLASS_EDGE, 1.0, true)
+	draw_arc(center, radius * (0.46 + 0.05 * breath), 0.0, TAU, 32, Color(0.71, 0.91, 0.87, 0.13 + 0.08 * breath), 1.0, true)
+	draw_line(center + Vector2(-radius + 11, 0), center + Vector2(radius - 11, 0), Color("c5e9e42b"), 1.0)
+	draw_line(center + Vector2(0, -radius + 11), center + Vector2(0, radius - 11), Color("c5e9e42b"), 1.0)
 
 	# N compass tick
 	draw_string(font, center + Vector2(-5.0, -radius + 14.0), "N", HORIZONTAL_ALIGNMENT_CENTER, -1, 11, Color("9ef0d2"))
@@ -70,8 +71,8 @@ func _draw() -> void:
 			"portal":
 				col = Color("b6e9ff")
 				r = 4.4
-		draw_circle(pt, r + 1.4, Color("0a141c"))
-		draw_circle(pt, r, col)
+		draw_circle(pt, r * 0.78 + 0.7, Color("293f4db8"), true, -1.0, true)
+		draw_circle(pt, r * 0.78, col, true, -1.0, true)
 
 	# Player directional chevron
 	var fwd := Vector2(-sin(player_yaw), -cos(player_yaw))

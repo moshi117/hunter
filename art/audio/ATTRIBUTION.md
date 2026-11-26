@@ -18,6 +18,10 @@ air currents, rail movement, anchor chimes and menu feedback. All recordings
 use 48 kHz audio. The music is stereo. Spatial effects are mono sources
 positioned by Godot at runtime.
 
+`weather_rain.ogg` and `weather_wind.ogg` are original 16-second stereo loops
+made with circular filtered noise and synthesized raindrops. Use
+`--ambience-only` to regenerate those two files by themselves.
+
 Rebuild with Python 3, NumPy and FFmpeg with libvorbis enabled:
 
 ```sh

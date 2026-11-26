@@ -1,6 +1,7 @@
 extends SceneTree
 
 var target_scene := "all"
+var weather_id := "clear"
 var duration_sec := 60.0
 var min_fps := 120.0
 var max_p99 := 8.33
@@ -10,6 +11,8 @@ func _initialize() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--bench-scene="):
 			target_scene = arg.trim_prefix("--bench-scene=")
+		elif arg.begins_with("--bench-weather="):
+			weather_id = arg.trim_prefix("--bench-weather=")
 		elif arg.begins_with("--bench-duration="):
 			duration_sec = maxf(2.0, float(arg.trim_prefix("--bench-duration=")))
 		elif arg.begins_with("--min-fps="):
@@ -48,8 +51,9 @@ func _bench_district() -> Dictionary:
 	change_scene_to_file("res://district.tscn")
 	await scene_changed
 	_prepare_window()
-	await create_timer(1.2).timeout
 	var dist := current_scene
+	dist.hub.set_weather(weather_id, false)
+	await create_timer(1.2).timeout
 	dist.override_control = true
 	dist.puppet.position = Vector3(5.5, 0.0, 2.0)
 	dist.puppet.reset_physics_interpolation()
@@ -76,6 +80,7 @@ func _bench_open_district(scene_path: String, label_name: String) -> Dictionary:
 	await scene_changed
 	_prepare_window()
 	var dist := current_scene
+	dist.hub.set_weather(weather_id, false)
 	dist.override_control = true
 	if label_name == "district03":
 		dist.hub.street_events.rng.seed = 303

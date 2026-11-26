@@ -49,6 +49,7 @@ var district_hud: Control
 var detail: Label
 var action: Label
 var footer_hint: Label
+var footer_plate: Panel
 var story_button: Button
 var viewer_button: Button
 var dialogue: Panel
@@ -1142,26 +1143,21 @@ func make_interface() -> void:
 	district_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panels.add_child(district_hud)
 	district_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var banner := panel(Rect2(26, 27, 352, 103), "0d1822eb", "7be8cc66")
-	var hud_identity := story.get_hud_identity("city", false)
-	caption(str(hud_identity["title"]), Rect2(17, 10, 178, 29), 18, Color("eaf5e4"), banner)
-	caption("第七学区 · 二日站与风车公园", Rect2(17, 38, 319, 32), 21, TINT, banner)
-	caption("大霸星祭筹备期", Rect2(204, 9, 125, 26), 13, Color("a9c8b9"), banner)
-	detail = caption("按 M 打开导航/电车换乘 · 空格+Shift 屋顶跃迁", Rect2(17, 75, 324, 19), 13, Color("c1d7cb"), banner)
-	story_button = control("进入序章", Rect2(1054, 24, 192, 36), enter_story)
-	viewer_button = control("模型查看", Rect2(1032, 64, 116, 32), open_character_viewer)
-	control("电车导航 M", Rect2(1152, 64, 94, 32), func() -> void:
+	story_button = UI.glass_button(district_hud, "剧情", Rect2(982, 24, 74, 32), enter_story)
+	viewer_button = UI.glass_button(district_hud, "模型查看", Rect2(1064, 24, 102, 32), open_character_viewer)
+	UI.glass_button(district_hud, "导航 M", Rect2(1174, 24, 80, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active and not reading:
 			hub.open_map(puppet)
 	)
-	panel(Rect2(26, 652, 680, 41), "0d1822df", "7be8cc55")
-	footer_hint = caption("", Rect2(42, 659, 648, 25), 13)
-	preview = panel(Rect2(920, 624, 326, 68), "0d1c28ee", "7ef5c699")
-	action = caption("", Rect2(16, 8, 294, 49), 17, Color("e4f3e2"), preview)
-	preview.hide()
+	footer_plate = UI.glass(district_hud, Rect2(26, 658, 642, 32), false, 16)
+	footer_hint = UI.label(footer_plate, "", Rect2(13, 0, 616, 32), 12)
+	preview = UI.interaction_prompt(district_hud)
+	action = UI.porcelain_label(preview, "", Rect2(13, 0, 414, 42), 15)
+	action.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hub = OpenWorldHub.new()
 	add_child(hub)
 	hub.setup(self, district_hud, 7, "第七学区（昼）", 0.56)
+	detail = hub.atmosphere_label
 	GameSession.input.device_changed.connect(_on_input_changed)
 	GameSession.input.bindings_changed.connect(refresh_hints)
 	refresh_hints()
@@ -1176,7 +1172,7 @@ func _interact_prompt_key() -> String:
 func refresh_hints() -> void:
 	var ic: Node = GameSession.input
 	if is_instance_valid(story_button):
-		story_button.text = "进入序章　" + (ic.get_action_hint("pause", "gamepad", true) + "菜单" if ic.is_gamepad() else "↵")
+		story_button.text = "剧情" if ic.is_gamepad() else "剧情  ↵"
 	if is_instance_valid(viewer_button):
 		var mv: String = ic.get_action_hint("open_model_viewer", "", true)
 		viewer_button.text = "模型查看" if mv == "未绑定" else ("模型查看　" + mv)
@@ -1323,7 +1319,7 @@ func interact() -> void:
 	if use_live:
 		hub.street_population.dialogue_focus = dialogue_focus_point
 	stage.setup(conversation_layer, null if use_live else ArtLib.get_scene_backdrop("city"))
-	dialogue = panel(Rect2(148, 518, 984, 174), "10202af0", "7ce8cc88", conversation_layer)
+	dialogue = UI.glass(conversation_layer, Rect2(148, 528, 984, 154), true, 18)
 	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
 	var entry := story.get_dialogue_by_id(dialogue_id)
 	var line_data: Dictionary = entry.get("lines", [{}])[0] if not entry.is_empty() else {}
@@ -1332,13 +1328,15 @@ func interact() -> void:
 	if not at_notice:
 		stage.present(0, ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.62)
 	stage.show_speaker(speaker, ArtLib.get_portrait_for_line(speaker, remark))
-	caption(speaker, Rect2(26, 15, 710, 29), 20, Color("b2e1cc"), dialogue)
-	var line := caption(remark, Rect2(26, 51, 906, 72), 22, TINT, dialogue)
+	UI.porcelain_label(dialogue, speaker, Rect2(26, 13, 710, 25), 17)
+	var line := UI.porcelain_label(dialogue, remark, Rect2(26, 43, 906, 64), 21)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	dialogue_button = control("继续　" + _interact_prompt_key(), Rect2(806, 120, 148, 39), close_conversation, dialogue, true)
+	dialogue_button = UI.glass_button(dialogue, "继续  " + _interact_prompt_key(), Rect2(806, 109, 148, 33), close_conversation, true)
 	dialogue_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(hub):
+		hub.note_input(event)
 	if is_instance_valid(rebind_panel):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -1649,7 +1647,7 @@ func end_practice_combat(cleared: bool) -> void:
 	if active_combat_zone == "street_event":
 		hub.street_events.finish_spar(cleared)
 	if is_instance_valid(detail):
-		detail.text = "演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游"
+		hub.show_toast("演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游")
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:
 	terrain_trace.from = from + Vector3.UP * 0.87
@@ -1866,11 +1864,9 @@ func _process(delta: float) -> void:
 		if combat_message_time == 0.0 and is_instance_valid(combat_flash_label):
 			combat_flash_label.text = ""
 		update_combat_hud()
-	var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
-	var street_hint: String = hub.street_prompt(puppet.global_position) if not combat_active and not blocked_ui and is_instance_valid(hub) else ""
-	preview.visible = not combat_active and not blocked_ui and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal() or is_instance_valid(near_trial) or not street_hint.is_empty())
-	if preview.visible:
-		var prompt_label := ""
+	var prompt_label := ""
+	if not combat_active and not blocked_ui:
+		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position)
 		if is_instance_valid(near_trial):
 			prompt_label = "开启限时试跑 · " + str(near_trial.trial_title)
 		elif near_notice():
@@ -1878,14 +1874,12 @@ func _process(delta: float) -> void:
 		elif near_assistant():
 			prompt_label = "和相原聊聊"
 		elif near_cafe_portal():
-			prompt_label = "进入家庭餐厅（序章）"
+			prompt_label = "进入家庭餐厅"
 		elif near_station_portal():
-			prompt_label = "二日站电车换乘 / 锚点地图"
+			prompt_label = "二日站 · 电车与锚点"
 		else:
-			prompt_label = street_hint
-		action.text = "%s　%s" % [_interact_prompt_key(), prompt_label]
-	if detail_seen:
-		detail.text = "已阅 · 二日站试跑通告"
+			prompt_label = hub.street_prompt(puppet.global_position)
+	hub.update_exploration_ui(delta, puppet.desire.length_squared() > 0.01 or manual_camera, footer_plate, preview, action, prompt_label, _interact_prompt_key() if not prompt_label.is_empty() else "")
 
 func grab(tag: String) -> void:
 	if capture_dir.is_empty():
@@ -1897,9 +1891,20 @@ func benchmark() -> void:
 	var synchronize := "--synced" in OS.get_cmdline_user_args()
 	if not synchronize:
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
-	await get_tree().create_timer(2.5).timeout
+	if not capture_dir.is_empty():
+		hub.set_weather("clear", false)
+	await get_tree().create_timer(4.8 if not capture_dir.is_empty() else 2.5).timeout
 	await grab("district-entry")
 	if not capture_dir.is_empty():
+		hub.set_weather("rain", false)
+		await get_tree().create_timer(1.4).timeout
+		await grab("district-rain")
+		hub.open_map(puppet)
+		await get_tree().create_timer(0.3).timeout
+		await grab("district-weather-map")
+		hub.close_map()
+		hub.set_weather("clear", false)
+		await get_tree().create_timer(0.95).timeout
 		puppet.position = NOTICE_POINT + Vector3(0.92, 0, 0.97)
 		pivot.position = puppet.position + Vector3(0, 1.07, 0)
 		puppet.reset_physics_interpolation()

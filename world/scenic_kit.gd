@@ -560,6 +560,7 @@ static func add_glass_skybridge_canopy(art: Node3D, center: Vector3, span_x: flo
 
 static func add_ambient_particles(parent: Node3D, center: Vector3, box_extents: Vector3, amount: int = 90, tint_hex: String = "ffdbe8") -> GPUParticles3D:
 	var p := GPUParticles3D.new()
+	p.add_to_group("district_weather_petals")
 	p.position = center
 	p.amount = amount
 	p.lifetime = 7.5

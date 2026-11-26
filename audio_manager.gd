@@ -55,6 +55,11 @@ var _click: AudioStreamPlayer
 var _accent: AudioStreamPlayer
 var _cabin: AudioStreamPlayer
 var _rail: AudioStreamPlayer3D
+var _weather_scene: Node
+var _weather_id := ""
+var _weather_voices: Dictionary = {}
+var _weather_gain := Vector2.ZERO
+var _weather_fade: Tween
 var _rng := RandomNumberGenerator.new()
 
 func _ready() -> void:
@@ -137,6 +142,7 @@ func _scene_changed() -> void:
 	elif scene.scene_file_path != "res://main.tscn":
 		base_track = "menu"
 	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
+	_crossfade_weather(_weather_id if _weather_scene == scene else "")
 	end_rail_transit()
 	if _enabled:
 		_set_dodge_filter(false)
@@ -153,6 +159,59 @@ func set_open_world_time(scene: Node, time_id: String) -> void:
 	if get_tree().current_scene == scene:
 		base_track = time_id
 		_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
+
+func set_weather_ambience(scene: Node, weather_id: String) -> void:
+	_weather_scene = scene
+	_weather_id = weather_id
+	if get_tree().current_scene == scene:
+		_crossfade_weather(weather_id)
+
+func _crossfade_weather(weather_id: String) -> void:
+	if not _enabled:
+		return
+	var target := Vector2.ZERO
+	match weather_id:
+		"rain": target.y = 0.42
+		"clear": target.x = 0.16
+		"cloudy": target.x = 0.20
+		"sakura_breeze": target.x = 0.34
+	if is_instance_valid(_weather_fade):
+		_weather_fade.kill()
+	var names := ["wind", "rain"]
+	for i in names.size():
+		if target[i] <= 0.0:
+			continue
+		var key: String = names[i]
+		if not _weather_voices.has(key):
+			var voice := _new_2d("WorldAudio", -80.0)
+			var stream := load(AUDIO_PATH + "weather_" + key + ".ogg") as AudioStreamOggVorbis
+			stream.loop = true
+			voice.stream = stream
+			_weather_voices[key] = voice
+		var voice: AudioStreamPlayer = _weather_voices[key]
+		if not voice.playing:
+			voice.play()
+	if _weather_voices.is_empty():
+		return
+	_weather_fade = create_tween().set_ignore_time_scale(true)
+	_weather_fade.tween_method(_apply_weather_gain, _weather_gain, target, MUSIC_FADE_SECONDS).set_trans(Tween.TRANS_SINE)
+	_weather_fade.tween_callback(func() -> void:
+		for i in names.size():
+			if target[i] == 0.0 and _weather_voices.has(names[i]):
+				_weather_voices[names[i]].stop()
+	)
+
+func _apply_weather_gain(gain: Vector2) -> void:
+	_weather_gain = gain
+	if _weather_voices.has("wind"):
+		_weather_voices["wind"].volume_db = linear_to_db(maxf(gain.x, 0.0001))
+	if _weather_voices.has("rain"):
+		_weather_voices["rain"].volume_db = linear_to_db(maxf(gain.y, 0.0001))
+
+func play_interaction_hint() -> void:
+	if _enabled:
+		_hover.stream = _sample("ui_hover")
+		_hover.play()
 
 func set_story_music(location: String) -> void:
 	match location:

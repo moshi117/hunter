@@ -13,6 +13,7 @@ const TimeTrialScript = preload("res://world/time_trial.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const StreetPopulation = preload("res://world/street_population.gd")
 const StreetEvents = preload("res://world/street_events.gd")
+const Weather = preload("res://world/weather_controller.gd")
 
 const DRINK_PRICE := 1
 const DRINK_HEAL := 32
@@ -29,6 +30,10 @@ var district_id := 7
 var district_title := "第七学区"
 var half_extent := 118.0
 var current_time_slot := "day"
+var weather: Weather
+var atmosphere_label: Label
+var forecast_label: Label
+var controls_idle := 0.0
 var world_root: Node3D
 var ui_parent: Control
 var world_env_ref: WorldEnvironment
@@ -87,36 +92,33 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 
 	# Top-center horizontal compass bar
 	compass = CompassBar.new()
-	compass.configure(Rect2(440, 14, 400, 32))
+	compass.configure(Rect2(480, 23, 320, 27))
 	ui_parent.add_child(compass)
 
-	# 3D-projected floating waypoint diamond + distance label
-	waypoint_marker = Control.new()
-	waypoint_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	waypoint_marker.size = Vector2(200, 34)
-	ui_parent.add_child(waypoint_marker)
-	waypoint_label = UI.label(waypoint_marker, "", Rect2(0, 0, 200, 30), 13, Color("ffe88a"))
+	waypoint_marker = UI.glass(ui_parent, Rect2(1033, 499, 221, 33), true, 16)
+	waypoint_label = UI.porcelain_label(waypoint_marker, "", Rect2(12, 0, 197, 33), 12)
 	waypoint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	waypoint_marker.hide()
 
 	minimap = MinimapWidget.new()
-	minimap.configure(Rect2(1108, 126, 152, 164), world_scale_px, dist_short)
+	minimap.configure(Rect2(1113, 544, 139, 139), world_scale_px, "")
 	ui_parent.add_child(minimap)
 
-	explore_pill = UI.panel(ui_parent, Rect2(1108, 296, 152, 55), Color("0d1c27df"), Color("7ce8cc66"))
-	explore_label = UI.label(explore_pill, "探索 0 / 0", Rect2(8, 3, 136, 26), 13, UI.MINT)
-	explore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	point_label = UI.label(explore_pill, "", Rect2(8, 28, 136, 21), 13, Color("dcbcff"))
-	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	explore_pill = UI.glass(ui_parent, Rect2(26, 24, 242, 83))
+	UI.porcelain_label(explore_pill, dist_short.get_slice("（", 0), Rect2(15, 8, 210, 25), 19)
+	atmosphere_label = UI.porcelain_label(explore_pill, "", Rect2(15, 34, 211, 20), 13)
+	explore_label = UI.porcelain_label(explore_pill, "探索 0/0", Rect2(15, 56, 118, 19), 12, UI.SOFT_INK)
+	point_label = UI.porcelain_label(explore_pill, "", Rect2(132, 56, 95, 19), 12, UI.SOFT_INK)
+	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_refresh_points()
 
-	trial_banner = UI.panel(ui_parent, Rect2(440, 62, 400, 42), Color("162430ee"), Color("ffcf5caa"))
+	trial_banner = UI.glass(ui_parent, Rect2(440, 62, 400, 42), false)
 	trial_label = UI.label(trial_banner, "", Rect2(14, 4, 372, 32), 16, Color("ffe38a"))
 	trial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	trial_banner.hide()
 
-	toast_panel = UI.panel(ui_parent, Rect2(374, 114, 532, 44), Color("0c1c28ee"), Color("7ef5c6aa"))
-	toast_label = UI.label(toast_panel, "", Rect2(16, 4, 500, 34), 16, UI.MINT)
+	toast_panel = UI.glass(ui_parent, Rect2(398, 111, 484, 36))
+	toast_label = UI.porcelain_label(toast_panel, "", Rect2(12, 0, 460, 36), 14)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_panel.hide()
 	_setup_street(reg)
@@ -204,22 +206,83 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 		set_time_of_day(GameSession.open_world_time_slot, false)
 	else:
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
+	weather = Weather.new()
+	weather.name = "WeatherController"
+	world_root.add_child(weather)
+	weather.configure(world_env, sun)
+	weather.register_scene_geometry.call_deferred(world_root.get_node("DistrictMeshes"))
+	weather.changed.connect(_on_weather_changed)
+	var saved: String = GameSession.district_weather.get(str(district_id), "")
+	weather.set_weather(saved if not saved.is_empty() else "clear", not saved.is_empty(), true)
 
 func _refresh_quality() -> void:
+	if is_instance_valid(weather):
+		weather.restore_atmosphere()
 	if is_instance_valid(world_env_ref):
 		WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
 	WorldRegistry.apply_sun_quality(sun_ref)
+	_rebase_weather()
 
 func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):
 		return
 	current_time_slot = time_id
 	GameSession.open_world_time_slot = time_id
+	if is_instance_valid(weather):
+		weather.restore_atmosphere()
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
+	_rebase_weather()
+	_refresh_atmosphere_label()
 	GameSession.audio.set_open_world_time(world_root, time_id)
 	time_of_day_changed.emit(time_id)
 	if show_notice:
 		show_toast("学区时段已切换 · " + WorldRegistry.get_time_label(time_id))
+
+func _rebase_weather() -> void:
+	if is_instance_valid(weather):
+		weather.capture_atmosphere()
+		weather.refresh_budget()
+		weather.refresh_look(true)
+
+func set_weather(weather_id: String, persist: bool = true) -> void:
+	if weather_id.is_empty():
+		weather.set_weather(weather.current, false)
+	elif weather_id in WorldRegistry.WEATHER_IDS:
+		weather.set_weather(weather_id, true)
+	else:
+		return
+	if persist:
+		GameSession.set_district_weather(district_id, weather_id)
+
+func _on_weather_changed(weather_id: String) -> void:
+	_refresh_atmosphere_label()
+	_refresh_forecast()
+	GameSession.audio.set_weather_ambience(world_root, weather_id)
+
+func _refresh_atmosphere_label() -> void:
+	var time_label: String = {"day": "正午", "evening": "傍晚", "night": "夜间"}.get(current_time_slot, "正午")
+	var current: String = weather.current if is_instance_valid(weather) else "clear"
+	atmosphere_label.text = "%s  /  %s" % [time_label, WorldRegistry.weather_name(current)]
+
+func note_input(event: InputEvent) -> void:
+	if event.is_pressed() or (event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
+		controls_idle = 0.0
+
+func update_exploration_ui(delta: float, moving: bool, footer: Control, prompt: Control, caption: Label, text: String, key: String) -> void:
+	controls_idle = 0.0 if moving else minf(controls_idle + delta, 4.2)
+	footer.modulate.a = lerpf(footer.modulate.a, 1.0 if controls_idle < 4.0 else 0.20, 1.0 - exp(-delta * 7.0))
+	if text.is_empty():
+		prompt.hide()
+	elif not prompt.visible:
+		caption.text = "%s   %s" % [key, text]
+		prompt.show()
+		prompt.scale = Vector2.ONE * 0.93
+		UI.pop_in(prompt)
+		prompt.create_tween().tween_property(prompt, "scale", Vector2.ONE, 0.17).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		if controls_idle > 0.0 or moving:
+			GameSession.audio.play_interaction_hint()
+	else:
+		caption.text = "%s   %s" % [key, text]
 
 func register_rotor(node: Node3D, speed: float = 0.72) -> void:
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -459,8 +522,7 @@ func _refresh_explore_counter() -> void:
 	for t in trials:
 		if is_instance_valid(t) and GameSession.is_trial_cleared(str(t.trial_id)):
 			got += 1
-	var pct := int(round(float(got) * 100.0 / maxf(1.0, float(total))))
-	explore_label.text = "探索 %d/%d (%d%%)" % [got, total, pct]
+	explore_label.text = "探索 %d/%d" % [got, total]
 
 func show_toast(msg: String, duration: float = 2.6) -> void:
 	if not is_instance_valid(toast_panel) or not is_instance_valid(toast_label):
@@ -500,6 +562,8 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
 	street_population.tick(delta, player_pos)
+	if is_instance_valid(weather):
+		weather.tick(delta, player_pos, cam, ui_parent.is_visible_in_tree() and not is_map_open() and not transit_in_progress)
 
 	for r in rotors:
 		var n: Node3D = r["node"]
@@ -581,21 +645,12 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 		nav_pos = running_trial.get_active_ring_pos()
 		nav_label = "试跑光环 %d/%d" % [running_trial.current_ring + 1, running_trial.ring_points.size()]
 
-	# Update 3D-projected on-screen waypoint badge
-	if is_instance_valid(waypoint_marker):
-		var use_cam := cam if is_instance_valid(cam) else world_root.get_viewport().get_camera_3d()
-		if nav_pos.is_finite() and is_instance_valid(use_cam) and not use_cam.is_position_behind(nav_pos + Vector3.UP * 1.6):
-			var sp := use_cam.unproject_position(nav_pos + Vector3.UP * 1.6)
-			var dist_m := int(round(player_pos.distance_to(nav_pos)))
-			waypoint_label.text = "◆ %s · %dm" % [nav_label, dist_m]
-			waypoint_marker.position = Vector2(clampf(sp.x - 100.0, 24.0, 1056.0), clampf(sp.y - 18.0, 62.0, 620.0))
-			waypoint_marker.show()
-		else:
-			waypoint_marker.hide()
-
 	_radar_clock += delta
 	if _radar_clock >= 0.05:
 		_radar_clock = 0.0
+		waypoint_marker.visible = nav_pos.is_finite()
+		if waypoint_marker.visible:
+			waypoint_label.text = "%s · %dm" % [nav_label, roundi(player_pos.distance_to(nav_pos))]
 		if is_instance_valid(minimap):
 			minimap.update_radar(player_pos, player_yaw, pois)
 		if is_instance_valid(compass):
@@ -692,10 +747,11 @@ func open_map(player: CharacterBody3D) -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	map_layer = UI.curtain(ui_parent)
-	var card := UI.panel(map_layer, Rect2(84, 46, 1112, 628), Color("0c1824f4"), Color("7be8cc88"))
+	map_layer.color = Color("203b5087")
+	var card := UI.glass(map_layer, Rect2(84, 46, 1112, 628), true, 20)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "学园都市开放世界导航  ·  空间地图 / 电车换乘 / 时段调节", Rect2(28, 18, 820, 36), 24, UI.TEXT)
-	UI.label(card, "当前：%s   |   点击左侧地图已解锁锚点瞬时传送，点击其他标点追踪路线" % district_title, Rect2(28, 56, 940, 22), 14, UI.MUTED)
+	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 820, 36), 25)
+	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 920, 22), 14, UI.SOFT_INK)
 
 	# Left column: Interactive 2D Spatial District Map Canvas
 	var canvas := DistrictMapCanvas.new()
@@ -710,12 +766,14 @@ func open_map(player: CharacterBody3D) -> void:
 	card.add_child(canvas)
 
 	# Map legend + quick anchor bar under canvas
-	UI.label(card, "薄荷 锚点  冰蓝 电车  金 情报/试跑  橙 切磋  青 风场  ◆ 紫 街头事件", Rect2(28, 502, 495, 22), 12, UI.MUTED)
-	var ax := 28.0
-	for a in anchors:
+	UI.porcelain_label(card, "薄荷 锚点   冰蓝 电车   金 情报与试跑   橙 切磋   紫 街头事件", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
+	for index in mini(anchors.size(), 6):
+		var a: Dictionary = anchors[index]
 		var aid := str(a["id"])
 		var unlocked := GameSession.is_anchor_unlocked(aid)
-		var btn := UI.button(card, ("✦ " if unlocked else "◇ ") + str(a["title"]), Rect2(ax, 530, 146, 36), func() -> void:
+		var x := 28.0 + float(index % 3) * 160.0
+		var y := 530.0 + floorf(float(index) / 3.0) * 38.0
+		var btn := UI.glass_button(card, ("✦ " if unlocked else "◇ ") + str(a["title"]), Rect2(x, y, 154, 34), func() -> void:
 			if unlocked:
 				fast_travel_to(aid, player)
 			else:
@@ -723,61 +781,79 @@ func open_map(player: CharacterBody3D) -> void:
 				close_map()
 		)
 		btn.add_theme_font_size_override("font_size", 12)
-		ax += 152.0
-		if ax > 490.0:
-			break
 
-	# Right column top: Time-of-Day Clock (Genshin Paimon-style instant atmosphere switch)
-	UI.panel(card, Rect2(526, 92, 558, 96), Color("112331cc"), Color("6ca8b044"))
-	UI.label(card, "学区时段调节（即时切换天空与光照）", Rect2(544, 102, 420, 24), 15, Color("ffd980"))
+	UI.porcelain_label(card, "学区时段", Rect2(540, 91, 440, 23), 16)
 	var slots := WorldRegistry.get_time_slots()
 	for i in range(slots.size()):
 		var slot: Dictionary = slots[i]
 		var sid := str(slot["id"])
 		var active_slot := sid == current_time_slot
-		var t_btn := UI.button(card, "%s %s" % [str(slot["label"]), str(slot["clock"])], Rect2(544 + i * 176, 134, 166, 40), func() -> void:
+		var t_btn := UI.glass_button(card, "%s %s" % [str(slot["label"]), str(slot["clock"])], Rect2(540 + i * 182, 117, 174, 34), func() -> void:
 			set_time_of_day(sid, true)
 			close_map()
 			open_map(player)
 		, active_slot)
 		t_btn.add_theme_font_size_override("font_size", 14)
 
-	# Right column bottom: Data-driven Cross-District Railcar Switching
-	UI.panel(card, Rect2(526, 200, 558, 366), Color("112331cc"), Color("6ca8b044"))
-	UI.label(card, "学区电车环线（选择开放学区发车）", Rect2(544, 212, 450, 24), 15, Color("86e4ff"))
+	UI.porcelain_label(card, "学区天气调节", Rect2(540, 172, 280, 22), 16)
+	var weather_group := ButtonGroup.new()
+	for i in WorldRegistry.WEATHER_IDS.size():
+		var id: String = WorldRegistry.WEATHER_IDS[i]
+		var option := UI.glass_button(card, WorldRegistry.weather_name(id), Rect2(540 + i * 109, 198, 101, 34), set_weather.bind(id))
+		option.toggle_mode = true
+		option.button_group = weather_group
+		option.set_pressed_no_signal(weather.manual and weather.current == id)
+	var auto := UI.glass_button(card, "自动", Rect2(976, 198, 96, 34), set_weather.bind(""))
+	auto.toggle_mode = true
+	auto.button_group = weather_group
+	auto.set_pressed_no_signal(not weather.manual)
+	forecast_label = UI.porcelain_label(card, "", Rect2(540, 236, 532, 26), 13, UI.SOFT_INK)
+	_refresh_forecast()
+
+	UI.porcelain_label(card, "环线电车", Rect2(540, 278, 450, 24), 16)
 	var first_btn: Button = null
 	var all_districts := WorldRegistry.get_all_districts()
-	var row_y := 244.0
+	var row_y := 306.0
 	for d in all_districts:
-		if row_y > 510.0:
+		if row_y > 531.0:
 			break
 		var did := int(d["id"])
 		var playable := bool(d.get("playable", false))
 		var is_here := did == district_id
 		var suffix := "（当前）" if is_here else ("" if playable else "（后续开放）")
-		var btn := UI.button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(544, row_y, 522, 40), func() -> void:
+		var btn := UI.glass_button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(540, row_y, 534, 36), func() -> void:
 			travel_to_district(did)
 		, playable and not is_here and first_btn == null)
 		btn.disabled = is_here or not playable
 		btn.add_theme_font_size_override("font_size", 14)
 		if playable and not is_here and first_btn == null:
 			first_btn = btn
-		UI.label(card, str(d["desc"]), Rect2(550, row_y + 42, 512, 20), 12, UI.MUTED)
-		row_y += 66.0
+		row_y += 44.0
 
-	var clear_pin_btn := UI.button(card, "清除追踪标记", Rect2(686, 576, 176, 38), func() -> void:
+	var clear_pin_btn := UI.glass_button(card, "清除追踪标记", Rect2(686, 576, 176, 38), func() -> void:
 		clear_waypoint()
 		close_map()
 	)
 	clear_pin_btn.disabled = tracked_pin_id.is_empty()
-	var close_btn := UI.button(card, "关闭导航 (M / Esc)", Rect2(878, 576, 206, 38), close_map)
+	var close_btn := UI.glass_button(card, "关闭导航   M / Esc", Rect2(878, 576, 206, 38), close_map)
 	if is_instance_valid(first_btn):
 		first_btn.grab_focus()
 	else:
 		close_btn.grab_focus()
 	UI.pop_in(card)
 
+func _refresh_forecast() -> void:
+	if not is_instance_valid(forecast_label):
+		return
+	var current := WorldRegistry.weather_name(weather.current)
+	if weather.manual:
+		forecast_label.text = "当前 %s   /   已锁定 · 选择自动可恢复预报" % current
+	else:
+		forecast_label.text = "当前 %s   /   约 %d 分钟后 %s" % [current, ceili(weather.seconds_left / 60.0), WorldRegistry.weather_name(weather.next_weather())]
+
 func close_map() -> void:
 	if is_instance_valid(map_layer):
+		map_layer.hide()
 		map_layer.queue_free()
 		map_layer = null
+		forecast_label = null

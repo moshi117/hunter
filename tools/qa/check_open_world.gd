@@ -34,6 +34,8 @@ func _run_all() -> void:
 	var prev_nodes: Array[String] = gs.collected_world_nodes.duplicate()
 	var prev_trials: Dictionary = gs.completed_trials.duplicate(true)
 	var prev_ow_time: String = gs.open_world_time_slot
+	var prev_weather: Dictionary = gs.district_weather.duplicate()
+	gs.district_weather.clear()
 	var prev_points: int = gs.exploration_points
 
 	if not expect(WorldRegistry.get_playable_districts().size() == 4 and WorldRegistry.get_all_districts().size() >= 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads four playable districts, expansion slots, and three time slots"):
@@ -96,6 +98,28 @@ func _run_all() -> void:
 	if not expect(d7.hub.current_time_slot == "evening" and gs.open_world_time_slot == "evening" and gs.audio.requested_track == "evening", "Time-of-day switches atmosphere and BGM to evening"):
 		return
 	d7.hub.set_time_of_day("day", false)
+	d7.hub.open_map(d7.puppet)
+	var rain_button: Button
+	for candidate: Button in d7.hub.map_layer.find_children("*", "Button", true, false):
+		if candidate.text == "学园细雨":
+			rain_button = candidate
+			break
+	if not expect(is_instance_valid(rain_button), "map has the four weather controls"):
+		return
+	rain_button.pressed.emit()
+	if not expect(d7.hub.weather.current == "rain" and d7.hub.weather.manual and gs.district_weather.get("7") == "rain" and d7.hub.forecast_label.text.contains("已锁定"), "map selects and locks district rain"):
+		return
+	d7.hub.close_map()
+	var rain_exposure: float = d7.hub.world_env_ref.environment.tonemap_exposure
+	d7.hub.set_time_of_day("evening", false)
+	if not expect(d7.hub.weather.current == "rain" and is_equal_approx(d7.hub.world_env_ref.environment.tonemap_exposure, rain_exposure), "time changes preserve weather without stacking exposure"):
+		return
+	d7.hub.set_time_of_day("day", false)
+	d7.hub.set_weather("sakura_breeze", false)
+	d7.hub.set_weather("", false)
+	d7.hub.weather.tick(241.0, d7.puppet.global_position, d7.camera, true)
+	if not expect(d7.hub.weather.current == "clear" and not d7.hub.weather.manual, "auto weather advances to the forecast state"):
+		return
 	d7.hub.set_waypoint("d7_garden_gate", "学舍之园外墙门岗", Vector3(-46.0, 0.0, 62.0))
 	if not expect(d7.hub.tracked_pin_id == "d7_garden_gate", "Manual waypoint tracking sets active pin"):
 		return
@@ -161,6 +185,8 @@ func _run_all() -> void:
 	await scene_changed
 	await tick(14)
 	var d15 := current_scene
+	if not expect(d15.hub.weather.current == "clear" and not d15.hub.weather.manual, "weather selection is scoped to its district"):
+		return
 	if not expect(d15.district_id == 15 and d15.hub.anchors.size() == 3 and d15.hub.collectibles.size() == 4, "District 15 loads with 3 anchors and 4 collectibles"):
 		return
 	if not expect(d15.puppet.is_on_floor() and d15.puppet.global_position.y > -0.2, "District 15 player stands solidly on ground (floor=%s y=%.2f)" % [d15.puppet.is_on_floor(), d15.puppet.global_position.y]):
@@ -292,6 +318,8 @@ func _run_all() -> void:
 	await tick(4)
 	if not expect(current_scene.name == "District" or "NOTICE_POINT" in current_scene, "Railcar returns cleanly to District 7"):
 		return
+	if not expect(current_scene.hub.weather.current == "rain" and current_scene.hub.weather.manual, "rail return restores the saved district selection"):
+		return
 	await create_timer(2.6).timeout
 
 	# 3. Verify SaveManager preserves unlocked_anchors, collected_world_nodes, completed_trials & open_world_time_slot
@@ -303,6 +331,7 @@ func _run_all() -> void:
 		"completed_trials": {"d7_skyrun": 18.4},
 		"exploration_points": 15,
 		"open_world_time_slot": "evening",
+		"district_weather": {"7": "rain", "15": "sakura_breeze", "11": "invalid"},
 	})
 	var migrated: Dictionary = gs.save_manager.migrate_save(payload)
 	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1") and migrated.get("completed_trials", {}).has("d7_skyrun") and str(migrated.get("open_world_time_slot", "")) == "evening" and migrated["exploration_points"] == 15, "SaveManager preserves exploration progress and point balance"):
@@ -311,9 +340,16 @@ func _run_all() -> void:
 	gs.save_manager.set_isolated_save_path(isolated)
 	migrated["checkpoint_id"] = "chapter_test_checkpoint"
 	var wrote: Error = gs.save_manager.save_to(isolated, migrated)
+	gs._apply_saved_exploration(migrated)
 	gs.exploration_points = 17
 	gs.award_exploration_points(2)
 	var persisted: Dictionary = gs.save_manager.load_from(isolated)
+	if not expect(persisted.get("district_weather", {}) == {"7": "rain", "15": "sakura_breeze"}, "disk save keeps valid district weather and drops invalid values"):
+		return
+	gs._apply_saved_exploration(persisted)
+	gs.set_district_weather(7, "cloudy")
+	if not expect(gs.save_manager.load_from(isolated).get("district_weather", {}) == {"7": "cloudy", "15": "sakura_breeze"}, "changing weather saves this district without replacing another"):
+		return
 	gs.save_manager.delete_save(isolated)
 	gs.save_manager.reset_save_path()
 	if not expect(wrote == OK and persisted.get("exploration_points", -1) == 19 and persisted.get("checkpoint_id", "") == "chapter_test_checkpoint", "event autosave updates balance without replacing chapter checkpoint"):
@@ -354,8 +390,9 @@ func _run_all() -> void:
 	gs.collected_world_nodes = prev_nodes
 	gs.completed_trials = prev_trials
 	gs.open_world_time_slot = prev_ow_time
+	gs.district_weather = prev_weather
 	gs.exploration_points = prev_points
-	print("OPEN_WORLD_CHECK_OK: rail 7->15->11->03->7, district 03 content, street events, vending, pedestrian culling, save persistence, and existing roam/combat features verified")
+	print("OPEN_WORLD_CHECK_OK: district rail loop, weather controls and persistence, street events, vending, pedestrian culling, exploration and combat verified")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()

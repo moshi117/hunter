@@ -1,5 +1,7 @@
 extends Node
 
+const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
+
 const SCHEMA_VERSION := 1
 const DEFAULT_SAVE_PATH := "user://save_slot_1.json"
 const BENCH_OR_QA_FLAGS := [
@@ -242,6 +244,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(raw.get("district_weather", {})),
 		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
 	}
 
@@ -304,6 +307,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(params.get("district_weather", {})),
 		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),
 	}
 

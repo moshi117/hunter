@@ -41,6 +41,7 @@ var collected_world_nodes: Array[String] = []
 var completed_trials: Dictionary = {}
 var exploration_points := 0
 var open_world_time_slot := ""
+var district_weather: Dictionary = {}
 var current_open_district := 7
 var encounter_path := ""
 var display_settings: Node
@@ -165,6 +166,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"completed_trials": completed_trials.duplicate(true),
 		"exploration_points": exploration_points,
 		"open_world_time_slot": open_world_time_slot,
+		"district_weather": district_weather.duplicate(),
 	})
 
 func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
@@ -289,6 +291,17 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	completed_trials = saved_trials.duplicate(true) if saved_trials is Dictionary else {}
 	exploration_points = SaveManager.sanitize_exploration_points(payload.get("exploration_points", 0))
 	open_world_time_slot = str(payload.get("open_world_time_slot", ""))
+	district_weather = WorldRegistry.sanitize_weather_selection(payload.get("district_weather", {}))
+
+func set_district_weather(district_id: int, weather_id: String) -> void:
+	var key := str(district_id)
+	if weather_id.is_empty():
+		district_weather.erase(key)
+	elif weather_id in WorldRegistry.WEATHER_IDS:
+		district_weather[key] = weather_id
+	else:
+		return
+	_save_exploration()
 
 func award_exploration_points(amount: int) -> void:
 	if amount > 0:
@@ -312,6 +325,7 @@ func _save_exploration() -> void:
 	payload["collected_world_nodes"] = collected_world_nodes.duplicate()
 	payload["completed_trials"] = completed_trials.duplicate(true)
 	payload["open_world_time_slot"] = open_world_time_slot
+	payload["district_weather"] = district_weather.duplicate()
 	payload["exploration_points"] = exploration_points
 	save_manager.auto_save(payload)
 

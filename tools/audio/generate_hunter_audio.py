@@ -291,19 +291,51 @@ def write_wave(path, signal):
         file.writeframes(pcm(signal).tobytes())
 
 
+def weather_loop(kind):
+    rng = np.random.default_rng(9183 if kind == "rain" else 9184)
+    t = time(16)
+    depth = noise(t, rng, 45, 560)
+    if kind == "wind":
+        breath = 0.66 + 0.18 * oscillator(3 / 16, t, 0.9) + 0.16 * oscillator(5 / 16, t)
+        bed = (0.67 * depth + 0.25 * noise(t, rng, 290, 1650)) * breath
+        sides = 0.17 * noise(t, rng, 120, 1100) * breath
+    else:
+        bed = 0.24 * depth + 0.54 * noise(t, rng, 280, 5100) + 0.10 * noise(t, rng, 1820, 9200)
+        sides = 0.24 * noise(t, rng, 360, 4600)
+    track = np.column_stack((bed + sides, bed - sides))
+    if kind == "rain":
+        for _ in range(98):
+            tail = time(rng.uniform(0.018, 0.10))
+            drop = (oscillator(rng.uniform(620, 3250), tail) * 0.23 + noise(tail, rng, 1100, 6300) * 0.66)
+            drop *= np.exp(-rng.uniform(65, 155) * tail) * fade(tail, 0.001, 0.013)
+            indexes = (rng.integers(len(t)) + np.arange(len(tail))) % len(t)
+            pan = rng.uniform(0.24, 0.76)
+            track[indexes] += drop[:, None] * rng.uniform(0.24, 0.86) * np.array([pan, 1 - pan])
+    return master(track, rms=0.135 if kind == "rain" else 0.10, peak=0.60)
+
+
+def encode_ogg(path, track, ffmpeg):
+    subprocess.run([ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
+                    "-c:a", "libvorbis", "-q:a", "7", str(path)],
+                   input=pcm(track).tobytes(), check=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ffmpeg", default="ffmpeg")
     parser.add_argument("--sample", type=Path, help="Optional stereo compilation of the five original themes")
+    parser.add_argument("--ambience-only", action="store_true", help="Render only the two weather loops")
     args = parser.parse_args()
     DESTINATION.mkdir(parents=True, exist_ok=True)
+    for kind in ("rain", "wind"):
+        encode_ogg(DESTINATION / f"weather_{kind}.ogg", weather_loop(kind), args.ffmpeg)
+    if args.ambience_only:
+        return
     excerpts = []
     for index, name in enumerate(SCORES):
         track = compose(name, 5120 + index)
-        subprocess.run([args.ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
-                        "-f", "s16le", "-ar", str(RATE), "-ac", "2", "-i", "pipe:0",
-                        "-c:a", "libvorbis", "-q:a", "7", str(DESTINATION / f"{name}.ogg")],
-                       input=pcm(track).tobytes(), check=True)
+        encode_ogg(DESTINATION / f"{name}.ogg", track, args.ffmpeg)
         print(f"{name:18} {len(track) / RATE:5.2f}s stereo, peak {np.max(np.abs(track)):.3f}", flush=True)
         excerpt = track[:RATE * 7].copy()
         excerpt *= fade(time(7), 0.18, 0.35)[:, None]

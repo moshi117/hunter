@@ -1,6 +1,27 @@
 extends RefCounted
 
 const CATALOG_PATH := "res://data/world/districts.json"
+const WEATHER_IDS := ["clear", "cloudy", "rain", "sakura_breeze"]
+const WEATHER_NAMES := {"clear": "晴朗微风", "cloudy": "薄云", "rain": "学园细雨", "sakura_breeze": "花吹雪"}
+const WEATHER_LEVELS := {
+	"clear": Vector3(0.0, 0.0, 0.16),
+	"cloudy": Vector3(0.55, 0.0, 0.0),
+	"rain": Vector3(1.0, 1.0, 0.0),
+	"sakura_breeze": Vector3(0.10, 0.0, 1.0),
+}
+
+static func weather_name(weather_id: String) -> String:
+	return WEATHER_NAMES.get(weather_id, WEATHER_NAMES["clear"])
+
+static func sanitize_weather_selection(raw: Variant) -> Dictionary:
+	var selections := {}
+	if raw is Dictionary:
+		for district in raw:
+			var code := str(district)
+			var id := str(raw[district])
+			if code.is_valid_int() and int(code) >= 1 and int(code) <= 23 and id in WEATHER_IDS:
+				selections[str(int(code))] = id
+	return selections
 
 static var _cache: Dictionary = {}
 static var quality_tier := 0

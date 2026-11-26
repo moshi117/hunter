@@ -37,6 +37,7 @@ var font: SystemFont
 var panels: Control
 var detail_label: Label
 var footer_hint: Label
+var footer_plate: Panel
 var prompt_panel: Panel
 var prompt_label: Label
 var menu_layer: Control
@@ -394,29 +395,24 @@ func _make_interface() -> void:
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(panels)
 
-	var banner := UI.panel(panels, Rect2(24, 24, 380, 102), Color("0d1822eb"), Color("7be8cc66"))
-	UI.label(banner, district_subtitle, Rect2(18, 10, 340, 24), 13, UI.MINT)
-	UI.label(banner, district_name, Rect2(18, 36, 344, 34), 22, UI.TEXT)
-	detail_label = UI.label(banner, "按 M 打开学区地图 / 电车换乘 · 空格+Shift 屋顶跃迁", Rect2(18, 72, 346, 22), 13, UI.MUTED)
-
-	UI.button(panels, "导航 / 电车 (M)", Rect2(1070, 24, 190, 42), func() -> void:
+	UI.glass_button(panels, "导航 M", Rect2(1174, 24, 80, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active:
 			hub.open_map(puppet)
 	, true)
-	UI.button(panels, "返回序章", Rect2(1070, 74, 190, 38), func() -> void:
+	UI.glass_button(panels, "剧情", Rect2(1092, 24, 74, 32), func() -> void:
 		GameSession.change(GameSession.CHAPTER)
 	)
 
-	var foot := UI.panel(panels, Rect2(24, 666, 760, 36), Color("0d1822df"), Color("6ca8b044"))
-	footer_hint = UI.label(foot, "", Rect2(16, 4, 728, 26), 13, UI.MUTED)
-
-	prompt_panel = UI.panel(panels, Rect2(920, 622, 340, 58), Color("0e1e2be8"), Color("7ef5c699"))
-	prompt_label = UI.label(prompt_panel, "", Rect2(16, 6, 308, 44), 17, UI.TEXT)
-	prompt_panel.hide()
+	footer_plate = UI.glass(panels, Rect2(26, 658, 650, 32), false, 16)
+	footer_hint = UI.label(footer_plate, "", Rect2(13, 0, 624, 32), 12)
+	prompt_panel = UI.interaction_prompt(panels)
+	prompt_label = UI.porcelain_label(prompt_panel, "", Rect2(13, 0, 414, 42), 15)
+	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
 	hub = OpenWorldHub.new()
 	add_child(hub)
 	hub.setup(self, panels, district_id, district_short, 0.72)
+	detail_label = hub.atmosphere_label
 	hub.register_atmosphere(world_env_node, sun_light)
 	refresh_hints()
 
@@ -733,6 +729,8 @@ func _near_station() -> bool:
 	return puppet.global_position.distance_to(station_point) < 4.8
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(hub):
+		hub.note_input(event)
 	if is_instance_valid(rebind_panel):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -915,22 +913,17 @@ func _process(delta: float) -> void:
 		else:
 			combat_target_label.text = "%s  锁定目标" % GameSession.input.get_action_hint("lock_on", "", true)
 
-	if is_instance_valid(prompt_panel):
+	var prompt_text := ""
+	if not combat_active and not blocked_ui:
 		var portal := _nearby_portal()
-		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
-		var street_hint: String = hub.street_prompt(puppet.global_position) if not combat_active and not blocked_ui and is_instance_valid(hub) else ""
-		var key_hint: String = GameSession.input.get_action_hint("interact", "", true)
-		if not combat_active and not blocked_ui and is_instance_valid(near_trial):
-			prompt_label.text = "%s　开启限时试跑 · %s" % [key_hint, str(near_trial.trial_title)]
-			prompt_panel.show()
-		elif not combat_active and not blocked_ui and not portal.is_empty():
-			prompt_label.text = "%s　%s" % [key_hint, str(portal["prompt"])]
-			prompt_panel.show()
-		elif not combat_active and not blocked_ui and _near_station():
-			prompt_label.text = "%s　乘坐电车切换学区 / 锚点地图" % key_hint
-			prompt_panel.show()
-		elif not street_hint.is_empty():
-			prompt_label.text = "%s　%s" % [key_hint, street_hint]
-			prompt_panel.show()
+		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position)
+		if is_instance_valid(near_trial):
+			prompt_text = "开启限时试跑 · " + str(near_trial.trial_title)
+		elif not portal.is_empty():
+			prompt_text = str(portal["prompt"])
+		elif _near_station():
+			prompt_text = "电车换乘与锚点"
 		else:
-			prompt_panel.hide()
+			prompt_text = hub.street_prompt(puppet.global_position)
+	var key_hint: String = GameSession.input.get_action_hint("interact", "", true) if not prompt_text.is_empty() else ""
+	hub.update_exploration_ui(delta, puppet.desire.length_squared() > 0.01 or manual_camera, footer_plate, prompt_panel, prompt_label, prompt_text, key_hint)

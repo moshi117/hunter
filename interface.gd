@@ -8,6 +8,46 @@ const TEXT := Color("f2f7f6")
 const MUTED := Color("a5bbc4")
 const MINT := Color("9ef0d2")
 const AMBER := Color("f7be78")
+const PORCELAIN := Color("edf6f4ed")
+const SEA_GLASS := Color("263d4b9a")
+const INK := Color("223e4d")
+const SOFT_INK := Color("41616c")
+const GLASS_EDGE := Color("ffffffad")
+
+static func glass(parent: Control, rect: Rect2, light: bool = true, radius: int = 15) -> Panel:
+	var plate := Panel.new()
+	plate.position = rect.position
+	plate.size = rect.size
+	plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	plate.add_theme_stylebox_override("panel", style(PORCELAIN if light else SEA_GLASS, GLASS_EDGE, radius, 1, 0.09))
+	parent.add_child(plate)
+	return plate
+
+static func porcelain_label(parent: Control, text: String, rect: Rect2, size: int, ink: Color = INK) -> Label:
+	var title := label(parent, text, rect, size, ink)
+	title.add_theme_color_override("font_shadow_color", Color(1.0, 1.0, 1.0, 0.25))
+	return title
+
+static func glass_button(parent: Control, text: String, rect: Rect2, callback: Callable, selected: bool = false) -> Button:
+	var btn := button(parent, text, rect, callback)
+	var radius := mini(17, int(rect.size.y * 0.5))
+	btn.add_theme_font_size_override("font_size", 14)
+	btn.add_theme_stylebox_override("normal", style(Color("bcf0dbed") if selected else PORCELAIN, GLASS_EDGE, radius, 1, 0.07))
+	btn.add_theme_stylebox_override("hover", style(Color("d7f9edfa"), Color.WHITE, radius, 1, 0.12))
+	btn.add_theme_stylebox_override("pressed", style(Color("9ddbc6ee"), GLASS_EDGE, radius, 1, 0.06))
+	btn.add_theme_stylebox_override("disabled", style(Color("d2e2e392"), Color("ffffff45"), radius, 1, 0.0))
+	var focus := style(Color.TRANSPARENT, Color("4b9a87"), radius, 2, 0.0)
+	btn.add_theme_stylebox_override("focus", focus)
+	for key in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+		btn.add_theme_color_override(key, INK)
+	btn.add_theme_color_override("font_disabled_color", SOFT_INK)
+	return btn
+
+static func interaction_prompt(parent: Control) -> Panel:
+	var prompt := glass(parent, Rect2(420, 587, 440, 42), true, 21)
+	prompt.pivot_offset = prompt.size * 0.5
+	prompt.hide()
+	return prompt
 
 static func create_layer(owner: Node) -> Control:
 	var canvas := CanvasLayer.new()
