@@ -67,7 +67,7 @@ func _build_world_geometry() -> void:
 	part(art, 0.0, 0.01, 0.0, 112.0, 0.02, 112.0, plaza_stone, false)
 
 	# Central Diamondoid Media Tower centerpiece (z = -24)
-	ScenicKit.add_anime_tower(art, colliders, Vector3(0.0, 0.0, -24.0), 15.5, 15.5, 38.0, glass_sunset, facade_cool, "76ebff")
+	ScenicKit.add_diamond_tower(art, colliders, Vector3(0.0, 0.0, -24.0), glass_sunset, facade_cool)
 	add_word(art, "第十五学区 · 钻石广场", Vector3(0.0, 5.4, -15.4), 0.56, "fff0cf")
 
 	# Two-tier Commercial Shopping Promenade + Glass-Roof Skybridge

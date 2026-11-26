@@ -1,8 +1,12 @@
 extends Node3D
 
 const Character = preload("res://kuse_character.gd")
+const RefinedCast = preload("res://refined_cast.gd")
 const DISTRICT = "res://district.tscn"
 const MOTIONS := ["Idle", "Walk", "Run"]
+const TITLES := ["久世律", "久世律", "白峰栞", "黑崎"]
+const COSTUMES := ["日常白大褂", "夜间立领行动服", "校园制服", "护卫队长战术护甲"]
+const STATURES := [1.87, 1.87, 1.61, 1.88]
 const MoveBook = preload("res://act/moves.gd")
 const CLIP_LABELS := {
 	"Idle": "待机", "Walk": "行走", "Run": "奔跑",
@@ -11,6 +15,8 @@ const CLIP_LABELS := {
 	"JumpRise": "起跳", "JumpFall": "下落", "Land": "落地缓冲", "AirBurst": "空气爆发",
 	"DodgeForward": "前闪", "DodgeBack": "后闪", "DodgeLeft": "左闪", "DodgeRight": "右闪",
 	"Stagger": "受击", "DiveElbowLand": "肘击落地", "StaffPlungeLand": "砸棍落地",
+	"Talk": "交谈", "ExperimentInspect": "观察实验", "ReactSurprise": "惊讶",
+	"Windup": "蓄力", "Strike": "挥击", "GuardHold": "警戒", "LaunchAir": "浮空", "Knockdown": "倒地",
 }
 const INK := Color("e4ece5")
 var hero: Node3D
@@ -19,6 +25,10 @@ var font: SystemFont
 var ui: Control
 var status: Label
 var action_picker: OptionButton
+var model_title: Label
+var model_subtitle: Label
+var model_picker: OptionButton
+var model_index := 0
 var staff: MeshInstance3D
 var pose := 0
 var angle := -0.23
@@ -27,11 +37,7 @@ var framing := 0.95
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	hero = Character.new()
-	add_child(hero)
-	staff = hero.attach_staff()
-	hero.position.x = 0.37
-	hero.rotation.y = angle
+	_spawn_model(0)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.background_color = Color("2b444c")
@@ -62,7 +68,7 @@ func light(tilt: Vector3, hue: Color, energy: float) -> void:
 	add_child(source)
 
 func set_framing(close: bool) -> void:
-	framing = 1.646 if close else 0.95
+	framing = STATURES[model_index] * (0.885 if close else 0.51)
 	distance = 0.52 if close else 2.22
 	place_camera()
 
@@ -82,12 +88,22 @@ func make_interface() -> void:
 	layer.add_child(ui)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption("H U N T E R", Rect2(49, 56, 275, 32), 20, Color("a9cbbd"))
-	caption("久世律", Rect2(48, 106, 318, 61), 44)
-	caption("白大褂常服　/　角色试模", Rect2(51, 190, 318, 32), 17, Color("c0d2c8"))
+	model_title = caption(TITLES[model_index], Rect2(48, 106, 318, 61), 44)
+	model_subtitle = caption(COSTUMES[model_index], Rect2(51, 190, 318, 32), 17, Color("c0d2c8"))
+	model_picker = OptionButton.new()
+	model_picker.position = Vector2(50, 237)
+	model_picker.size = Vector2(285, 42)
+	model_picker.add_theme_font_override("font", font)
+	model_picker.get_popup().add_theme_font_override("font", font)
+	for index in COSTUMES.size():
+		model_picker.add_item(TITLES[index] + " · " + COSTUMES[index])
+	model_picker.item_selected.connect(choose_model)
+	ui.add_child(model_picker)
 	status = caption("待机", Rect2(51, 299, 299, 27), 15, Color("b2c8bf"))
 	bind_button("1  待机", Rect2(50, 337, 82, 37), select_pose.bind(0))
 	bind_button("2  行走", Rect2(140, 337, 82, 37), select_pose.bind(1))
-	bind_button("3  奔跑", Rect2(230, 337, 82, 37), select_pose.bind(2))
+	var run := bind_button("3  奔跑", Rect2(230, 337, 82, 37), select_pose.bind(2))
+	model_picker.item_selected.connect(func(index: int) -> void: run.disabled = index >= 2)
 	make_action_picker()
 	bind_button("重播", Rect2(260, 391, 79, 38), replay)
 	bind_button("F  全身 / 近景", Rect2(50, 449, 133, 38), toggle_framing)
@@ -106,7 +122,7 @@ func caption(title: String, area: Rect2, size: int, color: Color = INK) -> Label
 	ui.add_child(label)
 	return label
 
-func bind_button(title: String, area: Rect2, callback: Callable) -> void:
+func bind_button(title: String, area: Rect2, callback: Callable) -> Button:
 	var button := Button.new()
 	button.text = title
 	button.position = area.position
@@ -125,10 +141,41 @@ func bind_button(title: String, area: Rect2, callback: Callable) -> void:
 	button.add_theme_stylebox_override("hover", hover)
 	button.pressed.connect(callback)
 	ui.add_child(button)
+	return button
+
+func _spawn_model(index: int) -> void:
+	if is_instance_valid(hero):
+		hero.hide()
+		hero.queue_free()
+	staff = null
+	model_index = index
+	if index < 2:
+		hero = Character.new()
+		hero.dark_outfit = index == 1
+		add_child(hero)
+		staff = hero.attach_staff()
+	else:
+		hero = RefinedCast.new()
+		hero.captain = index == 3
+		add_child(hero)
+	hero.position.x = 0.37
+	hero.rotation.y = angle
+
+func choose_model(index: int) -> void:
+	var close := distance <= 1.2
+	_spawn_model(index)
+	set_framing(close)
+	model_title.text = TITLES[index]
+	model_subtitle.text = COSTUMES[index]
+	model_picker.select(index)
+	_fill_actions()
+	replay()
 
 func select_pose(index: int) -> void:
 	pose = index
 	var clip: String = MOTIONS[index]
+	if not hero.animations.has_animation(clip):
+		return
 	for i in range(action_picker.item_count):
 		if action_picker.get_item_metadata(i) == clip:
 			action_picker.select(i)
@@ -136,10 +183,6 @@ func select_pose(index: int) -> void:
 	replay()
 
 func make_action_picker() -> void:
-	var labels := CLIP_LABELS.duplicate()
-	for group in MoveBook.SPECIAL:
-		for entry in group.values():
-			labels[entry["clip"]] = entry["label"]
 	action_picker = OptionButton.new()
 	action_picker.position = Vector2(50, 391)
 	action_picker.size = Vector2(199, 38)
@@ -147,13 +190,21 @@ func make_action_picker() -> void:
 	action_picker.add_theme_font_size_override("font_size", 15)
 	action_picker.get_popup().add_theme_font_override("font", font)
 	action_picker.get_popup().max_size.y = 450
+	action_picker.item_selected.connect(func(_index: int) -> void: replay())
+	ui.add_child(action_picker)
+	_fill_actions()
+
+func _fill_actions() -> void:
+	action_picker.clear()
+	var labels := CLIP_LABELS.duplicate()
+	for group in MoveBook.SPECIAL:
+		for entry in group.values():
+			labels[entry["clip"]] = entry["label"]
 	for id in labels:
 		if hero.animations.has_animation(id):
 			var slot := action_picker.item_count
 			action_picker.add_item(labels[id])
 			action_picker.set_item_metadata(slot, id)
-	action_picker.item_selected.connect(func(_index: int) -> void: replay())
-	ui.add_child(action_picker)
 	action_picker.select(0)
 
 func replay() -> void:
@@ -186,7 +237,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			distance = clampf(distance * (0.85 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.18), 0.40, 3.0)
-			framing = lerpf(1.68, 0.95, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
+			framing = STATURES[model_index] * lerpf(0.885, 0.51, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
 			place_camera()
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		angle += event.relative.x * 0.012

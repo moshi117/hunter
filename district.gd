@@ -878,22 +878,7 @@ func _ow_ramp(start_pos: Vector3, end_pos: Vector3, width: float, mat: Material)
 	_ow_solid(mid, Vector3(width, 0.28, length + 0.45), mat, true, Vector3(pitch_angle, yaw_angle, 0.0))
 
 func _ow_wind_turbine(pos: Vector3, tower_h: float, speed: float) -> void:
-	var tower_mat := material("e7eef2", 0.50, 0.16)
-	var accent_mat := material("5aa8a1", 0.45, 0.24)
-	piece(art, pos + Vector3(0.0, tower_h * 0.5, 0.0), Vector3(1.5, tower_h, 1.5), tower_mat, "column", false)
-	piece(art, pos + Vector3(0.0, 0.7, 0.0), Vector3(3.0, 1.4, 3.0), accent_mat, "column", false)
-	part(art, pos.x, pos.y + tower_h + 0.4, pos.z, 1.6, 1.6, 3.2, tower_mat, false)
-	var rotor := Node3D.new()
-	rotor.name = "WindRotor"
-	rotor.position = pos + Vector3(0.0, tower_h + 0.4, 1.8)
-	add_child(rotor)
-	piece(rotor, Vector3.ZERO, Vector3(1.2, 1.2, 1.2), accent_mat, "sphere", false)
-	var blade_len := tower_h * 0.43
-	for i in range(3):
-		var pivot_b := Node3D.new()
-		pivot_b.rotation.z = i * TAU / 3.0
-		rotor.add_child(pivot_b)
-		part(pivot_b, 0.0, blade_len * 0.5, 0.0, 0.68, blade_len, 0.16, tower_mat, false)
+	var rotor := ScenicKit.add_aero_turbine(art, pos, tower_h)
 	if is_instance_valid(hub):
 		hub.register_rotor(rotor, speed)
 
@@ -939,9 +924,8 @@ func build_open_world_expansion() -> void:
 	# --- Landmark 2: School Garden Outer Wall & Gatehouse Promenade (SW: x=-68..-24, z=48..88) ---
 	_ow_solid(Vector3(-46.0, 2.2, 82.0), Vector3(44.0, 4.4, 1.4), plaster)
 	_ow_solid(Vector3(-68.0, 2.2, 66.0), Vector3(1.4, 4.4, 32.0), plaster)
-	_ow_solid(Vector3(-46.0, 2.8, 72.0), Vector3(9.5, 5.6, 4.2), plaster)
-	part(art, -46.0, 5.75, 72.0, 10.6, 0.4, 4.8, trim_teal, false)
-	word(art, "第七学区 · 学舍之园外墙门岗", Vector3(-46.0, 4.4, 69.8), 0.42, "f4fffa")
+	ScenicKit.add_academy_gate(art, colliders_root, Vector3(-46.0, 0.0, 72.0), plaster, trim_teal)
+	word(art, "学舍之园", Vector3(-46.0, 5.72, 70.95), 0.28, "f4fffa")
 	part(art, -46.0, 0.03, 56.0, 38.0, 0.06, 24.0, grass, false)
 
 	# --- Landmark 3: West Windmill Scenic Fountain Park (NW: x=-84..-24, z=-64..-10) ---

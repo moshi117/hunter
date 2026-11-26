@@ -1,6 +1,6 @@
 extends Node3D
 
-const Model = preload("res://art/kuse-ritsu.glb")
+const Model = preload("res://art/characters/kuse_ritsu_refined.glb")
 const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
 var animations: AnimationPlayer
@@ -52,6 +52,11 @@ func attach_staff() -> MeshInstance3D:
 func style_meshes(node: Node) -> void:
 	if node is MeshInstance3D:
 		var model := node as MeshInstance3D
+		var part := String(model.name)
+		if part.begins_with("Day_") or part.begins_with("Night_"):
+			model.visible = dark_outfit == part.begins_with("Night_")
+		if not model.visible:
+			return
 		for index in range(model.mesh.get_surface_count()):
 			var source := model.mesh.surface_get_material(index) as StandardMaterial3D
 			if source == null:
@@ -60,8 +65,6 @@ func style_meshes(node: Node) -> void:
 			shade.shader = Toon
 			var id := source.resource_name
 			var pigment := source.albedo_color
-			if dark_outfit and id.begins_with("Coat"):
-				pigment = pigment.lerp(Color("354656"), 0.85)
 			shade.set_shader_parameter("base_tone", pigment)
 			if id.begins_with("Skin"):
 				shade.set_shader_parameter("shadow_tone", Color("d4a9b5"))
@@ -72,14 +75,13 @@ func style_meshes(node: Node) -> void:
 				shade.set_shader_parameter("shadow_tone", Color("8092b2"))
 				shade.set_shader_parameter("sheen", 0.006)
 				shade.set_shader_parameter("rim_strength", 0.009)
-			elif id.begins_with("Coat"):
+			elif id.begins_with("Coat") or id.begins_with("Night_"):
 				shade.set_shader_parameter("shadow_tone", Color("96a4c2"))
 				shade.set_shader_parameter("shadow_cut", 0.43)
 			elif id in ["Eye white", "Iris blue", "Eye highlight"]:
 				shade.set_shader_parameter("shadow_tone", Color("cbd5e4"))
 				shade.set_shader_parameter("softness", 0.17)
-			var part := String(model.name)
-			if part.begins_with("Hair_foundation") or part.begins_with("Sleeve_-") or part == "Face":
+			if part.contains("Hair_foundation") or part.contains("Sleeve") or part == "Face":
 				var ink := ShaderMaterial.new()
 				ink.shader = Outline
 				ink.set_shader_parameter("stroke_width", 0.0007 if part == "Face" else 0.0010)

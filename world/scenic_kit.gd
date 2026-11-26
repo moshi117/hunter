@@ -4,6 +4,7 @@ const WaterShader = preload("res://shaders/anime_water.gdshader")
 const CurtainShader = preload("res://shaders/anime_curtain_wall.gdshader")
 const FoliageShader = preload("res://shaders/anime_foliage.gdshader")
 const CC0 = preload("res://world/cc0_materials.gd")
+const LandmarkMesh = preload("res://world/landmark_mesh.gd")
 
 static var _meshes := {}
 static var _mats := {}
@@ -146,6 +147,215 @@ static func _add_part(parent: Node3D, pos: Vector3, scale_v: Vector3, mat: Mater
 		mi.visibility_range_end = vis_end
 	parent.add_child(mi)
 	return mi
+
+static func _landmark(parent: Node3D, label: String, pos: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = label
+	root.position = pos
+	parent.add_child(root)
+	return root
+
+static func _detail(parent: Node3D, mesh: Mesh, mat: Material, pos: Vector3, end: float, begin: float = 0.0) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = mat
+	part.position = pos
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.visibility_range_begin = begin
+	part.visibility_range_end = end
+	parent.add_child(part)
+	return part
+
+static func _beam_batch(parent: Node3D, specs: Array, mat: Material, end: float) -> void:
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for spec in specs:
+		var from: Vector3 = spec[0]
+		var to: Vector3 = spec[1]
+		var delta := to - from
+		var direction := delta.normalized()
+		var width: float = spec[2]
+		var axes := Basis(Quaternion(Vector3.UP, direction))
+		var size := Vector3(width, delta.length(), width)
+		surface.append_from(_mesh("box"), 0, Transform3D(axes.scaled_local(size), (from + to) * 0.5))
+	_detail(parent, surface.commit(), mat, Vector3.ZERO, end)
+
+static func _blocker(parent: Node3D, pos: Vector3, size: Vector3) -> void:
+	var body := StaticBody3D.new()
+	body.position = pos
+	body.collision_layer = 1
+	body.collision_mask = 0
+	var collider := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = size
+	collider.shape = shape
+	body.add_child(collider)
+	parent.add_child(body)
+
+static func add_academy_gate(art: Node3D, colliders: Node3D, pos: Vector3, stone: Material, metal: Material) -> void:
+	var gate := _landmark(art, "AcademyGardenGate", pos)
+	var silver := _plain_mat("e1edea", 0.63, 0.12)
+	var warm_light := _plain_mat("ffe4ac", 0.39, 0.0, 0.65)
+	var pillar := LandmarkMesh.loft([
+		LandmarkMesh.chamfered_section(0.81, 1.16, 0.0, 0.19),
+		LandmarkMesh.chamfered_section(0.81, 1.16, 0.23, 0.19),
+		LandmarkMesh.chamfered_section(0.63, 0.91, 0.39, 0.14),
+		LandmarkMesh.chamfered_section(0.54, 0.82, 2.62, 0.12),
+		LandmarkMesh.chamfered_section(0.72, 0.98, 2.85, 0.18),
+		LandmarkMesh.chamfered_section(0.64, 0.90, 3.06, 0.15),
+	])
+	for side: float in [-1.0, 1.0]:
+		var x := side * 3.68
+		_detail(gate, pillar, stone, Vector3(x, 0, 0), 185.0)
+		_blocker(colliders, pos + Vector3(x, 1.41, 0), Vector3(1.44, 2.82, 1.88))
+		_add_part(gate, Vector3(x, 1.7, -0.90), Vector3(0.38, 0.55, 0.14), metal, "box", false, 98.0)
+		_add_part(gate, Vector3(x, 1.74, -0.986), Vector3(0.27, 0.36, 0.03), warm_light, "box", false, 98.0)
+	var spring := Vector3(0.0, 2.78, 0.0)
+	_detail(gate, LandmarkMesh.arch(Vector2(3.68, 2.42), 0.66, 1.70, 30), stone, spring, 120.0)
+	_detail(gate, LandmarkMesh.arch(Vector2(3.68, 2.42), 0.66, 1.70, 12), stone, spring, 205.0, 120.0)
+	for side: float in [-1.0, 1.0]:
+		_detail(gate, LandmarkMesh.arch(Vector2(3.68, 2.42), 0.18, 0.12, 30), metal, spring + Vector3(0, 0, side * 0.88), 118.0)
+		_detail(gate, LandmarkMesh.arch(Vector2(3.40, 2.15), 0.072, 0.052, 30), silver, spring + Vector3(0, 0, side * 0.87), 95.0)
+
+static func add_aero_turbine(art: Node3D, pos: Vector3, height: float) -> Node3D:
+	var root := _landmark(art, "AeroTurbine", pos)
+	var shell := _plain_mat("e2edf2", 0.51, 0.15)
+	var blade := _plain_mat("aabecc", 0.56, 0.16)
+	var mint := _plain_mat("598c8b", 0.48, 0.29)
+	var dark := _plain_mat("4c6874", 0.58, 0.24)
+	var foot := Vector3(0.0, height, 0.0)
+	var mast := CylinderMesh.new()
+	mast.bottom_radius = 1.02
+	mast.top_radius = 0.48
+	mast.height = height
+	mast.radial_segments = 22
+	mast.rings = 2
+	_detail(root, mast, shell, foot * 0.5, 280.0)
+	_add_part(root, Vector3(0, 0.37, 0), Vector3(2.6, 0.74, 2.6), mint, "oct", false, 145.0)
+	var sections: Array[PackedVector3Array] = []
+	for profile: Vector3 in [Vector3(-1.75, 0.39, 0.39), Vector3(-1.46, 0.58, 0.57), Vector3(-0.28, 0.79, 0.69), Vector3(1.02, 0.74, 0.59), Vector3(1.54, 0.47, 0.40)]:
+		var ring := PackedVector3Array()
+		for k in range(18):
+			var angle := -TAU * float(k) / 18.0
+			ring.append(Vector3(cos(angle) * profile.y, sin(angle) * profile.z, profile.x))
+		sections.append(ring)
+	_detail(root, LandmarkMesh.loft(sections, true), shell, foot, 245.0)
+	var louvers := []
+	for side: float in [-1.0, 1.0]:
+		for k in range(5):
+			var at := Vector3(side * 0.706, height + 0.27 - 0.09 * k, -0.92)
+			louvers.append([at, at + Vector3(0, 0, 0.50), 0.045])
+	_beam_batch(root, louvers, dark, 114.0)
+	var rotor := _landmark(root, "WindRotor", foot + Vector3(0, 0, 1.59))
+	_add_part(rotor, Vector3.ZERO, Vector3(1.13, 1.13, 1.28), mint, "sphere", false, 245.0)
+	var high := LandmarkMesh.foil(height * 0.43, 12)
+	var low := LandmarkMesh.foil(height * 0.43, 3)
+	for index in range(3):
+		var angle := index * TAU / 3.0
+		_detail(rotor, high, blade, Vector3.ZERO, 124.0).rotation.z = angle
+		_detail(rotor, low, blade, Vector3.ZERO, 260.0, 124.0).rotation.z = angle
+	return rotor
+
+static func add_diamond_tower(art: Node3D, colliders: Node3D, pos: Vector3, glass: Material, stone: Material) -> void:
+	var tower := _landmark(art, "DiamondMediaTower", pos)
+	var bright := _plain_mat("beebf3", 0.38, 0.21, 0.45)
+	var base_h := 4.30
+	_blocker(colliders, pos + Vector3(0, 19, 0), Vector3(15.5, 38, 15.5))
+	var podium := LandmarkMesh.loft([
+		LandmarkMesh.chamfered_section(8.3, 8.3, 0.0, 1.6),
+		LandmarkMesh.chamfered_section(8.3, 8.3, 3.95, 1.6),
+		LandmarkMesh.chamfered_section(8.66, 8.66, base_h, 1.50),
+		LandmarkMesh.chamfered_section(8.37, 8.37, 4.57, 1.42),
+	])
+	_detail(tower, podium, stone, Vector3.ZERO, 272.0)
+	var sections: Array[PackedVector3Array] = [
+		LandmarkMesh.chamfered_section(7.63, 7.63, base_h, 1.20),
+		LandmarkMesh.chamfered_section(7.63, 7.63, 19.0, 2.22),
+		LandmarkMesh.chamfered_section(7.05, 7.47, 28.0, 2.35, Vector2(0.56, 0)),
+		LandmarkMesh.chamfered_section(5.35, 6.05, 38.0, 2.46, Vector2(1.64, -0.88)),
+	]
+	for side_index in range(8):
+		sections[3][side_index].y += sections[3][side_index].x * 0.48 - sections[3][side_index].z * 0.17
+	_detail(tower, LandmarkMesh.loft(sections), glass, Vector3.ZERO, 300.0)
+	var ribs := []
+	for level in range(sections.size() - 1):
+		for i in range(8):
+			ribs.append([sections[level][i], sections[level + 1][i], 0.20 if i % 2 == 0 else 0.29])
+	for face in [1, 3, 5, 7]:
+		var j: int = (face + 1) % 8
+		ribs.append([sections[0][face].lerp(sections[0][j], 0.34), sections[3][face].lerp(sections[3][j], 0.68), 0.15])
+	for i in range(8):
+		ribs.append([sections[3][i], sections[3][(i + 1) % 8], 0.35])
+	_beam_batch(tower, ribs, bright, 182.0)
+	var aerials := [[Vector3(3.8, 40, -3), Vector3(3.8, 44.1, -3), 0.19], [Vector3(0.65, 38, 0.5), Vector3(0.65, 42.4, 0.5), 0.16]]
+	_beam_batch(tower, aerials, bright, 220.0)
+	_add_part(tower, Vector3(3.8, 44.1, -3), Vector3(0.37, 0.37, 0.37), _plain_mat("ff986d", 0.5, 0, 0.9), "sphere", false, 210.0)
+
+static func add_dock_crane(art: Node3D, pos: Vector3, paint: Material, steel: Material, marker: Material) -> void:
+	var crane := _landmark(art, "DockTwinRailCrane", pos)
+	var girder := LandmarkMesh.loft([
+		LandmarkMesh.chamfered_section(0.60, 0.55, -25.2, 0.10),
+		LandmarkMesh.chamfered_section(0.78, 0.61, -23.8, 0.12),
+		LandmarkMesh.chamfered_section(0.78, 0.61, 23.8, 0.12),
+		LandmarkMesh.chamfered_section(0.60, 0.55, 25.2, 0.10),
+	])
+	var supports := []
+	var rails := []
+	var lamps := []
+	var girder_paint := _plain_mat("c9865b", 0.7, 0.19)
+	for z: float in [-2.04, 2.04]:
+		_detail(crane, girder, girder_paint, Vector3(0, 8.77, z), 230.0).rotation.z = PI * 0.5
+		rails.append([Vector3(-25, 9.62, z), Vector3(25, 9.62, z), 0.19])
+		for x: float in [-22.0, 0.0, 22.0]:
+			supports.append([Vector3(x, 4.58, z), Vector3(x, 8.55, z), 0.66])
+			for sign_x: float in [-1.0, 1.0]:
+				supports.append([Vector3(x, 5.52, z), Vector3(x + sign_x * 3.1, 8.48, z), 0.17])
+			lamps.append([Vector3(x - 0.53, 8.15, z), Vector3(x + 0.53, 8.15, z), 0.12])
+	for x: float in [-23.8, -15.0, -7.5, 0.0, 7.5, 15.0, 23.8]:
+		supports.append([Vector3(x, 9.16, -2.04), Vector3(x, 9.16, 2.04), 0.22])
+	_beam_batch(crane, supports, steel, 166.0)
+	_beam_batch(crane, rails, steel, 143.0)
+	_beam_batch(crane, lamps, marker, 156.0)
+	_add_part(crane, Vector3(-10.4, 9.42, 0), Vector3(2.5, 1.03, 4.9), steel, "box", false, 152.0)
+	_add_part(crane, Vector3(-10.4, 8.69, 0), Vector3(1.15, 0.76, 2.6), paint, "box", false, 110.0)
+	var cables := []
+	for side: float in [-1.0, 1.0]:
+		cables.append([Vector3(-10.4 + side * 0.31, 8.28, 0), Vector3(-10.4 + side * 0.23, 6.10, 0), 0.048])
+	_beam_batch(crane, cables, steel, 124.0)
+	_add_part(crane, Vector3(-10.4, 6.05, 0), Vector3(1.40, 0.16, 0.62), paint, "box", false, 126.0)
+
+static func add_mooring_quay(art: Node3D, pos: Vector3, steel: Material, marker: Material) -> void:
+	var quay := _landmark(art, "NorthMooringQuay", pos)
+	var footing := _plain_mat("59616c", 0.87)
+	var cast_iron := _plain_mat("687286", 0.67, 0.27)
+	var curb := LandmarkMesh.loft([
+		LandmarkMesh.chamfered_section(78.0, 0.50, -0.67, 0.14),
+		LandmarkMesh.chamfered_section(78.0, 0.50, 0.19, 0.14),
+		LandmarkMesh.chamfered_section(77.8, 0.39, 0.35, 0.10),
+	])
+	_detail(quay, curb, footing, Vector3.ZERO, 265.0)
+	var dock_edge := _plain_mat("c2a579", 0.79, 0.0, 0.15)
+	_beam_batch(quay, [[Vector3(-77.4, 0.359, -0.17), Vector3(77.4, 0.359, -0.17), 0.057]], dock_edge, 170.0)
+	var bollard := CylinderMesh.new()
+	bollard.top_radius = 0.14
+	bollard.bottom_radius = 0.27
+	bollard.height = 0.60
+	bollard.radial_segments = 16
+	for x in range(-70, 71, 14):
+		_detail(quay, bollard, cast_iron, Vector3(x, 0.49, 0.25), 125.0)
+		_add_part(quay, Vector3(x, 0.36, 0.25), Vector3(0.49, 0.081, 0.49), cast_iron, "oct", false, 125.0)
+		_add_part(quay, Vector3(x, 0.79, 0.25), Vector3(0.61, 0.15, 0.38), marker, "cyl", false, 125.0)
+		_add_part(quay, Vector3(x + 1.0, -0.18, -0.53), Vector3(0.71, 0.63, 0.21), steel, "oct", false, 135.0, Vector3(PI * 0.5, 0, 0))
+	var ropes := []
+	for x: float in [-42, -14, 14, 42]:
+		var previous := Vector3(x, 0.56, 0.24)
+		for step in range(1, 9):
+			var t := float(step) / 8.0
+			var at := Vector3(x + 2.65 * t, 0.56 - 0.12 * t - 0.25 * sin(PI * t), 0.24 - 0.70 * sin(PI * t))
+			ropes.append([previous, at, 0.054])
+			previous = at
+		_add_part(quay, previous - Vector3.UP * 0.11, Vector3(0.24, 0.24, 0.24), steel, "oct", false, 122.0)
+	_beam_batch(quay, ropes, _plain_mat("b9a58c", 0.85), 122.0)
 
 static func add_anime_tower(art: Node3D, colliders: Node3D, pos: Vector3, w: float, d: float, h: float, glass_mat: Material, wall_mat: Material, accent_hex: String = "7ce8cc", cast_shadow: bool = false) -> void:
 	# Clean single collision footprint

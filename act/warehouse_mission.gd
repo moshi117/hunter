@@ -3,6 +3,7 @@ extends Node3D
 const PlayerScene = preload("res://act/player.tscn")
 const PlayerScript = preload("res://act/fighter.gd")
 const Opponent = preload("res://act/opponent.gd")
+const KurosakiOpponent = preload("res://act/kurosaki_opponent.gd")
 const LockOn = preload("res://act/lock_on_controller.gd")
 const EncounterDefScript = preload("res://act/encounter_def.gd")
 const WarehouseStageScene = preload("res://act/stages/warehouse_stage.tscn")
@@ -247,7 +248,7 @@ func _clear_opponents() -> void:
 	lock_controller.targets = opponents
 
 func add_guard(at: Vector3, kind: int, start_heading: Vector3 = Vector3.LEFT, max_hp: int = 0, bounds: Rect2 = Rect2(), use_bounds: bool = false) -> CharacterBody3D:
-	var guard := Opponent.new()
+	var guard: Opponent = KurosakiOpponent.new() if kind == Opponent.ELITE else Opponent.new()
 	guard.position = at
 	guard.behavior = kind
 	guard.heading = start_heading.normalized() if start_heading.length_squared() > 0.001 else Vector3.LEFT

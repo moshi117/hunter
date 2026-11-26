@@ -87,8 +87,7 @@ func _build_world_geometry() -> void:
 	for px: float in [-22.0, 0.0, 22.0]:
 		solid_box(Vector3(px, 2.2, -16.2), Vector3(0.8, 4.4, 0.8), steel_dark)
 		solid_box(Vector3(px, 2.2, -11.8), Vector3(0.8, 4.4, 0.8), steel_dark)
-		part(art, px, 6.8, -14.0, 1.2, 4.2, 1.2, container_amber, false)
-	part(art, 0.0, 8.8, -14.0, 50.0, 0.9, 1.4, container_amber, false)
+	ScenicKit.add_dock_crane(art, Vector3(0.0, 0.0, -14.0), container_amber, steel_dark, lamp_sodium)
 	part(art, 0.0, 4.9, -11.4, 48.0, 0.14, 0.14, lamp_sodium, false)
 	add_ramp(Vector3(24.0, 0.0, -2.0), Vector3(24.0, 4.6, -11.4), 4.4, steel_dark)
 	add_ramp(Vector3(-24.0, 0.0, -2.0), Vector3(-24.0, 4.6, -11.4), 4.4, steel_dark)
@@ -107,8 +106,7 @@ func _build_world_geometry() -> void:
 		solid_box(Vector3(cx + (2.4 if cx > 0.0 else -2.4), 0.45, 14.2), Vector3(1.6, 0.9, 1.6), container_teal, false)
 	var night_water := ScenicKit.make_water_material("2d7f9e", "0d2f4a")
 	part(art, 0.0, -0.22, -118.0, 260.0, 0.14, 52.0, night_water, false)
-	for bx in range(-72, 76, 18):
-		part(art, float(bx), 0.55, -89.5, 0.35, 1.1, 0.35, beacon_mint, false)
+	ScenicKit.add_mooring_quay(art, Vector3(0.0, 0.04, -89.5), steel_dark, beacon_mint)
 	for tx: float in [-32.0, -16.0, 16.0, 32.0]:
 		ScenicKit.add_scenic_tree(art, Vector3(tx, 0.0, 54.0), "emerald", 1.05)
 
