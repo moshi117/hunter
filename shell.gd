@@ -15,6 +15,7 @@ var settings_panel: Control
 var settings_button: Button
 var challenges_layer: Control
 var challenges_button: Button
+var challenge_rule_mode := 0
 var continue_button: Button
 var chapter_button: Button
 var save_hint_label: Label
@@ -190,29 +191,50 @@ func close_display_settings() -> void:
 	if is_instance_valid(settings_panel):
 		settings_panel.close()
 
+func _selected_challenge_rules() -> Dictionary:
+	match challenge_rule_mode:
+		1: return {"style_lock": 1, "no_damage": false}
+		2: return {"style_lock": -1, "no_damage": true}
+		_: return {}
+
+func _challenge_rule_label() -> String:
+	match challenge_rule_mode:
+		1: return "规则：仅限训练棍（点击切换）"
+		2: return "规则：无伤挑战（点击切换）"
+		_: return "规则：标准模式（点击切换）"
+
 func show_challenges(target_root: Control) -> void:
 	if is_instance_valid(challenges_layer) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
 		return
 	challenges_layer = UI.curtain(target_root)
-	var card := UI.panel(challenges_layer, Rect2(250, 96, 780, 528))
+	var card := UI.panel(challenges_layer, Rect2(250, 86, 780, 548))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "训练挑战列表", Rect2(28, 22, 480, 42), 28)
-	UI.label(card, "序章中遭遇过的战区会自动解锁，可随时在训练模式重打。", Rect2(28, 68, 720, 26), 14, UI.MUTED)
+	UI.label(card, "训练挑战列表", Rect2(28, 18, 420, 40), 28)
+	var rule_btn := UI.button(card, _challenge_rule_label(), Rect2(448, 18, 304, 40), func() -> void:
+		challenge_rule_mode = (challenge_rule_mode + 1) % 3
+		close_challenges()
+		show_challenges(target_root)
+	)
+	UI.label(card, "序章中遭遇过的战区会自动解锁，可按标准/限棍/无伤规则重打并记录 S/A/B 评级。", Rect2(28, 64, 724, 24), 14, UI.MUTED)
 	var unlocked: Array[String] = GameSession.get_unlocked_challenge_ids()
-	var rows: Array[Array] = []
+	var rows: Array[Array] = [[rule_btn]]
 	for idx in range(GameSession.CHALLENGE_CATALOG.size()):
 		var item: Dictionary = GameSession.CHALLENGE_CATALOG[idx]
 		var cid := str(item["id"])
 		var is_open := bool(item.get("always_unlocked", false)) or unlocked.has(cid)
-		var label_text := str(item["title"]) if is_open else ("%s（未解锁）" % str(item["title"]))
-		var btn := UI.button(card, label_text, Rect2(28, 108 + idx * 56, 724, 46), GameSession.open_training_challenge.bind(str(item["path"])), idx == 0)
+		var rec: Dictionary = GameSession.challenge_records.get(cid, {})
+		var rec_suffix := ("  [%s · %.1fs]" % [str(rec["rank"]), float(rec["best_sec"])]) if not rec.is_empty() else ""
+		var label_text := (str(item["title"]) + rec_suffix) if is_open else ("%s（未解锁）" % str(item["title"]))
+		var btn := UI.button(card, label_text, Rect2(28, 102 + idx * 56, 724, 46), func() -> void:
+			GameSession.open_training_challenge(str(item["path"]), _selected_challenge_rules())
+		, idx == 0)
 		btn.disabled = not is_open
 		if is_open:
 			rows.append([btn])
-	var back_btn := UI.button(card, "返回", Rect2(576, 460, 176, 44), close_challenges)
+	var back_btn := UI.button(card, "返回", Rect2(576, 480, 176, 44), close_challenges)
 	rows.append([back_btn])
 	_wire_menu_focus(rows)
-	rows[0][0].grab_focus()
+	rows[1][0].grab_focus() if rows.size() > 1 else rule_btn.grab_focus()
 
 func close_challenges() -> void:
 	if is_instance_valid(challenges_layer):

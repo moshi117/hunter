@@ -48,5 +48,6 @@ if ($LASTEXITCODE -ne 0) { throw 'Exported build failed its checks; package not 
 
 $zip = Join-Path $Root "build\$Name-Windows.zip"
 if (Test-Path $zip) { Remove-Item $zip }
+Start-Sleep -Milliseconds 900
 Compress-Archive -Path "$Out\*" -DestinationPath $zip
 Write-Host "BUILD OK: $zip"

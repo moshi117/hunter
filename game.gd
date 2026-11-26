@@ -113,7 +113,11 @@ func _ready() -> void:
 	actors.scale = STAGE_SCALE
 	add_child(actors)
 	configure_hud()
-	if GameSession.chapter_state.is_empty():
+	var start_override: String = GameSession.pending_chapter_scene
+	GameSession.pending_chapter_scene = ""
+	if not start_override.is_empty():
+		go_scene(start_override)
+	elif GameSession.chapter_state.is_empty():
 		go_scene("city")
 	else:
 		restore_chapter()
@@ -459,6 +463,8 @@ func close_overlay() -> void:
 	map_close_button = null
 	key_dialogue = false
 	summary_open = false
+	if is_instance_valid(world) and world.has_method("set_dialogue_focus"):
+		world.set_dialogue_focus(false)
 	update_hud_identity(false)
 
 func speak(lines: Array, on_done: Callable = Callable()) -> void:
@@ -490,6 +496,8 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 func draw_dialogue() -> void:
 	var layer := draw_overlay()
 	key_dialogue = true
+	if is_instance_valid(world) and world.has_method("set_dialogue_focus"):
+		world.set_dialogue_focus(true, location)
 	var entry: Variant = dialogue_data[dialogue_index]
 	var speaker_text := ""
 	var line_text := ""

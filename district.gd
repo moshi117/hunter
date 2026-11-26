@@ -25,6 +25,8 @@ const SCENE_GAME = "res://main.tscn"
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
+const CAFE_PORTAL = Vector3(8.6, 0.0, -11.0)
+const STATION_PORTAL = Vector3(5.6, 0.0, -17.5)
 const PRACTICE_TRIGGER_CENTER = Vector3(6.8, 1.0, -36.5)
 const PRACTICE_TRIGGER_SIZE = Vector3(4.6, 2.2, 5.0)
 const PRACTICE_ENEMY_BOUNDS = Rect2(1.4, -42.5, 8.4, 14.5)
@@ -54,6 +56,8 @@ var elapsed := 0.0
 var elevated_train: Node3D
 var street_bus: Node3D
 var reading := false
+var dialogue_focus_point := Vector3.ZERO
+var dialogue_cam_blend := 0.0
 var detail_seen := false
 var capture_dir := ""
 var rng := RandomNumberGenerator.new()
@@ -967,10 +971,11 @@ func open_character_viewer() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
 
-func enter_story() -> void:
+func enter_story(target_scene: String = "") -> void:
 	if stopping:
 		return
 	stopping = true
+	GameSession.pending_chapter_scene = target_scene
 	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	get_tree().change_scene_to_file.call_deferred(SCENE_GAME)
@@ -1038,10 +1043,16 @@ func interact() -> void:
 		close_conversation()
 		return
 	var at_notice := near_notice()
-	if not at_notice and not near_assistant():
+	var at_assistant := near_assistant()
+	if not at_notice and not at_assistant:
+		if near_cafe_portal():
+			enter_story("cafe")
+		elif near_station_portal():
+			enter_story("city")
 		return
 	detail_seen = detail_seen or at_notice
 	reading = true
+	dialogue_focus_point = NOTICE_POINT if at_notice else ASSISTANT_POINT
 	dialogue = panel(Rect2(252, 471, 775, 184), "17282df9", "8caaa7b9")
 	dialogue.mouse_filter = Control.MOUSE_FILTER_STOP
 	var inset := 25
@@ -1145,6 +1156,12 @@ func near_notice() -> bool:
 
 func near_assistant() -> bool:
 	return puppet.position.distance_squared_to(ASSISTANT_POINT) < 4.4
+
+func near_cafe_portal() -> bool:
+	return puppet.position.distance_squared_to(CAFE_PORTAL) < 5.2
+
+func near_station_portal() -> bool:
+	return puppet.position.distance_squared_to(STATION_PORTAL) < 6.2
 
 func blocked(point: Vector3) -> bool:
 	if point.z > 14.3 or point.z < -43.0 or point.x < -11.35 or point.x > 10.0:
@@ -1445,7 +1462,18 @@ func update_camera(delta: float, snap: bool = false) -> void:
 		yaw = cam_track["yaw"]
 		focus = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
-	camera.follow(anchor, focus, yaw, pitch, shake, delta)
+	dialogue_cam_blend = lerpf(dialogue_cam_blend, 1.0 if reading else 0.0, 1.0 if snap else (1.0 - exp(-delta * 8.0)))
+	if dialogue_cam_blend > 0.01:
+		var mid := (fighter_origin + dialogue_focus_point) * 0.5 + Vector3.UP * 1.32
+		var side_dir := (dialogue_focus_point - fighter_origin)
+		side_dir.y = 0.0
+		var cam_side := Vector3(-side_dir.z, 0.0, side_dir.x).normalized() if side_dir.length_squared() > 0.04 else Vector3.RIGHT
+		var dlg_pos := mid + cam_side * 2.15 + Vector3.UP * 0.28 - (side_dir.normalized() if side_dir.length_squared() > 0.04 else Vector3.FORWARD) * 1.25
+		camera.follow(anchor, focus, yaw, pitch, shake, delta)
+		camera.global_position = camera.global_position.lerp(dlg_pos, dialogue_cam_blend)
+		camera.look_at(focus.lerp(mid, dialogue_cam_blend), Vector3.UP)
+	else:
+		camera.follow(anchor, focus, yaw, pitch, shake, delta)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -1467,9 +1495,10 @@ func _process(delta: float) -> void:
 		if combat_message_time == 0.0 and is_instance_valid(combat_flash_label):
 			combat_flash_label.text = ""
 		update_combat_hud()
-	preview.visible = (not combat_active) and (near_notice() or near_assistant()) and not reading and not is_instance_valid(menu_layer)
+	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal()) and not reading and not is_instance_valid(menu_layer)
 	if preview.visible:
-		action.text = "%s　%s" % [_interact_prompt_key(), "查看大霸星祭通告" if near_notice() else "和相原聊聊"]
+		var prompt_label := "查看大霸星祭通告" if near_notice() else ("和相原聊聊" if near_assistant() else ("进入家庭餐厅（序章）" if near_cafe_portal() else "进入二日站（序章主线）"))
+		action.text = "%s　%s" % [_interact_prompt_key(), prompt_label]
 	if detail_seen:
 		detail.text = "已阅 · 二日站试跑通告"
 

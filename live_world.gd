@@ -29,6 +29,10 @@ var paper_paper: Node3D
 var agent_models: Array[Node3D] = []
 var hero_model: Node3D
 var drawing_agents := true
+var dialogue_camera_active := false
+var dialogue_focus_2d := Vector2(460.0, 340.0)
+var base_cam_pos := Vector3(0.0, 19.0, 12.32)
+var base_cam_size := H / PPU
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -49,13 +53,35 @@ func _ready() -> void:
 	add_child(world_environment)
 	camera = Camera3D.new()
 	camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	camera.size = H / PPU
-	camera.position = Vector3(0, 19.0, 12.32)
+	camera.size = base_cam_size
+	camera.position = base_cam_pos
 	camera.near = 0.05
 	camera.far = 57.0
 	add_child(camera)
 	camera.look_at(Vector3.ZERO)
 	camera.current = true
+
+func set_dialogue_focus(active: bool, focus_2d: Vector2 = Vector2(460.0, 340.0)) -> void:
+	dialogue_camera_active = active
+	dialogue_focus_2d = focus_2d
+
+func _process(delta: float) -> void:
+	if not is_instance_valid(camera):
+		return
+	var target_size := base_cam_size
+	var target_look := Vector3.ZERO
+	var target_pos := base_cam_pos
+	if dialogue_camera_active:
+		var focus_3d := ground(dialogue_focus_2d, 1.15)
+		focus_3d.x = clampf(focus_3d.x, -4.5, 4.5)
+		focus_3d.z = clampf(focus_3d.z, -2.5, 2.5)
+		target_size = base_cam_size * 0.72
+		target_look = focus_3d
+		target_pos = focus_3d + Vector3(0.0, 14.2, 10.6)
+	var blend := 1.0 - exp(-delta * 8.5)
+	camera.size = lerpf(camera.size, target_size, blend)
+	camera.position = camera.position.lerp(target_pos, blend)
+	camera.look_at(target_look)
 
 func show_scene(next: String) -> void:
 	scene = next

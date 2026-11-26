@@ -1,10 +1,12 @@
 extends Node3D
 
 const Markers = preload("res://act/stage_markers.gd")
+const KickableCrateScript = preload("res://act/kickable_crate.gd")
 
 var materials := {}
 var gates := {}
 var zone_triggers := {}
+var kickable_crates: Array[CharacterBody3D] = []
 var finish_marker: MeshInstance3D
 var technician_visual: Node3D
 
@@ -13,6 +15,7 @@ func _ready() -> void:
 	_build_geometry()
 	_build_gates()
 	_build_zone_triggers()
+	_build_kickable_crates()
 	_build_technician_marker()
 
 func _mat(hex: String, rough: float = 0.82, metal: float = 0.08, emit_energy: float = 0.0) -> StandardMaterial3D:
@@ -234,6 +237,27 @@ func _build_zone_triggers() -> void:
 		area.add_child(shape)
 		triggers_root.add_child(area)
 		zone_triggers[key] = area
+
+func _build_kickable_crates() -> void:
+	var crates_root := Node3D.new()
+	crates_root.name = "KickableCrates"
+	add_child(crates_root)
+	var placements := [
+		{"zone": "A", "pos": Vector3(-33.0, 0.0, 0.0)},
+		{"zone": "B", "pos": Vector3(-13.8, 0.0, 0.5)},
+		{"zone": "D", "pos": Vector3(33.2, 0.0, 1.8)},
+		{"zone": "D", "pos": Vector3(33.2, 0.0, -2.2)},
+	]
+	for item in placements:
+		var crate := KickableCrateScript.new()
+		crate.configure(item["pos"], str(item["zone"]))
+		crates_root.add_child(crate)
+		kickable_crates.append(crate)
+
+func reset_zone_crates(zone_key: String) -> void:
+	for crate in kickable_crates:
+		if is_instance_valid(crate) and crate.zone_key == zone_key:
+			crate.reset_crate()
 
 func _build_technician_marker() -> void:
 	var exit_pos := Vector3(47.0, 0.04, 0.0)

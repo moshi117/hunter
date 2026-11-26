@@ -26,7 +26,10 @@ var mission_complete := false
 var chapter_state := {}
 var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
+var pending_chapter_scene := ""
 var last_mission_stats: Dictionary = {}
+var active_challenge_rules: Dictionary = {}
+var challenge_records: Dictionary = {}
 var cleared_encounters: Array[String] = []
 var unlocked_challenges: Array[String] = []
 var encounter_path := ""
@@ -52,6 +55,7 @@ func _enter_tree() -> void:
 
 func open_training() -> void:
 	mission = false
+	active_challenge_rules = {}
 	encounter_path = TRAINING_ENCOUNTER
 	change(ACT)
 
@@ -59,6 +63,7 @@ func open_mission(state: Dictionary) -> void:
 	chapter_state = state.duplicate(true)
 	mission = true
 	mission_complete = false
+	active_challenge_rules = {}
 	encounter_path = "res://act/data/encounters/warehouse_a_yard.tres"
 	pending_warehouse_zone = ""
 	change(WAREHOUSE_MISSION)
@@ -171,11 +176,26 @@ func mark_encounter_cleared(encounter_id: String, auto_save_now: bool = true) ->
 		)
 		save_manager.auto_save(payload)
 
-func open_training_challenge(path: String) -> void:
+func open_training_challenge(path: String, rules: Dictionary = {}) -> void:
 	mission = false
 	mission_complete = false
+	active_challenge_rules = rules.duplicate(true)
 	encounter_path = path
 	change(ACT)
+
+func record_challenge_result(challenge_id: String, rank: String, elapsed_sec: float, hits_taken: int) -> void:
+	if challenge_id.is_empty():
+		return
+	var rank_order := {"S": 3, "A": 2, "B": 1}
+	var prev: Dictionary = challenge_records.get(challenge_id, {})
+	var prev_score := int(rank_order.get(str(prev.get("rank", "")), 0))
+	var new_score := int(rank_order.get(rank, 0))
+	if prev.is_empty() or new_score > prev_score or (new_score == prev_score and elapsed_sec < float(prev.get("best_sec", 9999.0))):
+		challenge_records[challenge_id] = {
+			"rank": rank,
+			"best_sec": snappedf(elapsed_sec, 0.1),
+			"hits": hits_taken,
+		}
 
 func get_unlocked_challenge_ids() -> Array[String]:
 	var ids: Array[String] = unlocked_challenges.duplicate()

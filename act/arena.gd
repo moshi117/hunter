@@ -68,8 +68,15 @@ var takedown_timer := 0.0
 var takedown_struck := false
 var takedown_target: CharacterBody3D = null
 var last_defeat_reason := ""
+var run_start_usec := 0
+var hits_taken_count := 0
+var challenge_rules: Dictionary = {}
+var last_rank := ""
 
 func _ready() -> void:
+	run_start_usec = Time.get_ticks_usec()
+	hits_taken_count = 0
+	last_rank = ""
 	var args := OS.get_cmdline_user_args()
 	var encounter_path := GameSession.get_encounter_path()
 	for arg in args:
@@ -131,6 +138,15 @@ func _ready() -> void:
 	hud.resume.connect(toggle_pause)
 	add_child(hud)
 	hud.title.text = encounter.title
+	challenge_rules = encounter.challenge_rules.duplicate(true)
+	if not GameSession.active_challenge_rules.is_empty():
+		challenge_rules.merge(GameSession.active_challenge_rules, true)
+	var style_lock := int(challenge_rules.get("style_lock", -1))
+	if style_lock == 0 or style_lock == 1:
+		fighter.switch_style(style_lock)
+		hud.title.text += "  ·  限%s" % ("徒手" if style_lock == 0 else "训练棍")
+	if bool(challenge_rules.get("no_damage", false)):
+		hud.title.text += "  ·  无伤"
 	if encounter.enemies.is_empty():
 		phase = 1
 		set_finish_marker_visible(true)
@@ -338,8 +354,16 @@ func perform_action(action: String) -> void:
 		"cycle_lock": cycle_lock()
 		"dash": fighter.request_dash()
 		"jump": fighter.request_jump()
-		"style_0": fighter.switch_style(0)
-		"style_1": fighter.switch_style(1)
+		"style_0":
+			if int(challenge_rules.get("style_lock", -1)) == 1:
+				show_message("挑战规则：仅限训练棍")
+			else:
+				fighter.switch_style(0)
+		"style_1":
+			if int(challenge_rules.get("style_lock", -1)) == 0:
+				show_message("挑战规则：仅限徒手")
+			else:
+				fighter.switch_style(1)
 		"takedown": start_takedown()
 		"interact":
 			if is_instance_valid(get_takedown_target()):
@@ -638,9 +662,14 @@ func _on_hazard_erupted(zone: Node3D, origin: Vector3, radius: float, impact: in
 			show_message("闪避成功")
 
 func player_hit(_damage: int) -> void:
+	hits_taken_count += 1
 	shake = 0.13
 	hit_count = 0
 	sound.play_effect("hurt", fighter.global_position)
+	if bool(challenge_rules.get("no_damage", false)):
+		set_halted(true)
+		hud.show_modal("无伤挑战失败", "已受到伤害。重试可立即重新挑战。", false)
+		return
 	if fighter.health <= 0:
 		set_halted(true)
 		hud.show_modal("行动中止", "重试会从平台入口开始。", false)
@@ -665,9 +694,14 @@ func finish() -> void:
 		return
 	phase = 2
 	outcome = true
+	var elapsed := snappedf((Time.get_ticks_usec() - run_start_usec) / 1000000.0, 0.1)
+	var par_sec := float(challenge_rules.get("par_seconds", 60.0))
+	last_rank = "S" if (hits_taken_count == 0 and elapsed <= par_sec) else ("A" if hits_taken_count <= 2 else "B")
+	GameSession.record_challenge_result(encounter.id, last_rank, elapsed, hits_taken_count)
 	GameSession.mark_encounter_cleared(encounter.id, GameSession.mission)
 	set_halted(true)
-	hud.show_modal(encounter.finish_title, encounter.finish_body, false, true)
+	var body_text := "%s（评级 %s · %.1fs · 受击 %d 次）" % [encounter.finish_body, last_rank, elapsed, hits_taken_count]
+	hud.show_modal(encounter.finish_title, body_text, false, true)
 
 func _format_combat_objective(template: String, remaining: int) -> String:
 	if "%d" in template:

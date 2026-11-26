@@ -105,6 +105,10 @@ func _ready() -> void:
 
 	stage = WarehouseStageScene.instantiate()
 	add_child(stage)
+	for crate in stage.kickable_crates:
+		if is_instance_valid(crate):
+			crate.impacted_enemy.connect(_on_crate_impacted_enemy)
+			crate.shattered.connect(_on_crate_shattered)
 
 	# Restore already cleared zones & starting checkpoint zone if continuing from save
 	var start_zone := 0
@@ -308,6 +312,7 @@ func retry_current_zone() -> void:
 	camera_yaw = -PI * 0.5
 	set_halted(false)
 	_sync_gates()
+	stage.reset_zone_crates(ZONE_KEYS[target_zone])
 	if not cleared_zones[target_zone]:
 		trigger_zone(target_zone)
 	update_camera(1.0, true)
@@ -600,10 +605,28 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		moves_used[str(move["label"])] = true
 	var center := fighter.global_position
 	var hit := 0
+	var crate_kicked := false
 	var blocked := false
 	var any_unblocked_hit := false
 	var strong_break := false
 	var feedback_msg := ""
+	if is_instance_valid(stage):
+		var strong_kick: bool = float(move.get("push", 0.0)) >= 1.2 or bool(move.get("dive", false)) or bool(move.get("counter", false)) or float(move.get("lift", 0.0)) > 0.0
+		if strong_kick:
+			for crate in stage.kickable_crates:
+				if not is_instance_valid(crate) or not crate.intact or crate.launched:
+					continue
+				var c_off: Vector3 = crate.global_position - center
+				c_off.y = 0.0
+				var c_dist := c_off.length()
+				if c_dist <= float(move["reach"]) + 0.55 and (c_dist < 0.7 or direction.dot(c_off.normalized()) >= float(move["arc"]) - 0.15):
+					if crate.launch(direction, opponents):
+						crate_kicked = true
+						moves_used["踢飞货箱"] = true
+						effects.pulse(crate.global_position + Vector3.UP * 0.5, "air", 0.36)
+						sound.play_effect("heavy", crate.global_position)
+						if feedback_msg.is_empty():
+							feedback_msg = "踢飞货箱！"
 	for guard in opponents:
 		if not is_instance_valid(guard) or not guard.active:
 			continue
@@ -660,9 +683,24 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
 		if not feedback_msg.is_empty():
 			show_message(feedback_msg)
+	elif crate_kicked:
+		shake = maxf(shake, 0.08)
+		if not feedback_msg.is_empty():
+			show_message(feedback_msg)
 	elif blocked:
 		show_message("障碍挡住了攻击")
-	effects.slash(center, direction, float(move["reach"]), hit > 0)
+	effects.slash(center, direction, float(move["reach"]), hit > 0 or crate_kicked)
+
+func _on_crate_impacted_enemy(_crate: CharacterBody3D, _enemy: CharacterBody3D, hit_pos: Vector3) -> void:
+	hit_count += 1
+	hit_clock = 1.6
+	shake = maxf(shake, 0.14)
+	effects.pulse(hit_pos, "contact", 0.54)
+	sound.play_effect("heavy", hit_pos)
+	show_message("货箱撞击！")
+
+func _on_crate_shattered(_crate: CharacterBody3D, pos: Vector3) -> void:
+	effects.pulse(pos, "miss", 0.32)
 
 func enemy_strike(guard: CharacterBody3D, damage: int) -> void:
 	if not combat_active or not is_instance_valid(guard):
