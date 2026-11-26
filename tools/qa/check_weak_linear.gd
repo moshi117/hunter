@@ -121,7 +121,125 @@ func _run_all() -> void:
 	if not expect(int(game.story.get_flag("depot_patrol", 0)) == 1, "Day 2 depot signal_box patrol completes cleanly"):
 		return
 
-	print("WEAK_LINEAR_CHECK_OK: linear prologue gate preserved, time_slot lighting & save persistence, linear multi-stage side quests (notebook + depot patrol) verified")
+	# 6. Verify Chapter 2 linear gate + 3 concurrent cross-district weak-linear side quests + portraits
+	var ArtLib: GDScript = load("res://art_library.gd")
+	var day2_board: Array = game.story.get_quest_board_entries()
+	var day2_active := {}
+	for item in day2_board:
+		if str(item["status"]) == "active":
+			day2_active[str(item["id"])] = item
+	if not expect(day2_active.has("q_side_shiori_survey") and day2_active.has("q_side_festival_cargo") and day2_active.has("q_side_windmill_drone"), "Day 2 unlocks all 3 cross-district side quests concurrently"):
+		return
+	if not expect(not day2_active.has("q_ch2_daihaseisai_eve"), "Chapter 2 main quest remains linearly gated behind bridge_answer_done"):
+		return
+
+	# Test interleaved progression across Side A (07<->15), Side B (15<->11), Side C (07) + save persistence
+	game.go_scene("city")
+	game.interact("shiori_survey_d7")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_shiori_stage", 0)) == 1 and game.story.get_active_quests_for_district(15).any(func(q: Dictionary) -> bool: return str(q["id"]) == "q_side_shiori_survey"), "Side A step 0 advances and routes quest pin to District 15"):
+		return
+
+	game.go_scene("market")
+	game.story.set_tracked_quest("q_side_festival_cargo")
+	game.update_goals()
+	game.interact("cargo_booth_d15")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_cargo_stage", 0)) == 1 and game.story.get_active_quests_for_district(11).any(func(q: Dictionary) -> bool: return str(q["id"]) == "q_side_festival_cargo"), "Side B step 0 routes quest pin to District 11"):
+		return
+	game.open_map(15)
+	if not expect(game.map_buttons[10].text.contains("★"), "District 11 shows ★ star marker when Side B step 1 is active"):
+		return
+	game.close_overlay()
+
+	# Mid-quest save & reload check with tracked_quest_id = q_side_festival_cargo
+	game.save_checkpoint("qa_ch2_mid", "支线 B 中途校验")
+	gs.continue_from_save(TEMP_SAVE_PATH)
+	await scene_changed
+	await wait_frames(2)
+	game = current_scene
+	if not expect(int(game.story.get_flag("side_shiori_stage", 0)) == 1 and int(game.story.get_flag("side_cargo_stage", 0)) == 1 and str(game.story.get_flag("tracked_quest_id", "")) == "q_side_festival_cargo", "Save/load persists Chapter 2 side-quest stages and tracked_quest_id"):
+		return
+
+	# Complete Side C (3 steps) in District 7 Windmill Park
+	game.go_scene("city")
+	for expected_stage in [1, 2, 3]:
+		game.interact("windmill_drone_d7")
+		while game.key_dialogue:
+			game.next_dialogue()
+		if not expect(int(game.story.get_flag("side_drone_stage", 0)) == expected_stage, "Side C windmill drone stage %d completes" % expected_stage):
+			return
+
+	# Complete Side B (Depot D11 -> Market D15)
+	game.go_scene("depot")
+	game.interact("cargo_dock_d11")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_cargo_stage", 0)) == 2, "Side B D11 dock check advances to stage 2"):
+		return
+	game.go_scene("market")
+	game.interact("cargo_booth_d15")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_cargo_stage", 0)) == 3 and game.story.get_tracked_quest().is_empty(), "Side B completes in Market and clears tracker"):
+		return
+
+	# Complete Side A (Market D15 -> City D7)
+	game.interact("shiori_survey_d15")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_shiori_stage", 0)) == 2, "Side A D15 survey advances to stage 2"):
+		return
+	game.go_scene("city")
+	game.interact("shiori_survey_d7")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("side_shiori_stage", 0)) == 3, "Side A completes at D7 skybridge"):
+		return
+
+	# Verify Chapter 2 main quest unlocks linearly after bridge_answer_done and completes across City -> Market -> Cafe
+	game.story.set_flag("bridge_answer_done", true)
+	game.update_goals()
+	if not expect(game.story.get_active_quests_for_district(7).any(func(q: Dictionary) -> bool: return str(q["id"]) == "q_ch2_daihaseisai_eve"), "Chapter 2 main quest unlocks after paper bridge lesson"):
+		return
+	game.open_quest_board()
+	if not expect(game.quest_board_open and is_instance_valid(game.overlay), "Quest Board opens with scrollable Chapter 2 & side-quest list"):
+		return
+	game.close_overlay()
+	game.interact("ch2_briefing")
+	while game.key_dialogue:
+		game.next_dialogue()
+	game.go_scene("market")
+	game.interact("ch2_market_check")
+	while game.key_dialogue:
+		game.next_dialogue()
+	game.go_scene("cafe")
+	game.interact("ch2_eve_wrap")
+	while game.key_dialogue:
+		game.next_dialogue()
+	if not expect(int(game.story.get_flag("ch2_eve_stage", 0)) == 3, "Chapter 2 main quest completes cleanly across D7 -> D15 -> D7"):
+		return
+
+	# Verify automatic ArtLib portrait matching across all 12 new dialogue files
+	for did in [
+		"ch2_eve_briefing", "ch2_eve_market", "ch2_eve_wrap",
+		"side_shiori_step0", "side_shiori_step1", "side_shiori_step2",
+		"side_cargo_step0", "side_cargo_step1", "side_cargo_step2",
+		"side_drone_step0", "side_drone_step1", "side_drone_step2",
+	]:
+		var d_entry: Dictionary = game.story.get_dialogue_by_id(did)
+		if not expect(not d_entry.is_empty(), "Loaded dialogue entry: " + did):
+			return
+		var scene_ctx := "depot" if did == "side_cargo_step1" else "city"
+		for line_v in d_entry.get("lines", []):
+			var sp := str(line_v.get("speaker", ""))
+			if sp in ["久世律", "白峰栞"]:
+				if not expect(ArtLib.get_portrait_for_line(sp, str(line_v.get("text", "")), false, scene_ctx) != null, "ArtLib portrait resolves for %s in %s" % [sp, did]):
+					return
+
+	print("WEAK_LINEAR_CHECK_OK: linear prologue + Chapter 2 main quest + 3 cross-district side quests + portraits verified")
 	cleanup()
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed

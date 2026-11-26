@@ -308,3 +308,13 @@ characters:
     knows_hunter: false
     notes: "可选扩展人物：与亲船最中母女关系可用于后续串联理事会与第七学区教师网络。"
     confidence: "A"
+
+  - id: "shiramine_shiori"
+    name: "白峰栞"
+    affiliation: "第七学区学生·理科展板测绘协力（原创）"
+    ability: "未公开"
+    first_source: "原创（HUNTER 项目）"
+    status_at_chapter1: "大霸星祭前夕在第七学区高架连廊与科学展区整理理科展示板与风场测绘数据。"
+    knows_hunter: false
+    notes: "原创学生角色，对应立绘 shiramine_shiori_neutral.png。"
+    confidence: "A"

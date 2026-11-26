@@ -162,6 +162,190 @@
       "action_label": "听听最新传闻",
       "unlock_conditions": { "day": { "gt": 1 } },
       "complete_conditions": { "cafe_followed": true }
+    },
+    {
+      "id": "q_ch2_daihaseisai_eve",
+      "kind": "main",
+      "visibility": "public",
+      "district": 7,
+      "scene": "city",
+      "location_label": "第七学区 · 二日站前广场",
+      "title": "第二章主线 · 大霸星祭前夕",
+      "summary": "外聘课程收尾后，协同白峰与初春跨区核对大霸星祭前夜筹备与中继联络。",
+      "target_marker": "ch2_briefing",
+      "action_label": "听取前夕筹备简报",
+      "unlock_conditions": { "day": { "gt": 1 }, "bridge_answer_done": true },
+      "complete_conditions": { "ch2_eve_stage": { "gte": 3 } },
+      "stages": [
+        {
+          "conditions": { "ch2_eve_stage": 0 },
+          "district": 7,
+          "scene": "city",
+          "location_label": "第七学区 · 二日站前广场",
+          "summary": "步骤 1/3：在第七学区二日站旁与白峰栞、相原核对大霸星祭前夕筹备简报。",
+          "target_marker": "ch2_briefing",
+          "action_label": "听取前夕筹备简报"
+        },
+        {
+          "conditions": { "ch2_eve_stage": 1 },
+          "district": 15,
+          "scene": "market",
+          "location_label": "第十五学区 · 商业街中继点",
+          "summary": "步骤 2/3：乘电车前往第十五学区商业街，与初春饰利、佐天泪子核对广播中继屏数据。",
+          "target_marker": "ch2_market_check",
+          "action_label": "核对商业街中继"
+        },
+        {
+          "conditions": { "ch2_eve_stage": 2 },
+          "district": 7,
+          "scene": "cafe",
+          "location_label": "第七学区 · 家庭餐厅",
+          "summary": "步骤 3/3：返回第七学区家庭餐厅与御坂美琴、白峰栞汇合，敲定开幕前夕备忘。",
+          "target_marker": "ch2_eve_wrap",
+          "action_label": "参与前夕收尾讨论"
+        }
+      ]
+    },
+    {
+      "id": "q_side_shiori_survey",
+      "kind": "side",
+      "visibility": "public",
+      "district": 7,
+      "scene": "city",
+      "open_world_district": 7,
+      "location_label": "第七学区 · 南大道高架连廊观测点",
+      "title": "支线 A · 白峰栞的理科展板测绘协助",
+      "summary": "协助白峰栞对照第七学区高架连廊与第十五学区广场的风速及采光数据，补齐理科展板测绘图。",
+      "target_marker": "shiori_survey_d7",
+      "action_label": "前往高架连廊观测点",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "side_shiori_stage": { "gte": 3 } },
+      "stages": [
+        {
+          "conditions": { "side_shiori_stage": 0 },
+          "district": 7,
+          "scene": "city",
+          "open_world_district": 7,
+          "location_label": "第七学区 · 南大道高架连廊观测点",
+          "summary": "步骤 1/3：在第七学区高架连廊观测点旁找白峰栞领取展板测绘对照表。",
+          "target_marker": "shiori_survey_d7",
+          "action_label": "与白峰栞对接测绘"
+        },
+        {
+          "conditions": { "side_shiori_stage": 1 },
+          "district": 15,
+          "scene": "market",
+          "open_world_district": 15,
+          "location_label": "第十五学区 · 钻石商业广场测点",
+          "summary": "步骤 2/3：前往第十五学区商业街记录钻石广场暮色风速与照明基准（可同步切 3D 实景踏勘）。",
+          "target_marker": "shiori_survey_d15",
+          "action_label": "测定商业广场风速"
+        },
+        {
+          "conditions": { "side_shiori_stage": 2 },
+          "district": 7,
+          "scene": "city",
+          "open_world_district": 7,
+          "location_label": "第七学区 · 南大道高架连廊观测点",
+          "summary": "步骤 3/3：回到第七学区高架连廊观测点，把对照测绘数据交验给白峰栞完成展板。",
+          "target_marker": "shiori_survey_d7",
+          "action_label": "交验测绘对照表"
+        }
+      ]
+    },
+    {
+      "id": "q_side_festival_cargo",
+      "kind": "side",
+      "visibility": "public",
+      "district": 15,
+      "scene": "market",
+      "open_world_district": 15,
+      "location_label": "第十五学区 · 筹备物资调拨台",
+      "title": "支线 B · 大霸星祭物资错运追查",
+      "summary": "追查误入外环货运线的应援物资箱，乘电车往返第十五学区与第十一学区夜间物流港核对清单。",
+      "target_marker": "cargo_booth_d15",
+      "action_label": "查看物资调拨台",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "side_cargo_stage": { "gte": 3 } },
+      "stages": [
+        {
+          "conditions": { "side_cargo_stage": 0 },
+          "district": 15,
+          "scene": "market",
+          "open_world_district": 15,
+          "location_label": "第十五学区 · 筹备物资调拨台",
+          "summary": "步骤 1/3：在第十五学区商业街物资调拨台向吹寄制理了解错运清单并出发追查。",
+          "target_marker": "cargo_booth_d15",
+          "action_label": "查问错运物资单"
+        },
+        {
+          "conditions": { "side_cargo_stage": 1 },
+          "district": 11,
+          "scene": "depot",
+          "open_world_district": 11,
+          "location_label": "第十一学区 · 夜间物流港",
+          "summary": "步骤 2/3：乘电车前往第十一学区物流区站，在港口货箱区核验单号取回误发物资。",
+          "target_marker": "cargo_dock_d11",
+          "action_label": "核验错运货箱区"
+        },
+        {
+          "conditions": { "side_cargo_stage": 2 },
+          "district": 15,
+          "scene": "market",
+          "open_world_district": 15,
+          "location_label": "第十五学区 · 筹备物资调拨台",
+          "summary": "步骤 3/3：乘电车返回第十五学区商业街，将找回的筹备物资箱交给吹寄制理签收。",
+          "target_marker": "cargo_booth_d15",
+          "action_label": "签收找回的物资箱"
+        }
+      ]
+    },
+    {
+      "id": "q_side_windmill_drone",
+      "kind": "side",
+      "visibility": "public",
+      "district": 7,
+      "scene": "city",
+      "open_world_district": 7,
+      "location_label": "第七学区 · 西区风车公园",
+      "title": "支线 C · 失控无人机频段校准",
+      "summary": "在第七学区风车公园排查频段漂移的巡逻无人机，协同御坂与初春通过风道切磋稳控并完成校准。",
+      "target_marker": "windmill_drone_d7",
+      "action_label": "前往风车公园观测",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "side_drone_stage": { "gte": 3 } },
+      "stages": [
+        {
+          "conditions": { "side_drone_stage": 0 },
+          "district": 7,
+          "scene": "city",
+          "open_world_district": 7,
+          "location_label": "第七学区 · 西区风车公园",
+          "summary": "步骤 1/3：前往第七学区风车公园频段观测点，会合初春饰利锁定偏移无人机信号。",
+          "target_marker": "windmill_drone_d7",
+          "action_label": "锁定漂移无人机"
+        },
+        {
+          "conditions": { "side_drone_stage": 1 },
+          "district": 7,
+          "scene": "city",
+          "open_world_district": 7,
+          "location_label": "第七学区 · 风车公园风道区",
+          "summary": "步骤 2/3：在风车公园风道区与御坂配合稳控截停漂移机体（可进 3D 风车公园同步体验街头切磋）。",
+          "target_marker": "windmill_drone_d7",
+          "action_label": "拦截并稳定机体"
+        },
+        {
+          "conditions": { "side_drone_stage": 2 },
+          "district": 7,
+          "scene": "city",
+          "open_world_district": 7,
+          "location_label": "第七学区 · 西区风车控制台",
+          "summary": "步骤 3/3：在风车公园控制台向白峰栞与初春饰利回传校准频段，恢复公园正常巡航。",
+          "target_marker": "windmill_drone_d7",
+          "action_label": "回传校准频段"
+        }
+      ]
     }
   ]
 }

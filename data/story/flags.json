@@ -70,6 +70,26 @@
       "type": "string",
       "default": "",
       "description": "玩家在事件与任务簿中手动追踪的任务或事件 ID。"
+    },
+    "ch2_eve_stage": {
+      "type": "int",
+      "default": 0,
+      "description": "第二章「大霸星祭前夕」主线进度（0=待听简报，1=商业街中继复核，2=家庭餐厅汇合收尾，3=完成）。"
+    },
+    "side_shiori_stage": {
+      "type": "int",
+      "default": 0,
+      "description": "支线 A「白峰栞的理科展板测绘协助」进度（0=待接取，1=待测绘十五区风速，2=待回七区连廊交验，3=完成）。"
+    },
+    "side_cargo_stage": {
+      "type": "int",
+      "default": 0,
+      "description": "支线 B「大霸星祭物资错运追查」进度（0=待接取，1=待赴十一区物流港追查，2=待回十五区签收，3=完成）。"
+    },
+    "side_drone_stage": {
+      "type": "int",
+      "default": 0,
+      "description": "支线 C「失控无人机频段校准」进度（0=待定位，1=待风道稳控切磋，2=待控制台回传，3=完成）。"
     }
   }
 }

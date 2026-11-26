@@ -2,12 +2,42 @@
   "schema_version": 1,
   "rules": [
     {
+      "id": "city_ch2_step0",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 0 },
+      "title": "第二章 · 大霸星祭前夕",
+      "details": "两堂外聘课已收齐。去二日站旁看看白峰栞与相原整理的大霸星祭前夕公共区筹备简报。",
+      "action_label": "前往前夕筹备简报",
+      "action_target": "ch2_briefing"
+    },
+    {
+      "id": "city_ch2_step1",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 1 },
+      "title": "第二章 · 前往商业街中继",
+      "details": "白峰的简报提到第十五学区的中继站屏风表有漂移，从二日站乘电车去商业街核对。",
+      "action_label": "前往二日站乘车",
+      "action_target": "rail"
+    },
+    {
+      "id": "city_ch2_step2",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 2 },
+      "title": "第二章 · 餐厅前夕汇合",
+      "details": "十五区的信号复核已完成。回第七学区家庭餐厅与御坂、白峰碰头整理前夕记录。",
+      "action_label": "前往家庭餐厅",
+      "action_target": "cafe"
+    },
+    {
       "id": "city_day2_done",
       "scene": "city",
       "visibility": "public",
       "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true },
-      "title": "学园都市的午后",
-      "details": "本周两堂基础理科与课后安排均已完成。可以继续逛街、乘车前往商业街，或在家庭餐厅看看后续。",
+      "title": "大霸星祭前夜的街区",
+      "details": "第二章「大霸星祭前夕」主线记录已收齐。可以在事件簿继续推进跨学区支线或体验开放街区。",
       "action_label": "前往家庭餐厅",
       "action_target": "cafe"
     },
@@ -82,6 +112,16 @@
       "action_target": "lesson"
     },
     {
+      "id": "cafe_ch2_step2",
+      "scene": "cafe",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 2 },
+      "title": "第二章 · 前夕汇合",
+      "details": "御坂与白峰正在邻桌整理明天开幕式的联络备忘，过去做最后核对。",
+      "action_label": "参加前夕讨论",
+      "action_target": "ch2_eve_wrap"
+    },
+    {
       "id": "cafe_default",
       "scene": "cafe",
       "visibility": "public",
@@ -120,6 +160,16 @@
       "details": "号码夹和试跑报名单已经找到，拿回给佐天。",
       "action_label": "归还号码夹",
       "action_target": "market_friend"
+    },
+    {
+      "id": "market_ch2_step1",
+      "scene": "market",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "market_task": { "gte": 3 }, "ch2_eve_stage": 1 },
+      "title": "第二章 · 商业街中继复核",
+      "details": "初春与佐天正在商业街转角调试赛前中继屏，过去核对广播同步延迟。",
+      "action_label": "核对中继数据",
+      "action_target": "ch2_market_check"
     },
     {
       "id": "market_step3",

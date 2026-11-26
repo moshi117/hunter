@@ -12,7 +12,12 @@ const KNOWS_HUNTER_FORBIDDEN_TERMS := [
 ]
 
 const PUBLIC_SCENES := ["city", "school", "cafe", "market", "railcar"]
-const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol"]
+const PUBLIC_POOLS := [
+	"school_lesson", "cafe", "market_friend", "market_bench",
+	"city_street", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol",
+	"ch2_eve_briefing", "ch2_eve_market", "ch2_eve_wrap",
+	"side_shiori_d7", "side_shiori_d15", "side_cargo_d15", "side_cargo_d11", "side_drone_d7"
+]
 const HOSPITALIZED_SEPT := ["accelerator", "last_order"]
 const INJURED_AFTER_0914 := ["shirai_kuroko"]
 const CONFLICT_DATES_PREP := [
@@ -299,6 +304,10 @@ static func lint_bundle(bundle: Dictionary) -> Array[String]:
 		]
 		for st in qitem.get("stages", []):
 			if st is Dictionary:
+				var st_scene := str(st.get("scene", ""))
+				if not st_scene.is_empty() and not scenes.has(st_scene):
+					errors.append("quest_board.json[%s]: stage unknown scene '%s'" % [qid, st_scene])
+				texts.append(str(st.get("location_label", "")))
 				texts.append(str(st.get("summary", "")))
 				texts.append(str(st.get("action_label", "")))
 		for txt in texts:

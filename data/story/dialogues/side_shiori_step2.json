@@ -1,0 +1,27 @@
+{
+  "id": "side_shiori_step2",
+  "pool": "side_shiori_d7",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "checkpoint_label": "支线 A · 理科展板测绘协作完成",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "side_shiori_stage": 2 },
+  "effects": { "set": { "side_shiori_stage": 3 } },
+  "lines": [
+    {
+      "character_id": "shiramine_shiori",
+      "speaker": "白峰栞",
+      "location_id": "loc_orig_d7_skybridge",
+      "visibility": "public",
+      "text": "误差曲线完美吻合！有了这组跨学区的对照样本，大霸星祭的开放街道气象展示板终于可以安心送印了。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_orig_d7_skybridge",
+      "visibility": "public",
+      "text": "展板排版的比例很清楚，这次实测跑得不错。后续还有需要核对的样本，再按课程表找我就行。"
+    }
+  ]
+}

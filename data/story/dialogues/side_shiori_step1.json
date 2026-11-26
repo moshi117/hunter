@@ -1,0 +1,34 @@
+{
+  "id": "side_shiori_step1",
+  "pool": "side_shiori_d15",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "checkpoint_label": "支线 A · 完成钻石广场风速测绘",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "side_shiori_stage": 1 },
+  "effects": { "set": { "side_shiori_stage": 2 } },
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d15_dianoid",
+      "visibility": "public",
+      "text": "钻石大厦前这一带的狭管风速比第七学区高架连廊高出约一成半，夕照反射率也很稳定，把数据抄在白峰的对照栏里吧。"
+    },
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_d15_dianoid",
+      "visibility": "public",
+      "text": "啊，久世老师在替白峰同学测风速吗？商业广场刚刚开了晚间景观灯，测点这边的传感读数刚好非常整齐呢。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d15_dianoid",
+      "visibility": "public",
+      "text": "记好了，谢谢初春同学提示。这组样本拿回第七学区连廊，展板就可以收稿了。"
+    }
+  ]
+}

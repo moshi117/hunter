@@ -1,0 +1,27 @@
+{
+  "id": "side_drone_step0",
+  "pool": "side_drone_d7",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "checkpoint_label": "支线 C · 定位风车公园漂移无人机",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "side_drone_stage": 0 },
+  "effects": { "set": { "side_drone_stage": 1 } },
+  "lines": [
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_orig_d7_windmill_park",
+      "visibility": "public",
+      "text": "久世老师！风车公园这边有两台气象巡逻无人机的控制频段突然发生了漂移，现在正沿着西侧风力涡轮来回绕圈，没法自动降落。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_orig_d7_windmill_park",
+      "visibility": "public",
+      "text": "是怎么被附近风车涡流干扰了吗？你先把异常信标的频点锁定住，我去公园风道那边看看。"
+    }
+  ]
+}

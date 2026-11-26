@@ -1,0 +1,34 @@
+{
+  "id": "side_cargo_step2",
+  "pool": "side_cargo_d15",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "checkpoint_label": "支线 B · 大霸星祭物资错运追查完成",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "side_cargo_stage": 2 },
+  "effects": { "set": { "side_cargo_stage": 3 } },
+  "lines": [
+    {
+      "character_id": "fukiyose_seiri",
+      "speaker": "吹寄制理",
+      "location_id": "loc_d15_commercial_core",
+      "visibility": "public",
+      "text": "呼——配件数量和急救物资一件不少！要不是老师肯专程跑一趟夜间物流港，明天摊位布置肯定会乱套。"
+    },
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_d15_commercial_core",
+      "visibility": "public",
+      "text": "太感谢久世老师了！等开幕那天一定要来商业街这边看我们应援啊！"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d15_commercial_core",
+      "visibility": "public",
+      "text": "嗯，物资交割清楚就好，我走吧。"
+    }
+  ]
+}

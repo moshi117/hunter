@@ -99,6 +99,34 @@
           "interaction": { "type": "trigger_pool", "pool": "notebook_start" }
         },
         {
+          "id": "ch2_briefing",
+          "label": "前夕筹备简报",
+          "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 0 },
+          "p": [378, 344],
+          "interaction": { "type": "trigger_pool", "pool": "ch2_eve_briefing" }
+        },
+        {
+          "id": "shiori_survey_d7",
+          "label": "高架连廊·白峰栞",
+          "label_rules": [
+            { "conditions": { "side_shiori_stage": 2 }, "label": "交验测绘对照表" }
+          ],
+          "conditions": { "day": { "gt": 1 }, "side_shiori_stage": { "in": [0, 2] } },
+          "p": [222, 370],
+          "interaction": { "type": "trigger_pool", "pool": "side_shiori_d7" }
+        },
+        {
+          "id": "windmill_drone_d7",
+          "label": "风车公园·频段观测",
+          "label_rules": [
+            { "conditions": { "side_drone_stage": 1 }, "label": "公园风道·稳控切磋" },
+            { "conditions": { "side_drone_stage": 2 }, "label": "风车控制台·频段回传" }
+          ],
+          "conditions": { "day": { "gt": 1 }, "side_drone_stage": { "lt": 3 } },
+          "p": [662, 368],
+          "interaction": { "type": "trigger_pool", "pool": "side_drone_d7" }
+        },
+        {
           "id": "school",
           "label": "常盘台·外围授课入口",
           "p": [454, 331],
@@ -213,6 +241,13 @@
           "interaction": { "type": "trigger_pool", "pool": "notebook_return" }
         },
         {
+          "id": "ch2_eve_wrap",
+          "label": "前夕汇合·收尾讨论",
+          "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 2 },
+          "p": [580, 355],
+          "interaction": { "type": "trigger_pool", "pool": "ch2_eve_wrap" }
+        },
+        {
           "id": "exit_cafe",
           "label": "返回街区",
           "p": [84, 444],
@@ -256,6 +291,30 @@
           "p": [829, 405],
           "conditions": { "market_task": 1 },
           "interaction": { "type": "trigger_pool", "pool": "market_bench" }
+        },
+        {
+          "id": "ch2_market_check",
+          "label": "前夕中继复核",
+          "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 1 },
+          "p": [515, 346],
+          "interaction": { "type": "trigger_pool", "pool": "ch2_eve_market" }
+        },
+        {
+          "id": "shiori_survey_d15",
+          "label": "钻石广场·风速测点",
+          "conditions": { "day": { "gt": 1 }, "side_shiori_stage": 1 },
+          "p": [380, 348],
+          "interaction": { "type": "trigger_pool", "pool": "side_shiori_d15" }
+        },
+        {
+          "id": "cargo_booth_d15",
+          "label": "筹备物资调拨台",
+          "label_rules": [
+            { "conditions": { "side_cargo_stage": 2 }, "label": "签收找回的物资箱" }
+          ],
+          "conditions": { "day": { "gt": 1 }, "side_cargo_stage": { "in": [0, 2] } },
+          "p": [645, 362],
+          "interaction": { "type": "trigger_pool", "pool": "side_cargo_d15" }
         }
       ]
     },
@@ -315,6 +374,13 @@
           "conditions": { "day": { "gt": 1 }, "depot_patrol": 0 },
           "p": [535, 368],
           "interaction": { "type": "trigger_pool", "pool": "depot_patrol" }
+        },
+        {
+          "id": "cargo_dock_d11",
+          "label": "物流港错运货箱区",
+          "conditions": { "day": { "gt": 1 }, "side_cargo_stage": 1 },
+          "p": [338, 378],
+          "interaction": { "type": "trigger_pool", "pool": "side_cargo_d11" }
         }
       ],
       "mission_confirm": {

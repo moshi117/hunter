@@ -222,6 +222,12 @@ func _compare_scalar(actual: Variant, expected: Variant) -> bool:
 		return is_equal_approx(float(actual), float(expected))
 	return actual == expected
 
+func _array_has_value(arr: Array, target: Variant) -> bool:
+	for item in arr:
+		if _compare_scalar(item, target):
+			return true
+	return false
+
 func matches_conditions(conditions: Dictionary, event_id: String = "") -> bool:
 	for key in conditions.keys():
 		var rule: Variant = conditions[key]
@@ -266,13 +272,13 @@ func matches_conditions(conditions: Dictionary, event_id: String = "") -> bool:
 						if actual == null or float(actual) > float(target):
 							return false
 					"in":
-						if not (target is Array and target.has(actual)):
+						if not (target is Array and _array_has_value(target, actual)):
 							return false
 					"not_in":
-						if target is Array and target.has(actual):
+						if target is Array and _array_has_value(target, actual):
 							return false
 					"contains":
-						if not (actual is Array and actual.has(target)):
+						if not (actual is Array and _array_has_value(actual, target)):
 							return false
 		else:
 			if not _compare_scalar(actual, rule):
@@ -385,25 +391,30 @@ func _resolve_quest_board_entry(raw: Dictionary) -> Dictionary:
 	var summary := str(raw.get("summary", ""))
 	var target_marker := str(raw.get("target_marker", ""))
 	var action_label := str(raw.get("action_label", ""))
+	var target_district := int(raw.get("district", 7))
 	var target_scene := str(raw.get("scene", "city"))
 	var loc_label := str(raw.get("location_label", ""))
+	var ow_district := int(raw.get("open_world_district", 0))
 	if not completed:
 		for st in raw.get("stages", []):
 			if st is Dictionary and matches_conditions(st.get("conditions", {})):
 				summary = str(st.get("summary", summary))
 				target_marker = str(st.get("target_marker", target_marker))
 				action_label = str(st.get("action_label", action_label))
+				target_district = int(st.get("district", target_district))
 				target_scene = str(st.get("scene", target_scene))
 				loc_label = str(st.get("location_label", loc_label))
+				ow_district = int(st.get("open_world_district", ow_district))
 				break
 	var tracked_id := str(get_flag("tracked_quest_id", ""))
 	return {
 		"id": qid,
 		"kind": str(raw.get("kind", "event")),
 		"visibility": str(raw.get("visibility", "public")),
-		"district": int(raw.get("district", 7)),
+		"district": target_district,
 		"scene": target_scene,
 		"location_label": loc_label,
+		"open_world_district": ow_district,
 		"title": str(raw.get("title", "")),
 		"summary": summary,
 		"target_marker": target_marker,

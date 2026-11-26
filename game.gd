@@ -557,8 +557,11 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 	if entry.is_empty():
 		return
 	update_goals()
-	if pool in ["cafe", "market_friend", "market_bench", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol"]:
-		save_checkpoint("event_" + pool + "_" + str(entry.get("id", "")), _pool_checkpoint_label(pool))
+	var fx: Variant = entry.get("effects", {})
+	var has_effects := fx is Dictionary and not (fx as Dictionary).is_empty()
+	if has_effects or pool in ["cafe", "market_friend", "market_bench", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol"]:
+		var cp_label := str(entry.get("checkpoint_label", _pool_checkpoint_label(pool)))
+		save_checkpoint("event_" + pool + "_" + str(entry.get("id", "")), cp_label)
 	speak(entry.get("lines", []), on_done)
 
 func draw_dialogue() -> void:
@@ -788,29 +791,49 @@ func open_quest_board() -> void:
 			done_list.append(item)
 
 	var focus_btns: Array[Button] = []
-	var y_pos := 178
-	label("进行中（%d）" % active_list.size(), Rect2(170, y_pos, 320, 26), 16, AMBER, false, false, layer)
-	y_pos += 30
+	label("进行中（%d）" % active_list.size(), Rect2(170, 178, 320, 26), 16, AMBER, false, false, layer)
+	var scroll := ScrollContainer.new()
+	scroll.position = Vector2(168, 208)
+	scroll.size = Vector2(952, 304)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	layer.add_child(scroll)
+	var list_box := VBoxContainer.new()
+	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_box.add_theme_constant_override("separation", 8)
+	scroll.add_child(list_box)
 	for item in active_list:
-		if y_pos > 476:
-			break
 		var qid := str(item["id"])
 		var is_tracked := bool(item["tracked"])
+		var ow_dist := int(item.get("open_world_district", 0))
 		var tag := "主线" if str(item["kind"]) == "main" else ("支线" if str(item["kind"]) == "side" else "事件")
-		panel(Rect2(168, y_pos, 946, 56), Color("16242b"), MINT if is_tracked else BORDER, layer)
-		label("[%s · 第%02d学区] %s" % [tag, int(item["district"]), str(item["title"])], Rect2(184, y_pos + 6, 730, 24), 16, MINT if is_tracked else WHITE, false, false, layer)
-		label(str(item["summary"]), Rect2(184, y_pos + 30, 740, 22), 13, MUTED, false, false, layer)
-		var track_btn := button("取消追踪" if is_tracked else "追踪", Rect2(948, y_pos + 10, 150, 36), func() -> void:
+		var row_panel := Panel.new()
+		row_panel.custom_minimum_size = Vector2(928, 58)
+		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row_panel.mouse_filter = Control.MOUSE_FILTER_PASS
+		row_panel.add_theme_stylebox_override("panel", make_style(Color("16242b"), MINT if is_tracked else BORDER))
+		list_box.add_child(row_panel)
+		var text_w := 644 if ow_dist > 0 else 736
+		label("[%s · 第%02d学区] %s" % [tag, int(item["district"]), str(item["title"])], Rect2(16, 6, text_w, 24), 16, MINT if is_tracked else WHITE, false, false, row_panel)
+		label(str(item["summary"]), Rect2(16, 30, text_w, 22), 13, MUTED, false, false, row_panel)
+		if ow_dist > 0:
+			var ow_btn := button("3D实景", Rect2(672, 11, 90, 36), func() -> void:
+				close_overlay()
+				GameSession.chapter_state = chapter_snapshot()
+				save_checkpoint("open_world_jump_%02d" % ow_dist, _scene_checkpoint_label(scene))
+				GameSession.open_district(ow_dist)
+			, row_panel, true)
+			style_button(ow_btn, false)
+			ow_btn.add_theme_font_size_override("font_size", 13)
+		var track_btn := button("取消追踪" if is_tracked else "追踪", Rect2(770, 11, 142, 36), func() -> void:
 			story.set_tracked_quest("" if is_tracked else qid)
 			update_goals()
 			save_checkpoint("track_" + (qid if not is_tracked else "auto"), _scene_checkpoint_label(scene))
 			open_quest_board()
-		, layer, true)
+		, row_panel, true)
 		style_button(track_btn, not is_tracked)
 		focus_btns.append(track_btn)
-		y_pos += 64
 
-	var done_y := maxi(y_pos + 8, 520)
+	var done_y := 524
 	var done_titles: Array[String] = []
 	for item in done_list:
 		done_titles.append(str(item["title"]))

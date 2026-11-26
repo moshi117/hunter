@@ -1,0 +1,27 @@
+{
+  "id": "side_cargo_step1",
+  "pool": "side_cargo_d11",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "checkpoint_label": "支线 B · 物流港核验并取回货箱",
+  "priority": 10,
+  "repeatable": false,
+  "conditions": { "day": { "gt": 1 }, "side_cargo_stage": 1 },
+  "effects": { "set": { "side_cargo_stage": 2 } },
+  "lines": [
+    {
+      "character_id": "dock_worker",
+      "speaker": "装卸员",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "public",
+      "text": "您是来核对第十五学区误发货箱的久世老师吧？那两只贴着筹备绿标的箱子一直单独存放在临港货位，没拆封过。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "public",
+      "text": "封条完好，箱号也算上了，辛苦你们妥善保管。我办理转运回执，这就带回第十五学区交账。"
+    }
+  ]
+}
