@@ -1,0 +1,70 @@
+{
+	"version": 1,
+	"districts": [
+		{
+			"id": 7,
+			"code": "07",
+			"name": "第七学区 · 二日站与风车公园",
+			"short": "第七学区",
+			"station": "二日站",
+			"scene": "res://district.tscn",
+			"default_time": "day",
+			"half_extent": 118.0,
+			"playable": true,
+			"desc": "240m 多层级核心学区：主街商业道、南大道高架连廊、学舍之园外墙门岗、西区风车公园与屋顶试跑路线。"
+		},
+		{
+			"id": 15,
+			"code": "15",
+			"name": "第十五学区 · 钻石商业广场",
+			"short": "第十五学区",
+			"station": "钻石商业站",
+			"scene": "res://world/district_15.tscn",
+			"default_time": "evening",
+			"half_extent": 92.0,
+			"playable": true,
+			"desc": "190m 商业媒体中心：双层露天商业环廊、钻石塔广场、气浪跃迁风场与高空露台试跑路线。"
+		},
+		{
+			"id": 11,
+			"code": "11",
+			"name": "第十一学区 · 夜间物流港",
+			"short": "第十一学区",
+			"station": "物流港站",
+			"scene": "res://world/district_11.tscn",
+			"default_time": "night",
+			"half_extent": 92.0,
+			"playable": true,
+			"desc": "190m 货运集散港口：集装箱堆场、高架龙门吊栈道、夜间巡逻演练场与 7 号仓库区直达入口。"
+		},
+		{
+			"id": 3,
+			"code": "03",
+			"name": "第三学区 · 国际交流与科研展馆",
+			"short": "第三学区",
+			"station": "国际展馆站",
+			"scene": "",
+			"default_time": "day",
+			"half_extent": 100.0,
+			"playable": false,
+			"desc": "规划中后续开放学区：科研国际会议区与玻璃连桥群。"
+		},
+		{
+			"id": 18,
+			"code": "18",
+			"name": "第十八学区 · 综合实验校舍群",
+			"short": "第十八学区",
+			"station": "十八区东站",
+			"scene": "",
+			"default_time": "day",
+			"half_extent": 100.0,
+			"playable": false,
+			"desc": "规划中后续开放学区：多校联合大霸星祭筹备场地。"
+		}
+	],
+	"time_slots": [
+		{"id": "day", "label": "晴朗正午", "clock": "13:30"},
+		{"id": "evening", "label": "黄昏日落", "clock": "17:45"},
+		{"id": "night", "label": "静谧深夜", "clock": "22:15"}
+	]
+}

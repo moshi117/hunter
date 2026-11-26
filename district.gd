@@ -87,6 +87,8 @@ var west_combat_marker: MeshInstance3D
 var west_rearm_required := false
 var active_combat_zone := "practice"
 var hub: Node
+var world_env_node: WorldEnvironment
+var sun_light: DirectionalLight3D
 var damage_numbers: CanvasLayer
 var colliders_root: Node3D
 var perfect_dodge_active := false
@@ -182,6 +184,7 @@ func make_light() -> void:
 	var environment := WorldEnvironment.new()
 	environment.environment = env
 	add_child(environment)
+	world_env_node = environment
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-42, -133, 0)
 	sun.light_color = Color("ffecd0")
@@ -194,6 +197,7 @@ func make_light() -> void:
 	sun.shadow_bias = 0.07
 	sun.light_angular_distance = 0.75
 	add_child(sun)
+	sun_light = sun
 
 func material(hex: String, rough: float = 0.8, metal: float = 0.0, flame: float = 0.0) -> StandardMaterial3D:
 	var id := "%s:%s:%s:%s" % [hex, rough, metal, flame]
@@ -1008,8 +1012,9 @@ func build_open_world_expansion() -> void:
 	wlbl.position = Vector3(0.0, 1.95, 0.0)
 	west_combat_marker.add_child(wlbl)
 
-	# --- Register Open-World Anchors, Collectibles & POIs on Hub ---
+	# --- Register Open-World Anchors, Collectibles, Jump Pads, Time Trial & Ambient Life ---
 	if is_instance_valid(hub):
+		hub.register_atmosphere(world_env_node, sun_light)
 		hub.add_static_poi(STATION_PORTAL, "station", "二日站")
 		hub.add_static_poi(PRACTICE_TRIGGER_CENTER, "combat", "街头模拟演练")
 		hub.add_static_poi(Vector3(-40.0, 0.0, -24.0), "combat", "风车公园切磋")
@@ -1026,6 +1031,26 @@ func build_open_world_expansion() -> void:
 		hub.add_collectible("d7_c4", "风车公园观测日志", Vector3(-64.0, 0.0, -36.0))
 		hub.add_collectible("d7_c5", "北区观测塔频段", Vector3(0.0, 0.0, -72.0))
 		hub.add_collectible("d7_c6", "东大道试跑路标", Vector3(46.0, 0.0, -18.0))
+
+		hub.add_jump_pad(Vector3(14.0, 0.0, 32.0), Vector3(0.0, 12.8, -1.5), "高架连廊风场")
+		hub.add_jump_pad(Vector3(24.0, 4.22, 24.5), Vector3(6.2, 10.6, 0.0), "屋顶跃迁风场")
+
+		var d7_rings: Array[Vector3] = [
+			Vector3(14.0, 2.6, 30.0),
+			Vector3(8.0, 5.4, 24.5),
+			Vector3(20.0, 5.4, 24.5),
+			Vector3(38.0, 6.5, 24.5),
+			Vector3(52.0, 7.5, 24.5),
+		]
+		hub.add_time_trial("d7_skyrun", "南大道高架屋顶试跑", Vector3(8.0, 0.0, 34.0), d7_rings, 40.0)
+
+		# Living Academy City sky drones & autonomous street-cleaning robots
+		hub.add_patrol_drone(Vector3(-48.0, 0.0, -30.0), 22.0, 18.0, 11.5, 0.42, 0.0)
+		hub.add_patrol_drone(Vector3(0.0, 0.0, 32.0), 28.0, 14.0, 10.2, 0.36, 2.1)
+		hub.add_patrol_drone(Vector3(24.0, 0.0, -72.0), 26.0, 16.0, 13.0, 0.38, 4.2)
+		hub.add_cleaning_bot(Vector3(-32.0, 0.0, 56.0), Vector3(-60.0, 0.0, 56.0), 1.55, 0.0)
+		hub.add_cleaning_bot(Vector3(-34.0, 0.0, -16.0), Vector3(-70.0, 0.0, -16.0), 1.70, 0.5)
+		hub.add_cleaning_bot(Vector3(32.0, 0.0, -28.0), Vector3(32.0, 0.0, 12.0), 1.60, 1.1)
 
 func make_player() -> void:
 	puppet = PlayerScene.instantiate() as CharacterBody3D
@@ -1255,6 +1280,11 @@ func interact() -> void:
 	var at_notice := near_notice()
 	var at_assistant := near_assistant()
 	if not at_notice and not at_assistant:
+		if is_instance_valid(hub):
+			var trial_node: Node3D = hub.nearby_trial_start(puppet.global_position)
+			if is_instance_valid(trial_node):
+				trial_node.start_trial()
+				return
 		if near_cafe_portal():
 			enter_story("cafe")
 		elif near_station_portal():
@@ -1729,6 +1759,9 @@ func _physics_process(_delta: float) -> void:
 		puppet.desire = Vector3(move_vec.x, 0.0, move_vec.y).rotated(Vector3.UP, yaw)
 		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
 
+	if not combat_active and not blocked_ui and is_instance_valid(hub):
+		hub.physics_tick(puppet, sound, camera)
+
 	if not combat_active and not blocked_ui and is_instance_valid(practice_trigger):
 		var inside := practice_trigger.overlaps_body(puppet)
 		if practice_rearm_required:
@@ -1806,7 +1839,7 @@ func _process(delta: float) -> void:
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
 	if is_instance_valid(hub):
-		hub.tick(delta, puppet.global_position, yaw, sound)
+		hub.tick(delta, puppet.global_position, yaw, sound, camera)
 	if combat_active:
 		hit_clock = maxf(0.0, hit_clock - delta)
 		combat_message_time = maxf(0.0, combat_message_time - delta)
@@ -1815,9 +1848,20 @@ func _process(delta: float) -> void:
 		if combat_message_time == 0.0 and is_instance_valid(combat_flash_label):
 			combat_flash_label.text = ""
 		update_combat_hud()
-	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal()) and not blocked_ui
+	var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
+	preview.visible = (not combat_active) and (near_notice() or near_assistant() or near_cafe_portal() or near_station_portal() or is_instance_valid(near_trial)) and not blocked_ui
 	if preview.visible:
-		var prompt_label := "查看大霸星祭通告" if near_notice() else ("和相原聊聊" if near_assistant() else ("进入家庭餐厅（序章）" if near_cafe_portal() else "二日站电车换乘 / 锚点地图"))
+		var prompt_label := ""
+		if is_instance_valid(near_trial):
+			prompt_label = "开启限时试跑 · " + str(near_trial.trial_title)
+		elif near_notice():
+			prompt_label = "查看大霸星祭通告"
+		elif near_assistant():
+			prompt_label = "和相原聊聊"
+		elif near_cafe_portal():
+			prompt_label = "进入家庭餐厅（序章）"
+		else:
+			prompt_label = "二日站电车换乘 / 锚点地图"
 		action.text = "%s　%s" % [_interact_prompt_key(), prompt_label]
 	if detail_seen:
 		detail.text = "已阅 · 二日站试跑通告"

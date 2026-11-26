@@ -34,6 +34,7 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	world_env_node = we
 
 	var moon := DirectionalLight3D.new()
 	moon.rotation_degrees = Vector3(-42.0, -48.0, 0.0)
@@ -43,6 +44,7 @@ func _build_environment() -> void:
 	moon.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	moon.directional_shadow_max_distance = 46.0
 	add_child(moon)
+	sun_light = moon
 
 func _build_world_geometry() -> void:
 	var concrete := ArtLib.make_tiled_material("warehouse_floor_concrete.png", Color("a8bcc9"), Vector3.ONE * 0.24, 0.86)
@@ -106,6 +108,25 @@ func _populate_open_world() -> void:
 	hub.add_collectible("d11_c2", "货柜堆场清点表", Vector3(-34.0, 5.82, -30.0))
 	hub.add_collectible("d11_c3", "北码头调度频段", Vector3(4.0, 0.0, -58.0))
 	hub.add_collectible("d11_c4", "货运线夜班时刻表", Vector3(-42.0, 0.0, 44.0))
+
+	# Air-current jump pads & crane catwalk night sprint
+	hub.add_jump_pad(Vector3(14.0, 0.0, -4.0), Vector3(0.0, 13.0, -2.5), "龙门吊气浪风场")
+	hub.add_jump_pad(Vector3(-28.0, 0.0, -18.0), Vector3(-2.5, 13.2, -2.5), "货柜堆场风场")
+	var d11_rings: Array[Vector3] = [
+		Vector3(14.0, 3.2, -8.0),
+		Vector3(10.0, 5.8, -14.0),
+		Vector3(-4.0, 5.8, -14.0),
+		Vector3(-20.0, 5.8, -14.0),
+		Vector3(-34.0, 7.0, -30.0),
+	]
+	hub.add_time_trial("d11_crane_run", "龙门吊夜间巡航试跑", Vector3(10.0, 0.0, 4.0), d11_rings, 40.0)
+
+	# Night logistics patrol drones & automated port sweepers
+	hub.add_patrol_drone(Vector3(0.0, 0.0, -14.0), 32.0, 18.0, 12.8, 0.40, 0.0)
+	hub.add_patrol_drone(Vector3(38.0, 0.0, -34.0), 18.0, 16.0, 13.5, 0.35, 1.9)
+	hub.add_patrol_drone(Vector3(-36.0, 0.0, -26.0), 22.0, 22.0, 11.2, 0.46, 3.8)
+	hub.add_cleaning_bot(Vector3(-18.0, 0.0, 26.0), Vector3(18.0, 0.0, 26.0), 1.5, 0.2)
+	hub.add_cleaning_bot(Vector3(24.0, 0.0, -24.0), Vector3(24.0, 0.0, 14.0), 1.6, 0.9)
 
 	# Direct portal into Warehouse A-D seamless 4-zone action stage!
 	add_portal(

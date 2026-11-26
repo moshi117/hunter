@@ -34,6 +34,7 @@ func _build_environment() -> void:
 	var we := WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
+	world_env_node = we
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-22.0, -118.0, 0.0)
@@ -43,6 +44,7 @@ func _build_environment() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_max_distance = 46.0
 	add_child(sun)
+	sun_light = sun
 
 func _build_world_geometry() -> void:
 	var plaza_stone := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f2e2d2"), Vector3.ONE * 0.28, 0.80)
@@ -119,6 +121,26 @@ func _populate_open_world() -> void:
 	hub.add_collectible("d15_c2", "钻石塔广播频段", Vector3(-28.0, 4.02, -18.0))
 	hub.add_collectible("d15_c3", "屋顶跃迁观测点", Vector3(-20.0, 6.68, -44.5))
 	hub.add_collectible("d15_c4", "南街夕阳摄影位", Vector3(24.0, 0.0, 54.0))
+
+	# Air-current jump pads & skydeck time trial
+	hub.add_jump_pad(Vector3(-16.0, 0.0, 14.0), Vector3(-2.5, 12.6, 0.0), "西廊气浪风场")
+	hub.add_jump_pad(Vector3(-28.0, 4.02, -24.0), Vector3(-2.0, 11.4, -3.5), "空中露台风场")
+	var d15_rings: Array[Vector3] = [
+		Vector3(-16.0, 3.0, 10.0),
+		Vector3(0.0, 5.2, 8.0),
+		Vector3(24.0, 5.2, 4.0),
+		Vector3(28.0, 5.2, -16.0),
+		Vector3(14.0, 2.2, -24.0),
+	]
+	hub.add_time_trial("d15_diamond_run", "钻石商业环廊试跑", Vector3(-12.0, 0.0, 20.0), d15_rings, 38.0)
+
+	# Ambient media drones & promenade cleaning bots
+	hub.add_patrol_drone(Vector3(0.0, 0.0, -24.0), 26.0, 22.0, 14.0, 0.44, 0.4)
+	hub.add_patrol_drone(Vector3(0.0, 0.0, 20.0), 34.0, 16.0, 10.5, 0.36, 2.2)
+	hub.add_patrol_drone(Vector3(-34.0, 0.0, -10.0), 16.0, 24.0, 11.5, 0.48, 4.0)
+	hub.add_cleaning_bot(Vector3(-10.0, 0.0, 46.0), Vector3(14.0, 0.0, 46.0), 1.6, 0.0)
+	hub.add_cleaning_bot(Vector3(24.0, 4.02, -20.0), Vector3(24.0, 4.02, 10.0), 1.4, 0.6)
+	hub.add_cleaning_bot(Vector3(-24.0, 4.02, -20.0), Vector3(-24.0, 4.02, 10.0), 1.4, 1.2)
 
 	# Open-world seamless combat zone (East Plaza evening sparring)
 	add_combat_zone(

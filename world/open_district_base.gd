@@ -24,6 +24,8 @@ var world_half_extent := 95.0
 
 var art: Node3D
 var colliders: Node3D
+var world_env_node: WorldEnvironment
+var sun_light: DirectionalLight3D
 var puppet: CharacterBody3D
 var pivot: Node3D
 var camera: Camera3D
@@ -408,6 +410,7 @@ func _make_interface() -> void:
 	hub = OpenWorldHub.new()
 	add_child(hub)
 	hub.setup(self, panels, district_id, district_short, 0.72)
+	hub.register_atmosphere(world_env_node, sun_light)
 	refresh_hints()
 
 func refresh_hints() -> void:
@@ -761,8 +764,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		puppet.request_dash()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
+		var trial_node: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
 		var portal := _nearby_portal()
-		if not portal.is_empty():
+		if is_instance_valid(trial_node):
+			trial_node.start_trial()
+		elif not portal.is_empty():
 			var cb: Callable = portal["callback"]
 			if cb.is_valid():
 				cb.call()
@@ -790,6 +796,8 @@ func _physics_process(_delta: float) -> void:
 		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
 
 	if not combat_active and not blocked_ui:
+		if is_instance_valid(hub):
+			hub.physics_tick(puppet, sound, camera)
 		for zone in combat_zones:
 			var trig: Area3D = zone["trigger"]
 			if not is_instance_valid(trig):
@@ -847,7 +855,7 @@ func _process(delta: float) -> void:
 	pivot.rotation.y = yaw
 
 	if is_instance_valid(hub):
-		hub.tick(delta, puppet.global_position, yaw, sound)
+		hub.tick(delta, puppet.global_position, yaw, sound, camera)
 
 	if combat_active and is_instance_valid(combat_hud):
 		hit_clock = maxf(0.0, hit_clock - delta)
@@ -874,8 +882,12 @@ func _process(delta: float) -> void:
 
 	if is_instance_valid(prompt_panel):
 		var portal := _nearby_portal()
+		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
 		var key_hint: String = GameSession.input.get_action_hint("interact", "", true)
-		if not combat_active and not blocked_ui and not portal.is_empty():
+		if not combat_active and not blocked_ui and is_instance_valid(near_trial):
+			prompt_label.text = "%s　开启限时试跑 · %s" % [key_hint, str(near_trial.trial_title)]
+			prompt_panel.show()
+		elif not combat_active and not blocked_ui and not portal.is_empty():
 			prompt_label.text = "%s　%s" % [key_hint, str(portal["prompt"])]
 			prompt_panel.show()
 		elif not combat_active and not blocked_ui and _near_station():

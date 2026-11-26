@@ -18,8 +18,14 @@ func _run_all() -> void:
 	var gs := root.get_node("GameSession")
 	var Moves: GDScript = load("res://act/moves.gd")
 	var ArtLib: GDScript = load("res://art_library.gd")
+	var WorldRegistry: GDScript = load("res://world/world_registry.gd")
 	var prev_anchors: Array[String] = gs.unlocked_anchors.duplicate()
 	var prev_nodes: Array[String] = gs.collected_world_nodes.duplicate()
+	var prev_trials: Dictionary = gs.completed_trials.duplicate(true)
+	var prev_ow_time: String = gs.open_world_time_slot
+
+	if not expect(WorldRegistry.get_playable_districts().size() == 3 and WorldRegistry.get_all_districts().size() >= 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads districts.json with 3 playable districts, expansion slots, and 3 time slots"):
+		return
 
 	# 0. Verify all 21 runtime 2D anime portraits, backdrops, and seamless tile textures resolve cleanly
 	for p_name in [
@@ -47,9 +53,38 @@ func _run_all() -> void:
 	await tick(4)
 	var d7 := current_scene
 	d7.override_control = true
-	if not expect(is_instance_valid(d7.hub) and is_instance_valid(d7.hub.minimap), "District 7 initializes OpenWorldHub and MinimapWidget"):
+	if not expect(is_instance_valid(d7.hub) and is_instance_valid(d7.hub.minimap) and is_instance_valid(d7.hub.compass), "District 7 initializes OpenWorldHub, MinimapWidget, and CompassBar"):
 		return
-	if not expect(d7.hub.anchors.size() == 4 and d7.hub.collectibles.size() == 6 and d7.hub.rotors.size() == 5, "District 7 registers 4 anchors, 6 collectibles, and 5 wind turbines"):
+	if not expect(d7.hub.anchors.size() == 4 and d7.hub.collectibles.size() == 6 and d7.hub.rotors.size() == 5 and d7.hub.jump_pads.size() >= 2 and d7.hub.trials.size() >= 1, "District 7 registers 4 anchors, 6 collectibles, 5 wind turbines, jump pads, and time trial"):
+		return
+	if not expect(is_instance_valid(d7.hub.ambient_life) and d7.hub.ambient_life.drones.size() >= 3 and d7.hub.ambient_life.bots.size() >= 3, "District 7 spawns ambient patrol drones and cleaning robots"):
+		return
+
+	# Verify Air-Current Jump Pad launches player cleanly upward
+	d7.puppet.position = Vector3(14.0, 0.2, 32.0)
+	d7.puppet.velocity = Vector3.ZERO
+	await tick(4)
+	if not expect(d7.puppet.velocity.y > 9.0 and d7.puppet.can_air_burst, "JumpPad launches player upward and refreshes Air Burst (vy=%.2f)" % d7.puppet.velocity.y):
+		return
+
+	# Verify Time-of-Day atmosphere switching & Waypoint tracking
+	d7.hub.set_time_of_day("evening", false)
+	if not expect(d7.hub.current_time_slot == "evening" and gs.open_world_time_slot == "evening", "Time-of-day switches cleanly to evening"):
+		return
+	d7.hub.set_time_of_day("day", false)
+	d7.hub.set_waypoint("d7_garden_gate", "学舍之园外墙门岗", Vector3(-46.0, 0.0, 62.0))
+	if not expect(d7.hub.tracked_pin_id == "d7_garden_gate", "Manual waypoint tracking sets active pin"):
+		return
+	d7.hub.clear_waypoint()
+
+	# Verify Time-Trial Ring Run start & clear
+	var trial: Node3D = d7.hub.trials[0]
+	trial.start_trial()
+	if not expect(trial.active and trial.current_ring == 0, "TimeTrial activates cleanly"):
+		return
+	for ring_pt: Vector3 in trial.ring_points:
+		trial.tick_trial(0.1, ring_pt)
+	if not expect(not trial.active and gs.is_trial_cleared("d7_skyrun"), "Clearing all rings finishes TimeTrial and records completion in GameSession"):
 		return
 
 	# Verify ROAM jump + Air Burst traversal
@@ -123,15 +158,17 @@ func _run_all() -> void:
 	if not expect(current_scene.name == "District" or "NOTICE_POINT" in current_scene, "Railcar returns cleanly to District 7"):
 		return
 
-	# 3. Verify SaveManager preserves unlocked_anchors & collected_world_nodes
+	# 3. Verify SaveManager preserves unlocked_anchors, collected_world_nodes, completed_trials & open_world_time_slot
 	var payload: Dictionary = gs.save_manager.build_save_data({
 		"scene": "city",
 		"flags": {"day": 1},
 		"unlocked_anchors": ["d7_futsuka", "d7_skybridge"],
 		"collected_world_nodes": ["d7_c1"],
+		"completed_trials": {"d7_skyrun": 18.4},
+		"open_world_time_slot": "evening",
 	})
 	var migrated: Dictionary = gs.save_manager.migrate_save(payload)
-	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1"), "SaveManager preserves unlocked_anchors and collected_world_nodes"):
+	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1") and migrated.get("completed_trials", {}).has("d7_skyrun") and str(migrated.get("open_world_time_slot", "")) == "evening", "SaveManager preserves anchors, collectibles, completed_trials, and open_world_time_slot"):
 		return
 
 	# 4. Verify Perfect Dodge slow-mo, DamageNumbers, and Combo Rank in combat (override_control=false)
@@ -167,7 +204,9 @@ func _run_all() -> void:
 
 	gs.unlocked_anchors = prev_anchors
 	gs.collected_world_nodes = prev_nodes
-	print("OPEN_WORLD_CHECK_OK: 240m District 7 skybridge/windmills/anchors/collectibles, railcar switching 7->15->11->7, save persistence, and Perfect Dodge/DamageNumbers/Combo Rank verified")
+	gs.completed_trials = prev_trials
+	gs.open_world_time_slot = prev_ow_time
+	print("OPEN_WORLD_CHECK_OK: WorldRegistry, JumpPads, CompassBar, SpatialMap, Time-of-Day clock, TimeTrials, AmbientLife, railcar switching 7->15->11->7, save persistence, and Perfect Dodge/DamageNumbers/Combo Rank verified")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()

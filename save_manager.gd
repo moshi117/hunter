@@ -211,6 +211,15 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 	var unlocked := _to_string_array(raw.get("unlocked_challenges", []))
 	var anchors := _to_string_array(raw.get("unlocked_anchors", []))
 	var collected := _to_string_array(raw.get("collected_world_nodes", []))
+	var raw_trials: Variant = raw.get("completed_trials", {})
+	var trials := {}
+	if raw_trials is Dictionary:
+		for k in raw_trials.keys():
+			if _is_number(raw_trials[k]):
+				trials[str(k)] = snappedf(float(raw_trials[k]), 0.1)
+	var ow_time := str(raw.get("open_world_time_slot", ""))
+	if not (ow_time in ["", "day", "evening", "night"]):
+		ow_time = ""
 
 	var saved_at := str(raw.get("saved_at", ""))
 	if saved_at.is_empty():
@@ -228,6 +237,8 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"unlocked_challenges": unlocked,
 		"unlocked_anchors": anchors,
 		"collected_world_nodes": collected,
+		"completed_trials": trials,
+		"open_world_time_slot": ow_time,
 	}
 
 func migrate_save(raw: Dictionary) -> Dictionary:
@@ -263,6 +274,15 @@ func build_save_data(params: Dictionary) -> Dictionary:
 	var unlocked := _to_string_array(params.get("unlocked_challenges", []))
 	var anchors := _to_string_array(params.get("unlocked_anchors", []))
 	var collected := _to_string_array(params.get("collected_world_nodes", []))
+	var raw_trials: Variant = params.get("completed_trials", {})
+	var trials := {}
+	if raw_trials is Dictionary:
+		for k in raw_trials.keys():
+			if _is_number(raw_trials[k]):
+				trials[str(k)] = snappedf(float(raw_trials[k]), 0.1)
+	var ow_time := str(params.get("open_world_time_slot", ""))
+	if not (ow_time in ["", "day", "evening", "night"]):
+		ow_time = ""
 	var saved_at := str(params.get("saved_at", ""))
 	if saved_at.is_empty():
 		saved_at = Time.get_datetime_string_from_system(false, true)
@@ -278,6 +298,8 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"unlocked_challenges": unlocked,
 		"unlocked_anchors": anchors,
 		"collected_world_nodes": collected,
+		"completed_trials": trials,
+		"open_world_time_slot": ow_time,
 	}
 
 func save_to(path: String = "", data: Dictionary = {}) -> Error:

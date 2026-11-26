@@ -1,55 +1,45 @@
 extends Node
 
 const UI = preload("res://interface.gd")
+const CC0 = preload("res://world/cc0_materials.gd")
+const WorldRegistry = preload("res://world/world_registry.gd")
 const MinimapWidget = preload("res://world/minimap_widget.gd")
+const CompassBar = preload("res://world/compass_bar.gd")
+const DistrictMapCanvas = preload("res://world/district_map_canvas.gd")
 const RailTransitOverlay = preload("res://world/rail_transit_overlay.gd")
+const JumpPadScript = preload("res://world/jump_pad.gd")
+const AmbientLifeScript = preload("res://world/ambient_life.gd")
+const TimeTrialScript = preload("res://world/time_trial.gd")
 
 signal fast_traveled(anchor_id: String, target_pos: Vector3)
-
-const OPEN_DISTRICTS := [
-	{
-		"id": 7,
-		"code": "07",
-		"name": "第七学区 · 二日站与风车公园",
-		"short": "第七学区（昼）",
-		"station": "二日站",
-		"scene": "res://district.tscn",
-		"desc": "多层级核心学区：主街商业道、高架人行连廊、学舍之园外墙广场与西区风车公园。",
-	},
-	{
-		"id": 15,
-		"code": "15",
-		"name": "第十五学区 · 钻石商业广场",
-		"short": "第十五学区（傍晚）",
-		"station": "钻石广场站",
-		"scene": "res://world/district_15.tscn",
-		"desc": "黄昏商业与媒体中心：双层露天商业环廊、钻石塔广场、屋顶跳跃平台与街头演练场。",
-	},
-	{
-		"id": 11,
-		"code": "11",
-		"name": "第十一学区 · 夜间物流港",
-		"short": "第十一学区（夜）",
-		"station": "物流港站",
-		"scene": "res://world/district_11.tscn",
-		"desc": "夜间货运集散区：大型集装箱堆场、高架起重栈道、夜间巡逻切磋场与仓库区直达入口。",
-	},
-]
+signal time_of_day_changed(time_id: String)
 
 var district_id := 7
 var district_title := "第七学区"
+var half_extent := 118.0
+var current_time_slot := "day"
 var world_root: Node3D
 var ui_parent: Control
+var world_env_ref: WorldEnvironment
+var sun_ref: DirectionalLight3D
 var font: SystemFont
 
 var anchors: Array[Dictionary] = []
 var collectibles: Array[Dictionary] = []
 var static_pois: Array[Dictionary] = []
+var jump_pads: Array[Area3D] = []
+var trials: Array[Node3D] = []
 var rotors: Array[Dictionary] = []
+var ambient_life: Node3D
 
 var minimap: Control
+var compass: Control
+var waypoint_marker: Control
+var waypoint_label: Label
 var explore_pill: Panel
 var explore_label: Label
+var trial_banner: Panel
+var trial_label: Label
 var toast_panel: Panel
 var toast_label: Label
 var toast_timer := 0.0
@@ -58,13 +48,41 @@ var transit_in_progress := false
 var _beacon_clock := 0.0
 var _radar_clock := 0.0
 
+var tracked_pin_id := ""
+var tracked_pin_label := ""
+var tracked_pin_pos := Vector3.INF
+var _last_player_pos := Vector3.ZERO
+var _last_player_yaw := 0.0
+
 func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: String, world_scale_px: float = 0.82) -> void:
 	world_root = parent_world
 	ui_parent = hud_root
 	district_id = dist_id
 	district_title = dist_short
+	var reg := WorldRegistry.get_district(dist_id)
+	half_extent = float(reg.get("half_extent", 118.0))
+	current_time_slot = GameSession.open_world_time_slot if not GameSession.open_world_time_slot.is_empty() else str(reg.get("default_time", "day"))
+
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
+
+	ambient_life = AmbientLifeScript.new()
+	ambient_life.name = "AmbientLife"
+	world_root.add_child(ambient_life)
+
+	# Top-center horizontal compass bar
+	compass = CompassBar.new()
+	compass.configure(Rect2(440, 14, 400, 32))
+	ui_parent.add_child(compass)
+
+	# 3D-projected floating waypoint diamond + distance label
+	waypoint_marker = Control.new()
+	waypoint_marker.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	waypoint_marker.size = Vector2(200, 34)
+	ui_parent.add_child(waypoint_marker)
+	waypoint_label = UI.label(waypoint_marker, "", Rect2(0, 0, 200, 30), 13, Color("ffe88a"))
+	waypoint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	waypoint_marker.hide()
 
 	minimap = MinimapWidget.new()
 	minimap.configure(Rect2(1108, 126, 152, 164), world_scale_px, dist_short)
@@ -74,17 +92,93 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	explore_label = UI.label(explore_pill, "探索 0 / 0", Rect2(8, 3, 136, 26), 13, UI.MINT)
 	explore_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 
-	toast_panel = UI.panel(ui_parent, Rect2(430, 126, 420, 44), Color("0c1c28ee"), Color("7ef5c6aa"))
+	trial_banner = UI.panel(ui_parent, Rect2(440, 62, 400, 42), Color("162430ee"), Color("ffcf5caa"))
+	trial_label = UI.label(trial_banner, "", Rect2(14, 4, 372, 32), 16, Color("ffe38a"))
+	trial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	trial_banner.hide()
+
+	toast_panel = UI.panel(ui_parent, Rect2(430, 114, 420, 44), Color("0c1c28ee"), Color("7ef5c6aa"))
 	toast_label = UI.label(toast_panel, "", Rect2(16, 4, 388, 34), 16, UI.MINT)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	toast_panel.hide()
+
+func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -> void:
+	world_env_ref = world_env
+	sun_ref = sun
+	if not GameSession.open_world_time_slot.is_empty():
+		set_time_of_day(GameSession.open_world_time_slot, false)
+
+func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
+	if not (time_id in ["day", "evening", "night"]):
+		return
+	current_time_slot = time_id
+	GameSession.open_world_time_slot = time_id
+	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
+	time_of_day_changed.emit(time_id)
+	if show_notice:
+		show_toast("学区时段已切换 · " + WorldRegistry.get_time_label(time_id))
 
 func register_rotor(node: Node3D, speed: float = 0.72) -> void:
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	rotors.append({"node": node, "speed": speed})
 
+func add_patrol_drone(center: Vector3, rx: float, rz: float, alt: float, speed: float = 0.45, phase: float = 0.0) -> void:
+	if is_instance_valid(ambient_life):
+		ambient_life.add_patrol_drone(center, rx, rz, alt, speed, phase)
+
+func add_cleaning_bot(point_a: Vector3, point_b: Vector3, speed: float = 1.65, phase: float = 0.0) -> void:
+	if is_instance_valid(ambient_life):
+		ambient_life.add_cleaning_bot(point_a, point_b, speed, phase)
+
 func add_static_poi(pos: Vector3, kind: String, label_text: String) -> void:
-	static_pois.append({"pos": pos, "kind": kind, "label": label_text})
+	static_pois.append({"id": "poi_%d_%s" % [static_pois.size(), kind], "pos": pos, "kind": kind, "label": label_text})
+
+func add_jump_pad(pos: Vector3, launch_vel: Vector3 = Vector3(0.0, 12.8, 0.0), label_text: String = "气浪风场") -> Area3D:
+	var pad := JumpPadScript.new()
+	pad.configure(pos, launch_vel, label_text)
+	world_root.add_child(pad)
+	jump_pads.append(pad)
+	static_pois.append({"id": "pad_%d" % jump_pads.size(), "pos": pos, "kind": "jump_pad", "label": label_text})
+	return pad
+
+func add_time_trial(trial_id: String, title: String, origin: Vector3, rings: Array[Vector3], limit_sec: float = 36.0) -> Node3D:
+	var trial := TimeTrialScript.new()
+	trial.name = "TimeTrial_" + trial_id
+	trial.configure(trial_id, title, origin, rings, limit_sec)
+	trial.trial_started.connect(func(_id: String, t: String) -> void:
+		show_toast("限时试跑开始 · " + t)
+		if is_instance_valid(trial_banner):
+			trial_banner.show()
+	)
+	trial.trial_progress.connect(func(passed: int, total: int, left: float) -> void:
+		if is_instance_valid(trial_label):
+			trial_label.text = "限时试跑  %d / %d  ·  剩余 %.1fs" % [passed, total, left]
+	)
+	trial.trial_finished.connect(func(_id: String, t: String, passed: bool, sec: float) -> void:
+		if is_instance_valid(trial_banner):
+			trial_banner.hide()
+		if passed:
+			show_toast("试跑达成 · %s（%.1fs）" % [t, sec], 3.4)
+			_refresh_explore_counter()
+		else:
+			show_toast("试跑超时 · 返回起点可再次挑战")
+	)
+	world_root.add_child(trial)
+	trials.append(trial)
+	_refresh_explore_counter()
+	return trial
+
+func nearby_trial_start(player_pos: Vector3) -> Node3D:
+	for t in trials:
+		if is_instance_valid(t) and t.is_player_near_start(player_pos):
+			return t
+	return null
+
+func active_trial() -> Node3D:
+	for t in trials:
+		if is_instance_valid(t) and t.active:
+			return t
+	return null
 
 func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: bool = false) -> void:
 	if start_unlocked:
@@ -107,6 +201,7 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 	base_mat.roughness = 0.55
 	base_mat.metallic = 0.35
 	base.material_override = base_mat
+	base.visibility_range_end = 180.0
 	root.add_child(base)
 
 	var spire := MeshInstance3D.new()
@@ -119,6 +214,7 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 	spire_mat.roughness = 0.42
 	spire_mat.metallic = 0.28
 	spire.material_override = spire_mat
+	spire.visibility_range_end = 180.0
 	root.add_child(spire)
 
 	var crystal := MeshInstance3D.new()
@@ -135,6 +231,7 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 	glow_mat.emission_energy_multiplier = 1.4 if unlocked else 0.35
 	crystal.material_override = glow_mat
 	crystal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	crystal.visibility_range_end = 180.0
 	root.add_child(crystal)
 
 	var beam := MeshInstance3D.new()
@@ -152,6 +249,7 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 	beam_mat.emission_energy_multiplier = 0.65 if unlocked else 0.18
 	beam.material_override = beam_mat
 	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beam.visibility_range_end = 220.0
 	root.add_child(beam)
 
 	var lbl := Label3D.new()
@@ -163,6 +261,7 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 	lbl.modulate = Color("9ef5d4") if unlocked else Color("c9d7de")
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.position = Vector3(0.0, 3.55, 0.0)
+	lbl.visibility_range_end = 110.0
 	root.add_child(lbl)
 
 	anchors.append({
@@ -200,6 +299,7 @@ func add_collectible(node_id: String, title: String, pos: Vector3) -> void:
 	mat.emission_energy_multiplier = 1.6
 	orb.material_override = mat
 	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	orb.visibility_range_end = 140.0
 	root.add_child(orb)
 
 	var ring := MeshInstance3D.new()
@@ -217,6 +317,7 @@ func add_collectible(node_id: String, title: String, pos: Vector3) -> void:
 	ring_mat.emission_energy_multiplier = 1.1
 	ring.material_override = ring_mat
 	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ring.visibility_range_end = 140.0
 	root.add_child(ring)
 
 	var lbl := Label3D.new()
@@ -228,6 +329,7 @@ func add_collectible(node_id: String, title: String, pos: Vector3) -> void:
 	lbl.modulate = Color("ffe799")
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	lbl.position = Vector3(0.0, 1.95, 0.0)
+	lbl.visibility_range_end = 90.0
 	root.add_child(lbl)
 
 	collectibles.append({
@@ -244,14 +346,18 @@ func _refresh_explore_counter() -> void:
 	if not is_instance_valid(explore_label):
 		return
 	var got := 0
-	var total := anchors.size() + collectibles.size()
+	var total := anchors.size() + collectibles.size() + trials.size()
 	for a in anchors:
 		if GameSession.is_anchor_unlocked(str(a["id"])):
 			got += 1
 	for c in collectibles:
 		if GameSession.is_world_node_collected(str(c["id"])):
 			got += 1
-	explore_label.text = "探索 %d / %d" % [got, total]
+	for t in trials:
+		if is_instance_valid(t) and GameSession.is_trial_cleared(str(t.trial_id)):
+			got += 1
+	var pct := int(round(float(got) * 100.0 / maxf(1.0, float(total))))
+	explore_label.text = "探索 %d/%d (%d%%)" % [got, total, pct]
 
 func show_toast(msg: String, duration: float = 2.6) -> void:
 	if not is_instance_valid(toast_panel) or not is_instance_valid(toast_label):
@@ -260,8 +366,35 @@ func show_toast(msg: String, duration: float = 2.6) -> void:
 	toast_panel.show()
 	toast_timer = duration
 
-func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null) -> void:
+func set_waypoint(pin_id: String, label_text: String, world_pos: Vector3) -> void:
+	tracked_pin_id = pin_id
+	tracked_pin_label = label_text
+	tracked_pin_pos = world_pos
+	show_toast("已标记导航目标 · " + label_text)
+
+func clear_waypoint() -> void:
+	tracked_pin_id = ""
+	tracked_pin_label = ""
+	tracked_pin_pos = Vector3.INF
+	if is_instance_valid(waypoint_marker):
+		waypoint_marker.hide()
+
+func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3D = null) -> void:
+	if not is_instance_valid(player):
+		return
+	for pad in jump_pads:
+		if is_instance_valid(pad) and pad.try_launch(player):
+			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
+				sound_node.play_effect("air", pad.global_position)
+			if is_instance_valid(cam) and cam.has_method("kick_fov"):
+				cam.kick_fov(4.5)
+			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
+
+func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null) -> void:
 	_beacon_clock += delta
+	_last_player_pos = player_pos
+	_last_player_yaw = player_yaw
+
 	for r in rotors:
 		var n: Node3D = r["node"]
 		if is_instance_valid(n):
@@ -300,8 +433,10 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
 				sound_node.play_effect("air", a["pos"])
 			show_toast("已激活联络锚点 · " + str(a["title"]))
+			if tracked_pin_id == aid:
+				clear_waypoint()
 			_refresh_explore_counter()
-		pois.append({"pos": a["pos"], "kind": "anchor", "unlocked": unlocked})
+		pois.append({"id": aid, "pos": a["pos"], "kind": "anchor", "unlocked": unlocked, "label": str(a["title"])})
 
 	for c in collectibles:
 		var cid := str(c["id"])
@@ -317,12 +452,45 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 		if player_pos.distance_to(c["pos"]) < 2.4:
 			collect_node(cid, sound_node)
 		else:
-			pois.append({"pos": c["pos"], "kind": "collectible"})
+			pois.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": str(c["title"])})
+
+	for t in trials:
+		if not is_instance_valid(t):
+			continue
+		t.tick_trial(delta, player_pos)
+		pois.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "试跑 · " + str(t.trial_title)})
+
+	# Auto-clear manual waypoint once reached
+	if tracked_pin_pos.is_finite() and player_pos.distance_to(tracked_pin_pos) < 3.5:
+		clear_waypoint()
+
+	# Choose active navigation target (active Time Trial ring overrides manual waypoint)
+	var nav_pos := tracked_pin_pos
+	var nav_label := tracked_pin_label
+	var running_trial := active_trial()
+	if is_instance_valid(running_trial):
+		nav_pos = running_trial.get_active_ring_pos()
+		nav_label = "试跑光环 %d/%d" % [running_trial.current_ring + 1, running_trial.ring_points.size()]
+
+	# Update 3D-projected on-screen waypoint badge
+	if is_instance_valid(waypoint_marker):
+		var use_cam := cam if is_instance_valid(cam) else world_root.get_viewport().get_camera_3d()
+		if nav_pos.is_finite() and is_instance_valid(use_cam) and not use_cam.is_position_behind(nav_pos + Vector3.UP * 1.6):
+			var sp := use_cam.unproject_position(nav_pos + Vector3.UP * 1.6)
+			var dist_m := int(round(player_pos.distance_to(nav_pos)))
+			waypoint_label.text = "◆ %s · %dm" % [nav_label, dist_m]
+			waypoint_marker.position = Vector2(clampf(sp.x - 100.0, 24.0, 1056.0), clampf(sp.y - 18.0, 62.0, 620.0))
+			waypoint_marker.show()
+		else:
+			waypoint_marker.hide()
 
 	_radar_clock += delta
-	if is_instance_valid(minimap) and _radar_clock >= 0.05:
+	if _radar_clock >= 0.05:
 		_radar_clock = 0.0
-		minimap.update_radar(player_pos, player_yaw, pois)
+		if is_instance_valid(minimap):
+			minimap.update_radar(player_pos, player_yaw, pois)
+		if is_instance_valid(compass):
+			compass.update_compass(player_pos, player_yaw, pois, nav_pos, nav_label)
 
 func collect_node(node_id: String, sound_node: Node = null) -> bool:
 	if GameSession.is_world_node_collected(node_id):
@@ -336,6 +504,8 @@ func collect_node(node_id: String, sound_node: Node = null) -> bool:
 			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
 				sound_node.play_effect("light", c["pos"])
 			show_toast("已回收街头情报 · " + str(c["title"]))
+			if tracked_pin_id == node_id:
+				clear_waypoint()
 			_refresh_explore_counter()
 			return true
 	return false
@@ -358,14 +528,9 @@ func fast_travel_to(anchor_id: String, player: CharacterBody3D) -> bool:
 func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 	if transit_in_progress:
 		return false
-	var target_info := {}
-	var current_info := {}
-	for d in OPEN_DISTRICTS:
-		if int(d["id"]) == target_district_id:
-			target_info = d
-		if int(d["id"]) == district_id:
-			current_info = d
-	if target_info.is_empty():
+	var target_info := WorldRegistry.get_district(target_district_id)
+	var current_info := WorldRegistry.get_district(district_id)
+	if target_info.is_empty() or not bool(target_info.get("playable", false)):
 		return false
 	if target_district_id == district_id:
 		close_map()
@@ -387,50 +552,112 @@ func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
+func _build_map_pins() -> Array[Dictionary]:
+	var pins: Array[Dictionary] = []
+	for sp in static_pois:
+		pins.append(sp)
+	for a in anchors:
+		var aid := str(a["id"])
+		pins.append({
+			"id": aid,
+			"pos": a["pos"],
+			"kind": "anchor",
+			"unlocked": GameSession.is_anchor_unlocked(aid),
+			"label": str(a["title"]),
+		})
+	for c in collectibles:
+		var cid := str(c["id"])
+		if not GameSession.is_world_node_collected(cid):
+			pins.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": "情报 · " + str(c["title"])})
+	for t in trials:
+		if is_instance_valid(t):
+			pins.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "限时试跑 · " + str(t.trial_title)})
+	return pins
+
 func open_map(player: CharacterBody3D) -> void:
 	if is_instance_valid(map_layer) or transit_in_progress:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	map_layer = UI.curtain(ui_parent)
-	var card := UI.panel(map_layer, Rect2(118, 68, 1044, 584), Color("0c1824f4"), Color("7be8cc88"))
+	var card := UI.panel(map_layer, Rect2(84, 46, 1112, 628), Color("0c1824f4"), Color("7be8cc88"))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "学园都市导航  ·  锚点传送与电车换乘", Rect2(30, 20, 680, 38), 25, UI.TEXT)
-	UI.label(card, "当前位置：%s   |   同区锚点可瞬时传送，跨学区通过环线电车切换" % district_title, Rect2(30, 62, 920, 24), 14, UI.MUTED)
+	UI.label(card, "学园都市开放世界导航  ·  空间地图 / 电车换乘 / 时段调节", Rect2(28, 18, 820, 36), 24, UI.TEXT)
+	UI.label(card, "当前：%s   |   点击左侧地图已解锁锚点瞬时传送，点击其他标点追踪路线" % district_title, Rect2(28, 56, 940, 22), 14, UI.MUTED)
 
-	# Left column: Current district teleport anchors
-	UI.panel(card, Rect2(28, 100, 480, 412), Color("112331cc"), Color("6ca8b044"))
-	UI.label(card, "本区联络锚点（靠近自动解锁）", Rect2(46, 114, 440, 26), 16, UI.MINT)
-	var first_btn: Button = null
-	for i in range(anchors.size()):
-		var a: Dictionary = anchors[i]
+	# Left column: Interactive 2D Spatial District Map Canvas
+	var canvas := DistrictMapCanvas.new()
+	canvas.setup_map(Rect2(28, 92, 476, 404), half_extent, player.global_position, _last_player_yaw, _build_map_pins(), tracked_pin_id)
+	canvas.pin_clicked.connect(func(pin: Dictionary) -> void:
+		if str(pin.get("kind", "")) == "anchor" and bool(pin.get("unlocked", false)):
+			fast_travel_to(str(pin["id"]), player)
+		else:
+			set_waypoint(str(pin.get("id", "")), str(pin.get("label", "目标")), pin["pos"])
+			close_map()
+	)
+	card.add_child(canvas)
+
+	# Map legend + quick anchor bar under canvas
+	UI.label(card, "图例：● 薄荷=锚点  ● 冰蓝=电车站  ● 金=情报/试跑  ● 橙=切磋场  ● 青=气浪风场", Rect2(28, 502, 540, 22), 12, UI.MUTED)
+	var ax := 28.0
+	for a in anchors:
 		var aid := str(a["id"])
 		var unlocked := GameSession.is_anchor_unlocked(aid)
-		var label_str := ("✦ " + str(a["title"]) + "（点击传送）") if unlocked else ("◇ " + str(a["title"]) + "（未探索）")
-		var btn := UI.button(card, label_str, Rect2(46, 152 + i * 64, 444, 52), func() -> void:
-			fast_travel_to(aid, player)
-		, unlocked and first_btn == null)
-		btn.disabled = not unlocked
-		if unlocked and first_btn == null:
-			first_btn = btn
+		var btn := UI.button(card, ("✦ " if unlocked else "◇ ") + str(a["title"]), Rect2(ax, 530, 146, 36), func() -> void:
+			if unlocked:
+				fast_travel_to(aid, player)
+			else:
+				set_waypoint(aid, str(a["title"]), a["pos"])
+				close_map()
+		)
+		btn.add_theme_font_size_override("font_size", 12)
+		ax += 152.0
+		if ax > 490.0:
+			break
 
-	# Right column: Cross-district railcar switching
-	UI.panel(card, Rect2(528, 100, 488, 412), Color("112331cc"), Color("6ca8b044"))
-	UI.label(card, "学区电车环线（选择目的地发车）", Rect2(546, 114, 450, 26), 16, Color("86e4ff"))
-	for i in range(OPEN_DISTRICTS.size()):
-		var d: Dictionary = OPEN_DISTRICTS[i]
+	# Right column top: Time-of-Day Clock (Genshin Paimon-style instant atmosphere switch)
+	UI.panel(card, Rect2(526, 92, 558, 96), Color("112331cc"), Color("6ca8b044"))
+	UI.label(card, "学区时段调节（即时切换天空与光照）", Rect2(544, 102, 420, 24), 15, Color("ffd980"))
+	var slots := WorldRegistry.get_time_slots()
+	for i in range(slots.size()):
+		var slot: Dictionary = slots[i]
+		var sid := str(slot["id"])
+		var active_slot := sid == current_time_slot
+		var t_btn := UI.button(card, "%s %s" % [str(slot["label"]), str(slot["clock"])], Rect2(544 + i * 176, 134, 166, 40), func() -> void:
+			set_time_of_day(sid, true)
+			close_map()
+			open_map(player)
+		, active_slot)
+		t_btn.add_theme_font_size_override("font_size", 14)
+
+	# Right column bottom: Data-driven Cross-District Railcar Switching
+	UI.panel(card, Rect2(526, 200, 558, 366), Color("112331cc"), Color("6ca8b044"))
+	UI.label(card, "学区电车环线（选择开放学区发车）", Rect2(544, 212, 450, 24), 15, Color("86e4ff"))
+	var first_btn: Button = null
+	var all_districts := WorldRegistry.get_all_districts()
+	var row_y := 244.0
+	for d in all_districts:
+		if row_y > 510.0:
+			break
 		var did := int(d["id"])
+		var playable := bool(d.get("playable", false))
 		var is_here := did == district_id
-		var title_line := "%s区 · %s%s" % [str(d["code"]), str(d["name"]), "（当前）" if is_here else ""]
-		var btn := UI.button(card, title_line, Rect2(546, 152 + i * 112, 452, 50), func() -> void:
+		var suffix := "（当前）" if is_here else ("" if playable else "（后续开放）")
+		var btn := UI.button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(544, row_y, 522, 40), func() -> void:
 			travel_to_district(did)
-		, not is_here and first_btn == null)
-		btn.disabled = is_here
-		if not is_here and first_btn == null:
+		, playable and not is_here and first_btn == null)
+		btn.disabled = is_here or not playable
+		btn.add_theme_font_size_override("font_size", 14)
+		if playable and not is_here and first_btn == null:
 			first_btn = btn
-		var desc_lbl := UI.label(card, str(d["desc"]), Rect2(552, 206 + i * 112, 442, 44), 13, UI.MUTED)
-		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		UI.label(card, str(d["desc"]), Rect2(550, row_y + 42, 512, 20), 12, UI.MUTED)
+		row_y += 66.0
 
-	var close_btn := UI.button(card, "关闭导航 (M / Esc)", Rect2(812, 524, 204, 42), close_map)
+	var clear_pin_btn := UI.button(card, "清除追踪标记", Rect2(686, 576, 176, 38), func() -> void:
+		clear_waypoint()
+		close_map()
+	)
+	clear_pin_btn.disabled = tracked_pin_id.is_empty()
+	var close_btn := UI.button(card, "关闭导航 (M / Esc)", Rect2(878, 576, 206, 38), close_map)
 	if is_instance_valid(first_btn):
 		first_btn.grab_focus()
 	else:

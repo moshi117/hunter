@@ -36,6 +36,8 @@ var cleared_encounters: Array[String] = []
 var unlocked_challenges: Array[String] = []
 var unlocked_anchors: Array[String] = ["d7_futsuka", "d15_plaza", "d11_port"]
 var collected_world_nodes: Array[String] = []
+var completed_trials: Dictionary = {}
+var open_world_time_slot := ""
 var current_open_district := 7
 var encounter_path := ""
 var display_settings: Node
@@ -101,6 +103,9 @@ func continue_from_save(path: String = "") -> bool:
 		if not unlocked_anchors.has(aid):
 			unlocked_anchors.append(aid)
 	collected_world_nodes = SaveManager._to_string_array(loaded.get("collected_world_nodes", []))
+	var saved_trials: Variant = loaded.get("completed_trials", {})
+	completed_trials = saved_trials.duplicate(true) if saved_trials is Dictionary else {}
+	open_world_time_slot = str(loaded.get("open_world_time_slot", ""))
 	chapter_state = {
 		"scene": str(loaded.get("scene", "city")),
 		"location": loaded.get("location", [430.0, 394.0]).duplicate(),
@@ -152,6 +157,8 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"unlocked_challenges": unlocked_challenges.duplicate(),
 		"unlocked_anchors": unlocked_anchors.duplicate(),
 		"collected_world_nodes": collected_world_nodes.duplicate(),
+		"completed_trials": completed_trials.duplicate(true),
+		"open_world_time_slot": open_world_time_slot,
 	})
 
 func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
@@ -257,6 +264,16 @@ func collect_world_node(node_id: String) -> void:
 
 func is_world_node_collected(node_id: String) -> bool:
 	return collected_world_nodes.has(node_id)
+
+func record_trial_clear(trial_id: String, elapsed_sec: float) -> void:
+	if trial_id.is_empty():
+		return
+	var best := snappedf(elapsed_sec, 0.1)
+	if not completed_trials.has(trial_id) or best < float(completed_trials[trial_id]):
+		completed_trials[trial_id] = best
+
+func is_trial_cleared(trial_id: String) -> bool:
+	return completed_trials.has(trial_id)
 
 func open_district(district_id: int) -> void:
 	current_open_district = district_id
