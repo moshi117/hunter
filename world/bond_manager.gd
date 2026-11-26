@@ -1,0 +1,117 @@
+extends RefCounted
+
+const DATA := "res://data/rpg/bonds.json"
+const Runtime := preload("res://story_runtime.gd")
+const Trade := preload("res://world/trade_manager.gd")
+static var _catalog: Dictionary = {}
+
+var points: Dictionary = {}
+var last_talk_day: Dictionary = {}
+var rewarded_quests: Array[String] = []
+var _story: Runtime
+
+static func catalog() -> Dictionary:
+	if _catalog.is_empty():
+		var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA))
+		if data is Dictionary:
+			_catalog = data
+		else:
+			push_error("Invalid bond data: " + DATA)
+	return _catalog
+
+static func person(id: String) -> Dictionary:
+	return catalog()["people"].get(id, {})
+
+static func _cap() -> int:
+	return int(catalog()["levels"].back()["min"])
+
+static func sanitize(raw: Variant) -> Dictionary:
+	var data: Dictionary = raw if raw is Dictionary else {}
+	var clean := {"points": {}, "last_talk_day": {}, "rewarded_quests": []}
+	var people: Dictionary = catalog()["people"]
+	for key in ["points", "last_talk_day"]:
+		var saved: Variant = data.get(key)
+		if not saved is Dictionary:
+			continue
+		for id in saved:
+			var value: Variant = saved[id]
+			if people.has(id) and (value is int or value is float) and is_finite(float(value)):
+				clean[key][id] = int(clampf(float(value), 0.0, float(_cap() if key == "points" else 9999)))
+	var quests: Variant = data.get("rewarded_quests")
+	if quests is Array:
+		for id in quests:
+			if id is String and id not in clean["rewarded_quests"]:
+				for profile: Dictionary in people.values():
+					if profile.get("quests", {}).has(id):
+						clean["rewarded_quests"].append(id)
+						break
+	return clean
+
+func restore(raw: Variant) -> void:
+	var clean := sanitize(raw)
+	points = clean["points"]
+	last_talk_day = clean["last_talk_day"]
+	rewarded_quests.assign(clean["rewarded_quests"])
+
+func snapshot() -> Dictionary:
+	return {"points": points.duplicate(), "last_talk_day": last_talk_day.duplicate(), "rewarded_quests": rewarded_quests.duplicate()}
+
+func level(id: String) -> int:
+	var index := 0
+	var thresholds: Array = catalog()["levels"]
+	for i in thresholds.size():
+		if int(points.get(id, 0)) >= int(thresholds[i]["min"]):
+			index = i
+	return index + 1
+
+func contact_available(id: String, day: int) -> bool:
+	var profile := person(id)
+	return not profile.is_empty() and day >= int(profile["day"])
+
+func story_entry(id: String, tier: int, day: int, play: bool = false) -> Dictionary:
+	if not contact_available(id, day) or tier < 1 or tier > level(id):
+		return {}
+	if _story == null:
+		_story = Runtime.new()
+	_story.set_flag("day", day)
+	var story_id: String = person(id)["stories"][tier - 1]
+	var entry := _story.get_dialogue_by_id(story_id)
+	if entry.is_empty() or not _story.matches_conditions(entry.get("conditions", {}), story_id):
+		return {}
+	return _story.trigger_dialogue_by_id(story_id) if play else entry
+
+func add_points(id: String, amount: int) -> int:
+	var previous := int(points.get(id, 0))
+	var total := mini(_cap(), previous + amount)
+	if total > previous:
+		points[id] = total
+	return total - previous
+
+func record_talk(id: String, day: int) -> int:
+	if not contact_available(id, day) or int(last_talk_day.get(id, 0)) >= day:
+		return 0
+	last_talk_day[id] = day
+	return add_points(id, int(catalog()["gains"]["talk"]))
+
+func gift_value(id: String, item_id: String) -> int:
+	var profile := person(id)
+	var product := Trade.item(item_id)
+	if profile.is_empty() or product.is_empty():
+		return 0
+	var favorite := Trade.has_matching_tag(product["tags"], profile["likes"])
+	var amount: int = catalog()["gains"]["favorite" if favorite else "ordinary"]
+	return mini(amount, _cap() - int(points.get(id, 0)))
+
+func reward_completed(entries: Array[Dictionary]) -> Dictionary:
+	var gains := {}
+	for entry in entries:
+		var quest_id := str(entry["id"])
+		if entry["status"] != "completed" or quest_id in rewarded_quests:
+			continue
+		for id in catalog()["people"]:
+			var rewards: Dictionary = person(id).get("quests", {})
+			if rewards.has(quest_id):
+				if quest_id not in rewarded_quests:
+					rewarded_quests.append(quest_id)
+				gains[id] = int(gains.get(id, 0)) + add_points(id, int(rewards[quest_id]))
+	return gains

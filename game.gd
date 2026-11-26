@@ -122,6 +122,7 @@ func _ready() -> void:
 	actors.scale = STAGE_SCALE
 	add_child(actors)
 	configure_hud()
+	GameSession.bond_feedback.connect(_show_bond_feedback)
 	var start_override: String = GameSession.pending_chapter_scene
 	GameSession.pending_chapter_scene = ""
 	if not start_override.is_empty():
@@ -612,9 +613,21 @@ func next_dialogue() -> void:
 		draw_dialogue()
 		return
 	var complete := dialogue_done
+	GameSession.record_public_conversation(dialogue_data, day)
 	close_overlay()
 	if complete.is_valid():
 		complete.call()
+
+func _show_bond_feedback(message: String) -> void:
+	var plate := UI.glass(root, Rect2(403, 89, 474, 36))
+	plate.z_index = 4
+	var note := UI.porcelain_label(plate, message, Rect2(10, 0, 454, 36), 14)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	UI.pop_in(plate)
+	var fade := plate.create_tween()
+	fade.tween_interval(2.2)
+	fade.tween_property(plate, "modulate:a", 0.0, 0.2)
+	fade.tween_callback(plate.queue_free)
 
 func start_lesson() -> void:
 	var exp := story.get_active_experiment(scene)

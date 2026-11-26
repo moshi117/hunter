@@ -1,0 +1,16 @@
+{
+  "levels": [
+    {"name":"初识","min":0}, {"name":"熟络","min":12},
+    {"name":"信赖","min":32}, {"name":"挚友","min":60}
+  ],
+  "gains": {"talk":4,"favorite":12,"ordinary":3},
+  "people": {
+    "shiramine_shiori": {"name":"白峰栞","portrait":"shiramine_shiori_neutral.png","hint":"在原始记录旁留一格空白，她总会填上复测结果。","likes":["stationery","tool"],"district":7,"position":[-41,0,61.5],"day":2,"stories":["bond_shiramine_shiori_1","bond_shiramine_shiori_2","bond_shiramine_shiori_3","bond_shiramine_shiori_4"],"quests":{"q_side_shiori_survey":16}},
+    "misaka_mikoto": {"name":"御坂美琴","portrait":"misaka_mikoto_neutral.png","hint":"她会装作顺路，绕去看一眼试跑摊位的限定小物。","likes":["souvenir","sweet"],"district":7,"position":[7.6,0,-11.6],"day":1,"stories":["bond_misaka_mikoto_1","bond_misaka_mikoto_2","bond_misaka_mikoto_3","bond_misaka_mikoto_4"],"quests":{"q_lab_notebook":12}},
+    "saten_ruiko": {"name":"佐天泪子","portrait":"saten_ruiko_cheerful.png","hint":"漂亮的小物和藏在商店角落的新鲜事，她都记得清楚。","likes":["souvenir","fashion"],"district":15,"position":[-7.2,0,34.3],"day":1,"stories":["bond_saten_ruiko_1","bond_saten_ruiko_2","bond_saten_ruiko_3","bond_saten_ruiko_4"],"quests":{"q_market_saten":14}},
+    "uiharu_kazari": {"name":"初春饰利","portrait":"uiharu_kazari_gentle.png","hint":"忙完公开资讯更新后，她喜欢找个有热茶和点心的地方。","likes":["sweet","tea"],"district":15,"position":[8.2,0,42],"day":1,"stories":["bond_uiharu_kazari_1","bond_uiharu_kazari_2","bond_uiharu_kazari_3","bond_uiharu_kazari_4"],"quests":{"q_side_windmill_drone":14}},
+    "tsuchimikado_maika": {"name":"土御门舞夏","portrait":"tsuchimikado_maika_neutral.png","hint":"研修的器材清单很长，实用文具和能暖手的茶都派得上用场。","likes":["tea","stationery"],"district":7,"position":[-51,0,62],"day":1,"stories":["bond_tsuchimikado_maika_1","bond_tsuchimikado_maika_2","bond_tsuchimikado_maika_3","bond_tsuchimikado_maika_4"],"quests":{"q_lab_notebook":12}},
+    "aihara": {"name":"相原","portrait":"aihara_neutral.png","hint":"他习惯把多备的接头分开放好。卸下教具箱以后，常常先找热茶。","likes":["tool","tea"],"district":7,"position":[8.8,0,-3],"reuse_actor":true,"day":1,"stories":["bond_aihara_1","bond_aihara_2","bond_aihara_3","bond_aihara_4"],"quests":{"q_side_festival_cargo":14}},
+    "fukiyose_seiri": {"name":"吹寄制理","portrait":"fukiyose_seiri_neutral.png","hint":"整理筹备清单时，耐用的文具和能当场用上的工具比花哨包装合适。","likes":["stationery","tool"],"district":15,"position":[-4.5,0,48.0],"day":2,"stories":["bond_fukiyose_seiri_1","bond_fukiyose_seiri_2","bond_fukiyose_seiri_3","bond_fukiyose_seiri_4"],"quests":{"q_side_festival_cargo":14}}
+  }
+}

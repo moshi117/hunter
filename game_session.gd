@@ -5,6 +5,9 @@ const AudioManager = preload("res://audio_manager.gd")
 const InputConfigScript = preload("res://input_config.gd")
 const SaveManager = preload("res://save_manager.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
+const Trade = preload("res://world/trade_manager.gd")
+const Bonds = preload("res://world/bond_manager.gd")
+const StoryRuntime = preload("res://story_runtime.gd")
 const DISTRICT := "res://district.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
@@ -47,8 +50,17 @@ var encounter_path := ""
 var display_settings: Node
 var audio: AudioManager
 var save_manager: Node
+var trade := Trade.new()
+var bonds := Bonds.new()
+var _quest_story: StoryRuntime
+var _story_day := 1
+
+signal bond_feedback(message: String)
+signal trade_updated
 
 func _ready() -> void:
+	trade.restore({})
+	bonds.restore({})
 	display_settings = DisplaySettings.new()
 	add_child(display_settings)
 	audio = AudioManager.new()
@@ -89,6 +101,7 @@ func open_mission(state: Dictionary) -> void:
 	change(WAREHOUSE_MISSION)
 
 func start_new_chapter(enter_scene: bool = true) -> void:
+	_story_day = 1
 	pending_load_save = {}
 	pending_warehouse_zone = ""
 	last_mission_stats = {}
@@ -167,10 +180,17 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"exploration_points": exploration_points,
 		"open_world_time_slot": open_world_time_slot,
 		"district_weather": district_weather.duplicate(),
+		"rpg": _rpg_snapshot(),
 	})
 
 func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
 	chapter_state = snapshot.duplicate(true)
+	var flags: Dictionary = snapshot.get("flags", {})
+	_story_day = maxi(1, int(flags.get("day", 1)))
+	if _quest_story == null:
+		_quest_story = StoryRuntime.new()
+	_quest_story.import_flags(flags)
+	_publish_bond_gains(bonds.reward_completed(_quest_story.get_quest_board_entries()))
 	if not is_instance_valid(save_manager):
 		return ERR_UNAVAILABLE
 	var payload := _build_save_payload(checkpoint_id, checkpoint_label, false)
@@ -292,6 +312,53 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	exploration_points = SaveManager.sanitize_exploration_points(payload.get("exploration_points", 0))
 	open_world_time_slot = str(payload.get("open_world_time_slot", ""))
 	district_weather = WorldRegistry.sanitize_weather_selection(payload.get("district_weather", {}))
+	_story_day = maxi(1, int(payload.get("flags", {}).get("day", 1)))
+	var rpg: Dictionary = payload.get("rpg", {})
+	trade.restore(rpg.get("trade"))
+	bonds.restore(rpg.get("bonds"))
+
+func _rpg_snapshot() -> Dictionary:
+	return {"trade": trade.snapshot(), "bonds": bonds.snapshot()}
+
+func public_story_day() -> int:
+	return _story_day
+
+func exchange_goods(district_id: int, item_id: String, time_id: String, weather_id: String, buying: bool) -> Dictionary:
+	var result := trade.buy(district_id, item_id, time_id, weather_id) if buying else trade.sell(district_id, item_id, time_id, weather_id)
+	if result["ok"]:
+		_save_exploration()
+		trade_updated.emit()
+	return result
+
+func give_bond_gift(person_id: String, item_id: String) -> bool:
+	var gain := bonds.gift_value(person_id, item_id)
+	if gain <= 0 or not bonds.contact_available(person_id, _story_day) or not trade.remove_one(item_id):
+		return false
+	bonds.add_points(person_id, gain)
+	_save_exploration()
+	_publish_bond_gains({person_id: gain})
+	return true
+
+func record_public_conversation(lines: Array, day: int) -> void:
+	var gains := {}
+	for line in lines:
+		if not line is Dictionary or line.get("visibility", "public") != "public":
+			continue
+		var id := str(line.get("character_id", ""))
+		var gained := bonds.record_talk(id, day)
+		if gained > 0:
+			gains[id] = gained
+	if not gains.is_empty():
+		_save_exploration()
+		_publish_bond_gains(gains)
+
+func _publish_bond_gains(gains: Dictionary) -> void:
+	var people := PackedStringArray()
+	for id in gains:
+		if gains[id] > 0:
+			people.append("%s +%d" % [Bonds.person(id)["name"], gains[id]])
+	if not people.is_empty():
+		bond_feedback.emit("好感提升  ·  " + "　".join(people))
 
 func set_district_weather(district_id: int, weather_id: String) -> void:
 	var key := str(district_id)
@@ -326,6 +393,7 @@ func _save_exploration() -> void:
 	payload["completed_trials"] = completed_trials.duplicate(true)
 	payload["open_world_time_slot"] = open_world_time_slot
 	payload["district_weather"] = district_weather.duplicate()
+	payload["rpg"] = _rpg_snapshot()
 	payload["exploration_points"] = exploration_points
 	save_manager.auto_save(payload)
 

@@ -731,10 +731,13 @@ func _near_station() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.rpg.handle_input(event, puppet, not combat_active and not is_instance_valid(menu_layer) and not hub.is_map_open()):
+			get_viewport().set_input_as_handled()
+			return
 	if is_instance_valid(rebind_panel):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+		var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not blocked_ui else Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not is_instance_valid(menu_layer):
 		yaw = wrapf(yaw - event.relative.x * 0.004, -PI, PI)
@@ -819,7 +822,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(puppet) or not is_instance_valid(camera):
 		return
 	camera.sample_collision(puppet.global_position + Vector3.UP * 1.25, yaw, pitch)
-	var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+	var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
 	if blocked_ui:
 		puppet.desire = Vector3.ZERO
 		puppet.sprint_held = false
@@ -879,7 +882,7 @@ func _process(delta: float) -> void:
 			Engine.time_scale = 1.0
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	manual_camera = cam_vec.length_squared() > 0.01
-	var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+	var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
 	if not blocked_ui and cam_vec.length_squared() > 0.0:
 		yaw = wrapf(yaw - cam_vec.x * 2.5 * delta, -PI, PI)
 		pitch = clampf(pitch + cam_vec.y * 1.45 * delta, 0.18, 0.88)

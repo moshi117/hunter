@@ -14,6 +14,7 @@ const ScenicKit = preload("res://world/scenic_kit.gd")
 const StreetPopulation = preload("res://world/street_population.gd")
 const StreetEvents = preload("res://world/street_events.gd")
 const Weather = preload("res://world/weather_controller.gd")
+const RpgInteractions := preload("res://world/rpg_interactions.gd")
 
 const DRINK_PRICE := 1
 const DRINK_HEAL := 32
@@ -31,6 +32,7 @@ var district_title := "第七学区"
 var half_extent := 118.0
 var current_time_slot := "day"
 var weather: Weather
+var rpg: RpgInteractions
 var atmosphere_label: Label
 var forecast_label: Label
 var controls_idle := 0.0
@@ -108,7 +110,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	UI.porcelain_label(explore_pill, dist_short.get_slice("（", 0), Rect2(15, 8, 210, 25), 19)
 	atmosphere_label = UI.porcelain_label(explore_pill, "", Rect2(15, 34, 211, 20), 13)
 	explore_label = UI.porcelain_label(explore_pill, "探索 0/0", Rect2(15, 56, 118, 19), 12, UI.SOFT_INK)
-	point_label = UI.porcelain_label(explore_pill, "", Rect2(132, 56, 95, 19), 12, UI.SOFT_INK)
+	point_label = UI.porcelain_label(explore_pill, "", Rect2(98, 56, 129, 19), 12, UI.SOFT_INK)
 	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_refresh_points()
 
@@ -120,8 +122,16 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	toast_panel = UI.glass(ui_parent, Rect2(398, 111, 484, 36))
 	toast_label = UI.porcelain_label(toast_panel, "", Rect2(12, 0, 460, 36), 14)
 	toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	toast_panel.z_index = 3
 	toast_panel.hide()
 	_setup_street(reg)
+	rpg = RpgInteractions.new()
+	world_root.add_child(rpg)
+	rpg.setup(district_id, ui_parent)
+	for pin in rpg.pins:
+		add_static_poi(pin["pos"], pin["kind"], pin["label"])
+	GameSession.bond_feedback.connect(show_toast)
+	GameSession.trade_updated.connect(_refresh_points)
 
 func _setup_street(reg: Dictionary) -> void:
 	var street: Dictionary = reg.get("street", {})
@@ -150,7 +160,7 @@ static func _street_point(values: Array) -> Vector3:
 	return Vector3(float(values[0]), float(values[1]), float(values[2]))
 
 func _refresh_points() -> void:
-	point_label.text = "探索点 %d" % GameSession.exploration_points
+	point_label.text = "¥%d  ·  %d 点" % [GameSession.trade.credits, GameSession.exploration_points]
 
 func _resolve_street_event(id: String, text: String, points: int) -> void:
 	if tracked_pin_id == id:
@@ -173,6 +183,9 @@ func street_prompt(player_pos: Vector3) -> String:
 	var event_prompt := street_events.prompt_at(player_pos)
 	if not event_prompt.is_empty():
 		return event_prompt
+	var shop_prompt := rpg.prompt_at(player_pos)
+	if not shop_prompt.is_empty():
+		return shop_prompt
 	return "购买饮料 · 1 探索点" if _vending_at(player_pos) >= 0 else ""
 
 func interact_street(player: CharacterBody3D) -> bool:
@@ -182,6 +195,8 @@ func interact_street(player: CharacterBody3D) -> bool:
 	if street_events.interact(player):
 		if tracked_pin_id == event_id:
 			clear_waypoint()
+		return true
+	if rpg.interact(player, current_time_slot, weather.current):
 		return true
 	var index := _vending_at(player.global_position)
 	if index < 0:
@@ -563,7 +578,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	_last_player_yaw = player_yaw
 	street_population.tick(delta, player_pos)
 	if is_instance_valid(weather):
-		weather.tick(delta, player_pos, cam, ui_parent.is_visible_in_tree() and not is_map_open() and not transit_in_progress)
+		weather.tick(delta, player_pos, cam, ui_parent.is_visible_in_tree() and not is_modal_open() and not transit_in_progress)
 
 	for r in rotors:
 		var n: Node3D = r["node"]
@@ -717,6 +732,9 @@ func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
+func is_modal_open() -> bool:
+	return is_map_open() or (is_instance_valid(rpg) and rpg.is_open())
+
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
 	var event_pin := street_events.map_pin()
@@ -752,6 +770,10 @@ func open_map(player: CharacterBody3D) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 820, 36), 25)
 	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 920, 22), 14, UI.SOFT_INK)
+	UI.glass_button(card, "羁绊档案  B", Rect2(930, 21, 154, 35), func() -> void:
+		close_map()
+		rpg.open_bonds(player)
+	)
 
 	# Left column: Interactive 2D Spatial District Map Canvas
 	var canvas := DistrictMapCanvas.new()
@@ -766,7 +788,7 @@ func open_map(player: CharacterBody3D) -> void:
 	card.add_child(canvas)
 
 	# Map legend + quick anchor bar under canvas
-	UI.porcelain_label(card, "薄荷 锚点   冰蓝 电车   金 情报与试跑   橙 切磋   紫 街头事件", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
+	UI.porcelain_label(card, "青 锚点  蓝 电车  金 情报  橙 切磋  紫 事件   ¥ 商户   白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
 	for index in mini(anchors.size(), 6):
 		var a: Dictionary = anchors[index]
 		var aid := str(a["id"])

@@ -1,0 +1,36 @@
+{
+  "initial_credits": 1500,
+  "bid_ratio": 0.67,
+  "tags": {
+    "stationery": "文具", "tool": "理科工具", "sweet": "甜品", "tea": "茶饮",
+    "souvenir": "限定纪念品", "fashion": "时尚小物", "rain_gear": "折伞",
+    "hot_drink": "热饮", "bulk": "工业货品", "research": "科研器材"
+  },
+  "items": {
+    "scale_notebook": {"name":"白栞方格笔记本","price":120,"tags":["stationery"],"description":"活页网格方便改写测量记录，封底附带单位换算表。"},
+    "milk_roll": {"name":"二日站牛奶面包","price":95,"tags":["sweet"],"description":"手作摊的软面包，奶香清淡，适合留到课间。"},
+    "metric_kit": {"name":"便携标尺与夹具","price":210,"tags":["tool","research"],"description":"可更换刻度尺和一对轻型夹具，够做几次课堂复测。"},
+    "citrus_tart": {"name":"季节限定柚子挞","price":175,"tags":["sweet","souvenir"],"description":"薄薄的柚子糖片下面是轻酸的果馅。"},
+    "relay_badge": {"name":"试跑应援徽章","price":150,"tags":["souvenir"],"description":"摊位限定的小徽章，背面留了手写队名的地方。"},
+    "folding_umbrella": {"name":"薄荷色晴雨折伞","price":260,"tags":["rain_gear","fashion"],"description":"轻巧的伞面能避短时阵雨，也可遮挡午后阳光。"},
+    "woven_clip": {"name":"双色编织发夹","price":135,"tags":["fashion"],"description":"小小的交织纹样，可以把碎发固定在耳后。"},
+    "precision_parts": {"name":"港区精密零件包","price":400,"tags":["bulk","research"],"description":"成组封装的小型导轨与紧固件，规格已经分类。"},
+    "ginger_tea": {"name":"保温焙茶","price":120,"tags":["tea","hot_drink"],"description":"拧开保温盖时带一点烘烤香，港区值班员常买。"},
+    "salvage_roll": {"name":"外环清仓耗材","price":240,"tags":["bulk","tool"],"description":"纸箱有磨痕，内里的纸胶带和替换接头都封得好好的。"},
+    "optical_film": {"name":"光学传感片","price":310,"tags":["tool","research"],"description":"成对校准的薄膜感光片，适合做小型观测台。"},
+    "weather_module": {"name":"气象观测微模组","price":355,"tags":["tool","research"],"description":"可记录温湿度的小模组，包装内附空白观测单。"},
+    "expo_album": {"name":"科研展限定纪念册","price":215,"tags":["souvenir","stationery"],"description":"收录会展手绘导览和展板草图，可以在页边做记录。"}
+  },
+  "shops": {
+    "7": {"name":"二日站街角取货站","area":"南大道 · 站前联营档口","position":[17.25,0,18.05],"fixture":[16.68,1.74,17.6],"stock":["scale_notebook","milk_roll","metric_kit"],"demand":{"rain_gear":1.22,"hot_drink":1.18}},
+    "15": {"name":"钻石广场季节商铺","area":"商业广场 · 东侧连廊","position":[12.22,0,31.87],"fixture":[13.5,1.74,31.68],"stock":["citrus_tart","relay_badge","folding_umbrella","woven_clip"],"demand":{"bulk":1.62,"hot_drink":1.25}},
+    "11": {"name":"夜港集采售货站","area":"物流港 · 电车站前","position":[13.78,0,35.55],"fixture":[13.68,1.74,34.0],"stock":["precision_parts","ginger_tea","salvage_roll"],"demand":{"rain_gear":1.10}},
+    "3": {"name":"会展科研补给台","area":"国际科研展馆 · 南部站前","position":[11.78,0,54.55],"fixture":[11.68,1.74,53.0],"stock":["optical_film","weather_module","expo_album"],"demand":{"bulk":1.85,"stationery":1.13}}
+  },
+  "modifiers": [
+    {"districts":[7,15],"tags":["rain_gear","hot_drink"],"weather":"rain","buy":1.08,"sell":1.32},
+    {"districts":[11],"tags":["bulk"],"time":"night","buy":0.74},
+    {"districts":[3],"tags":["research"],"time":"day","sell":1.06},
+    {"districts":[15],"tags":["souvenir"],"time":"evening","buy":1.03,"sell":1.13}
+  ]
+}

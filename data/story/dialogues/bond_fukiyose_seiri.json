@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_fukiyose_seiri_1",
+      "title": "名单对不上",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "应援摊还没封箱，领货名单已经有人画了勾。您帮我看一下签收时间。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "这张是预约联。实际签收在下一页，时间还空着。"
+        },
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "谢谢。我去把两张分开，下一轮交接时就不会照错。"
+        }
+      ]
+    },
+    {
+      "id": "bond_fukiyose_seiri_2",
+      "title": "把路留出来",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "两箱小册子得暂放，一旦搁在连廊中央，下课那阵子人就过不去了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "纸箱怕潮，靠内墙放，底下垫空托盘。"
+        },
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我再在两头贴上去向。别等到送货的人来才找箱子。"
+        }
+      ]
+    },
+    {
+      "id": "bond_fukiyose_seiri_3",
+      "title": "少跑一趟",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "错运的货补齐了。我按发车顺序排过表，回程的人可以顺路带空箱。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "把不同尺寸的箱子划成两列，进站前能再核一次。"
+        },
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我给每列留一支笔。今天总算能少跑一趟站台。"
+        }
+      ]
+    },
+    {
+      "id": "bond_fukiyose_seiri_4",
+      "title": "留给下一班",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "今日的筹备箱都签完了。明天的事项我只写了交接、开台和复核三项。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "还可以写上‘休息’。接班人也该留时间吃点东西。"
+        },
+        {
+          "character_id": "fukiyose_seiri",
+          "speaker": "吹寄制理",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "有道理。那一行我画粗一点，免得有人当作可选项。"
+        }
+      ]
+    }
+  ]
+}

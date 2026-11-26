@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_uiharu_kazari_1",
+      "title": "通告先核对",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 1
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "请问您刚才是从二日站过来的吗？公共导览上两班电车的到站时间挨得很近。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "第二班晚了几分钟。站口屏幕上已经改过。"
+        },
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我给导览补一条现场更新的提示，谢谢您跑这一趟。"
+        }
+      ]
+    },
+    {
+      "id": "bond_uiharu_kazari_2",
+      "title": "一条屋檐路线",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "阵雨来得有点快。刚才有人问我，从车站走到摊位有没有能少淋一会儿的路。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "东边连廊有屋檐，中间那段过街要撑伞。"
+        },
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我把过街那段单独标出来。只写‘有遮挡’容易让人想错。"
+        }
+      ]
+    },
+    {
+      "id": "bond_uiharu_kazari_3",
+      "title": "两份清单",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "今天有组志愿者把纸质清单也送来了。我想把上面的改动一条一条对上导览。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我念纸上的站口，你核对导览的时间。"
+        },
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "好，那就从最容易弄混的两个入口开始。"
+        }
+      ]
+    },
+    {
+      "id": "bond_uiharu_kazari_4",
+      "title": "关上屏幕",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "最后一条通告更新了。您还赶车吗？再留五分钟的话，热茶还没凉。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "还有一班车，够喝五分钟。"
+        },
+        {
+          "character_id": "uiharu_kazari",
+          "speaker": "初春饰利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "那太好了。我今天第一次没把休息时间从表里划掉。"
+        }
+      ]
+    }
+  ]
+}

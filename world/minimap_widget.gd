@@ -71,6 +71,12 @@ func _draw() -> void:
 			"portal":
 				col = Color("b6e9ff")
 				r = 4.4
+			"merchant":
+				col = UI.AMBER
+				r = 4.7
+			"bond":
+				col = Color("e9f4f2")
+				r = 3.9
 		draw_circle(pt, r * 0.78 + 0.7, Color("293f4db8"), true, -1.0, true)
 		draw_circle(pt, r * 0.78, col, true, -1.0, true)
 

@@ -1323,6 +1323,7 @@ func interact() -> void:
 	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
 	var entry := story.get_dialogue_by_id(dialogue_id)
 	var line_data: Dictionary = entry.get("lines", [{}])[0] if not entry.is_empty() else {}
+	GameSession.record_public_conversation([line_data], GameSession.public_story_day())
 	var speaker := str(line_data.get("speaker", "久世律" if at_notice else "相原 · 实验助手"))
 	var remark := str(line_data.get("text", ""))
 	if not at_notice:
@@ -1337,6 +1338,9 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.rpg.handle_input(event, puppet, not combat_active and not reading and not is_instance_valid(menu_layer) and not hub.is_map_open()):
+			get_viewport().set_input_as_handled()
+			return
 	if is_instance_valid(rebind_panel):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
@@ -1752,7 +1756,7 @@ func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(puppet) or not is_instance_valid(camera):
 		return
 	camera.sample_collision(puppet.global_position + Vector3.UP * 1.25, yaw, pitch)
-	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
 	if motion != Vector3.ZERO:
 		puppet.desire = motion
 		puppet.sprint_held = false
@@ -1839,7 +1843,7 @@ func _process(delta: float) -> void:
 			Engine.time_scale = 1.0
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	manual_camera = cam_vec.length_squared() > 0.01
-	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_map_open()))
+	var blocked_ui: bool = reading or is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
 	if not blocked_ui and cam_vec.length_squared() > 0.0:
 		yaw = wrapf(yaw - cam_vec.x * 2.5 * delta, -PI, PI)
 		pitch = clampf(pitch + cam_vec.y * 1.45 * delta, 0.20, 0.88)

@@ -100,6 +100,12 @@ func _draw() -> void:
 			"street_event":
 				col = Color("dbacff")
 				r = 9.5
+			"merchant":
+				col = Color("ffe1aa")
+				r = 8.0
+			"bond":
+				col = Color("edf6f4")
+				r = 5.0
 		if is_tracked:
 			draw_arc(pt, r + 5.5, 0.0, TAU, 24, Color("ffe066"), 2.0, true)
 		if is_hover:
@@ -107,6 +113,10 @@ func _draw() -> void:
 		if kind == "street_event":
 			draw_colored_polygon(PackedVector2Array([pt + Vector2(0, -r), pt + Vector2(r, 0), pt + Vector2(0, r), pt + Vector2(-r, 0)]), col)
 			draw_string(font, pt + Vector2(-2.5, 4), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("312047"))
+			continue
+		if kind == "merchant":
+			draw_rect(Rect2(pt - Vector2.ONE * r, Vector2.ONE * r * 2.0), col)
+			draw_string(font, pt + Vector2(-3.5, 4), "¥", HORIZONTAL_ALIGNMENT_LEFT, -1, 11, Color("334c57"))
 			continue
 		draw_circle(pt, r + 1.5, Color("071018"))
 		draw_circle(pt, r, col)

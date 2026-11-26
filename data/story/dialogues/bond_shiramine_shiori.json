@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_shiramine_shiori_1",
+      "title": "空着的那一栏",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "老师，我把展板的誊写稿带来了。误差那栏还是空着，补上之前我想再量一次。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "好。把第一次的读数也留下，看看两次差在哪里。"
+        },
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "那我就不用把那页重写了。等连廊风小一点，我们去复测。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shiramine_shiori_2",
+      "title": "两处读数",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "同一根标尺，在正面看和从连廊侧面看差了一格。我原先以为是架子在晃。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "把观察位置也写进记录，后来的人就能照着你的方法核对。"
+        },
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "我画个小图。比写三行‘请站正’容易明白。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shiramine_shiori_3",
+      "title": "原样保留",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "我把第一次画反的箭头贴在展板背面了。有人问怎么读刻度，我就翻给他看。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "有人照着那张错图找到问题，这张图就有用了。"
+        },
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "嗯。今天来了两个低年级学生，用的就是我们那张表。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shiramine_shiori_4",
+      "title": "下一页是你的",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "这本记录的后半册还空着。我想请您写一道题，下次轮到我做。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "我写题，你选观测点。先把谁负责哪一项写清楚。"
+        },
+        {
+          "character_id": "shiramine_shiori",
+          "speaker": "白峰栞",
+          "location_id": "loc_d7_manabiya_no_sono",
+          "visibility": "public",
+          "text": "那就从雨停以后开始。我这回想测屋檐滴水的间隔。"
+        }
+      ]
+    }
+  ]
+}

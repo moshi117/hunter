@@ -1,6 +1,8 @@
 extends Node
 
 const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
+const Trade := preload("res://world/trade_manager.gd")
+const Bonds := preload("res://world/bond_manager.gd")
 
 const SCHEMA_VERSION := 1
 const DEFAULT_SAVE_PATH := "user://save_slot_1.json"
@@ -186,6 +188,7 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"flags": flags,
 		"encounter_checkpoint": enc_cp,
 		"unlocked_challenges": unlocked,
+		"rpg": _sanitize_rpg(raw.get("rpg")),
 	}
 
 static func _sanitize_v1(raw: Dictionary) -> Dictionary:
@@ -245,6 +248,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(raw.get("district_weather", {})),
+		"rpg": _sanitize_rpg(raw.get("rpg")),
 		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
 	}
 
@@ -308,6 +312,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(params.get("district_weather", {})),
+		"rpg": _sanitize_rpg(params.get("rpg")),
 		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),
 	}
 
@@ -350,3 +355,7 @@ func delete_save(path: String = "") -> Error:
 	if not FileAccess.file_exists(resolved):
 		return OK
 	return DirAccess.remove_absolute(ProjectSettings.globalize_path(resolved))
+
+static func _sanitize_rpg(value: Variant) -> Dictionary:
+	var data: Dictionary = value if value is Dictionary else {}
+	return {"trade": Trade.sanitize(data.get("trade")), "bonds": Bonds.sanitize(data.get("bonds"))}

@@ -1,6 +1,9 @@
 extends SceneTree
 
 const StoryRuntime = preload("res://story_runtime.gd")
+const Trade := preload("res://world/trade_manager.gd")
+const Bonds := preload("res://world/bond_manager.gd")
+const Registry := preload("res://world/world_registry.gd")
 
 const CLASSIFIED_PUBLIC_TERMS := [
 	"HUNTER", "Lv.5", "Level 5", "暗部", "理事长", "亚雷斯塔",
@@ -16,7 +19,7 @@ const PUBLIC_POOLS := [
 	"school_lesson", "cafe", "market_friend", "market_bench",
 	"city_street", "city_bulletin", "notebook_start", "notebook_return", "depot_patrol",
 	"ch2_eve_briefing", "ch2_eve_market", "ch2_eve_wrap",
-	"side_shiori_d7", "side_shiori_d15", "side_cargo_d15", "side_cargo_d11", "side_drone_d7"
+	"side_shiori_d7", "side_shiori_d15", "side_cargo_d15", "side_cargo_d11", "side_drone_d7", "bond"
 ]
 const HOSPITALIZED_SEPT := ["accelerator", "last_order"]
 const INJURED_AFTER_0914 := ["shirai_kuroko"]
@@ -123,7 +126,7 @@ static func extract_gd_hud_strings(path: String) -> Array[String]:
 	var text := FileAccess.get_file_as_string(path)
 	var re := RegEx.new()
 	re.compile("\"([^\"]*)\"")
-	var hud_markers := ["caption(", "label(", "detail =", "action.text =", "hud_title", "hud_subtitle", "place_label", "time_label", "goal_title", "goal_body", "status_label", "speaker :=", "remark :="]
+	var hud_markers := ["caption(", "label(", "glass_button(", "detail =", "action.text =", "hud_title", "hud_subtitle", "place_label", "time_label", "goal_title", "goal_body", "status_label", "speaker :=", "remark :="]
 	for raw_line in text.split("\n"):
 		var trimmed := raw_line.strip_edges()
 		if trimmed.is_empty() or trimmed.begins_with("#"):
@@ -151,7 +154,9 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 	var quest_board_data: Variant = runtime._read_json(quest_board_path) if FileAccess.file_exists(quest_board_path) else {}
 	var script_hud := {
 		"game.gd": extract_gd_hud_strings("res://game.gd"),
-		"district.gd": extract_gd_hud_strings("res://district.gd")
+		"district.gd": extract_gd_hud_strings("res://district.gd"),
+		"bond_panel.gd": extract_gd_hud_strings("res://world/bond_panel.gd"),
+		"trade_panel.gd": extract_gd_hud_strings("res://world/trade_panel.gd")
 	}
 	return {
 		"characters": characters,
@@ -166,7 +171,61 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 
 static func lint_project(data_root: String = "res://data/story") -> Array[String]:
 	var bundle := load_project_bundle(data_root)
-	return lint_bundle(bundle)
+	var errors := lint_bundle(bundle)
+	if data_root == "res://data/story":
+		_lint_rpg(bundle, errors)
+	return errors
+
+static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) -> void:
+	if value is String and not find_classified_hits(value, CLASSIFIED_PUBLIC_TERMS).is_empty():
+		errors.append("%s: public text leaks a classified term" % path)
+	elif value is Dictionary:
+		for field in value:
+			_scan_rpg_text(value[field], path + "." + str(field), errors)
+	elif value is Array:
+		for entry in value:
+			_scan_rpg_text(entry, path, errors)
+
+static func _lint_rpg(bundle: Dictionary, errors: Array[String]) -> void:
+	var trade := Trade.catalog()
+	var bonds := Bonds.catalog()
+	_scan_rpg_text(trade, "trade.json", errors)
+	_scan_rpg_text(bonds, "bonds.json", errors)
+	var tags: Dictionary = trade["tags"]
+	for id in trade["items"]:
+		var product: Dictionary = trade["items"][id]
+		if float(product["price"]) <= 0 or product["tags"].any(func(tag: Variant) -> bool: return not tags.has(tag)):
+			errors.append("trade.json: invalid item price or tag for " + id)
+	for district in Registry.get_playable_districts():
+		var shop := Trade.shop(int(district["id"]))
+		if shop.is_empty() or shop["stock"].is_empty():
+			errors.append("trade.json: missing stock for district " + str(district["id"]))
+		elif shop["stock"].any(func(id: Variant) -> bool: return Trade.item(str(id)).is_empty()):
+			errors.append("trade.json: unknown stock in district " + str(district["id"]))
+	var tiers: Array = bonds["levels"]
+	if tiers.size() != 4 or int(tiers[0]["min"]) != 0:
+		errors.append("bonds.json: expected four levels starting at zero")
+	else:
+		for i in range(1, tiers.size()):
+			if int(tiers[i]["min"]) <= int(tiers[i - 1]["min"]):
+				errors.append("bonds.json: thresholds must be increasing")
+	var runtime: StoryRuntime = bundle["runtime"]
+	var quest_ids := {}
+	for entry in runtime.quest_board:
+		quest_ids[entry["id"]] = true
+	for id in bonds["people"]:
+		var profile := Bonds.person(id)
+		if not bundle["characters"].has(id) or profile["stories"].size() != tiers.size() or profile["likes"].any(func(tag: Variant) -> bool: return not tags.has(tag)):
+			errors.append("bonds.json: unknown character or invalid story and gift configuration for " + id)
+		for quest in profile["quests"]:
+			if not quest_ids.has(quest):
+				errors.append("bonds.json: unknown quest " + quest)
+		for story_id in profile["stories"]:
+			var dialogue := runtime.get_dialogue_by_id(story_id)
+			if dialogue.is_empty() or dialogue.get("pool") != "bond" or dialogue.get("chapter_date") not in ["09-16", "09-18"]:
+				errors.append("bonds.json: missing or invalid dated story " + story_id)
+			else:
+				_scan_rpg_text(dialogue.get("title", ""), story_id + ".title", errors)
 
 static func _check_maika_constraints(text: String, errors: Array[String], context: String) -> void:
 	for bad in FORBIDDEN_MAIKA_PATTERNS:

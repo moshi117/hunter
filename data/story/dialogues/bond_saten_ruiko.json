@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_saten_ruiko_1",
+      "title": "旧站口的新摊",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 1
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "你走过这条街几次了？我今天才发现旧招牌下面藏着一家试吃摊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "招牌是上一家店留下的。新摊车要从侧面看，才看得见价目。"
+        },
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "那就给它在我的街区地图上加个箭头。顺便标一下从哪边排队。"
+        }
+      ]
+    },
+    {
+      "id": "bond_saten_ruiko_2",
+      "title": "那张小地图",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "我画的摊位图有人拿去用了！就是把‘抄近路’理解成从排队的人中间过去。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "沿街画一条线，再把排队入口圈出来。"
+        },
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "嗯，顺便把有屋檐的路也画上。下雨也能继续逛。"
+        }
+      ]
+    },
+    {
+      "id": "bond_saten_ruiko_3",
+      "title": "大声问一下",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "大家说有摊位抽签才能买甜品。我去问过了，抽的是空出来的试跑名额。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "改一下你图上的备注吧。这样下午来的同学就不会白排一趟。"
+        },
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "已经改好啦。摊主还把剩下的甜品分了我一点，今天总算没有白跑。"
+        }
+      ]
+    },
+    {
+      "id": "bond_saten_ruiko_4",
+      "title": "散场以后",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "今天最后一班车前，摊主让我把这张纸拿回来。背后写了‘明年还请多关照’。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "留着吧，地图也一起收好。"
+        },
+        {
+          "character_id": "saten_ruiko",
+          "speaker": "佐天泪子",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "text": "嗯。明年我还想用这张地图，把新摊位画在旁边。"
+        }
+      ]
+    }
+  ]
+}

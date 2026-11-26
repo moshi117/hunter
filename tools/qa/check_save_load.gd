@@ -92,6 +92,11 @@ func _test_migration_and_rejection() -> bool:
 	if not expect(int(migrated.get("version", -1)) == 1 and str(migrated.get("scene", "")) == "cafe", "migrated v1 keeps version=1 and scene=cafe"):
 		return false
 	var mflags: Dictionary = migrated.get("flags", {})
+	var rpg: Dictionary = migrated.get("rpg", {})
+	var trade: Dictionary = rpg.get("trade", {})
+	var bonds: Dictionary = rpg.get("bonds", {})
+	if not expect(trade.get("credits", -1) == 1500 and trade.get("inventory") == {} and bonds.get("points") == {}, "legacy save receives the initial economy and empty bond state"):
+		return false
 	if not expect(
 		int(mflags.get("day", 0)) == 1
 		and bool(mflags.get("lesson_done", false)) == true

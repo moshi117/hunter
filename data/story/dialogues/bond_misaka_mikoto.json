@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_misaka_mikoto_1",
+      "title": "站前绕半圈",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 1
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "试跑摊位换位置了？我刚经过原来那一排，连桌子都撤了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "移到二日站另一侧了，路口有块新牌子。"
+        },
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "知道了。我是去看招贴怎么画的，车站那边正好顺路。"
+        }
+      ]
+    },
+    {
+      "id": "bond_misaka_mikoto_2",
+      "title": "空白的徽章背面",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "今天摊位把徽章背面留空，让大家自己写。你觉得写队名还是日期？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "写日期吧。过阵子再翻出来，至少还记得是哪一天。"
+        },
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "日期就日期。得找支不容易蹭花的笔。"
+        }
+      ]
+    },
+    {
+      "id": "bond_misaka_mikoto_3",
+      "title": "帮忙看一下计时",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "试跑时间都出来了，可起点和终点用的是两只表。相差两秒的话，还能怎么排？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "先对表再跑一遍，把这次结果单列出来。"
+        },
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "我去找负责人。大家认真跑一趟，总得有个能信的成绩。"
+        }
+      ]
+    },
+    {
+      "id": "bond_misaka_mikoto_4",
+      "title": "备份的位置",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "成绩单重新印好了。你的那份，我跟之前的徽章一起放进袋子了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "你还替我留了一枚？"
+        },
+        {
+          "character_id": "misaka_mikoto",
+          "speaker": "御坂美琴",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "摊主找零拿错了两个，我顺手留下一个。回去记得把日期写全。"
+        }
+      ]
+    }
+  ]
+}

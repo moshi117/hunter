@@ -1,6 +1,7 @@
 extends SceneTree
 
 const DistrictMapCanvas := preload("res://world/district_map_canvas.gd")
+const Trade := preload("res://world/trade_manager.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_all")
@@ -35,6 +36,9 @@ func _run_all() -> void:
 	var prev_trials: Dictionary = gs.completed_trials.duplicate(true)
 	var prev_ow_time: String = gs.open_world_time_slot
 	var prev_weather: Dictionary = gs.district_weather.duplicate()
+	var prev_rpg: Dictionary = gs._rpg_snapshot()
+	gs.trade.restore({})
+	gs.bonds.restore({})
 	gs.district_weather.clear()
 	var prev_points: int = gs.exploration_points
 
@@ -221,6 +225,26 @@ func _run_all() -> void:
 		return
 	if not expect(d11.hub.street_population.routes.size() >= 4 and not d11.hub.vending_points.is_empty(), "District 11 registers walkers and vending"):
 		return
+	d11.hub.set_time_of_day("night", false)
+	var night_quote := Trade.quote(11, "precision_parts", "night", "clear")
+	var day_quote := Trade.quote(11, "precision_parts", "day", "clear")
+	if not expect(night_quote["buy"] < day_quote["buy"] and night_quote["buy_change"] < 0, "night port inventory has a relative discount"):
+		return
+	for district in [7, 15]:
+		for item in ["folding_umbrella", "ginger_tea"]:
+			var wet := Trade.quote(district, item, "day", "rain")
+			var dry := Trade.quote(district, item, "day", "clear")
+			if not expect(wet["sell"] > dry["sell"] and wet["sell_change"] > 0, "rain raises the purchase offer for " + item):
+				return
+	var before_trade: int = gs.trade.credits
+	d11.puppet.recover_platform(d11.hub.rpg.shop_position + Vector3.UP * 0.05)
+	interact(d11)
+	if not expect(d11.hub.rpg.is_open() and d11.hub.rpg.panel.time_id == "night", "night port shop opens through its actual world interaction"):
+		return
+	d11.hub.rpg.panel._exchange("precision_parts")
+	if not expect(gs.trade.credits == before_trade - int(night_quote["buy"]) and gs.trade.quantity("precision_parts") == 1, "buying debits the quoted credits and adds inventory"):
+		return
+	d11.hub.rpg.close()
 
 	d11.hub.open_map(d11.puppet)
 	var third_button: Button
@@ -241,6 +265,17 @@ func _run_all() -> void:
 		return
 	if not expect(d03.puppet.is_on_floor(), "district 03 arrival stands on the station plaza"):
 		return
+	d03.hub.set_time_of_day("day", false)
+	d03.puppet.recover_platform(d03.hub.rpg.shop_position + Vector3.UP * 0.05)
+	interact(d03)
+	if not expect(d03.hub.rpg.is_open(), "the expo trade terminal is reachable after train arrival"):
+		return
+	d03.hub.rpg.panel.tabs[1].pressed.emit()
+	d03.hub.rpg.panel._exchange("precision_parts")
+	var sale := Trade.quote(3, "precision_parts", "day", d03.hub.weather.current)
+	if not expect(gs.trade.credits == before_trade + int(sale["sell"]) - int(night_quote["buy"]) and gs.trade.credits > before_trade and gs.trade.quantity("precision_parts") == 0 and d03.hub.rpg.panel.feedback.text.contains("净收益"), "cross-district resale settles the exact displayed profit"):
+		return
+	d03.hub.rpg.close()
 	d03.puppet.recover_platform(Vector3(-31, 0.44, -16))
 	await tick(16)
 	if not expect(d03.puppet.is_on_floor() and d03.puppet.position.y > 0.12 and gs.is_anchor_unlocked("d03_boardwalk"), "waterfront deck is walkable and unlocks its anchor"):
@@ -321,6 +356,47 @@ func _run_all() -> void:
 	if not expect(current_scene.hub.weather.current == "rain" and current_scene.hub.weather.manual, "rail return restores the saved district selection"):
 		return
 	await create_timer(2.6).timeout
+	var field := current_scene
+	field.puppet.recover_platform(field.ASSISTANT_POINT + Vector3.UP * 0.05)
+	var shortcut := InputEventKey.new()
+	shortcut.physical_keycode = KEY_B
+	shortcut.pressed = true
+	field._unhandled_input(shortcut)
+	if not expect(field.hub.rpg.is_open() and field.hub.rpg.panel.selected == "aihara", "B opens the profile of the nearby character"):
+		return
+	var archive: Panel = field.hub.rpg.panel
+	archive._open_story(1, true)
+	for line in archive.reader_lines:
+		archive._next_line()
+	if not expect(gs.bonds.points.get("aihara") == 4, "finishing a public conversation awards daily bond points"):
+		return
+	archive._open_story(1, true)
+	for line in archive.reader_lines:
+		archive._next_line()
+	if not expect(gs.bonds.points.get("aihara") == 4, "repeating dialogue cannot farm the same day"):
+		return
+	gs.exchange_goods(7, "metric_kit", "day", "clear", true)
+	archive._draw()
+	var gift_button: Button
+	for candidate: Button in archive.find_children("*", "Button", true, false):
+		if candidate.text == "送出":
+			gift_button = candidate
+			break
+	if not expect(is_instance_valid(gift_button) and not gift_button.disabled, "nearby character can be given inventory gifts"):
+		return
+	gift_button.pressed.emit()
+	if not expect(gs.trade.quantity("metric_kit") == 0 and gs.bonds.level("aihara") == 2 and field.hub.toast_label.text.contains("+12"), "preferred gift is consumed, awards bonus and unlocks Lv.2"):
+		return
+	if not expect(gs.bonds.story_entry("aihara", 2, 1).is_empty() and gs.bonds.story_entry("aihara", 2, 2, true).get("id") == "bond_aihara_2", "unlocked bond story honors its chapter day and resolves via StoryRuntime"):
+		return
+	field.hub.rpg.close()
+	var reward_fixture := {"scene": "city", "flags": {"day": 2, "side_cargo_stage": 3}}
+	gs.save_chapter_checkpoint(reward_fixture, "qa_bond_reward", "羁绊测试")
+	var after_quest: int = gs.bonds.points.get("aihara")
+	gs.save_chapter_checkpoint(reward_fixture, "qa_bond_reward", "羁绊测试")
+	if not expect(after_quest == 30 and gs.bonds.points.get("aihara") == after_quest and gs.bonds.rewarded_quests.has("q_side_festival_cargo"), "quest bond reward is configured and granted once"):
+		return
+	gs.exchange_goods(7, "scale_notebook", "day", "clear", true)
 
 	# 3. Verify SaveManager preserves unlocked_anchors, collected_world_nodes, completed_trials & open_world_time_slot
 	var payload: Dictionary = gs.save_manager.build_save_data({
@@ -332,6 +408,7 @@ func _run_all() -> void:
 		"exploration_points": 15,
 		"open_world_time_slot": "evening",
 		"district_weather": {"7": "rain", "15": "sakura_breeze", "11": "invalid"},
+		"rpg": gs._rpg_snapshot(),
 	})
 	var migrated: Dictionary = gs.save_manager.migrate_save(payload)
 	if not expect(migrated.get("unlocked_anchors", []).has("d7_skybridge") and migrated.get("collected_world_nodes", []).has("d7_c1") and migrated.get("completed_trials", {}).has("d7_skyrun") and str(migrated.get("open_world_time_slot", "")) == "evening" and migrated["exploration_points"] == 15, "SaveManager preserves exploration progress and point balance"):
@@ -345,6 +422,10 @@ func _run_all() -> void:
 	gs.award_exploration_points(2)
 	var persisted: Dictionary = gs.save_manager.load_from(isolated)
 	if not expect(persisted.get("district_weather", {}) == {"7": "rain", "15": "sakura_breeze"}, "disk save keeps valid district weather and drops invalid values"):
+		return
+	var saved_trade: Dictionary = persisted["rpg"]["trade"]
+	var saved_bonds: Dictionary = persisted["rpg"]["bonds"]
+	if not expect(saved_trade["inventory"]["scale_notebook"]["qty"] == 1 and saved_trade["inventory"]["scale_notebook"]["cost"] == 120 and saved_trade["credits"] == gs.trade.credits and saved_bonds["points"]["aihara"] == 30 and "q_side_festival_cargo" in saved_bonds["rewarded_quests"], "disk save round-trips credits, inventory cost, bond points and reward receipts"):
 		return
 	gs._apply_saved_exploration(persisted)
 	gs.set_district_weather(7, "cloudy")
@@ -391,8 +472,10 @@ func _run_all() -> void:
 	gs.completed_trials = prev_trials
 	gs.open_world_time_slot = prev_ow_time
 	gs.district_weather = prev_weather
+	gs.trade.restore(prev_rpg["trade"])
+	gs.bonds.restore(prev_rpg["bonds"])
 	gs.exploration_points = prev_points
-	print("OPEN_WORLD_CHECK_OK: district rail loop, weather controls and persistence, street events, vending, pedestrian culling, exploration and combat verified")
+	print("OPEN_WORLD_CHECK_OK: rail traversal, weather quotes, trade profit, gifts, bond stories, RPG saves and existing roam/combat verified")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()

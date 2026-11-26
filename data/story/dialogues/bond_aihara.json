@@ -1,0 +1,152 @@
+{
+  "events": [
+    {
+      "id": "bond_aihara_1",
+      "title": "备件放哪边",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 1
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "久世老师，实验夹具送到了。右边这一袋是备用接头，我已经分开。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "让学生也能看懂标签，每种规格写一个实际用途。"
+        },
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "我来写。下次交接前直接照着标签检查。"
+        }
+      ]
+    },
+    {
+      "id": "bond_aihara_2",
+      "title": "箱角的编号",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "港区的箱角有两张编号，有人拿较大的那张抄进课件表了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "对照一下签收联，把旧号留在备注里。"
+        },
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "我会留着。下次同一个箱子绕回来，也能追出它的路线。"
+        }
+      ]
+    },
+    {
+      "id": "bond_aihara_3",
+      "title": "第二套夹具",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "试装没问题。我另外做了一套夹具给外聘课，尺寸比实验室的轻一点。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "先做一轮耐久试验。磨损快的位置，把记录一起给我。"
+        },
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "好。您之前留下的表我还在用，这次我单独加了磨损项。"
+        }
+      ]
+    },
+    {
+      "id": "bond_aihara_4",
+      "title": "是你的署名",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": {
+        "day": {
+          "gte": 2
+        }
+      },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "今天的教具说明写好了。我在设计栏留了您的名字，您看看还有没有漏的地方。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "把你的名字也加进去。装配和复测都写清楚。"
+        },
+        {
+          "character_id": "aihara",
+          "speaker": "相原",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "text": "行。那我把做坏的第一版也存档，省得下一个人再走那段弯路。"
+        }
+      ]
+    }
+  ]
+}
