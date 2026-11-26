@@ -1,0 +1,310 @@
+characters:
+  - id: "kuse_ritsu"
+    name: "久世律"
+    affiliation: "表：Lv.0 白大褂研究员，每周两次外聘至常盘台中学教授普通理科实验；里：理事长直属单人暗部「HUNTER」（原创）"
+    ability: "无能力者（Lv.0，公开登记）"
+    first_source: "原创（HUNTER 项目主人公，见 story.gd / game.gd / district.gd）"
+    status_at_chapter1: "大霸星祭筹备期按外聘合同赴常盘台讲授杠杆、纸桥等普通理科实验（避开能力开发内容），夜间执行理事长直派任务「交付前夜」追回被替换的测定报告。"
+    knows_hunter: true
+    notes: "原创成年男主（26岁）。因常盘台所在的学舍之园严禁男性自由入内，需在设定中为其配置理事长特批通行及外围专用实验楼边界。"
+    confidence: "A"
+
+  - id: "aihara"
+    name: "相原"
+    affiliation: "实验助手（原创）"
+    ability: "待核（未在现有代码中设定能力）"
+    first_source: "原创（HUNTER 项目 district.gd 第787行）"
+    status_at_chapter1: "驻守第七学区二日站街口一带，负责向常盘台实验教室配送并保管备用砝码等实验器材。"
+    knows_hunter: false
+    notes: "原创NPC。若相原为男性，需说明其如何通过门禁或仅将器材送至学舍之园外围交接处；若设定为女性助手则更容易贴合学舍之园门禁规范。"
+    confidence: "A"
+
+  - id: "aleister_crowley"
+    name: "亚雷斯塔·克劳利（アレイスター＝クロウリー）"
+    affiliation: "学园都市创始人兼统括理事会统括理事长（居住于第七学区没有窗户的大楼）"
+    ability: "魔法师兼科学家（近代西洋魔术先驱，持有『冲击之杖』与艾华斯召唤能力；非超能力者）"
+    first_source: "小说《魔法禁书目录》旧约第2卷（初登场）；全名判明于旧约第6卷"
+    status_at_chapter1: "长期处于没有窗户的大楼维生装置内，透过滞空回线监控全城动向，于暗中布局后续大霸星祭与『神之右席』来袭时的对策；在本作设定中直接向 HUNTER 下达指令。"
+    knows_hunter: true
+    notes: "对理事长直属暗部 HUNTER 的存在完全知情。"
+    confidence: "A"
+
+  - id: "oyafune_monaka"
+    name: "亲船最中（親船最中）"
+    affiliation: "学园都市统括理事会 12 名理事之一（温和派）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第14卷"
+    status_at_chapter1: "9月期间主要于第一学区理事会履行政务，主张学生平权与和平派立场，与军需推进派理事（如潮岸）存在暗中对立；至10月（旧约14卷）因女儿亲船素甘遭政敌威胁而卷入事件。是否知晓理事长私属的 HUNTER 部门尚属项目可选设定（原作未涉 HUNTER）。"
+    knows_hunter: false
+    notes: "亲船素甘（上条所在高中的数学老师）之母。默认设为 false；若后续剧情安排其通过理事会渠道间接察觉 HUNTER，须明确标记为项目二创扩展。"
+    confidence: "A"
+
+  - id: "misaka_mikoto"
+    name: "御坂美琴（御坂美琴）"
+    affiliation: "常盘台中学 2 年级"
+    ability: "电击使 / 超电磁炮（エレクトロマスター / レールガン），Lv.5 第3位"
+    first_source: "小说《魔法禁书目录》旧约第1卷第1章；漫画《某科学的超电磁炮》第1卷第1话"
+    status_at_chapter1: "8月20日刚随上条当麻终结『绝对能力者进化实验』；9月1日经历风斩冰华事件，9月上旬曾随校外社会见学赴美『学芸都市』（SS1）；9月中旬正值大霸星祭筹备期，9月14日协助卷入残骸事件、15-18日卷入恩底弥翁事件（按剧场版时序），并在校内被同学讨论选手宣誓事宜。"
+    knows_hunter: false
+    notes: "性格直爽好胜但待朋友（尤其初春、佐天）平易近人；面对久世律一类认真教学的老师抱持正常礼貌，对普通理科实验亦有实作热情。"
+    confidence: "A"
+
+  - id: "shirai_kuroko"
+    name: "白井黑子（白井黒子）"
+    affiliation: "常盘台中学 1 年级；风纪委员第177活动支部"
+    ability: "空间移动（テレポート），Lv.4"
+    first_source: "小说《魔法禁书目录》旧约第3卷；漫画《某科学的超电磁炮》第1卷第1话"
+    status_at_chapter1: "9月上旬正常于第177支部执勤（期间参与学芸都市见学，9月14日前后与美琴调查树形图残骸）；9月14日深夜在『残骸事件』与结标淡希交战身负重伤住院，此后9月14日至9月25日大霸星祭全程处于轮椅或住院静养状态。"
+    knows_hunter: false
+    notes: "首章具体日期落在9月14日之前或9月15-18日之间，直接决定黑子能否健康上街执勤或必须处于住院/轮椅状态。"
+    confidence: "A"
+
+  - id: "uiharu_kazari"
+    name: "初春饰利（初春飾利）"
+    affiliation: "栅川中学 1 年级；风纪委员第177活动支部情报操作员"
+    ability: "定温保存（サーマルハンド），Lv.1"
+    first_source: "漫画《某科学的超电磁炮》第1卷第1话；小说《魔法禁书目录》旧约第8卷正式登场"
+    status_at_chapter1: "7月幻想御手事件后与御坂美琴、白井黑子、佐天泪子形成固定四人好友圈；9月筹备期兼顾栅川中学大霸星祭准备与177支部情报支援，9月14日协助黑子处理残骸事件，大霸星祭前后照料负伤的黑子。"
+    knows_hunter: false
+    notes: "称呼御坂美琴为「御坂学姐 / 御坂前辈」，语气偏礼貌认真，对黑客与情报排查敏感。"
+    confidence: "A"
+
+  - id: "saten_ruiko"
+    name: "佐天泪子（佐天涙子）"
+    affiliation: "栅川中学 1 年级"
+    ability: "无能力者（Lv.0；幻想御手事件中曾短暂使用空力使）"
+    first_source: "漫画《某科学的超电磁炮》第1卷第4话；动画《某科学的超电磁炮》第1期第1话"
+    status_at_chapter1: "7月事件后与美琴、黑子、初春关系熟络，日常热爱打听都市传说并在放学后与初春等人同逛家庭餐厅或商店；9月筹备期正常在校准备大霸星祭，大霸星祭开赛后（9月19-20日）波及才人工房外围事态并在事后被食蜂删去这段记忆。"
+    knows_hunter: false
+    notes: "好奇心旺盛、爱讲都市传说（正适合 CAFE_RUMOR 口吻），但她就读栅川中学而非常盘台，与久世律初次碰面直接称呼「老师」需要前置铺垫。"
+    confidence: "A"
+
+  - id: "tsuchimikado_maika"
+    name: "土御门舞夏（土御門舞夏）"
+    affiliation: "缭乱家政女学校见习生（土御门元春义妹；非常盘台学生）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第3卷"
+    status_at_chapter1: "平时在第七学区缭乱家政女学校就读；因成绩优异获「实地研修」特权，获准定期进出常盘台中学女子宿舍等知名设施实习家政事务，并曾参与『盛夏祭』供餐等校务协力；认识御坂美琴且直呼「御坂」。"
+    knows_hunter: false
+    notes: "关键考据修正点：舞夏无常盘台学籍，不参加常盘台日常理科课程；若让她在实验教室出现，应定位为负责保洁、器材收纳或茶水协勤的家政研修生。"
+    confidence: "A"
+
+  - id: "shokuhou_misaki"
+    name: "食蜂操祈（食蜂操祈）"
+    affiliation: "常盘台中学 2 年级；常盘台最大派阀领袖（「女王」）"
+    ability: "心理掌握（メンタルアウト），Lv.5 第5位"
+    first_source: "小说《魔法禁书目录》旧约第1卷提及名号，新约第6卷本篇正式登场；漫画《某科学的超电磁炮》大霸星祭篇先行正式活跃"
+    status_at_chapter1: "大霸星祭筹备期暗中追查『才人工房』、外装代脑与木原幻生动态，准备于大霸星祭期间拦截美琴克隆体（10032号）并布局守护多莉相关线索；常盘台校内与美琴长期处于互不顺眼却各守底线的紧张关系。"
+    knows_hunter: false
+    notes: "极少直接露面在普通外聘教师的课堂中，若后续章安排同框，需注意其防备外部研究者窃取能力秘密的警惕性，以及操纵他人记忆的手腕。"
+    confidence: "A"
+
+  - id: "kongou_mitsuko"
+    name: "婚后光子（婚后光子）"
+    affiliation: "常盘台中学 2 年级（婚后航空千金；自建小派阀）"
+    ability: "空力使（エアロハンド），Lv.4"
+    first_source: "漫画《某科学的超电磁炮》第17话（另有外传 SS1 学芸都市篇活跃）"
+    status_at_chapter1: "9月上旬参加学芸都市社会见学；返回常盘台后热心投入大霸星祭备战，曾尝试竞选常盘台选手宣誓代表并结识湾内、泡浮；至9月20日大霸星祭第2日为掩护美琴与马场芳郎交战重伤昏迷。"
+    knows_hunter: false
+    notes: "常盘台内部极佳的实验课同学替代人选之一：大小姐做派明显、爱面子却重情义，与美琴同为二年级。"
+    confidence: "A"
+
+  - id: "wannai_kinuho"
+    name: "湾内绢保（湾内絹保）"
+    affiliation: "常盘台中学 1 年级（游泳部；白井黑子同班同学）"
+    ability: "水流操作（ハイドロハンド），Lv.3"
+    first_source: "漫画《某科学的超电磁炮》第17话（仅提姓名）；大霸星祭篇及动画《超电磁炮S》第2话正式登场"
+    status_at_chapter1: "常盘台一年级学生，9月中旬与泡浮万彬、婚后光子共同参与大霸星祭备战与校园日常。"
+    knows_hunter: false
+    notes: "常盘台在校学生候补人选。"
+    confidence: "A"
+
+  - id: "awatsuki_maaya"
+    name: "泡浮万彬（泡浮万彬）"
+    affiliation: "常盘台中学 1 年级（游泳部；白井黑子同班同学）"
+    ability: "流体反弹（フロートダイヤル），Lv.3"
+    first_source: "漫画《某科学的超电磁炮》第3卷（名册/背景提及）；大霸星祭篇及动画《超电磁炮S》正式登场"
+    status_at_chapter1: "常盘台一年级学生，与湾内绢保同行备战大霸星祭，后于大霸星祭第2日随婚后光子抗击马场芳郎。"
+    knows_hunter: false
+    notes: "常盘台在校学生候补人选。"
+    confidence: "A"
+
+  - id: "hokaze_junko"
+    name: "帆风润子（帆風潤子）"
+    affiliation: "常盘台中学 3 年级（食蜂派阀二把手）"
+    ability: "天衣装著（ランペイジドレス），Lv.4"
+    first_source: "漫画《某科学的超电磁炮》大霸星祭篇（亦为外传《幽幻姐妹 Astral Buddy》主角）"
+    status_at_chapter1: "随食蜂操祈筹备大霸星祭期间派阀事务与秘密联络；大霸星祭结束次日（9月26日）向美琴递交印第安扑克卡片。"
+    knows_hunter: false
+    notes: "常盘台三年级资深生，品行端正且武力值高。"
+    confidence: "A"
+
+  - id: "watanabe"
+    name: "绵边（綿辺）"
+    affiliation: "常盘台中学在籍教师（女性；负责一年级能力开发课程等，疑似学年主任/美琴班主任）"
+    ability: "待核（未明确公布能力等级）"
+    first_source: "漫画《某科学的超电磁炮》第1卷第1话（初登场，第44话判明姓氏）；动画第1期第1话"
+    status_at_chapter1: "9月中旬在校负责常盘台大霸星祭选手宣誓推荐与学生生活照料，曾体谅美琴处境并代为协调校内安排。"
+    knows_hunter: false
+    notes: "月咏小萌的旧友。作为校内原生在籍女性教师，是久世律以外聘身份进入常盘台外围授课时的自然校方对接人。"
+    confidence: "A"
+
+  - id: "tokiwadai_dorm_supervisor"
+    name: "常盘台女子宿舍管理员 / 寮监（寮監）"
+    affiliation: "常盘台中学女子宿舍（女性）"
+    ability: "待核（疑似无能力者，具备常人难以企及的体术与威慑气场）"
+    first_source: "漫画《某科学的超电磁炮》第1卷 / 动画《超电磁炮》第1期"
+    status_at_chapter1: "常驻宿舍严格执行宵禁与门禁规定，严防外来人员（尤其男性）潜入或学生违规使用能力。"
+    knows_hunter: false
+    notes: "外部男教师越界进入校舍深处或宿舍区时的最大常盘台规则阻力来源。"
+    confidence: "A"
+
+  - id: "misaka_10032"
+    name: "御坂妹 10032 号（ミサカ10032号）"
+    affiliation: "妹妹们（量产型超能力者克隆体）"
+    ability: "缺陷电气（レディオノイズ），Lv.2"
+    first_source: "小说《魔法禁书目录》旧约第3卷"
+    status_at_chapter1: "8月20日实验冻结后接受身体调理；9月14日出面向上条当麻求助树形图残骸事件；9月19日大霸星祭首日在校外与美琴互换身份参加气球猎人比赛并遭马场芳郎下毒。"
+    knows_hunter: false
+    notes: "除妹妹们与美琴/当麻/黑子等知情者外，普通师生与外部研究员不可轻易察觉其存在（大霸星祭前尚属于高度机密善后阶段）。"
+    confidence: "A"
+
+  - id: "kamijou_touma"
+    name: "上条当麻（上条当麻）"
+    affiliation: "第七学区某高中 1 年级"
+    ability: "幻想杀手（イマジンブレイカー），Lv.0（异能之力，非超能力开发体系）"
+    first_source: "小说《魔法禁书目录》旧约第1卷第1章"
+    status_at_chapter1: "9月1日经历风斩冰华事件、9月8-9日卷入法之书事件、9月14日卷入残骸事件、9月15-18日卷入恩底弥翁事件，同时因缺课面临补习留级危机并被班长吹寄制理抓去搬运大霸星祭筹备器材。"
+    knows_hunter: false
+    notes: "9月日程极满，安排第七学区公共街道偶遇时需避开9月8-9日与9月14日夜间等离开日常线路的时段。"
+    confidence: "A"
+
+  - id: "fukiyose_seiri"
+    name: "吹寄制理（吹寄制理）"
+    affiliation: "第七学区某高中 1 年级（上条当麻同班）；大霸星祭运行委员"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第1卷"
+    status_at_chapter1: "大霸星祭筹备期最忙碌的官方学生工作人员之一，连日筹备9月19日开幕的赛程与学校摊位事务，以至于疲惫过度影响状态。"
+    knows_hunter: false
+    notes: "她是大霸星祭正规报名与运行委员会的代表角色，适合用来体现正统大霸星祭筹备的官方流程。"
+    confidence: "A"
+
+  - id: "tsukuyomi_komoe"
+    name: "月咏小萌（月詠小萌）"
+    affiliation: "第七学区某高中教师（上条当麻班主任）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第1卷"
+    status_at_chapter1: "在第七学区高中授课与盯紧上条当麻补习；与常盘台老师绵边系旧友，9月19日大霸星祭首日作为教师代表参与工作并遇袭。"
+    knows_hunter: false
+    notes: "第七学区一线教职圈层人物，可供补充外聘教师同僚交际背景。"
+    confidence: "A"
+
+  - id: "tsuchimikado_motoharu"
+    name: "土御门元春（土御門元春）"
+    affiliation: "第七学区某高中 1 年级；英国清教与学园都市暗部「GROUP」双重间谍"
+    ability: "肉体再生（オートリバース），Lv.0"
+    first_source: "小说《魔法禁书目录》旧约第4卷"
+    status_at_chapter1: "照看义妹舞夏日常，并暗中向亚雷斯塔汇报魔术侧与暗部风吹草动；9月19日与史提尔、上条一起在第七学区追踪奥莉安娜。"
+    knows_hunter: false
+    notes: "原作中同样替亚雷斯塔效力但所属「GROUP」等线；对 HUNTER 保持互不知情或单向不知情较为稳妥。"
+    confidence: "A"
+
+  - id: "accelerator"
+    name: "一方通行（一方通行）"
+    affiliation: "名义登记于第18学区长点上机学园；9月全月于第七学区住院"
+    ability: "矢量操作（アクセラレータ），Lv.5 第1位"
+    first_source: "小说《魔法禁书目录》旧约第3卷"
+    status_at_chapter1: "8月31日头部遭天井亚雄枪击重伤起至9月30日全月均在第七学区冥土追魂医院住院复健（需依赖项圈连接御坂网络运算）；9月6日前后在医院及周边卷入『死灵术师篇』与『蜜蚁篇』。"
+    knows_hunter: false
+    notes: "整个9月大霸星祭筹备期与正赛期间都处于医院监护复健及外传冲突中，不可作为公开街头普通学生出场。"
+    confidence: "A"
+
+  - id: "last_order"
+    name: "最后之作（打ち止め / ラストオーダー）"
+    affiliation: "检体编号 20001 号（御坂网络上位指令个体）"
+    ability: "未明确独立分级（控制御坂网络核心指令）"
+    first_source: "小说《魔法禁书目录》旧约第5卷"
+    status_at_chapter1: "8月31日至今至9月30日随一方通行一同在冥土追魂医院疗养检查，9月30日出院入住黄泉川爱穗家。"
+    knows_hunter: false
+    notes: "9月多数时间留驻医院。"
+    confidence: "A"
+
+  - id: "heaven_canceller"
+    name: "冥土追魂 / 蛙脸医生（冥土帰し）"
+    affiliation: "第七学区医院医师"
+    ability: "无能力者（医疗造诣接近都市顶峰，自称仅凭技术拯救生命）"
+    first_source: "小说《魔法禁书目录》旧约第1卷"
+    status_at_chapter1: "长期驻守第七学区医院，照料一方通行与最后之作，9月14日起收治白井黑子；亦与亚雷斯塔有深层往来。"
+    knows_hunter: false
+    notes: "作为医疗中枢关键人物，默认对 HUNTER 保持不知情即可。"
+    confidence: "A"
+
+  - id: "yomikawa_aiho"
+    name: "黄泉川爱穗（黄泉川愛穂）"
+    affiliation: "第七学区某高中体育教师兼警备员第73活动支部（Anti-Skill）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第5卷"
+    status_at_chapter1: "9月照常负责第七学区高强度警备员巡逻及大霸星祭前期安保整备，9月30日正式接回一方通行与最后之作同住。"
+    knows_hunter: false
+    notes: "对第11学区暗部运输线或第七学区异常动向可能会产生合法警备员层面的接触摩擦。"
+    confidence: "A"
+
+  - id: "musujime_awaki"
+    name: "结标淡希（結標淡希）"
+    affiliation: "第18学区雾丘女学院学生；暗部接引人（后编入 GROUP）"
+    ability: "坐标移动（ムーブポイント），Lv.4"
+    first_source: "小说《魔法禁书目录》旧约第8卷"
+    status_at_chapter1: "9月上旬暗中伺机抢夺残存『树形图设计者』核心；9月14日引发『残骸事件』重伤白井黑子，当日落败后由亚雷斯塔方控制并软禁观察。"
+    knows_hunter: false
+    notes: "若首章时间定于9月14日前后，结标事件是导致黑子退场与第7/18学区暗部紧绷的直接背景。"
+    confidence: "A"
+
+  - id: "kihara_gensei"
+    name: "木原幻生（木原幻生）"
+    affiliation: "原能力开发研究者（『木原一族』元老；暗中联手警策看取）"
+    ability: "无能力者（大霸星祭第2日通过『多才能力 Multi-Skill』临时调用他人能力）"
+    first_source: "漫画《某科学的超电磁炮》第2-4卷回想提及；大霸星祭篇第9-10卷正式现身"
+    status_at_chapter1: "9月中旬大霸星祭筹备期内隐身暗处调集外装代脑与『妹妹们』数据，蓄谋在9月20日引爆御坂美琴的『绝对能力者进化5.3』。"
+    knows_hunter: false
+    notes: "幕后暗流核心；游戏主线中「被替换的测定报告」若涉及脑波/能力数据，可留意勿与幻生的既定『才人工房/外装代脑』计划冲突。"
+    confidence: "A"
+
+  - id: "kouzaku_mitori"
+    name: "警策看取（警策看取）"
+    affiliation: "学园都市暗部相关协助者（「多莉」昔日友人）"
+    ability: "液化人影（リキッドシャドウ），Lv.4"
+    first_source: "漫画《某科学的超电磁炮》第10卷（大霸星祭篇）；动画《超电磁炮T》第7话"
+    status_at_chapter1: "9月中旬大霸星祭前协助木原幻生联络暗部组织「Member」等势力布置多莉复仇与外装代脑劫持计划。"
+    knows_hunter: false
+    notes: "与马场芳郎在筹备期末尾已进入临战渗透状态。"
+    confidence: "A"
+
+  - id: "baba_yoshio"
+    name: "马场芳郎（馬場芳郎）"
+    affiliation: "学园都市暗部组织「Member」成员"
+    ability: "无能力者（Lv.0；操纵动物型遥控机甲与纳米毒剂）"
+    first_source: "小说《魔法禁书目录》旧约第15卷；漫画《某科学的超电磁炮》第9-10卷"
+    status_at_chapter1: "大霸星祭筹备期末受托准备袭击常盘台学生，将于9月19日气球猎人赛场及9月20日对婚后光子等人下手。"
+    knows_hunter: false
+    notes: "若首章出现暗部渗透常盘台周边或第11学区调货线索，须注意避开已定于9月19-20日由他亲手执行的刺杀与下毒桥段。"
+    confidence: "A"
+
+  - id: "sogiita_gunha"
+    name: "削板军霸（削板軍覇）"
+    affiliation: "第七学区某学校学生（原石能力者）"
+    ability: "未知原理的原石能力（常呼「念动炮弹」等），Lv.5 第7位"
+    first_source: "小说《魔法禁书目录》SS第2卷；漫画《某科学的超电磁炮》大霸星祭篇"
+    status_at_chapter1: "大霸星祭筹备期已被选定为9月19日开幕式与御坂美琴共同登台的选手宣誓代表。"
+    knows_hunter: false
+    notes: "宣誓搭档在原作已有明确人选，美琴方面筹备期对话可呼应她对与神秘第7位搭档宣誓的无奈。"
+    confidence: "A"
+
+  - id: "oyafune_suama"
+    name: "亲船素甘（親船素甘）"
+    affiliation: "第七学区某高中数学教师（亲船最中女儿）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》旧约第14卷"
+    status_at_chapter1: "9月正常在上条当麻所在高中任教，性格严厉而认真。"
+    knows_hunter: false
+    notes: "可选扩展人物：与亲船最中母女关系可用于后续串联理事会与第七学区教师网络。"
+    confidence: "A"
