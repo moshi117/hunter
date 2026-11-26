@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "quests": [
+    {
+      "id": "q_lever_lesson",
+      "kind": "main",
+      "visibility": "public",
+      "district": 7,
+      "scene": "school",
+      "location_label": "第七学区 · 常盘台外围实验栋",
+      "title": "常盘台外聘课 · 杠杆平衡",
+      "summary": "经学舍之园外围门岗进入专用实验栋，带学生完成基础杠杆与复测对照实验。",
+      "target_marker": "lesson",
+      "action_label": "前往实验台",
+      "unlock_conditions": {},
+      "complete_conditions": { "lesson_done": true }
+    },
+    {
+      "id": "q_cafe_rumors",
+      "kind": "event",
+      "visibility": "public",
+      "district": 7,
+      "scene": "cafe",
+      "location_label": "第七学区 · 家庭餐厅",
+      "title": "街区传闻 · 靠窗的下午茶",
+      "summary": "放学后到家庭餐厅坐坐，听听御坂、初春与佐天最近聊起的学区传闻。",
+      "target_marker": "table",
+      "action_label": "去窗边坐坐",
+      "unlock_conditions": {},
+      "complete_conditions": { "cafe_seen": { "gte": 1 } }
+    },
+    {
+      "id": "q_city_bulletin",
+      "kind": "event",
+      "visibility": "public",
+      "district": 7,
+      "scene": "city",
+      "location_label": "第七学区 · 二日站通告栏",
+      "title": "二日站通告与器材核对",
+      "summary": "查看二日站口的大霸星祭试跑通告，顺便核对相原送往门岗的教具清点单。",
+      "target_marker": "bulletin",
+      "action_label": "查看二日站通告栏",
+      "unlock_conditions": {},
+      "complete_conditions": { "bulletin_checked": true }
+    },
+    {
+      "id": "q_market_saten",
+      "kind": "side",
+      "visibility": "public",
+      "district": 15,
+      "scene": "market",
+      "location_label": "第十五学区 · 商业街",
+      "title": "商业街应援试跑 · 蓝色号码夹",
+      "summary": "第十五学区商业街正在筹备大霸星祭民间应援试跑，佐天似乎弄丢了什么东西。",
+      "target_marker": "market_friend",
+      "action_label": "和佐天聊聊",
+      "unlock_conditions": {},
+      "complete_conditions": { "market_task": { "gte": 3 } },
+      "stages": [
+        {
+          "conditions": { "market_task": 0 },
+          "summary": "佐天在第十五学区商业街应援试跑摊位前等着，去和她聊聊。",
+          "target_marker": "market_friend",
+          "action_label": "和佐天聊聊"
+        },
+        {
+          "conditions": { "market_task": 1 },
+          "summary": "去商业街站前长椅寻找佐天遗落的蓝色号码夹与应援报名单。",
+          "target_marker": "market_bench",
+          "action_label": "前往站前长椅"
+        },
+        {
+          "conditions": { "market_task": 2 },
+          "summary": "蓝色号码夹已经找到，回摊位前还给佐天。",
+          "target_marker": "market_friend",
+          "action_label": "归还号码夹"
+        }
+      ]
+    },
+    {
+      "id": "q_depot_night",
+      "kind": "main",
+      "visibility": "public",
+      "district": 11,
+      "scene": "depot",
+      "location_label": "第十一学区 · 物流区站",
+      "title": "交付前夜 · 第十一学区行程",
+      "summary": "完成外聘课或在餐厅收集到传闻线索后，可乘电车前往第十一学区装卸区核查异常。",
+      "target_marker": "mission",
+      "action_label": "前往装卸区入口",
+      "unlock_conditions": {
+        "day": 1,
+        "any_of": [
+          { "lesson_done": true },
+          { "cafe_seen": { "gte": 1 } }
+        ]
+      },
+      "complete_conditions": { "day": { "gt": 1 } }
+    },
+    {
+      "id": "q_paper_lesson",
+      "kind": "main",
+      "visibility": "public",
+      "district": 7,
+      "scene": "school",
+      "location_label": "第七学区 · 常盘台外围实验栋",
+      "title": "常盘台外聘课 · 纸桥承重",
+      "summary": "本周第二次授课时间已到，前往外围实验栋完成纸桥承重对比实验。",
+      "target_marker": "lesson",
+      "action_label": "前往纸桥实验",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "bridge_answer_done": true }
+    },
+    {
+      "id": "q_cafe_followup",
+      "kind": "event",
+      "visibility": "public",
+      "district": 7,
+      "scene": "cafe",
+      "location_label": "第七学区 · 家庭餐厅",
+      "title": "家庭餐厅 · 第四版传闻后续",
+      "summary": "回第七学区家庭餐厅看看大家对这两天风波的最新说法。",
+      "target_marker": "table",
+      "action_label": "听听最新传闻",
+      "unlock_conditions": { "day": { "gt": 1 } },
+      "complete_conditions": { "cafe_followed": true }
+    }
+  ]
+}

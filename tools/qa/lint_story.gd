@@ -12,7 +12,7 @@ const KNOWS_HUNTER_FORBIDDEN_TERMS := [
 ]
 
 const PUBLIC_SCENES := ["city", "school", "cafe", "market", "railcar"]
-const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street"]
+const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street", "city_bulletin"]
 const HOSPITALIZED_SEPT := ["accelerator", "last_order"]
 const INJURED_AFTER_0914 := ["shirai_kuroko"]
 const CONFLICT_DATES_PREP := [
@@ -142,6 +142,8 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 	var runtime := StoryRuntime.new(data_root)
 	var scenes_data: Variant = runtime._read_json(data_root.path_join("scenes.json"))
 	var quests_data: Variant = runtime._read_json(data_root.path_join("quests.json"))
+	var quest_board_path := data_root.path_join("quest_board.json")
+	var quest_board_data: Variant = runtime._read_json(quest_board_path) if FileAccess.file_exists(quest_board_path) else {}
 	var script_hud := {
 		"game.gd": extract_gd_hud_strings("res://game.gd"),
 		"district.gd": extract_gd_hud_strings("res://district.gd")
@@ -151,6 +153,7 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 		"locations": locations,
 		"scenes_data": scenes_data if scenes_data is Dictionary else {},
 		"quests_data": quests_data if quests_data is Dictionary else {},
+		"quest_board_data": quest_board_data if quest_board_data is Dictionary else {},
 		"dialogues": runtime.dialogues,
 		"script_hud": script_hud,
 		"runtime": runtime
@@ -171,6 +174,7 @@ static func lint_bundle(bundle: Dictionary) -> Array[String]:
 	var locations: Dictionary = bundle.get("locations", {})
 	var scenes_data: Dictionary = bundle.get("scenes_data", {})
 	var quests_data: Dictionary = bundle.get("quests_data", {})
+	var quest_board_data: Dictionary = bundle.get("quest_board_data", {})
 	var dialogues: Array = bundle.get("dialogues", [])
 	var script_hud: Dictionary = bundle.get("script_hud", {})
 
@@ -277,6 +281,32 @@ static func lint_bundle(bundle: Dictionary) -> Array[String]:
 				if not hits.is_empty():
 					errors.append("quests.json[%s]: public quest leaks classified term(s) %s in '%s'" % [rid, str(hits), txt])
 			_check_maika_constraints(txt, errors, "quests.json[%s]" % rid)
+
+	for qitem in quest_board_data.get("quests", []):
+		if not qitem is Dictionary:
+			continue
+		var qid := str(qitem.get("id", "<unnamed>"))
+		var qscene := str(qitem.get("scene", ""))
+		var qvis := str(qitem.get("visibility", "public"))
+		if not scenes.has(qscene):
+			errors.append("quest_board.json[%s]: unknown scene '%s'" % [qid, qscene])
+			continue
+		var texts := [
+			str(qitem.get("location_label", "")),
+			str(qitem.get("title", "")),
+			str(qitem.get("summary", "")),
+			str(qitem.get("action_label", ""))
+		]
+		for st in qitem.get("stages", []):
+			if st is Dictionary:
+				texts.append(str(st.get("summary", "")))
+				texts.append(str(st.get("action_label", "")))
+		for txt in texts:
+			if qvis == "public":
+				var hits := find_classified_hits(txt, CLASSIFIED_PUBLIC_TERMS)
+				if not hits.is_empty():
+					errors.append("quest_board.json[%s]: public quest leaks classified term(s) %s in '%s'" % [qid, str(hits), txt])
+			_check_maika_constraints(txt, errors, "quest_board.json[%s]" % qid)
 
 	var seen_dialogue_ids := {}
 	for entry_v in dialogues:

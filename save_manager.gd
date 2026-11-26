@@ -90,6 +90,8 @@ static func _sanitize_flags(raw_flags: Dictionary) -> Dictionary:
 	flags["chapter_date"] = default_date if cdate.is_empty() else cdate
 	flags["cafe_seen_ids"] = _to_string_array(flags.get("cafe_seen_ids", []))
 	flags["seen_events"] = _to_string_array(flags.get("seen_events", []))
+	flags["bulletin_checked"] = bool(flags.get("bulletin_checked", false))
+	flags["tracked_quest_id"] = str(flags.get("tracked_quest_id", ""))
 	return flags
 
 static func _sanitize_encounter_checkpoint(raw_cp: Variant) -> Dictionary:

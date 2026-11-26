@@ -86,6 +86,12 @@
           "interaction": { "type": "goto_scene", "scene": "cafe" }
         },
         {
+          "id": "bulletin",
+          "label": "二日站通告栏",
+          "p": [302, 332],
+          "interaction": { "type": "trigger_pool", "pool": "city_bulletin" }
+        },
+        {
           "id": "school",
           "label": "常盘台·外围授课入口",
           "p": [454, 331],
@@ -291,7 +297,13 @@
         }
       ],
       "mission_confirm": {
-        "conditions": { "day": 1, "lesson_done": true },
+        "conditions": {
+          "day": 1,
+          "any_of": [
+            { "lesson_done": true },
+            { "cafe_seen": { "gte": 1 } }
+          ]
+        },
         "visibility": "classified",
         "title": "交付前夜",
         "body": "HUNTER，追回原始测定报告，确认技师安全。现场尚无我方人员。",

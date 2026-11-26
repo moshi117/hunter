@@ -33,6 +33,7 @@ var location_hint: Label
 var status_label: Label
 var action_button: Button
 var map_button: Button
+var quest_button: Button
 var fullscreen_button: Button
 var menu_button: Button
 var controls_hint: Label
@@ -61,6 +62,7 @@ var map_travel_button: Button
 var map_buttons: Array[Button] = []
 var chapter_start_usec := 0
 var summary_open := false
+var quest_board_open := false
 
 var day: int:
 	get: return int(story.get_flag("day", 1))
@@ -150,7 +152,7 @@ func configure_hud() -> void:
 	place_label = label("", Rect2(197, 28, 209, 29), 15, WHITE)
 	time_label = label("", Rect2(198, 59, 204, 24), 12, MINT)
 	hud_subtitle_label = label("", Rect2(38, 69, 154, 17), 12, MUTED)
-	panel(Rect2(991, 88, 269, 282), Color("19272def"), BORDER)
+	panel(Rect2(991, 88, 269, 316), Color("19272def"), BORDER)
 	label("行程", Rect2(1009, 103, 229, 24), 13, MINT)
 	goal_title = label("", Rect2(1008, 134, 233, 35), 23, WHITE)
 	goal_body = label("", Rect2(1009, 179, 232, 75), 15, MUTED, true)
@@ -158,6 +160,8 @@ func configure_hud() -> void:
 	action_button = button("", Rect2(1008, 288, 235, 38), func() -> void: quick_action())
 	map_button = button("", Rect2(1008, 332, 235, 27), func() -> void: open_map(0))
 	style_button(map_button, false)
+	quest_button = button("事件簿  ·  J", Rect2(1008, 365, 235, 27), open_quest_board)
+	style_button(quest_button, false)
 	panel(Rect2(20, 665, 1240, 35), Color("15242be9"), BORDER)
 	location_hint = label("", Rect2(37, 667, 760, 27), 13, MUTED)
 	controls_hint = label("", Rect2(810, 668, 434, 25), 13, MINT)
@@ -187,7 +191,7 @@ func refresh_hints() -> void:
 		var fs: String = ic.get_action_hint("toggle_fullscreen", "keyboard", true)
 		fullscreen_button.text = "全屏" if fs == "未绑定" else ("全屏  " + fs)
 	if is_instance_valid(controls_hint):
-		controls_hint.text = "%s 移动　　%s 交互　　%s 地图" % [
+		controls_hint.text = "%s 移动　　%s 交互　　%s 地图　　J 事件簿" % [
 			ic.get_move_hint(),
 			_interact_prompt_key(),
 			ic.get_action_hint("open_map", "", true),
@@ -370,20 +374,59 @@ func go_scene(next: String, from_marker: String = "", save_checkpoint_now: bool 
 	if save_checkpoint_now and scene != "railcar":
 		save_checkpoint("scene_" + scene, _scene_checkpoint_label(scene))
 
+func _route_marker_for_scene(target_scene: String) -> Dictionary:
+	if target_scene == scene:
+		return {}
+	if scene == "city":
+		if target_scene == "school":
+			return {"target": "school", "label": "前往常盘台"}
+		if target_scene == "cafe":
+			return {"target": "cafe", "label": "前往家庭餐厅"}
+		return {"target": "rail", "label": "前往二日站乘车"}
+	if scene == "school":
+		return {"target": "exit", "label": "先返回公共街区"}
+	if scene == "cafe":
+		return {"target": "exit_cafe", "label": "先返回公共街区"}
+	if scene == "market" or scene == "depot":
+		return {"target": "rail", "label": "前往车站乘车"}
+	return {}
+
 func update_goals() -> void:
 	var cfg := story.get_scene_config(scene)
 	map_button.disabled = not bool(cfg.get("map_enabled", true))
+	if is_instance_valid(quest_button):
+		quest_button.disabled = scene == "railcar"
+		var active_total := 0
+		for q in story.get_quest_board_entries():
+			if str(q["status"]) == "active":
+				active_total += 1
+		quest_button.text = "事件 / 任务簿（%d） ·  J" % active_total
 	place_label.text = str(cfg.get("place_title", ""))
 	time_label.text = story.format_time(scene)
 	markers = story.get_hotspots(scene)
-	var quest := story.get_quest_for_scene(scene)
-	goal_title.text = str(quest.get("title", ""))
-	goal_body.text = str(quest.get("details", ""))
+	var tracked := story.get_tracked_quest()
+	if not tracked.is_empty():
+		var t_scene := str(tracked.get("scene", ""))
+		goal_title.text = str(tracked.get("title", ""))
+		if t_scene == scene:
+			goal_body.text = str(tracked.get("summary", ""))
+			action_button.text = str(tracked.get("action_label", "前往目标"))
+			quick_action_target = str(tracked.get("target_marker", ""))
+		else:
+			goal_body.text = "[%s] %s" % [str(tracked.get("location_label", "")), str(tracked.get("summary", ""))]
+			var route := _route_marker_for_scene(t_scene)
+			action_button.text = str(route.get("label", "前往目标学区"))
+			quick_action_target = str(route.get("target", ""))
+		status_label.text = "正在追踪自选事件"
+	else:
+		var quest := story.get_quest_for_scene(scene)
+		goal_title.text = str(quest.get("title", ""))
+		goal_body.text = str(quest.get("details", ""))
+		action_button.text = str(quest.get("action_label", ""))
+		quick_action_target = str(quest.get("action_target", ""))
+		status_label.text = ""
 	location_hint.text = str(cfg.get("guide", ""))
-	action_button.text = str(quest.get("action_label", ""))
-	quick_action_target = str(quest.get("action_target", ""))
 	action_button.disabled = quick_action_target.is_empty()
-	status_label.text = ""
 	update_hud_identity(false)
 	actors.points = markers
 	actors.queue_redraw()
@@ -463,6 +506,7 @@ func close_overlay() -> void:
 	map_close_button = null
 	key_dialogue = false
 	summary_open = false
+	quest_board_open = false
 	if is_instance_valid(world) and world.has_method("set_dialogue_focus"):
 		world.set_dialogue_focus(false)
 	update_hud_identity(false)
@@ -489,7 +533,7 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 	if entry.is_empty():
 		return
 	update_goals()
-	if pool in ["cafe", "market_friend", "market_bench"]:
+	if pool in ["cafe", "market_friend", "market_bench", "city_bulletin"]:
 		save_checkpoint("event_" + pool + "_" + str(entry.get("id", "")), _pool_checkpoint_label(pool))
 	speak(entry.get("lines", []), on_done)
 
@@ -618,7 +662,9 @@ func open_map(from: int) -> void:
 	for i in range(story.districts.size()):
 		var number := i + 1
 		var station: Vector2 = TransitMap.STOPS[i] + diagram.position
-		var node := button("%02d" % number, Rect2(station - Vector2(22, 17), Vector2(44, 34)), select_district.bind(number), layer, true)
+		var has_ev := not story.get_active_quests_for_district(number).is_empty()
+		var caption_txt := ("%02d★" % number) if has_ev else ("%02d" % number)
+		var node := button(caption_txt, Rect2(station - Vector2(24, 17), Vector2(48, 34)), select_district.bind(number), layer, true)
 		map_buttons.append(node)
 	map_route_label = label("", Rect2(851, 218, 295, 231), 19, WHITE, true, false, layer)
 	map_travel_button = button("", Rect2(849, 479, 296, 54), travel_selected, layer, true)
@@ -636,7 +682,15 @@ func select_district(number: int) -> void:
 	var station_info: Dictionary = story.stations.get(number, {})
 	var notice := "%s · %s" % [station_info.get("station_name", ""), station_info.get("summary", "")] if opened else "已列入全城总图"
 	var district_name := story.districts[number - 1] if number - 1 < story.districts.size() else ""
-	map_route_label.text = "第 %02d 学区\n%s\n\n%s" % [number, district_name, notice]
+	var active_qs := story.get_active_quests_for_district(number)
+	var ev_block := ""
+	if not active_qs.is_empty():
+		var lines: Array[String] = []
+		for q in active_qs:
+			var tag := "主线" if str(q["kind"]) == "main" else ("支线" if str(q["kind"]) == "side" else "事件")
+			lines.append("· [%s] %s" % [tag, str(q["title"])])
+		ev_block = "\n\n进行中事件：\n" + "\n".join(lines)
+	map_route_label.text = "第 %02d 学区\n%s\n\n%s%s" % [number, district_name, notice, ev_block]
 	map_travel_button.disabled = current_route == 0 or current_route == number or not opened
 	map_travel_button.text = "乘车前往" if not map_travel_button.disabled else ("前往车站乘车" if opened and current_route == 0 else ("当前车站" if current_route == number else "试作暂未通车"))
 
@@ -660,6 +714,62 @@ func travel_selected() -> void:
 
 func station_here() -> int:
 	return int(story.get_scene_config(scene).get("station_here", 0))
+
+func open_quest_board() -> void:
+	if transition or scene == "railcar":
+		return
+	var layer := draw_overlay()
+	quest_board_open = true
+	panel(Rect2(138, 72, 1004, 576), SURFACE, BORDER, layer)
+	label("事件与任务簿（自由推进）", Rect2(168, 94, 560, 42), 30, WHITE, false, false, layer)
+	label("各学区的主线、支线与街区事件可按任意顺序推进；选中任意项可固定追踪。", Rect2(170, 140, 740, 24), 14, MINT, false, false, layer)
+	var close_btn := button("关闭", Rect2(1008, 98, 106, 38), close_overlay, layer, true)
+	style_button(close_btn, false)
+
+	var entries := story.get_quest_board_entries()
+	var active_list: Array[Dictionary] = []
+	var done_list: Array[Dictionary] = []
+	for item in entries:
+		if str(item["status"]) == "active":
+			active_list.append(item)
+		else:
+			done_list.append(item)
+
+	var focus_btns: Array[Button] = []
+	var y_pos := 178
+	label("进行中（%d）" % active_list.size(), Rect2(170, y_pos, 320, 26), 16, AMBER, false, false, layer)
+	y_pos += 30
+	for item in active_list:
+		if y_pos > 476:
+			break
+		var qid := str(item["id"])
+		var is_tracked := bool(item["tracked"])
+		var tag := "主线" if str(item["kind"]) == "main" else ("支线" if str(item["kind"]) == "side" else "事件")
+		panel(Rect2(168, y_pos, 946, 56), Color("16242b"), MINT if is_tracked else BORDER, layer)
+		label("[%s · 第%02d学区] %s" % [tag, int(item["district"]), str(item["title"])], Rect2(184, y_pos + 6, 730, 24), 16, MINT if is_tracked else WHITE, false, false, layer)
+		label(str(item["summary"]), Rect2(184, y_pos + 30, 740, 22), 13, MUTED, false, false, layer)
+		var track_btn := button("取消追踪" if is_tracked else "追踪", Rect2(948, y_pos + 10, 150, 36), func() -> void:
+			story.set_tracked_quest("" if is_tracked else qid)
+			update_goals()
+			save_checkpoint("track_" + (qid if not is_tracked else "auto"), _scene_checkpoint_label(scene))
+			open_quest_board()
+		, layer, true)
+		style_button(track_btn, not is_tracked)
+		focus_btns.append(track_btn)
+		y_pos += 64
+
+	var done_y := maxi(y_pos + 8, 520)
+	var done_titles: Array[String] = []
+	for item in done_list:
+		done_titles.append(str(item["title"]))
+	var done_summary := "已完成（%d）：%s" % [done_list.size(), " / ".join(done_titles) if not done_titles.is_empty() else "暂无"]
+	label(done_summary, Rect2(170, done_y, 940, 96), 14, MUTED, true, false, layer)
+
+	focus_btns.append(close_btn)
+	for i in range(focus_btns.size()):
+		focus_btns[i].focus_neighbor_top = focus_btns[i].get_path_to(focus_btns[(i - 1 + focus_btns.size()) % focus_btns.size()])
+		focus_btns[i].focus_neighbor_bottom = focus_btns[i].get_path_to(focus_btns[(i + 1) % focus_btns.size()])
+	focus_btns[0].grab_focus()
 
 func open_chapter_summary() -> void:
 	var layer := draw_overlay()
@@ -782,12 +892,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(overlay):
-		if is_instance_valid(map_travel_button) and map_travel_button.get_parent() == overlay and event.is_action_pressed("open_map"):
+		if quest_board_open and event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+			close_overlay()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(map_travel_button) and map_travel_button.get_parent() == overlay and event.is_action_pressed("open_map"):
 			close_overlay()
 			get_viewport().set_input_as_handled()
 		elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 			close_overlay()
 			get_viewport().set_input_as_handled()
+		return
+
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_J:
+		open_quest_board()
+		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("open_map"):

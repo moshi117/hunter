@@ -45,6 +45,16 @@
       "type": "array",
       "default": [],
       "description": "通用已触发一次性对话事件 ID 列表。"
+    },
+    "bulletin_checked": {
+      "type": "bool",
+      "default": false,
+      "description": "第七学区二日站通告栏与相原器材交接核对事件是否完成。"
+    },
+    "tracked_quest_id": {
+      "type": "string",
+      "default": "",
+      "description": "玩家在弱线性事件簿中手动追踪的任务或事件 ID。"
     }
   }
 }

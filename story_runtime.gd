@@ -10,6 +10,7 @@ var stations: Dictionary = {}
 var date_labels: Dictionary = {}
 var scenes: Dictionary = {}
 var quest_rules: Array[Dictionary] = []
+var quest_board: Array[Dictionary] = []
 var dialogues: Array[Dictionary] = []
 var dialogues_by_id: Dictionary = {}
 var loaded_dialogue_files: Array[String] = []
@@ -28,6 +29,7 @@ func reload(root_dir: String = data_root, preserve_flags: bool = false) -> bool:
 	date_labels.clear()
 	scenes.clear()
 	quest_rules.clear()
+	quest_board.clear()
 	dialogues.clear()
 	dialogues_by_id.clear()
 	loaded_dialogue_files.clear()
@@ -36,6 +38,7 @@ func reload(root_dir: String = data_root, preserve_flags: bool = false) -> bool:
 	ok = _load_flags(data_root.path_join("flags.json")) and ok
 	ok = _load_scenes(data_root.path_join("scenes.json")) and ok
 	ok = _load_quests(data_root.path_join("quests.json")) and ok
+	ok = _load_quest_board(data_root.path_join("quest_board.json")) and ok
 	ok = _load_dialogues(data_root.path_join("dialogues")) and ok
 
 	if preserve_flags and not saved_flags.is_empty():
@@ -90,6 +93,17 @@ func _load_quests(path: String) -> bool:
 	for item in data.get("rules", []):
 		if item is Dictionary:
 			quest_rules.append(item)
+	return true
+
+func _load_quest_board(path: String) -> bool:
+	if not FileAccess.file_exists(path):
+		return true
+	var data: Variant = _read_json(path)
+	if not data is Dictionary:
+		return false
+	for item in data.get("quests", []):
+		if item is Dictionary:
+			quest_board.append(item)
 	return true
 
 func _collect_json_files(dir_path: String) -> Array[String]:
@@ -211,6 +225,17 @@ func _compare_scalar(actual: Variant, expected: Variant) -> bool:
 func matches_conditions(conditions: Dictionary, event_id: String = "") -> bool:
 	for key in conditions.keys():
 		var rule: Variant = conditions[key]
+		if key == "any_of":
+			if not rule is Array or rule.is_empty():
+				return false
+			var any_ok := false
+			for branch in rule:
+				if branch is Dictionary and matches_conditions(branch, event_id):
+					any_ok = true
+					break
+			if not any_ok:
+				return false
+			continue
 		if key == "not_seen":
 			if bool(rule) and not event_id.is_empty():
 				var seen: Array = get_flag("seen_events", [])
@@ -345,6 +370,71 @@ func get_quest_for_scene(scene_id: String) -> Dictionary:
 		if matches_conditions(rule.get("conditions", {})):
 			return rule
 	return {}
+
+func _resolve_quest_board_entry(raw: Dictionary) -> Dictionary:
+	var qid := str(raw.get("id", ""))
+	var completed := false
+	var comp_cond: Variant = raw.get("complete_conditions", {})
+	if comp_cond is Dictionary and not comp_cond.is_empty():
+		completed = matches_conditions(comp_cond)
+	var unlocked := completed or matches_conditions(raw.get("unlock_conditions", {}))
+	if not unlocked:
+		return {}
+	var summary := str(raw.get("summary", ""))
+	var target_marker := str(raw.get("target_marker", ""))
+	var action_label := str(raw.get("action_label", ""))
+	if not completed:
+		for st in raw.get("stages", []):
+			if st is Dictionary and matches_conditions(st.get("conditions", {})):
+				summary = str(st.get("summary", summary))
+				target_marker = str(st.get("target_marker", target_marker))
+				action_label = str(st.get("action_label", action_label))
+				break
+	var tracked_id := str(get_flag("tracked_quest_id", ""))
+	return {
+		"id": qid,
+		"kind": str(raw.get("kind", "event")),
+		"visibility": str(raw.get("visibility", "public")),
+		"district": int(raw.get("district", 7)),
+		"scene": str(raw.get("scene", "city")),
+		"location_label": str(raw.get("location_label", "")),
+		"title": str(raw.get("title", "")),
+		"summary": summary,
+		"target_marker": target_marker,
+		"action_label": action_label,
+		"status": "completed" if completed else "active",
+		"tracked": (not completed) and (tracked_id == qid),
+	}
+
+func get_quest_board_entries() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw in quest_board:
+		var resolved := _resolve_quest_board_entry(raw)
+		if not resolved.is_empty():
+			out.append(resolved)
+	return out
+
+func get_active_quests_for_district(district_num: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for item in get_quest_board_entries():
+		if str(item["status"]) == "active" and int(item["district"]) == district_num:
+			out.append(item)
+	return out
+
+func get_tracked_quest() -> Dictionary:
+	var tracked_id := str(get_flag("tracked_quest_id", ""))
+	if tracked_id.is_empty():
+		return {}
+	for item in get_quest_board_entries():
+		if str(item["id"]) == tracked_id:
+			if str(item["status"]) == "active":
+				return item
+			set_flag("tracked_quest_id", "")
+			return {}
+	return {}
+
+func set_tracked_quest(quest_id: String) -> void:
+	set_flag("tracked_quest_id", quest_id)
 
 func get_active_experiment(scene_id: String) -> Dictionary:
 	var cfg := get_scene_config(scene_id)

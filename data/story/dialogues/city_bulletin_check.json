@@ -1,0 +1,33 @@
+{
+  "id": "city_bulletin_check",
+  "pool": "city_bulletin",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": true,
+  "conditions": {},
+  "effects": { "set": { "bulletin_checked": true } },
+  "lines": [
+    {
+      "character_id": "district_notice",
+      "speaker": "公告栏",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "【大霸星祭筹备通告】二日站地上接驳口及第十五学区商业街傍晚将开展民间应援试跑，请通勤师生留意改道标识。"
+    },
+    {
+      "character_id": "aihara",
+      "speaker": "相原 · 实验助手",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "久世老师，您正好看到通告了呀。借给常盘台外围实验栋的砝码和刻度尺我都签收进交接柜了，今天您可以按自己节奏安排行程。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "辛苦你了，相原。去外围实验栋前，我先看看各学区的日程安排。"
+    }
+  ]
+}
