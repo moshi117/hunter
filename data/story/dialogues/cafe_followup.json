@@ -1,0 +1,27 @@
+{
+  "id": "cafe_followup",
+  "pool": "cafe",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 100,
+  "repeatable": false,
+  "counts_as_cafe_seen": false,
+  "conditions": { "day": { "gt": 1 }, "cafe_followed": false },
+  "effects": { "set": { "cafe_followed": true } },
+  "lines": [
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "我写了预约时间。她愿意来的话，我们就当面听她说。黑子还在医院静养没法一块来，等她好些我再转告她。"
+    },
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "那这边靠窗的位置给她留着。芭菲菜单我也留了一份。"
+    }
+  ]
+}

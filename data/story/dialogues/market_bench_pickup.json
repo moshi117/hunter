@@ -1,0 +1,19 @@
+{
+  "id": "market_bench_pickup",
+  "pool": "market_bench",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "market_task": 1 },
+  "effects": { "set": { "market_task": 2 } },
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "蓝色号码夹，写着三号。长椅下边卡着一张商业街应援试跑的报名单。"
+    }
+  ]
+}

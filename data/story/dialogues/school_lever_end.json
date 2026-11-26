@@ -1,0 +1,33 @@
+{
+  "id": "school_lever_end",
+  "pool": "school_lesson",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": 1 },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "三十厘米。……这回总算安分了。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "把第一次的数据也写上。板子往哪边歪，照实记。"
+    },
+    {
+      "character_id": "tsuchimikado_maika",
+      "speaker": "土御门舞夏",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "这次我按研修要求把砝码擦净收进器材箱了。桌子归你们，常盘台的各位请自便。"
+    }
+  ]
+}

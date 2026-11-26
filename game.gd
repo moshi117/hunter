@@ -2,7 +2,7 @@ extends Node
 
 const World = preload("res://live_world.gd")
 const Actors = preload("res://actors.gd")
-const Story = preload("res://story.gd")
+const StoryRuntime = preload("res://story_runtime.gd")
 const TransitMap = preload("res://transit_map.gd")
 const BG = Color("111b20")
 const SURFACE = Color("1c292f")
@@ -15,13 +15,15 @@ const STAGE_SIZE = Vector2(1280, 720)
 const STAGE_SCALE = STAGE_SIZE / Vector2(920, 515)
 const STAGE_RECT = Rect2(Vector2.ZERO, STAGE_SIZE)
 const INTERACT_DISTANCE := 76.0
-const STATIONS := {7: ["city", "二日站", "常盘台、公共街区"], 11: ["depot", "物流区站", "仓库街、任务入口"], 15: ["market", "商业街站", "商业街、跑道试装摊位"]}
 
+var story := StoryRuntime.new()
 var world: Node3D
 var scene_view: SubViewport
 var actors: Node2D
 var root: Control
 var main_font: SystemFont
+var hud_title_label: Label
+var hud_subtitle_label: Label
 var place_label: Label
 var time_label: Label
 var goal_title: Label
@@ -41,13 +43,7 @@ var step_time := 0.0
 var key_dialogue := false
 var markers: Array = []
 var transition := false
-var lesson_done := false
-var bridge_answer_done := false
-var day := 1
-var cafe_events: Array[String] = ["rumor", "sweets"]
-var cafe_seen := 0
-var cafe_followed := false
-var market_task := 0
+var quick_action_target := ""
 var dialogue_data: Array = []
 var dialogue_index := 0
 var dialogue_done: Callable
@@ -56,6 +52,30 @@ var selected_district := 7
 var map_route_label: Label
 var map_travel_button: Button
 var map_buttons: Array[Button] = []
+
+var day: int:
+	get: return int(story.get_flag("day", 1))
+	set(value): story.set_flag("day", value)
+
+var lesson_done: bool:
+	get: return bool(story.get_flag("lesson_done", false))
+	set(value): story.set_flag("lesson_done", value)
+
+var bridge_answer_done: bool:
+	get: return bool(story.get_flag("bridge_answer_done", false))
+	set(value): story.set_flag("bridge_answer_done", value)
+
+var cafe_seen: int:
+	get: return int(story.get_flag("cafe_seen", 0))
+	set(value): story.set_flag("cafe_seen", value)
+
+var cafe_followed: bool:
+	get: return bool(story.get_flag("cafe_followed", false))
+	set(value): story.set_flag("cafe_followed", value)
+
+var market_task: int:
+	get: return int(story.get_flag("market_task", 0))
+	set(value): story.set_flag("market_task", value)
 
 func _ready() -> void:
 	main_font = SystemFont.new()
@@ -82,7 +102,6 @@ func _ready() -> void:
 	actors.scale = STAGE_SCALE
 	add_child(actors)
 	configure_hud()
-	cafe_events.shuffle()
 	if GameSession.chapter_state.is_empty():
 		go_scene("city")
 	else:
@@ -110,10 +129,12 @@ func configure_hud() -> void:
 	layer.add_child(root)
 	root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	panel(Rect2(20, 19, 395, 82), Color("142127ed"), BORDER)
-	label("HUNTER", Rect2(36, 25, 153, 47), 33, WHITE, false, true)
+	hud_title_label = label("", Rect2(36, 25, 156, 44), 18, WHITE, false, true)
+	hud_title_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	hud_title_label.clip_text = true
 	place_label = label("", Rect2(197, 28, 209, 29), 15, WHITE)
 	time_label = label("", Rect2(198, 59, 204, 24), 12, MINT)
-	label("科学侧外传", Rect2(39, 69, 133, 17), 12, MUTED)
+	hud_subtitle_label = label("", Rect2(38, 69, 154, 17), 12, MUTED)
 	panel(Rect2(991, 88, 269, 282), Color("19272def"), BORDER)
 	label("行程", Rect2(1009, 103, 229, 24), 13, MINT)
 	goal_title = label("", Rect2(1008, 134, 233, 35), 23, WHITE)
@@ -132,31 +153,38 @@ func configure_hud() -> void:
 	style_button(menu_button, false)
 	menu_button.add_theme_font_size_override("font_size", 13)
 
+func update_hud_identity(classified_active: bool = false) -> void:
+	if not is_instance_valid(hud_title_label):
+		return
+	var identity := story.get_hud_identity(scene, classified_active)
+	hud_title_label.text = str(identity["title"])
+	hud_subtitle_label.text = str(identity["subtitle"])
+	var is_classified := bool(identity["is_classified"])
+	hud_title_label.add_theme_font_size_override("font_size", 31 if is_classified else 18)
+	hud_title_label.add_theme_constant_override("outline_size", 2 if is_classified else 1)
+
 func chapter_snapshot() -> Dictionary:
 	return {
-		"scene": scene, "day": day, "lesson": lesson_done, "paper": bridge_answer_done,
-		"cafe_events": cafe_events.duplicate(), "cafe_seen": cafe_seen,
-		"cafe_followed": cafe_followed, "market_task": market_task
+		"scene": scene,
+		"flags": story.export_flags()
 	}
 
 func restore_chapter() -> void:
 	var snapshot := GameSession.chapter_state
-	day = int(snapshot["day"])
-	lesson_done = bool(snapshot["lesson"])
-	bridge_answer_done = bool(snapshot["paper"])
-	cafe_events.assign(snapshot["cafe_events"])
-	cafe_seen = int(snapshot["cafe_seen"])
-	cafe_followed = bool(snapshot["cafe_followed"])
-	market_task = int(snapshot["market_task"])
+	if snapshot.has("flags") and snapshot["flags"] is Dictionary:
+		story.import_flags(snapshot["flags"])
 	if GameSession.mission_complete:
 		GameSession.mission_complete = false
-		day = 2
+		var mission_cfg: Dictionary = story.get_scene_config("depot").get("mission_confirm", {})
+		day = int(mission_cfg.get("post_mission_day", 2))
 		go_scene("depot")
-		speak(Story.RETRIEVAL + Story.DELIVERED, func() -> void:
-			status_label.text = "行动完成 · 证人和档案均已移交"
+		var post_ids: Array = mission_cfg.get("post_mission_dialogues", [])
+		var post_status := str(mission_cfg.get("post_mission_status", ""))
+		speak_dialogue_ids(post_ids, func() -> void:
+			status_label.text = post_status
 		)
 	else:
-		go_scene(snapshot["scene"])
+		go_scene(str(snapshot.get("scene", "city")))
 
 func return_to_menu() -> void:
 	if transition or is_instance_valid(overlay):
@@ -226,121 +254,54 @@ func stop_player() -> void:
 	movement_target = Vector2.INF
 	pending_action = ""
 
-func go_scene(next: String) -> void:
+func go_scene(next: String, from_marker: String = "") -> void:
 	scene = next
 	stop_player()
+	var cfg := story.get_scene_config(scene)
 	world.paper_lesson = scene == "school" and day > 1
 	world.show_scene(scene)
 	actors.people = []
-	match scene:
-		"city", "market":
-			location = Vector2(762, 391) if day > 1 else Vector2(430, 394)
-			if scene == "market":
-				location = Vector2(752, 391)
-				actors.people.append({"p": Vector2(243, 359), "color": Color("a7766e"), "hair": "34374a"})
-			for i in range(12):
-				var x := float(29 + (i * 171) % 860)
-				var y := float(307 + (i * 51) % 110)
-				actors.people.append({"p": Vector2(x, y), "color": Color("566865").lightened((i % 5) * 0.08)})
-		"school":
-			location = Vector2(117, 422)
-			actors.people = [{"p":Vector2(386,312),"color":Color("b29a78"),"hair":"725347"},{"p":Vector2(560,304),"color":Color("4d5f68"),"hair":"36343b"},{"p":Vector2(246,307),"color":Color("aa987b"),"hair":"876254"}]
-		"cafe":
-			location = Vector2(118, 422)
-			actors.people = [{"p":Vector2(434,292),"color":Color("6c7889"),"hair":"2d3442"},{"p":Vector2(503,295),"color":Color("b29a78"),"hair":"725347"},{"p":Vector2(502,367),"color":Color("757b95"),"hair":"3a3d4c"}]
-		"railcar":
-			location = Vector2(474, 325)
-			actors.people = [{"p":Vector2(236,287),"color":Color("698187")},{"p":Vector2(707,301),"color":Color("99756c")}]
-		"depot": location = Vector2(118, 392)
+	for npc in cfg.get("npcs", []):
+		if not npc is Dictionary:
+			continue
+		var pt: Array = npc.get("p", [0, 0])
+		var item := {"p": Vector2(float(pt[0]), float(pt[1])), "color": Color(str(npc.get("color", "698187")))}
+		if npc.has("hair"):
+			item["hair"] = str(npc["hair"])
+		actors.people.append(item)
+	var crowd_count := int(cfg.get("crowd_count", 0))
+	for i in range(crowd_count):
+		var x := float(29 + (i * 171) % 860)
+		var y := float(307 + (i * 51) % 110)
+		actors.people.append({"p": Vector2(x, y), "color": Color("566865").lightened((i % 5) * 0.08)})
+	location = story.get_spawn(scene, from_marker)
 	actors.player = location
 	update_goals()
 	actors.queue_redraw()
 
-func marker(id: String, title: String, at: Vector2) -> Dictionary:
-	return {"id": id, "name": title, "p": at}
-
 func update_goals() -> void:
-	markers = []
-	map_button.disabled = scene == "railcar"
-	var title := ""
-	var details := ""
-	var guide := "点地面可行走。点场景标签可前往设施。"
-	var action := ""
+	var cfg := story.get_scene_config(scene)
+	map_button.disabled = not bool(cfg.get("map_enabled", true))
+	place_label.text = str(cfg.get("place_title", ""))
+	time_label.text = story.format_time(scene)
+	markers = story.get_hotspots(scene)
+	var quest := story.get_quest_for_scene(scene)
+	goal_title.text = str(quest.get("title", ""))
+	goal_body.text = str(quest.get("details", ""))
+	location_hint.text = str(cfg.get("guide", ""))
+	action_button.text = str(quest.get("action_label", ""))
+	quick_action_target = str(quest.get("action_target", ""))
+	action_button.disabled = quick_action_target.is_empty()
 	status_label.text = ""
-	match scene:
-		"city":
-			place_label.text = "第七学区  /  公共街区"
-			time_label.text = "大霸星祭筹备期  ·  第 %d 日午后" % day
-			markers = [marker("cafe", "家庭餐厅", Vector2(145, 328)),marker("school", "常盘台·授课入口", Vector2(454, 331)),marker("rail", "二日站", Vector2(754, 330))]
-			if day > 1:
-				title = "今天还有一堂课"
-				details = "原始档案已封存。回常盘台做纸桥实验，或在街上看看学生们在聊什么。"
-				action = "前往常盘台"
-				if bridge_answer_done:
-					title = "学园都市的午后"
-					details = "两堂课与交付前夜已完成。可以继续逛街、乘车，或在餐厅看看后续。"
-					action = "前往家庭餐厅"
-			elif lesson_done:
-				title = "放学后的行程"
-				details = "课已上完。去餐厅坐坐，或者从二日站乘电车前往第十一学区。"
-				action = "前往二日站"
-			else:
-				title = "今天的理科实验"
-				details = "久世律，常盘台外聘理科老师。公开档案登记为 Lv.0。今天带学生做杠杆实验。"
-				action = "前往常盘台"
-		"school":
-			place_label.text = "第七学区  /  常盘台实验教室"
-			time_label.text = "大霸星祭筹备期  ·  第 %d 日午后" % day
-			var done := bridge_answer_done if day > 1 else lesson_done
-			markers = [marker("lesson", "纸桥实验" if day > 1 else "实验台", Vector2(464, 297)),marker("exit", "离校", Vector2(83, 444))]
-			title = "下课了" if done else ("普通理科 · 纸桥" if day > 1 else "普通理科 · 杠杆")
-			details = "实验记录已收齐。" if done else "御坂美琴和其他学生已经到齐。靠近实验台，带她们做完今天的实验。"
-			action = "返回公共街区" if done else "前往实验台"
-		"cafe":
-			place_label.text = "第七学区  /  家庭餐厅"
-			time_label.text = "第 %d 日  ·  放学后" % day
-			markers = [marker("table", "靠窗的桌子", Vector2(462, 325)), marker("exit_cafe", "返回街区", Vector2(84, 444))]
-			title = "靠窗留了个位置"
-			details = "佐天、初春和御坂在窗边。最近附近的商店正忙着筹备大霸星祭。"
-			action = "去窗边坐坐"
-		"market":
-			place_label.text = "第十五学区  /  商业街"
-			time_label.text = "第 %d 日  ·  傍晚" % day
-			markers = [marker("rail", "商业街站", Vector2(754, 330)), marker("market_friend", "佐天泪子", Vector2(243, 359))]
-			if market_task == 1:
-				markers.append(marker("market_bench", "站前长椅", Vector2(829, 405)))
-			title = ["试跑之前", "找回号码夹", "物归原主", "商业街的傍晚"][market_task]
-			details = ["佐天在等摊位开张，好像有什么东西落下了。", "她在车站等过人，去站前长椅看看蓝色夹子还在不在。", "号码夹已经找到，拿回给佐天。", "号码夹已经归还。商家还在布置今晚的试跑摊位。"][market_task]
-			action = ["和佐天聊聊", "前往长椅", "归还号码夹", "前往车站"][market_task]
-		"railcar":
-			place_label.text = "学园都市  /  通勤电车"
-			time_label.text = "列车运行中"
-			title = "前往下一站"
-			details = "列车即将到站。"
-		"depot":
-			place_label.text = "第十一学区  /  仓库街站口"
-			time_label.text = "大霸星祭筹备期  ·  第 %d 日" % day
-			markers = [marker("rail", "物流区站", Vector2(119, 345)),marker("mission", "装卸区入口", Vector2(750, 410))]
-			title = "交付前夜" if day == 1 else "仓库街"
-			details = "理事长指令要求带回被替换的测定报告。行动开始后，任务现场转入夜间。" if day == 1 else "昨晚的仓库已经恢复交接。站台可以乘车返回第七学区。"
-			action = "前往装卸区" if day == 1 else "返回车站"
-	goal_title.text = title
-	goal_body.text = details
-	location_hint.text = guide
-	action_button.text = action
-	action_button.disabled = scene == "railcar"
+	update_hud_identity(false)
 	actors.points = markers
 	actors.queue_redraw()
 
 func quick_action() -> void:
-	if transition or is_instance_valid(overlay):
+	if transition or is_instance_valid(overlay) or quick_action_target.is_empty():
 		return
-	match scene:
-		"city": move_to_marker("cafe" if bridge_answer_done else ("rail" if lesson_done and day == 1 else "school"))
-		"school": move_to_marker("exit" if (bridge_answer_done if day > 1 else lesson_done) else "lesson")
-		"cafe": move_to_marker("table")
-		"market": move_to_marker(["market_friend", "market_bench", "market_friend", "rail"][market_task])
-		"depot": move_to_marker("mission" if day == 1 else "rail")
+	move_to_marker(quick_action_target)
+
 func move_to_marker(id: String) -> void:
 	for item in markers:
 		if item["id"] == id:
@@ -365,28 +326,29 @@ func interact(id: String) -> void:
 	if transition or is_instance_valid(overlay):
 		return
 	stop_player()
-	match id:
-		"school": go_scene("school")
-		"exit": go_scene("city")
-		"exit_cafe":
-			go_scene("city")
-			location = Vector2(145, 373)
-		"lesson": start_lesson()
-		"cafe": go_scene("cafe")
-		"table": open_cafe()
-		"rail": open_map(station_here())
-		"market_friend": meet_saten()
-		"market_bench":
-			market_task = 2
-			update_goals()
-			speak([["久世律", "蓝色夹子，写着三号。长椅下边卡着一张报名单。"]])
-		"mission":
-			if day > 1:
-				speak([["装卸员", "今晚的交接单都核对过了。车站在前面。"]])
-			elif not lesson_done:
-				speak([["日程提醒", "今天的理科实验还没上完。交付任务将在晚间启动。"]])
+	var interaction := {}
+	for item in markers:
+		if item["id"] == id:
+			interaction = item.get("interaction", {})
+			break
+	if interaction.is_empty():
+		return
+	match str(interaction.get("type", "")):
+		"goto_scene":
+			go_scene(str(interaction.get("scene", "city")), str(interaction.get("spawn_key", "")))
+		"open_map":
+			open_map(station_here())
+		"start_lesson":
+			start_lesson()
+		"trigger_pool":
+			trigger_pool_dialogue(str(interaction.get("pool", "")))
+		"depot_mission":
+			var mission_cfg: Dictionary = story.get_scene_config(scene).get("mission_confirm", {})
+			if not mission_cfg.is_empty() and story.matches_conditions(mission_cfg.get("conditions", {})):
+				confirm_mission(mission_cfg)
 			else:
-				confirm_mission()
+				trigger_pool_dialogue("depot_mission")
+
 func draw_overlay() -> Control:
 	close_overlay()
 	overlay = Control.new()
@@ -407,6 +369,7 @@ func close_overlay() -> void:
 		overlay.queue_free()
 		overlay = null
 	key_dialogue = false
+	update_hud_identity(false)
 
 func speak(lines: Array, on_done: Callable = Callable()) -> void:
 	dialogue_data = lines
@@ -414,13 +377,42 @@ func speak(lines: Array, on_done: Callable = Callable()) -> void:
 	dialogue_done = on_done
 	draw_dialogue()
 
+func speak_dialogue_ids(ids: Array, on_done: Callable = Callable()) -> void:
+	var combined: Array = []
+	for raw_id in ids:
+		var entry := story.trigger_dialogue_by_id(str(raw_id))
+		for line in entry.get("lines", []):
+			combined.append(line)
+	if not combined.is_empty():
+		speak(combined, on_done)
+	elif on_done.is_valid():
+		on_done.call()
+
+func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void:
+	var entry := story.pick_and_trigger_pool(pool)
+	if entry.is_empty():
+		return
+	update_goals()
+	speak(entry.get("lines", []), on_done)
+
 func draw_dialogue() -> void:
 	var layer := draw_overlay()
 	key_dialogue = true
+	var entry: Variant = dialogue_data[dialogue_index]
+	var speaker_text := ""
+	var line_text := ""
+	var line_vis := "public"
+	if entry is Dictionary:
+		speaker_text = str(entry.get("speaker", ""))
+		line_text = str(entry.get("text", ""))
+		line_vis = str(entry.get("visibility", "public"))
+	elif entry is Array and entry.size() >= 2:
+		speaker_text = str(entry[0])
+		line_text = str(entry[1])
+	update_hud_identity(line_vis == "classified")
 	panel(Rect2(151, 507, 968, 184), Color("1a2b31"), Color("5e7770"), layer)
-	var words: Array = dialogue_data[dialogue_index]
-	label(words[0], Rect2(174, 527, 710, 27), 19, MINT, false, false, layer)
-	label(words[1], Rect2(174, 563, 903, 76), 22, WHITE, true, false, layer)
+	label(speaker_text, Rect2(174, 527, 710, 27), 19, MINT, false, false, layer)
+	label(line_text, Rect2(174, 563, 903, 76), 22, WHITE, true, false, layer)
 	var next := "结束" if dialogue_index == dialogue_data.size() - 1 else "继续"
 	button(next + "  ·  Enter", Rect2(949, 637, 147, 39), next_dialogue, layer)
 
@@ -437,86 +429,61 @@ func next_dialogue() -> void:
 		complete.call()
 
 func start_lesson() -> void:
-	if day > 1:
-		if bridge_answer_done:
-			speak([["御坂美琴", "实验表我放桌上了。下回再换个桥型试试。"]])
-		else:
-			speak([["久世律", "两组都用一张纸。想比桥的结构，先想想哪项条件得一样。"],["御坂美琴", "那我先把隔壁桌的砝码借来。她们桥垮了还不让我看。"]], func() -> void: experiment(true))
-	elif lesson_done:
-		speak([["御坂美琴", "结果都记好了。下次我想换一组砝码再试。"]])
+	var exp := story.get_active_experiment(scene)
+	if exp.is_empty():
+		return
+	var done_flag := str(exp.get("done_flag", ""))
+	if not done_flag.is_empty() and bool(story.get_flag(done_flag, false)):
+		speak_dialogue_ids([str(exp.get("already_done_dialogue_id", ""))])
 	else:
-		speak(Story.LESSON_OPEN, func() -> void: experiment(false))
+		speak_dialogue_ids([str(exp.get("open_dialogue_id", ""))], func() -> void: experiment(exp))
 
-func experiment(paper: bool, feedback: String = "") -> void:
+func experiment(exp: Dictionary, feedback: String = "") -> void:
 	var layer := draw_overlay()
 	panel(Rect2(267, 203, 746, 300), SURFACE, BORDER, layer)
-	label("纸桥承重" if paper else "让杠杆保持水平", Rect2(294, 226, 676, 42), 28, WHITE, false, false, layer)
-	label("两组用同样的一张纸。比较不同桥型时，应怎样摆支座？" if paper else "左侧有 3 个等重砝码，离支点 20 厘米。把右侧的 2 个砝码放在哪里？", Rect2(296, 277, 668, 69), 19, MUTED, true, false, layer)
+	label(str(exp.get("title", "")), Rect2(294, 226, 676, 42), 28, WHITE, false, false, layer)
+	label(str(exp.get("prompt", "")), Rect2(296, 277, 668, 69), 19, MUTED, true, false, layer)
 	label(feedback, Rect2(296, 353, 657, 34), 16, AMBER, false, false, layer)
-	var options: Array = ["两桥跨距相同", "让结实的桥更短", "随便摆"] if paper else ["20 厘米", "30 厘米", "40 厘米"]
-	for i in range(3):
-		button(options[i], Rect2(295 + i * 228, 409, 208, 51), choose_experiment.bind(paper, i), layer)
+	var options: Array = exp.get("options", [])
+	for i in range(options.size()):
+		button(str(options[i]), Rect2(295 + i * 228, 409, 208, 51), choose_experiment.bind(exp, i), layer)
 
-func choose_experiment(paper: bool, index: int) -> void:
-	if (paper and index != 0) or (not paper and index != 1):
-		experiment(paper, "先把两座桥的跨距对齐，再比较承重。" if paper else "左侧是 3 × 20。试着让右侧的砝码数乘距离得到同一个数。")
+func choose_experiment(exp: Dictionary, index: int) -> void:
+	if index != int(exp.get("correct_index", 0)):
+		experiment(exp, str(exp.get("wrong_feedback", "")))
 		return
-	if paper:
-		bridge_answer_done = true
-		update_goals()
-		speak([["久世律", "支座在同一组刻度上了。现在一块一块加。"],["御坂美琴", "这次大家都看见了吧？等着，我去拿记录表。"]])
-	else:
-		lesson_done = true
-		world.lesson_answer = 30
+	var done_flag := str(exp.get("done_flag", ""))
+	if not done_flag.is_empty():
+		story.set_flag(done_flag, true)
+	var world_answer := int(exp.get("world_answer", 0))
+	if world_answer > 0:
+		world.lesson_answer = world_answer
 		world.queue_redraw()
-		update_goals()
-		speak(Story.LESSON_END)
+	update_goals()
+	speak_dialogue_ids([str(exp.get("done_dialogue_id", ""))])
 
 func open_cafe() -> void:
-	if day > 1 and not cafe_followed:
-		cafe_followed = true
-		speak(Story.CAFE_FOLLOWUP)
-		return
-	if cafe_seen < cafe_events.size():
-		var event := cafe_events[cafe_seen]
-		cafe_seen += 1
-		speak(Story.CAFE_RUMOR if event == "rumor" else Story.CAFE_SWEETS)
-	else:
-		speak([["店员", "靠窗的位置空着。今天的菜单还在桌上。"]])
+	trigger_pool_dialogue("cafe")
 
-func meet_saten() -> void:
-	match market_task:
-		0:
-			market_task = 1
-			update_goals()
-			speak([["佐天泪子", "老师，您从车站过来的吗？我刚才在那儿坐了一会儿，三号的蓝色号码夹就不见了。"],
-				["久世律", "你先在这里等。长椅是哪张？"],
-				["佐天泪子", "顺着车站往前走，靠橱窗那张。说起来，我还没报上名呢。"]])
-		1:
-			speak([["佐天泪子", "靠橱窗的那张长椅。我出门太急，夹得只剩一个角了。"]])
-		2:
-			market_task = 3
-			update_goals()
-			speak([["久世律", "两样都在。把报名单折一下，再用这个夹住。"],
-				["佐天泪子", "谢谢！刚好轮到三号。等试跑完我去给初春买芭菲。"]])
-		3:
-			speak([["佐天泪子", "我给初春发了消息，说我今天连号码夹都追得回来。她让我跑完再吹牛。"]])
-
-func confirm_mission() -> void:
+func confirm_mission(mission_cfg: Dictionary = {}) -> void:
+	var cfg := mission_cfg
+	if cfg.is_empty():
+		cfg = story.get_scene_config("depot").get("mission_confirm", {})
 	var layer := draw_overlay()
+	update_hud_identity(str(cfg.get("visibility", "classified")) == "classified")
 	panel(Rect2(305, 204, 670, 293), SURFACE, BORDER, layer)
-	label("交付前夜", Rect2(333, 227, 604, 38), 29, WHITE, false, false, layer)
-	label("HUNTER，追回原始测定报告，确认技师安全。现场尚无我方人员。", Rect2(334, 288, 602, 69), 21, MUTED, true, false, layer)
-	button("开始行动", Rect2(334, 395, 290, 53), func() -> void:
+	label(str(cfg.get("title", "")), Rect2(333, 227, 604, 38), 29, WHITE, false, false, layer)
+	label(str(cfg.get("body", "")), Rect2(334, 288, 602, 69), 21, MUTED, true, false, layer)
+	button(str(cfg.get("confirm_label", "开始行动")), Rect2(334, 395, 290, 53), func() -> void:
 		transition = true
 		close_overlay()
 		GameSession.open_mission(chapter_snapshot())
 	, layer)
-	var back := button("稍后", Rect2(645, 395, 296, 53), close_overlay, layer)
+	var back := button(str(cfg.get("cancel_label", "稍后")), Rect2(645, 395, 296, 53), close_overlay, layer)
 	style_button(back, false)
 
 func open_map(from: int) -> void:
-	if scene == "railcar" or transition:
+	if not bool(story.get_scene_config(scene).get("map_enabled", true)) or transition:
 		return
 	current_route = from
 	var layer := draw_overlay()
@@ -532,7 +499,7 @@ func open_map(from: int) -> void:
 	diagram.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(diagram)
 	map_buttons = []
-	for i in range(23):
+	for i in range(story.districts.size()):
 		var number := i + 1
 		var station: Vector2 = TransitMap.STOPS[i] + diagram.position
 		var node := button("%02d" % number, Rect2(station - Vector2(22, 17), Vector2(44, 34)), select_district.bind(number), layer)
@@ -546,36 +513,34 @@ func select_district(number: int) -> void:
 	selected_district = number
 	for i in range(map_buttons.size()):
 		style_button(map_buttons[i], i == number - 1)
-	var opened := STATIONS.has(number)
-	var notice := "%s · %s" % [STATIONS[number][1], STATIONS[number][2]] if opened else "已列入全城总图"
-	map_route_label.text = "第 %02d 学区\n%s\n\n%s" % [number, Story.DISTRICTS[number - 1], notice]
+	var opened := story.stations.has(number)
+	var station_info: Dictionary = story.stations.get(number, {})
+	var notice := "%s · %s" % [station_info.get("station_name", ""), station_info.get("summary", "")] if opened else "已列入全城总图"
+	var district_name := story.districts[number - 1] if number - 1 < story.districts.size() else ""
+	map_route_label.text = "第 %02d 学区\n%s\n\n%s" % [number, district_name, notice]
 	map_travel_button.disabled = current_route == 0 or current_route == number or not opened
 	map_travel_button.text = "乘车前往" if not map_travel_button.disabled else ("前往车站乘车" if opened and current_route == 0 else ("当前车站" if current_route == number else "试作暂未通车"))
 
 func travel_selected() -> void:
 	if not is_instance_valid(overlay) or map_travel_button.disabled or transition:
 		return
-	var destination: Array = STATIONS[selected_district]
+	var destination: Dictionary = story.stations[selected_district]
+	var dest_scene := str(destination.get("scene", "city"))
+	var dest_station := str(destination.get("station_name", ""))
 	close_overlay()
 	transition = true
 	go_scene("railcar")
 	var ride := draw_overlay()
 	ride.get_child(0).color = Color("101b2020")
 	panel(Rect2(410, 566, 460, 75), Color("1a2d33ef"), Color("5b766e"), ride)
-	label("下一站  ·  " + destination[1], Rect2(438, 580, 420, 44), 24, MINT, false, false, ride)
+	label("下一站  ·  " + dest_station, Rect2(438, 580, 420, 44), 24, MINT, false, false, ride)
 	await get_tree().create_timer(2.05).timeout
-	go_scene(destination[0])
-	if destination[0] == "city":
-		location = Vector2(758, 391)
+	go_scene(dest_scene, "rail_arrival")
 	close_overlay()
 	transition = false
 
 func station_here() -> int:
-	match scene:
-		"city": return 7
-		"depot": return 11
-		"market": return 15
-	return 0
+	return int(story.get_scene_config(scene).get("station_here", 0))
 
 func toggle_fullscreen() -> void:
 	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
@@ -605,6 +570,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			elif not is_instance_valid(overlay):
 				var spot := nearest_marker()
 				open_map(station_here() if spot.get("id", "") == "rail" else 0)
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed or is_instance_valid(overlay) or transition or not STAGE_RECT.has_point(event.position):
 		return
@@ -618,9 +584,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	pending_action = ""
 
 func constrain(p: Vector2) -> Vector2:
-	var min_y := 293.0 if scene in ["city", "school", "market", "cafe"] else 251.0
-	var result := Vector2(clampf(p.x, 23.0, 896.0), clampf(p.y, min_y, 480.0))
-	return result
+	var min_y := float(story.get_scene_config(scene).get("walk_min_y", 251.0))
+	return Vector2(clampf(p.x, 23.0, 896.0), clampf(p.y, min_y, 480.0))
 
 func directional_input() -> Vector2:
 	var horizontal := float(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
@@ -648,8 +613,10 @@ func _process(delta: float) -> void:
 			location = constrain(location + facing * 202.0 * dt)
 			moving = true
 	step_time += dt * 18.0
-	if scene in ["city", "market"]:
-		var first := 1 if scene == "market" else 0
+	var cfg := story.get_scene_config(scene)
+	if int(cfg.get("crowd_count", 0)) > 0:
+		var npcs: Array = cfg.get("npcs", [])
+		var first := npcs.size()
 		for i in range(first, actors.people.size()):
 			var pivot := float(29 + (i * 171) % 860)
 			var stride := sin(step_time * 0.049 + i * 1.64) * 17.0

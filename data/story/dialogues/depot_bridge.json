@@ -1,0 +1,26 @@
+{
+  "id": "depot_bridge",
+  "pool": "depot_mission_scene",
+  "visibility": "classified",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "test_technician",
+      "speaker": "测定技师",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "原件在箱子里。桥已经在往回收了，你先找别的路。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "退到黄线后面。"
+    }
+  ]
+}

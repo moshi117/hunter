@@ -1,0 +1,41 @@
+{
+  "id": "cafe_rumor",
+  "pool": "cafe",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": false,
+  "counts_as_cafe_seen": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "第三个版本说，是常盘台某位大小姐把机器电坏了。"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "我那天在排队买芭菲。要看小票吗？"
+    },
+    {
+      "character_id": "uiharu_kazari",
+      "speaker": "初春饰利",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "你先别发第四版。御坂学姐，你同学愿意和我们聊聊吗？"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "我明天问她。"
+    }
+  ]
+}

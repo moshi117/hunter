@@ -1,0 +1,20 @@
+{
+  "id": "cafe_empty",
+  "pool": "cafe",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": -100,
+  "repeatable": true,
+  "counts_as_cafe_seen": false,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "cafe_staff",
+      "speaker": "店员",
+      "location_id": "loc_d7_famires_julian",
+      "visibility": "public",
+      "text": "靠窗的位置空着。今天的菜单还在桌上。"
+    }
+  ]
+}

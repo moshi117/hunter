@@ -4,6 +4,7 @@ const SkyShader = preload("res://sky.gdshader")
 const WindowShader = preload("res://window.gdshader")
 const LeavesShader = preload("res://leaves.gdshader")
 const Character = preload("res://kuse_character.gd")
+const StoryRuntime = preload("res://story_runtime.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PORTRAIT = "res://art/kuse-portrait.png"
@@ -40,6 +41,7 @@ var rng := RandomNumberGenerator.new()
 var meshes := {}
 var colors := {}
 var atlas: Image
+var story := StoryRuntime.new()
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -733,7 +735,8 @@ func make_interface() -> void:
 	layer.add_child(panels)
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var banner := panel(Rect2(26, 27, 352, 103), "17282ddd", "8caaa76b")
-	caption("H U N T E R", Rect2(17, 10, 161, 29), 21, Color("eaf5e4"), banner)
+	var hud_identity := story.get_hud_identity("city", false)
+	caption(str(hud_identity["title"]), Rect2(17, 10, 178, 29), 18, Color("eaf5e4"), banner)
 	caption("第七学区 · 二日站街口", Rect2(17, 38, 319, 32), 22, TINT, banner)
 	caption("大霸星祭筹备期", Rect2(204, 9, 125, 26), 13, Color("a9c8b9"), banner)
 	detail = caption("前方公告栏 · 试跑路线有变", Rect2(17, 75, 318, 19), 13, Color("c1d7cb"), banner)
@@ -784,8 +787,11 @@ func interact() -> void:
 		portrait.position = Vector2(15, 17)
 		portrait.size = Vector2(144, 144)
 		inset = 179
-	var speaker := "久世律" if at_notice else "相原 · 实验助手"
-	var remark := "通告换过了。今天开始，试跑的人都从二日站这边出发。得提醒学生们多留五分钟。" if at_notice else "久世老师，借给常盘台的砝码已经送过去了。我把备用的也放进了实验柜，钥匙还在老地方。"
+	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
+	var entry := story.get_dialogue_by_id(dialogue_id)
+	var line_data: Dictionary = entry.get("lines", [{}])[0] if not entry.is_empty() else {}
+	var speaker := str(line_data.get("speaker", "久世律" if at_notice else "相原 · 实验助手"))
+	var remark := str(line_data.get("text", ""))
 	caption(speaker, Rect2(inset, 22, 240, 28), 20, Color("b2e1cc"), dialogue)
 	var line := caption(remark, Rect2(inset, 58, 551, 77), 20, TINT, dialogue)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

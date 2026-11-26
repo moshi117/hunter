@@ -1,0 +1,19 @@
+{
+  "id": "depot_wait_lesson",
+  "pool": "depot_mission",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": 1, "lesson_done": false },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "system_hint",
+      "speaker": "日程提醒",
+      "location_id": "loc_orig_butsuryu_station",
+      "visibility": "public",
+      "text": "今天的理科实验还没上完。交付任务将在晚间启动。"
+    }
+  ]
+}

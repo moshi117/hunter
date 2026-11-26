@@ -1,0 +1,33 @@
+{
+  "id": "depot_retrieval",
+  "pool": "depot_post_mission",
+  "visibility": "classified",
+  "chapter_date": "09-16",
+  "priority": 10,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "手伸过来。箱子我拿。"
+    },
+    {
+      "character_id": "test_technician",
+      "speaker": "测定技师",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "两份报告，第十二秒完全一样。学校现在凭这个结果发复测通知。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d11_warehouse_zone",
+      "visibility": "classified",
+      "text": "原件先封存。车在另一边，跟我走。"
+    }
+  ]
+}

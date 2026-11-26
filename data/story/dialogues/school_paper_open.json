@@ -1,0 +1,26 @@
+{
+  "id": "school_paper_open",
+  "pool": "school_lesson",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": { "gt": 1 }, "bridge_answer_done": false },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "两组都用一张纸。想比桥的结构，先想想哪项条件得一样。"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "那我先把隔壁桌的砝码借来。她们桥垮了还不让我看。"
+    }
+  ]
+}

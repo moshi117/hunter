@@ -1,0 +1,19 @@
+{
+  "id": "school_paper_repeat",
+  "pool": "school_lesson",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "实验表我放桌上了。下回再换个桥型试试。"
+    }
+  ]
+}

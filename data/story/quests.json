@@ -1,0 +1,165 @@
+{
+  "schema_version": 1,
+  "rules": [
+    {
+      "id": "city_day2_done",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true },
+      "title": "学园都市的午后",
+      "details": "本周两堂基础理科与课后安排均已完成。可以继续逛街、乘车前往商业街，或在家庭餐厅看看后续。",
+      "action_label": "前往家庭餐厅",
+      "action_target": "cafe"
+    },
+    {
+      "id": "city_day2_pending",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 } },
+      "title": "今天还有一堂课",
+      "details": "本周第二次外聘课时间到了。经学舍之园外围门岗检录进入实验栋做纸桥实验，或在街上看看学生们在聊什么。",
+      "action_label": "前往常盘台",
+      "action_target": "school"
+    },
+    {
+      "id": "city_day1_after_lesson",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": { "day": 1, "lesson_done": true },
+      "title": "放学后的行程",
+      "details": "课已上完。去家庭餐厅坐坐，或者从二日站乘电车前往第十一学区。",
+      "action_label": "前往二日站",
+      "action_target": "rail"
+    },
+    {
+      "id": "city_day1_default",
+      "scene": "city",
+      "visibility": "public",
+      "conditions": {},
+      "title": "今天的理科实验",
+      "details": "久世律，常盘台外聘理科老师。公开档案登记为 Lv.0，经外围门岗进入专用实验栋带学生做杠杆实验。",
+      "action_label": "前往常盘台",
+      "action_target": "school"
+    },
+    {
+      "id": "school_day2_done",
+      "scene": "school",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true },
+      "title": "下课了",
+      "details": "实验记录已收齐。",
+      "action_label": "返回公共街区",
+      "action_target": "exit"
+    },
+    {
+      "id": "school_day2_pending",
+      "scene": "school",
+      "visibility": "public",
+      "conditions": { "day": { "gt": 1 } },
+      "title": "普通理科 · 纸桥",
+      "details": "御坂美琴与常盘台学生已经到齐，来研修协勤的舞夏正在旁边整理器材。靠近实验台，带她们做完今天的实验。",
+      "action_label": "前往实验台",
+      "action_target": "lesson"
+    },
+    {
+      "id": "school_day1_done",
+      "scene": "school",
+      "visibility": "public",
+      "conditions": { "lesson_done": true },
+      "title": "下课了",
+      "details": "实验记录已收齐。",
+      "action_label": "返回公共街区",
+      "action_target": "exit"
+    },
+    {
+      "id": "school_day1_pending",
+      "scene": "school",
+      "visibility": "public",
+      "conditions": {},
+      "title": "普通理科 · 杠杆",
+      "details": "御坂美琴与常盘台学生已经到齐，来研修协勤的舞夏正在旁边整理器材。靠近实验台，带她们做完今天的实验。",
+      "action_label": "前往实验台",
+      "action_target": "lesson"
+    },
+    {
+      "id": "cafe_default",
+      "scene": "cafe",
+      "visibility": "public",
+      "conditions": {},
+      "title": "靠窗留了个位置",
+      "details": "佐天、初春和御坂在窗边（黑子还在医院静养没法一块来）。最近附近的商店正忙着筹备大霸星祭。",
+      "action_label": "去窗边坐坐",
+      "action_target": "table"
+    },
+    {
+      "id": "market_step0",
+      "scene": "market",
+      "visibility": "public",
+      "conditions": { "market_task": 0 },
+      "title": "试跑之前",
+      "details": "佐天在商业街的应援试跑摊位前等着，好像有什么东西落下了。",
+      "action_label": "和佐天聊聊",
+      "action_target": "market_friend"
+    },
+    {
+      "id": "market_step1",
+      "scene": "market",
+      "visibility": "public",
+      "conditions": { "market_task": 1 },
+      "title": "找回号码夹",
+      "details": "她在车站等过人，去站前长椅看看商业街应援试跑的蓝色号码夹还在不在。",
+      "action_label": "前往长椅",
+      "action_target": "market_bench"
+    },
+    {
+      "id": "market_step2",
+      "scene": "market",
+      "visibility": "public",
+      "conditions": { "market_task": 2 },
+      "title": "物归原主",
+      "details": "号码夹和试跑报名单已经找到，拿回给佐天。",
+      "action_label": "归还号码夹",
+      "action_target": "market_friend"
+    },
+    {
+      "id": "market_step3",
+      "scene": "market",
+      "visibility": "public",
+      "conditions": { "market_task": 3 },
+      "title": "商业街的傍晚",
+      "details": "号码夹已经归还。商家还在布置今晚的民间应援试跑摊位。",
+      "action_label": "前往车站",
+      "action_target": "rail"
+    },
+    {
+      "id": "railcar_default",
+      "scene": "railcar",
+      "visibility": "public",
+      "conditions": {},
+      "title": "前往下一站",
+      "details": "列车即将到站。",
+      "action_label": "",
+      "action_target": ""
+    },
+    {
+      "id": "depot_day1",
+      "scene": "depot",
+      "visibility": "classified",
+      "conditions": { "day": 1 },
+      "title": "交付前夜",
+      "details": "理事长指令要求带回被替换的测定报告。行动开始后，任务现场转入夜间。",
+      "action_label": "前往装卸区",
+      "action_target": "mission"
+    },
+    {
+      "id": "depot_day2",
+      "scene": "depot",
+      "visibility": "public",
+      "conditions": {},
+      "title": "仓库街",
+      "details": "昨晚的仓库已经恢复交接。站台可以乘车返回第七学区。",
+      "action_label": "返回车站",
+      "action_target": "rail"
+    }
+  ]
+}

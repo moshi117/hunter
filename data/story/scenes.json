@@ -1,0 +1,307 @@
+{
+  "schema_version": 1,
+  "districts": [
+    "司法与行政区",
+    "试验与训练区",
+    "国际展览区",
+    "食品设施区",
+    "大学生活区",
+    "娱乐区",
+    "中学校园与商业街",
+    "教职员住宅与老街区",
+    "工艺美术区",
+    "特殊管理与能源区",
+    "外环仓库街",
+    "神学学校区",
+    "小学与幼儿园区",
+    "留学生区",
+    "繁华街与电视台",
+    "学生打工与商业街区",
+    "工业制造区",
+    "能力开发名校区",
+    "再开发荒废区",
+    "运动工程校区",
+    "山岳水源与水坝区",
+    "立体地下都市区",
+    "航空航天与国际机场"
+  ],
+  "stations": {
+    "7": {
+      "scene": "city",
+      "station_name": "二日站",
+      "summary": "常盘台外围、公共街区"
+    },
+    "11": {
+      "scene": "depot",
+      "station_name": "物流区站",
+      "summary": "仓库街、夜间物流口"
+    },
+    "15": {
+      "scene": "market",
+      "station_name": "商业街站",
+      "summary": "商业街、应援试跑摊位"
+    }
+  },
+  "date_labels": {
+    "1": {
+      "date": "09-16",
+      "label": "9月16日"
+    },
+    "2": {
+      "date": "09-18",
+      "label": "9月18日"
+    }
+  },
+  "scenes": {
+    "city": {
+      "id": "city",
+      "location_id": "district_07",
+      "place_title": "第七学区  /  公共街区",
+      "time_template": "大霸星祭筹备期  ·  {date_label}（第 {day} 日）午后",
+      "visibility": "public",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "学园都市 · 日常记录",
+      "map_enabled": true,
+      "station_here": 7,
+      "walk_min_y": 293.0,
+      "guide": "点地面可行走。点场景标签可前往设施。",
+      "spawn": [430, 394],
+      "spawns": [
+        {
+          "conditions": { "day": { "gt": 1 } },
+          "position": [762, 391]
+        }
+      ],
+      "from_markers": {
+        "exit_cafe": [145, 373],
+        "rail_arrival": [758, 391]
+      },
+      "crowd_count": 12,
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "cafe",
+          "label": "家庭餐厅",
+          "p": [145, 328],
+          "interaction": { "type": "goto_scene", "scene": "cafe" }
+        },
+        {
+          "id": "school",
+          "label": "常盘台·外围授课入口",
+          "p": [454, 331],
+          "interaction": { "type": "goto_scene", "scene": "school" }
+        },
+        {
+          "id": "rail",
+          "label": "二日站",
+          "p": [754, 330],
+          "interaction": { "type": "open_map" }
+        }
+      ]
+    },
+    "school": {
+      "id": "school",
+      "location_id": "loc_d7_tokiwadai_school",
+      "place_title": "第七学区  /  常盘台外围实验栋",
+      "time_template": "大霸星祭筹备期  ·  {date_label}（第 {day} 日）午后",
+      "visibility": "public",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "学园都市 · 日常记录",
+      "map_enabled": true,
+      "station_here": 0,
+      "walk_min_y": 293.0,
+      "guide": "点地面可行走。点场景标签可前往设施。",
+      "spawn": [117, 422],
+      "crowd_count": 0,
+      "npcs": [
+        { "character_id": "misaka_mikoto", "p": [386, 312], "color": "b29a78", "hair": "725347" },
+        { "character_id": "tsuchimikado_maika", "p": [560, 304], "color": "4d5f68", "hair": "36343b" },
+        { "character_id": "kongou_mitsuko", "p": [246, 307], "color": "aa987b", "hair": "876254" }
+      ],
+      "hotspots": [
+        {
+          "id": "lesson",
+          "label": "实验台",
+          "label_rules": [
+            { "conditions": { "day": { "gt": 1 } }, "label": "纸桥实验" }
+          ],
+          "p": [464, 297],
+          "interaction": { "type": "start_lesson" }
+        },
+        {
+          "id": "exit",
+          "label": "离校",
+          "p": [83, 444],
+          "interaction": { "type": "goto_scene", "scene": "city" }
+        }
+      ],
+      "experiments": [
+        {
+          "id": "lever",
+          "conditions": { "day": 1 },
+          "done_flag": "lesson_done",
+          "open_dialogue_id": "school_lever_open",
+          "done_dialogue_id": "school_lever_end",
+          "already_done_dialogue_id": "school_lever_repeat",
+          "world_answer": 30,
+          "title": "让杠杆保持水平",
+          "prompt": "左侧有 3 个等重砝码，离支点 20 厘米。把右侧的 2 个砝码放在哪里？",
+          "options": ["20 厘米", "30 厘米", "40 厘米"],
+          "correct_index": 1,
+          "wrong_feedback": "左侧是 3 × 20。试着让右侧的砝码数乘距离得到同一个数。"
+        },
+        {
+          "id": "paper_bridge",
+          "conditions": { "day": { "gt": 1 } },
+          "done_flag": "bridge_answer_done",
+          "open_dialogue_id": "school_paper_open",
+          "done_dialogue_id": "school_paper_end",
+          "already_done_dialogue_id": "school_paper_repeat",
+          "world_answer": 0,
+          "title": "纸桥承重",
+          "prompt": "两组用同样的一张纸。比较不同桥型时，应怎样摆支座？",
+          "options": ["两桥跨距相同", "让结实的桥更短", "随便摆"],
+          "correct_index": 0,
+          "wrong_feedback": "先把两座桥的跨距对齐，再比较承重。"
+        }
+      ]
+    },
+    "cafe": {
+      "id": "cafe",
+      "location_id": "loc_d7_famires_julian",
+      "place_title": "第七学区  /  家庭餐厅",
+      "time_template": "{date_label}（第 {day} 日） ·  放学后",
+      "visibility": "public",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "学园都市 · 日常记录",
+      "map_enabled": true,
+      "station_here": 0,
+      "walk_min_y": 293.0,
+      "guide": "点地面可行走。点场景标签可前往设施。",
+      "spawn": [118, 422],
+      "crowd_count": 0,
+      "npcs": [
+        { "character_id": "uiharu_kazari", "p": [434, 292], "color": "6c7889", "hair": "2d3442" },
+        { "character_id": "misaka_mikoto", "p": [503, 295], "color": "b29a78", "hair": "725347" },
+        { "character_id": "saten_ruiko", "p": [502, 367], "color": "757b95", "hair": "3a3d4c" }
+      ],
+      "hotspots": [
+        {
+          "id": "table",
+          "label": "靠窗的桌子",
+          "p": [462, 325],
+          "interaction": { "type": "trigger_pool", "pool": "cafe" }
+        },
+        {
+          "id": "exit_cafe",
+          "label": "返回街区",
+          "p": [84, 444],
+          "interaction": { "type": "goto_scene", "scene": "city", "spawn_key": "exit_cafe" }
+        }
+      ]
+    },
+    "market": {
+      "id": "market",
+      "location_id": "loc_d15_commercial_core",
+      "place_title": "第十五学区  /  商业街",
+      "time_template": "{date_label}（第 {day} 日） ·  傍晚",
+      "visibility": "public",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "学园都市 · 日常记录",
+      "map_enabled": true,
+      "station_here": 15,
+      "walk_min_y": 293.0,
+      "guide": "点地面可行走。点场景标签可前往设施。",
+      "spawn": [752, 391],
+      "crowd_count": 12,
+      "npcs": [
+        { "character_id": "saten_ruiko", "p": [243, 359], "color": "a7766e", "hair": "34374a" }
+      ],
+      "hotspots": [
+        {
+          "id": "rail",
+          "label": "商业街站",
+          "p": [754, 330],
+          "interaction": { "type": "open_map" }
+        },
+        {
+          "id": "market_friend",
+          "label": "佐天泪子",
+          "p": [243, 359],
+          "interaction": { "type": "trigger_pool", "pool": "market_friend" }
+        },
+        {
+          "id": "market_bench",
+          "label": "站前长椅",
+          "p": [829, 405],
+          "conditions": { "market_task": 1 },
+          "interaction": { "type": "trigger_pool", "pool": "market_bench" }
+        }
+      ]
+    },
+    "railcar": {
+      "id": "railcar",
+      "location_id": "district_07",
+      "place_title": "学园都市  /  通勤电车",
+      "time_template": "列车运行中",
+      "visibility": "public",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "学园都市 · 日常记录",
+      "map_enabled": false,
+      "station_here": 0,
+      "walk_min_y": 251.0,
+      "guide": "列车正在前往下一站。",
+      "spawn": [474, 325],
+      "crowd_count": 0,
+      "npcs": [
+        { "p": [236, 287], "color": "698187" },
+        { "p": [707, 301], "color": "99756c" }
+      ],
+      "hotspots": []
+    },
+    "depot": {
+      "id": "depot",
+      "location_id": "loc_d11_warehouse_zone",
+      "place_title": "第十一学区  /  仓库街站口",
+      "time_template": "大霸星祭筹备期  ·  {date_label}（第 {day} 日）",
+      "visibility": "classified",
+      "public_hud_title": "Lv.0 · 外聘教师",
+      "public_hud_subtitle": "第十一学区 · 物流区站",
+      "classified_hud_title": "HUNTER",
+      "classified_hud_subtitle": "保密行动 · 第十一学区",
+      "map_enabled": true,
+      "station_here": 11,
+      "walk_min_y": 251.0,
+      "guide": "点地面可行走。点场景标签可前往设施。",
+      "spawn": [118, 392],
+      "crowd_count": 0,
+      "npcs": [],
+      "hotspots": [
+        {
+          "id": "rail",
+          "label": "物流区站",
+          "p": [119, 345],
+          "interaction": { "type": "open_map" }
+        },
+        {
+          "id": "mission",
+          "label": "装卸区入口",
+          "p": [750, 410],
+          "interaction": { "type": "depot_mission" }
+        }
+      ],
+      "mission_confirm": {
+        "conditions": { "day": 1, "lesson_done": true },
+        "visibility": "classified",
+        "title": "交付前夜",
+        "body": "HUNTER，追回原始测定报告，确认技师安全。现场尚无我方人员。",
+        "confirm_label": "开始行动",
+        "cancel_label": "稍后",
+        "post_mission_dialogues": ["depot_retrieval", "depot_delivered"],
+        "post_mission_status": "行动完成 · 证人和档案均已移交",
+        "post_mission_day": 2,
+        "post_mission_date": "09-18"
+      }
+    }
+  }
+}

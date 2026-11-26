@@ -1,0 +1,33 @@
+{
+  "id": "market_saten_step0",
+  "pool": "market_friend",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "market_task": 0 },
+  "effects": { "set": { "market_task": 1 } },
+  "lines": [
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "啊，您是常盘台外聘的久世老师吧？之前听御坂学姐和初春提过您。商业街正办大霸星祭预热应援试跑，我刚才在车站坐了一会儿，三号的蓝色号码夹就不见了。"
+    },
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "你先在这里等。长椅是哪张？"
+    },
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "顺着车站往前走，靠橱窗那张。说起来，商业街试跑的应援报名单也夹在上面呢。"
+    }
+  ]
+}

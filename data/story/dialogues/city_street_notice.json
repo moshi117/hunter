@@ -1,0 +1,19 @@
+{
+  "id": "city_street_notice",
+  "pool": "city_street",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": {},
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_futsuka_station",
+      "visibility": "public",
+      "text": "通告换过了。今天开始，试跑的人都从二日站这边出发。得提醒学生们多留五分钟。"
+    }
+  ]
+}

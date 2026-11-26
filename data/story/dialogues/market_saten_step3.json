@@ -1,0 +1,19 @@
+{
+  "id": "market_saten_step3",
+  "pool": "market_friend",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "market_task": 3 },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "我给初春发了消息，说我今天连应援试跑的号码夹都追得回来。她让我跑完再吹牛。"
+    }
+  ]
+}

@@ -1,0 +1,361 @@
+extends SceneTree
+
+const StoryRuntime = preload("res://story_runtime.gd")
+
+const CLASSIFIED_PUBLIC_TERMS := [
+	"HUNTER", "Lv.5", "Level 5", "暗部", "理事长", "亚雷斯塔",
+	"没有窗户的大楼", "测定报告", "克隆体", "妹妹们"
+]
+
+const KNOWS_HUNTER_FORBIDDEN_TERMS := [
+	"HUNTER", "暗部", "理事长", "亚雷斯塔", "没有窗户的大楼", "测定报告"
+]
+
+const PUBLIC_SCENES := ["city", "school", "cafe", "market", "railcar"]
+const PUBLIC_POOLS := ["school_lesson", "cafe", "market_friend", "market_bench", "city_street"]
+const HOSPITALIZED_SEPT := ["accelerator", "last_order"]
+const INJURED_AFTER_0914 := ["shirai_kuroko"]
+const CONFLICT_DATES_PREP := [
+	"09-01", "09-03", "09-04", "09-05", "09-06", "09-07",
+	"09-08", "09-09", "09-10", "09-19", "09-20", "09-30"
+]
+
+const FORBIDDEN_MAIKA_PATTERNS := [
+	"常盘台学生土御门", "常盘台在籍", "常盘台理科生", "舞夏同学",
+	"土御门同学", "常盘台二年级", "常盘台一年级", "常盘台的舞夏",
+	"舞夏也是常盘台", "舞夏在常盘台读书", "常盘台学生舞夏"
+]
+
+const NON_NAMED_WHITELIST := {
+	"narrator": {"name": "旁白", "knows_hunter": false},
+	"system_hint": {"name": "日程提醒", "knows_hunter": false},
+	"encrypted_comm": {"name": "加密通讯", "knows_hunter": true},
+	"cafe_staff": {"name": "店员", "knows_hunter": false},
+	"dock_worker": {"name": "装卸员", "knows_hunter": false},
+	"test_technician": {"name": "测定技师", "knows_hunter": false},
+	"district_notice": {"name": "公告栏", "knows_hunter": false}
+}
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	var errors := lint_project()
+	if errors.is_empty():
+		print("STORY_LINT_OK")
+		quit(0)
+		return
+	for err in errors:
+		printerr("STORY_LINT_FAILED: " + err)
+	quit(1)
+
+static func _strip_yaml_quotes(raw: String) -> String:
+	var s := raw.strip_edges()
+	if s.length() >= 2 and ((s.begins_with("\"") and s.ends_with("\"")) or (s.begins_with("'") and s.ends_with("'"))):
+		return s.substr(1, s.length() - 2)
+	return s
+
+static func parse_lore_yaml(path: String, root_key: String) -> Dictionary:
+	var records := {}
+	if not FileAccess.file_exists(path):
+		return records
+	var text := FileAccess.get_file_as_string(path)
+	var in_section := false
+	var current_id := ""
+	var current := {}
+	for raw_line in text.split("\n"):
+		var line := raw_line.rstrip("\r")
+		var trimmed := line.strip_edges()
+		if trimmed.is_empty() or trimmed.begins_with("#"):
+			continue
+		if not in_section:
+			if trimmed == root_key + ":":
+				in_section = true
+			continue
+		if line.begins_with("  - "):
+			if not current_id.is_empty():
+				records[current_id] = current
+			current = {}
+			current_id = ""
+			var rest := trimmed.substr(2).strip_edges()
+			var colon := rest.find(":")
+			if colon > 0:
+				var k := rest.substr(0, colon).strip_edges()
+				var v := _strip_yaml_quotes(rest.substr(colon + 1))
+				current[k] = v
+				if k == "id":
+					current_id = v
+		elif line.begins_with("    ") and not current.is_empty():
+			var colon := trimmed.find(":")
+			if colon > 0:
+				var k := trimmed.substr(0, colon).strip_edges()
+				var v_raw := trimmed.substr(colon + 1).strip_edges()
+				if v_raw == "true":
+					current[k] = true
+				elif v_raw == "false":
+					current[k] = false
+				else:
+					current[k] = _strip_yaml_quotes(v_raw)
+	if not current_id.is_empty():
+		records[current_id] = current
+	return records
+
+static func find_classified_hits(text: String, terms: Array) -> Array[String]:
+	var hits: Array[String] = []
+	var lower := text.to_lower()
+	var compact := text.replace(" ", "").replace("\t", "").replace("\u3000", "").to_lower()
+	for term_v in terms:
+		var term := str(term_v)
+		var norm_term := term.replace(" ", "").to_lower()
+		if lower.contains(term.to_lower()) or compact.contains(norm_term):
+			hits.append(term)
+	return hits
+
+static func extract_gd_hud_strings(path: String) -> Array[String]:
+	var results: Array[String] = []
+	if not FileAccess.file_exists(path):
+		return results
+	var text := FileAccess.get_file_as_string(path)
+	var re := RegEx.new()
+	re.compile("\"([^\"]*)\"")
+	var hud_markers := ["caption(", "label(", "detail =", "action.text =", "hud_title", "hud_subtitle", "place_label", "time_label", "goal_title", "goal_body", "status_label", "speaker :=", "remark :="]
+	for raw_line in text.split("\n"):
+		var trimmed := raw_line.strip_edges()
+		if trimmed.is_empty() or trimmed.begins_with("#"):
+			continue
+		var relevant := false
+		for marker in hud_markers:
+			if trimmed.contains(marker):
+				relevant = true
+				break
+		if not relevant:
+			continue
+		for m in re.search_all(trimmed):
+			var lit := m.get_string(1)
+			if not lit.is_empty() and not lit.begins_with("res://"):
+				results.append(lit)
+	return results
+
+static func load_project_bundle(data_root: String = "res://data/story") -> Dictionary:
+	var characters := parse_lore_yaml("res://docs/lore/characters.yaml", "characters")
+	var locations := parse_lore_yaml("res://docs/lore/locations.yaml", "locations")
+	var runtime := StoryRuntime.new(data_root)
+	var scenes_data: Variant = runtime._read_json(data_root.path_join("scenes.json"))
+	var quests_data: Variant = runtime._read_json(data_root.path_join("quests.json"))
+	var script_hud := {
+		"game.gd": extract_gd_hud_strings("res://game.gd"),
+		"district.gd": extract_gd_hud_strings("res://district.gd")
+	}
+	return {
+		"characters": characters,
+		"locations": locations,
+		"scenes_data": scenes_data if scenes_data is Dictionary else {},
+		"quests_data": quests_data if quests_data is Dictionary else {},
+		"dialogues": runtime.dialogues,
+		"script_hud": script_hud,
+		"runtime": runtime
+	}
+
+static func lint_project(data_root: String = "res://data/story") -> Array[String]:
+	var bundle := load_project_bundle(data_root)
+	return lint_bundle(bundle)
+
+static func _check_maika_constraints(text: String, errors: Array[String], context: String) -> void:
+	for bad in FORBIDDEN_MAIKA_PATTERNS:
+		if text.contains(bad):
+			errors.append("%s: violates Maika lore (must not depict Tsuchimikado Maika as enrolled Tokiwadai student): '%s'" % [context, bad])
+
+static func lint_bundle(bundle: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var characters: Dictionary = bundle.get("characters", {})
+	var locations: Dictionary = bundle.get("locations", {})
+	var scenes_data: Dictionary = bundle.get("scenes_data", {})
+	var quests_data: Dictionary = bundle.get("quests_data", {})
+	var dialogues: Array = bundle.get("dialogues", [])
+	var script_hud: Dictionary = bundle.get("script_hud", {})
+
+	if characters.is_empty():
+		errors.append("characters.yaml parsed 0 characters")
+	if locations.is_empty():
+		errors.append("locations.yaml parsed 0 locations")
+
+	var scenes: Dictionary = scenes_data.get("scenes", {})
+	for req_scene in ["city", "school", "cafe", "market", "railcar", "depot"]:
+		if not scenes.has(req_scene):
+			errors.append("scenes.json missing required scene: " + req_scene)
+
+	for scene_id in scenes.keys():
+		var cfg: Dictionary = scenes[scene_id]
+		var vis := str(cfg.get("visibility", ""))
+		if not vis in ["public", "classified"]:
+			errors.append("scenes.json[%s]: invalid visibility '%s'" % [scene_id, vis])
+		if scene_id in PUBLIC_SCENES and vis != "public":
+			errors.append("scenes.json[%s]: public scene must have visibility == 'public'" % scene_id)
+		var loc_id := str(cfg.get("location_id", ""))
+		if loc_id.is_empty() or not locations.has(loc_id):
+			errors.append("scenes.json[%s]: unregistered location_id '%s'" % [scene_id, loc_id])
+		for npc in cfg.get("npcs", []):
+			if npc is Dictionary and npc.has("character_id"):
+				var cid := str(npc["character_id"])
+				if not characters.has(cid) and not NON_NAMED_WHITELIST.has(cid):
+					errors.append("scenes.json[%s]: unregistered npc character_id '%s'" % [scene_id, cid])
+		if vis == "public":
+			var public_texts: Array[String] = [
+				str(cfg.get("place_title", "")),
+				str(cfg.get("time_template", "")),
+				str(cfg.get("public_hud_title", "")),
+				str(cfg.get("public_hud_subtitle", "")),
+				str(cfg.get("guide", ""))
+			]
+			if cfg.has("classified_hud_title"):
+				errors.append("scenes.json[%s]: public scene must not define classified_hud_title" % scene_id)
+			for spot in cfg.get("hotspots", []):
+				if spot is Dictionary:
+					public_texts.append(str(spot.get("label", "")))
+					for lrule in spot.get("label_rules", []):
+						if lrule is Dictionary:
+							public_texts.append(str(lrule.get("label", "")))
+			for exp in cfg.get("experiments", []):
+				if exp is Dictionary:
+					public_texts.append(str(exp.get("title", "")))
+					public_texts.append(str(exp.get("prompt", "")))
+					public_texts.append(str(exp.get("wrong_feedback", "")))
+					for opt in exp.get("options", []):
+						public_texts.append(str(opt))
+			for pt in public_texts:
+				var hits := find_classified_hits(pt, CLASSIFIED_PUBLIC_TERMS)
+				if not hits.is_empty():
+					errors.append("scenes.json[%s]: public field leaks classified term(s) %s in '%s'" % [scene_id, str(hits), pt])
+				_check_maika_constraints(pt, errors, "scenes.json[%s]" % scene_id)
+
+	for dname in scenes_data.get("districts", []):
+		var hits := find_classified_hits(str(dname), CLASSIFIED_PUBLIC_TERMS)
+		if not hits.is_empty():
+			errors.append("scenes.json[districts]: leaks classified term(s) %s in '%s'" % [str(hits), str(dname)])
+
+	var stations: Variant = scenes_data.get("stations", {})
+	if stations is Dictionary:
+		for skey in stations.keys():
+			var st: Dictionary = stations[skey]
+			for field_val in [str(st.get("station_name", "")), str(st.get("summary", ""))]:
+				var hits := find_classified_hits(field_val, CLASSIFIED_PUBLIC_TERMS)
+				if not hits.is_empty():
+					errors.append("scenes.json[stations.%s]: leaks classified term(s) %s in '%s'" % [str(skey), str(hits), field_val])
+
+	for script_name in script_hud.keys():
+		for lit in script_hud[script_name]:
+			var hits := find_classified_hits(str(lit), CLASSIFIED_PUBLIC_TERMS)
+			if not hits.is_empty():
+				errors.append("%s public HUD string literal leaks classified term(s) %s: '%s'" % [script_name, str(hits), str(lit)])
+
+	var runtime: Variant = bundle.get("runtime", null)
+	if runtime != null:
+		for pub_scene in PUBLIC_SCENES:
+			for flag_state in [false, true]:
+				var hud_id: Dictionary = runtime.get_hud_identity(pub_scene, flag_state)
+				for val in [str(hud_id.get("title", "")), str(hud_id.get("subtitle", ""))]:
+					var hits := find_classified_hits(val, CLASSIFIED_PUBLIC_TERMS)
+					if not hits.is_empty():
+						errors.append("runtime HUD[%s] leaks classified term(s) %s: '%s'" % [pub_scene, str(hits), val])
+
+	for rule in quests_data.get("rules", []):
+		if not rule is Dictionary:
+			continue
+		var rid := str(rule.get("id", "<unnamed>"))
+		var scene_id := str(rule.get("scene", ""))
+		var qvis := str(rule.get("visibility", ""))
+		if not scenes.has(scene_id):
+			errors.append("quests.json[%s]: unknown scene '%s'" % [rid, scene_id])
+			continue
+		var scene_vis := str(scenes[scene_id].get("visibility", "public"))
+		if scene_vis == "public" and qvis != "public":
+			errors.append("quests.json[%s]: rule in public scene '%s' must have visibility == 'public'" % [rid, scene_id])
+		var check_fields := [str(rule.get("title", "")), str(rule.get("details", "")), str(rule.get("action_label", ""))]
+		for txt in check_fields:
+			if scene_vis == "public" or qvis == "public":
+				var hits := find_classified_hits(txt, CLASSIFIED_PUBLIC_TERMS)
+				if not hits.is_empty():
+					errors.append("quests.json[%s]: public quest leaks classified term(s) %s in '%s'" % [rid, str(hits), txt])
+			_check_maika_constraints(txt, errors, "quests.json[%s]" % rid)
+
+	var seen_dialogue_ids := {}
+	for entry_v in dialogues:
+		if not entry_v is Dictionary:
+			continue
+		var entry: Dictionary = entry_v
+		var eid := str(entry.get("id", ""))
+		var src := str(entry.get("_source_file", eid))
+		if eid.is_empty():
+			errors.append("dialogue missing id in " + src)
+			continue
+		if seen_dialogue_ids.has(eid):
+			errors.append("duplicate dialogue id '%s' in %s" % [eid, src])
+		seen_dialogue_ids[eid] = true
+		var pool := str(entry.get("pool", ""))
+		var evis := str(entry.get("visibility", ""))
+		var cdate := str(entry.get("chapter_date", ""))
+		if not evis in ["public", "classified"]:
+			errors.append("dialogue[%s]: invalid visibility '%s'" % [eid, evis])
+		if pool in PUBLIC_POOLS and evis != "public":
+			errors.append("dialogue[%s]: public pool '%s' must have visibility == 'public'" % [eid, pool])
+		if cdate.is_empty():
+			errors.append("dialogue[%s]: missing chapter_date" % eid)
+		elif pool in PUBLIC_POOLS and cdate in CONFLICT_DATES_PREP:
+			errors.append("dialogue[%s]: chapter_date '%s' conflicts with September canon timeline for pool '%s'" % [eid, cdate, pool])
+
+		var lines: Variant = entry.get("lines", [])
+		if not lines is Array or lines.is_empty():
+			errors.append("dialogue[%s]: lines must be a non-empty array" % eid)
+			continue
+		for idx in range(lines.size()):
+			var line_v: Variant = lines[idx]
+			if not line_v is Dictionary:
+				errors.append("dialogue[%s] line %d must be an object" % [eid, idx])
+				continue
+			var line: Dictionary = line_v
+			var cid := str(line.get("character_id", ""))
+			var speaker := str(line.get("speaker", ""))
+			var lid := str(line.get("location_id", ""))
+			var lvis := str(line.get("visibility", evis))
+			var txt := str(line.get("text", ""))
+			var ctx := "dialogue[%s]#%d" % [eid, idx]
+
+			if cid.is_empty() or (not characters.has(cid) and not NON_NAMED_WHITELIST.has(cid)):
+				errors.append("%s: unregistered character_id '%s'" % [ctx, cid])
+				continue
+			if speaker.is_empty():
+				errors.append("%s: empty speaker" % ctx)
+			if lid.is_empty() or not locations.has(lid):
+				errors.append("%s: unregistered location_id '%s'" % [ctx, lid])
+			if evis == "public" and lvis != "public":
+				errors.append("%s: public event cannot contain non-public line visibility '%s'" % [ctx, lvis])
+			if not lvis in ["public", "classified"]:
+				errors.append("%s: invalid line visibility '%s'" % [ctx, lvis])
+
+			if lvis == "public":
+				for field_val in [speaker, txt]:
+					var hits := find_classified_hits(field_val, CLASSIFIED_PUBLIC_TERMS)
+					if not hits.is_empty():
+						errors.append("%s: public line leaks classified term(s) %s in '%s'" % [ctx, str(hits), field_val])
+
+			var knows_hunter := false
+			if characters.has(cid):
+				knows_hunter = bool(characters[cid].get("knows_hunter", false))
+			elif NON_NAMED_WHITELIST.has(cid):
+				knows_hunter = bool(NON_NAMED_WHITELIST[cid].get("knows_hunter", false))
+			if not knows_hunter:
+				var k_hits := find_classified_hits(txt, KNOWS_HUNTER_FORBIDDEN_TERMS)
+				if not k_hits.is_empty():
+					errors.append("%s: character '%s' (knows_hunter=false) speaks beyond knowledge boundary %s in '%s'" % [ctx, cid, str(k_hits), txt])
+
+			if cid in HOSPITALIZED_SEPT and (lvis == "public" or lid != "loc_d7_heaven_canceller_hospital"):
+				errors.append("%s: '%s' is hospitalized all September and cannot appear at '%s' (%s)" % [ctx, cid, lid, lvis])
+			if cid in INJURED_AFTER_0914 and cdate >= "09-15" and cdate <= "09-25" and lid != "loc_d7_heaven_canceller_hospital":
+				errors.append("%s: '%s' is hospitalized/wheelchair-bound on '%s' and cannot appear freely at '%s'" % [ctx, cid, cdate, lid])
+
+			_check_maika_constraints(txt, errors, ctx)
+			if cid == "tsuchimikado_maika" and lid == "loc_d7_tokiwadai_school":
+				if not (txt.contains("缭乱") or txt.contains("研修") or txt.contains("协勤")):
+					errors.append("%s: tsuchimikado_maika at Tokiwadai must clarify Ryouran housekeeping/internship role" % ctx)
+
+	return errors

@@ -1,0 +1,19 @@
+{
+  "id": "depot_day2_idle",
+  "pool": "depot_mission",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": { "gt": 1 } },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "dock_worker",
+      "speaker": "装卸员",
+      "location_id": "loc_orig_butsuryu_station",
+      "visibility": "public",
+      "text": "昨晚的交接单都核对过了。车站在前面。"
+    }
+  ]
+}

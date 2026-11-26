@@ -1,0 +1,26 @@
+{
+  "id": "market_saten_step2",
+  "pool": "market_friend",
+  "visibility": "public",
+  "chapter_date": "09-18",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "market_task": 2 },
+  "effects": { "set": { "market_task": 3 } },
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "两样都在。把试跑报名单折一下，再用这个号码夹夹住。"
+    },
+    {
+      "character_id": "saten_ruiko",
+      "speaker": "佐天泪子",
+      "location_id": "loc_orig_d15_trial_run_booth",
+      "visibility": "public",
+      "text": "谢谢老师！刚好轮到三号。等商业街试跑完我去给初春买芭菲。"
+    }
+  ]
+}

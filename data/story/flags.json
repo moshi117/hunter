@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "flags": {
+    "day": {
+      "type": "int",
+      "default": 1,
+      "description": "当前章节进度日数（1=首日外聘课与交付前夜；2=交付后第二次授课日）。"
+    },
+    "lesson_done": {
+      "type": "bool",
+      "default": false,
+      "description": "第 1 日常盘台外围实验栋「杠杆平衡」实验是否完成。"
+    },
+    "bridge_answer_done": {
+      "type": "bool",
+      "default": false,
+      "description": "第 2 日常盘台外围实验栋「纸桥承重」实验是否完成。"
+    },
+    "cafe_seen": {
+      "type": "int",
+      "default": 0,
+      "description": "已在第七学区家庭餐厅消费的一次性池事件计数。"
+    },
+    "cafe_followed": {
+      "type": "bool",
+      "default": false,
+      "description": "第 2 日家庭餐厅预约后续对话是否已触发。"
+    },
+    "market_task": {
+      "type": "int",
+      "default": 0,
+      "description": "第十五学区商业街佐天泪子应援试跑号码夹支线阶段（0=未接取，1=寻找长椅，2=已拾取，3=已归还）。"
+    },
+    "chapter_date": {
+      "type": "string",
+      "default": "09-16",
+      "description": "当前章节作中基准日期（MM-DD，首日 09-16，第二堂课日 09-18）。"
+    },
+    "cafe_seen_ids": {
+      "type": "array",
+      "default": [],
+      "description": "已在家庭餐厅触发过的事件 ID 列表，用于无代码动态扩展事件去重。"
+    },
+    "seen_events": {
+      "type": "array",
+      "default": [],
+      "description": "通用已触发一次性对话事件 ID 列表。"
+    }
+  }
+}

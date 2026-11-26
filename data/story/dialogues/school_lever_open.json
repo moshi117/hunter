@@ -1,0 +1,33 @@
+{
+  "id": "school_lever_open",
+  "pool": "school_lesson",
+  "visibility": "public",
+  "chapter_date": "09-16",
+  "priority": 0,
+  "repeatable": true,
+  "conditions": { "day": 1, "lesson_done": false },
+  "effects": {},
+  "lines": [
+    {
+      "character_id": "kuse_ritsu",
+      "speaker": "久世律",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "今天在外围实验栋只做杠杆。左边三个等重砝码，离支点二十厘米。右边只有两个，放在哪一格能平衡？"
+    },
+    {
+      "character_id": "misaka_mikoto",
+      "speaker": "御坂美琴",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "先说好，要是平衡了，最后一遍给我自己来。"
+    },
+    {
+      "character_id": "tsuchimikado_maika",
+      "speaker": "土御门舞夏",
+      "location_id": "loc_d7_tokiwadai_school",
+      "visibility": "public",
+      "text": "我是从缭乱家政女学校过来做馆舍研修协勤的。我去拿抹布，砝码又滚下来的话，你们自己捡。"
+    }
+  ]
+}
