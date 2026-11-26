@@ -1,0 +1,307 @@
+extends Node
+
+const SCHEMA_VERSION := 1
+const DEFAULT_SAVE_PATH := "user://save_slot_1.json"
+const BENCH_OR_QA_FLAGS := [
+	"--act-benchmark",
+	"--benchmark",
+	"--district-benchmark",
+	"--smoke",
+	"--act-check",
+]
+const SCENE_DEFAULT_SPAWNS := {
+	"city": [430.0, 394.0],
+	"school": [117.0, 422.0],
+	"cafe": [118.0, 422.0],
+	"market": [752.0, 391.0],
+	"depot": [118.0, 392.0],
+}
+const V0_KEYS := ["scene", "day", "lesson", "paper", "cafe_seen", "cafe_followed", "market_task"]
+
+var active_save_path := DEFAULT_SAVE_PATH
+var auto_save_skipped := false
+var allow_isolated_auto_save := false
+
+func _ready() -> void:
+	auto_save_skipped = has_qa_or_bench_cli_args()
+
+static func has_qa_or_bench_cli_args() -> bool:
+	return args_skip_auto_save(OS.get_cmdline_args() + OS.get_cmdline_user_args())
+
+static func args_skip_auto_save(args: PackedStringArray) -> bool:
+	for arg in args:
+		if arg in BENCH_OR_QA_FLAGS:
+			return true
+		if arg == "--script" or arg.begins_with("--script="):
+			return true
+	return false
+
+func set_isolated_save_path(path: String) -> void:
+	if path.is_empty() or path == DEFAULT_SAVE_PATH:
+		reset_save_path()
+		return
+	active_save_path = path
+	allow_isolated_auto_save = true
+
+func reset_save_path() -> void:
+	active_save_path = DEFAULT_SAVE_PATH
+	allow_isolated_auto_save = false
+
+func should_skip_auto_save(target_path: String = "") -> bool:
+	var resolved := active_save_path if target_path.is_empty() else target_path
+	var qa_mode := auto_save_skipped or has_qa_or_bench_cli_args()
+	if not qa_mode:
+		return false
+	if resolved == DEFAULT_SAVE_PATH:
+		return true
+	return not allow_isolated_auto_save
+
+static func _default_spawn_for_scene(scene_name: String, day_num: int = 1) -> Array:
+	if scene_name == "city" and day_num > 1:
+		return [762.0, 391.0]
+	var fallback: Array = SCENE_DEFAULT_SPAWNS.get(scene_name, [430.0, 394.0])
+	return [float(fallback[0]), float(fallback[1])]
+
+static func _is_number(value: Variant) -> bool:
+	var t := typeof(value)
+	return t == TYPE_INT or t == TYPE_FLOAT
+
+static func _to_string_array(raw_val: Variant) -> Array[String]:
+	var result: Array[String] = []
+	if not raw_val is Array:
+		return result
+	for item in raw_val:
+		var s := str(item).strip_edges()
+		if not s.is_empty() and not result.has(s):
+			result.append(s)
+	return result
+
+static func _sanitize_flags(raw_flags: Dictionary) -> Dictionary:
+	var flags := raw_flags.duplicate(true)
+	var day_val := maxi(1, int(flags.get("day", 1)))
+	flags["day"] = day_val
+	flags["lesson_done"] = bool(flags.get("lesson_done", false))
+	flags["bridge_answer_done"] = bool(flags.get("bridge_answer_done", false))
+	flags["cafe_seen"] = maxi(0, int(flags.get("cafe_seen", 0)))
+	flags["cafe_followed"] = bool(flags.get("cafe_followed", false))
+	flags["market_task"] = maxi(0, int(flags.get("market_task", 0)))
+	var default_date := "09-18" if day_val > 1 else "09-16"
+	var cdate := str(flags.get("chapter_date", default_date))
+	flags["chapter_date"] = default_date if cdate.is_empty() else cdate
+	flags["cafe_seen_ids"] = _to_string_array(flags.get("cafe_seen_ids", []))
+	flags["seen_events"] = _to_string_array(flags.get("seen_events", []))
+	return flags
+
+static func _sanitize_encounter_checkpoint(raw_cp: Variant) -> Dictionary:
+	var cp: Dictionary = raw_cp if raw_cp is Dictionary else {}
+	var active := bool(cp.get("active", false))
+	var enc_path := str(cp.get("encounter_path", "")).strip_edges()
+	var enc_id := str(cp.get("encounter_id", "")).strip_edges()
+	if active and enc_path.is_empty():
+		active = false
+	var cleared := _to_string_array(cp.get("cleared_encounters", []))
+	return {
+		"active": active,
+		"encounter_path": enc_path if active else "",
+		"encounter_id": enc_id if active else "",
+		"cleared_encounters": cleared,
+	}
+
+static func _sanitize_location(raw_loc: Variant, scene_name: String, day_num: int) -> Array:
+	if raw_loc is Array and raw_loc.size() >= 2 and _is_number(raw_loc[0]) and _is_number(raw_loc[1]):
+		var x := float(raw_loc[0])
+		var y := float(raw_loc[1])
+		if not is_nan(x) and not is_nan(y) and is_finite(x) and is_finite(y):
+			return [x, y]
+	return _default_spawn_for_scene(scene_name, day_num)
+
+static func _has_v0_shape(raw: Dictionary) -> bool:
+	for key in V0_KEYS:
+		if raw.has(key):
+			return true
+	return false
+
+static func _migrate_v0(raw: Dictionary) -> Dictionary:
+	if not _has_v0_shape(raw):
+		return {}
+	var scene_name := "city"
+	if raw.has("scene"):
+		if typeof(raw["scene"]) != TYPE_STRING:
+			return {}
+		scene_name = str(raw["scene"]).strip_edges()
+		if scene_name.is_empty():
+			return {}
+		if scene_name == "railcar":
+			scene_name = "city"
+
+	if raw.has("day") and not _is_number(raw["day"]):
+		return {}
+	if raw.has("cafe_seen") and not _is_number(raw["cafe_seen"]):
+		return {}
+	if raw.has("market_task") and not _is_number(raw["market_task"]):
+		return {}
+	if raw.has("lesson") and typeof(raw["lesson"]) != TYPE_BOOL:
+		return {}
+	if raw.has("paper") and typeof(raw["paper"]) != TYPE_BOOL:
+		return {}
+	if raw.has("cafe_followed") and typeof(raw["cafe_followed"]) != TYPE_BOOL:
+		return {}
+
+	var day_val := maxi(1, int(raw.get("day", 1)))
+	var flags := _sanitize_flags({
+		"day": day_val,
+		"lesson_done": bool(raw.get("lesson", raw.get("lesson_done", false))),
+		"bridge_answer_done": bool(raw.get("paper", raw.get("bridge_answer_done", false))),
+		"cafe_seen": maxi(0, int(raw.get("cafe_seen", 0))),
+		"cafe_followed": bool(raw.get("cafe_followed", false)),
+		"market_task": maxi(0, int(raw.get("market_task", 0))),
+		"chapter_date": "09-18" if day_val > 1 else "09-16",
+		"cafe_seen_ids": [],
+		"seen_events": [],
+	})
+	var loc := _sanitize_location(raw.get("location", null), scene_name, day_val)
+	var enc_cp := _sanitize_encounter_checkpoint(raw.get("encounter_checkpoint", {}))
+	var unlocked := _to_string_array(raw.get("unlocked_challenges", []))
+	var saved_at := str(raw.get("saved_at", ""))
+	if saved_at.is_empty():
+		saved_at = Time.get_datetime_string_from_system(false, true)
+	return {
+		"version": SCHEMA_VERSION,
+		"saved_at": saved_at,
+		"checkpoint_id": str(raw.get("checkpoint_id", "migrated_v0_" + scene_name)),
+		"checkpoint_label": str(raw.get("checkpoint_label", "旧版存档迁移 · " + scene_name)),
+		"scene": scene_name,
+		"location": loc,
+		"flags": flags,
+		"encounter_checkpoint": enc_cp,
+		"unlocked_challenges": unlocked,
+	}
+
+static func _sanitize_v1(raw: Dictionary) -> Dictionary:
+	if not raw.has("scene") or typeof(raw["scene"]) != TYPE_STRING:
+		return {}
+	var scene_name := str(raw["scene"]).strip_edges()
+	if scene_name.is_empty():
+		return {}
+	if scene_name == "railcar":
+		scene_name = "city"
+
+	if not raw.has("flags") or not raw["flags"] is Dictionary:
+		return {}
+	var flags := _sanitize_flags(raw["flags"])
+	var day_val := int(flags["day"])
+
+	if raw.has("location"):
+		if not raw["location"] is Array or raw["location"].size() < 2 or not _is_number(raw["location"][0]) or not _is_number(raw["location"][1]):
+			return {}
+	var loc := _sanitize_location(raw.get("location", null), scene_name, day_val)
+
+	if raw.has("encounter_checkpoint") and not raw["encounter_checkpoint"] is Dictionary:
+		return {}
+	var enc_cp := _sanitize_encounter_checkpoint(raw.get("encounter_checkpoint", {}))
+
+	if raw.has("unlocked_challenges") and not raw["unlocked_challenges"] is Array:
+		return {}
+	var unlocked := _to_string_array(raw.get("unlocked_challenges", []))
+
+	var saved_at := str(raw.get("saved_at", ""))
+	if saved_at.is_empty():
+		saved_at = Time.get_datetime_string_from_system(false, true)
+
+	return {
+		"version": SCHEMA_VERSION,
+		"saved_at": saved_at,
+		"checkpoint_id": str(raw.get("checkpoint_id", "checkpoint_" + scene_name)),
+		"checkpoint_label": str(raw.get("checkpoint_label", scene_name)),
+		"scene": scene_name,
+		"location": loc,
+		"flags": flags,
+		"encounter_checkpoint": enc_cp,
+		"unlocked_challenges": unlocked,
+	}
+
+func migrate_save(raw: Dictionary) -> Dictionary:
+	if raw.is_empty():
+		return {}
+	if raw.has("version"):
+		var ver_val: Variant = raw["version"]
+		if not _is_number(ver_val):
+			return {}
+		var ver_float := float(ver_val)
+		if is_nan(ver_float) or not is_finite(ver_float):
+			return {}
+		var ver := int(ver_float)
+		if float(ver) != ver_float or ver < 0 or ver > SCHEMA_VERSION:
+			return {}
+		if ver == 0:
+			return _migrate_v0(raw)
+		return _sanitize_v1(raw)
+	return _migrate_v0(raw)
+
+func validate_save(raw: Dictionary) -> bool:
+	return not migrate_save(raw).is_empty()
+
+func build_save_data(params: Dictionary) -> Dictionary:
+	var scene_name := str(params.get("scene", "city")).strip_edges()
+	if scene_name.is_empty() or scene_name == "railcar":
+		scene_name = "city"
+	var raw_flags: Variant = params.get("flags", {})
+	var flags := _sanitize_flags(raw_flags if raw_flags is Dictionary else {})
+	var day_val := int(flags["day"])
+	var loc := _sanitize_location(params.get("location", null), scene_name, day_val)
+	var enc_cp := _sanitize_encounter_checkpoint(params.get("encounter_checkpoint", {}))
+	var unlocked := _to_string_array(params.get("unlocked_challenges", []))
+	var saved_at := str(params.get("saved_at", ""))
+	if saved_at.is_empty():
+		saved_at = Time.get_datetime_string_from_system(false, true)
+	return {
+		"version": SCHEMA_VERSION,
+		"saved_at": saved_at,
+		"checkpoint_id": str(params.get("checkpoint_id", "checkpoint_" + scene_name)),
+		"checkpoint_label": str(params.get("checkpoint_label", scene_name)),
+		"scene": scene_name,
+		"location": loc,
+		"flags": flags,
+		"encounter_checkpoint": enc_cp,
+		"unlocked_challenges": unlocked,
+	}
+
+func save_to(path: String = "", data: Dictionary = {}) -> Error:
+	var resolved := active_save_path if path.is_empty() else path
+	var normalized := migrate_save(data) if not data.is_empty() else {}
+	if normalized.is_empty():
+		return ERR_INVALID_DATA
+	var file := FileAccess.open(resolved, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(JSON.stringify(normalized, "\t"))
+	return OK
+
+func auto_save(data: Dictionary, path: String = "") -> Error:
+	var resolved := active_save_path if path.is_empty() else path
+	if should_skip_auto_save(resolved):
+		return OK
+	return save_to(resolved, data)
+
+func load_from(path: String = "") -> Dictionary:
+	var resolved := active_save_path if path.is_empty() else path
+	if not FileAccess.file_exists(resolved):
+		return {}
+	var text := FileAccess.get_file_as_string(resolved)
+	if text.strip_edges().is_empty():
+		return {}
+	var parser := JSON.new()
+	if parser.parse(text) != OK:
+		return {}
+	if not parser.data is Dictionary:
+		return {}
+	return migrate_save(parser.data)
+
+func has_valid_save(path: String = "") -> bool:
+	return not load_from(path).is_empty()
+
+func delete_save(path: String = "") -> Error:
+	var resolved := active_save_path if path.is_empty() else path
+	if not FileAccess.file_exists(resolved):
+		return OK
+	return DirAccess.remove_absolute(ProjectSettings.globalize_path(resolved))

@@ -206,8 +206,29 @@ func update_hud_identity(classified_active: bool = false) -> void:
 func chapter_snapshot() -> Dictionary:
 	return {
 		"scene": scene,
+		"location": [location.x, location.y],
 		"flags": story.export_flags()
 	}
+
+func _scene_checkpoint_label(scene_id: String) -> String:
+	var cfg := story.get_scene_config(scene_id)
+	var title := str(cfg.get("place_title", scene_id))
+	return title if not title.is_empty() else scene_id
+
+func _pool_checkpoint_label(pool: String) -> String:
+	match pool:
+		"cafe":
+			return "第七学区 · 家庭餐厅事件"
+		"market_friend", "market_bench":
+			return "第十五学区 · 佐天支线阶段 %d" % market_task
+	return _scene_checkpoint_label(scene)
+
+func save_checkpoint(checkpoint_id: String, checkpoint_label: String) -> void:
+	if scene == "railcar":
+		return
+	if typeof(GameSession) == TYPE_NIL or not is_instance_valid(GameSession):
+		return
+	GameSession.save_chapter_checkpoint(chapter_snapshot(), checkpoint_id, checkpoint_label)
 
 func restore_chapter() -> void:
 	var snapshot := GameSession.chapter_state
@@ -215,21 +236,38 @@ func restore_chapter() -> void:
 		story.import_flags(snapshot["flags"])
 	if GameSession.mission_complete:
 		GameSession.mission_complete = false
+		GameSession.pending_load_save = {}
 		var mission_cfg: Dictionary = story.get_scene_config("depot").get("mission_confirm", {})
 		day = int(mission_cfg.get("post_mission_day", 2))
-		go_scene("depot")
+		go_scene("depot", "", false)
+		save_checkpoint("depot_post_mission", "第十一学区 · 行动完成")
 		var post_ids: Array = mission_cfg.get("post_mission_dialogues", [])
 		var post_status := str(mission_cfg.get("post_mission_status", ""))
 		speak_dialogue_ids(post_ids, func() -> void:
 			status_label.text = post_status
+			save_checkpoint("depot_delivered", "第十一学区 · 交付完成")
 		)
 	else:
-		go_scene(str(snapshot.get("scene", "city")))
+		var from_save := not GameSession.pending_load_save.is_empty()
+		var target_scene := str(snapshot.get("scene", "city"))
+		if target_scene.is_empty() or target_scene == "railcar":
+			target_scene = "city"
+		go_scene(target_scene, "", false)
+		var raw_loc: Variant = snapshot.get("location", null)
+		if raw_loc is Array and raw_loc.size() >= 2:
+			location = constrain(Vector2(float(raw_loc[0]), float(raw_loc[1])))
+			actors.player = location
+			world.update_people(location, facing, 0.0, 0.0, actors.people, [])
+			actors.queue_redraw()
+		GameSession.pending_load_save = {}
+		if not from_save:
+			save_checkpoint("scene_" + target_scene, _scene_checkpoint_label(target_scene))
 
 func return_to_menu() -> void:
 	if transition or is_instance_valid(overlay):
 		return
 	GameSession.chapter_state = chapter_snapshot()
+	save_checkpoint("menu_return_" + scene, _scene_checkpoint_label(scene))
 	GameSession.change(GameSession.SHELL)
 
 func make_style(fill: Color, border: Color, radius: int = 9) -> StyleBoxFlat:
@@ -297,10 +335,11 @@ func stop_player() -> void:
 	movement_target = Vector2.INF
 	pending_action = ""
 
-func go_scene(next: String, from_marker: String = "") -> void:
+func go_scene(next: String, from_marker: String = "", save_checkpoint_now: bool = true) -> void:
 	scene = next
 	stop_player()
 	var cfg := story.get_scene_config(scene)
+	world.lesson_answer = 30 if lesson_done else 0
 	world.paper_lesson = scene == "school" and day > 1
 	world.show_scene(scene)
 	actors.people = []
@@ -321,6 +360,8 @@ func go_scene(next: String, from_marker: String = "") -> void:
 	actors.player = location
 	update_goals()
 	actors.queue_redraw()
+	if save_checkpoint_now and scene != "railcar":
+		save_checkpoint("scene_" + scene, _scene_checkpoint_label(scene))
 
 func update_goals() -> void:
 	var cfg := story.get_scene_config(scene)
@@ -438,6 +479,8 @@ func trigger_pool_dialogue(pool: String, on_done: Callable = Callable()) -> void
 	if entry.is_empty():
 		return
 	update_goals()
+	if pool in ["cafe", "market_friend", "market_bench"]:
+		save_checkpoint("event_" + pool + "_" + str(entry.get("id", "")), _pool_checkpoint_label(pool))
 	speak(entry.get("lines", []), on_done)
 
 func draw_dialogue() -> void:
@@ -514,6 +557,7 @@ func choose_experiment(exp: Dictionary, index: int) -> void:
 		world.lesson_answer = world_answer
 		world.queue_redraw()
 	update_goals()
+	save_checkpoint("experiment_" + str(exp.get("id", done_flag)), str(exp.get("title", "实验完成")))
 	speak_dialogue_ids([str(exp.get("done_dialogue_id", ""))])
 
 func open_cafe() -> void:

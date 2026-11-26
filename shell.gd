@@ -13,6 +13,9 @@ var rebind_btn: Button
 var controls_btn: Button
 var settings_panel: Control
 var settings_button: Button
+var continue_button: Button
+var chapter_button: Button
+var save_hint_label: Label
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -42,7 +45,19 @@ func _ready() -> void:
 	UI.label(root, "HUNTER", Rect2(64, 98, 566, 93), 76)
 	UI.label(root, "大霸星祭筹备期", Rect2(69, 202, 536, 30), 18, UI.MUTED)
 	var training := UI.button(root, "动作训练", Rect2(70, 284, 398, 58), GameSession.open_training, true)
-	var chapter := UI.button(root, "进入序章", Rect2(70, 353, 398, 53), GameSession.change.bind(GameSession.CHAPTER))
+	var save_preview: Dictionary = GameSession.save_manager.load_from() if is_instance_valid(GameSession.save_manager) else {}
+	var has_save := not save_preview.is_empty()
+	var chapter_row: Array = []
+	if has_save:
+		save_hint_label = UI.label(root, _format_save_hint(save_preview), Rect2(69, 246, 520, 26), 14, UI.MINT)
+		continue_button = UI.button(root, "继续游戏", Rect2(70, 353, 194, 53), GameSession.continue_from_save)
+		chapter_button = UI.button(root, "进入序章", Rect2(274, 353, 194, 53), GameSession.start_new_chapter)
+		chapter_row = [continue_button, chapter_button]
+	else:
+		save_hint_label = null
+		continue_button = null
+		chapter_button = UI.button(root, "进入序章", Rect2(70, 353, 398, 53), GameSession.start_new_chapter)
+		chapter_row = [chapter_button]
 	var district_btn := UI.button(root, "街区漫游", Rect2(70, 417, 194, 50), GameSession.change.bind(GameSession.DISTRICT))
 	var model_btn := UI.button(root, "角色查看", Rect2(274, 417, 194, 50), GameSession.change.bind(GameSession.MODEL))
 	controls_btn = UI.button(root, "操作说明", Rect2(70, 480, 194, 44), show_controls.bind(root))
@@ -54,7 +69,7 @@ func _ready() -> void:
 
 	_wire_menu_focus([
 		[training],
-		[chapter],
+		chapter_row,
 		[district_btn, model_btn],
 		[controls_btn, rebind_btn],
 		[settings_button, fullscreen_btn],
@@ -62,6 +77,12 @@ func _ready() -> void:
 	])
 	training.grab_focus()
 	GameSession.input.bindings_changed.connect(_refresh_controls_text)
+
+func _format_save_hint(save_data: Dictionary) -> String:
+	var label := str(save_data.get("checkpoint_label", save_data.get("scene", "")))
+	var flags: Variant = save_data.get("flags", {})
+	var day_num := int(flags.get("day", 1)) if flags is Dictionary else 1
+	return "存档：%s  ·  第 %d 日（进入序章将开始新周目）" % [label, day_num]
 
 func _wire_menu_focus(rows: Array[Array]) -> void:
 	for r in range(rows.size()):

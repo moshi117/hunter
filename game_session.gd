@@ -2,6 +2,7 @@ extends Node
 
 const DisplaySettings = preload("res://display_settings.gd")
 const InputConfigScript = preload("res://input_config.gd")
+const SaveManager = preload("res://save_manager.gd")
 const DISTRICT := "res://district.tscn"
 const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
@@ -14,12 +15,19 @@ var input: Node
 var mission := false
 var mission_complete := false
 var chapter_state := {}
+var pending_load_save: Dictionary = {}
+var cleared_encounters: Array[String] = []
+var unlocked_challenges: Array[String] = []
 var encounter_path := ""
 var display_settings: Node
+var save_manager: Node
 
 func _ready() -> void:
 	display_settings = DisplaySettings.new()
 	add_child(display_settings)
+	save_manager = SaveManager.new()
+	save_manager.name = "SaveManager"
+	add_child(save_manager)
 
 func apply_viewport_settings(viewport: Viewport) -> void:
 	if is_instance_valid(display_settings):
@@ -37,11 +45,108 @@ func open_training() -> void:
 	change(ACT)
 
 func open_mission(state: Dictionary) -> void:
-	chapter_state = state
+	chapter_state = state.duplicate(true)
 	mission = true
 	mission_complete = false
 	encounter_path = MISSION_ENCOUNTER
 	change(ACT)
+
+func start_new_chapter(enter_scene: bool = true) -> void:
+	pending_load_save = {}
+	chapter_state = {}
+	mission = false
+	mission_complete = false
+	encounter_path = ""
+	cleared_encounters.clear()
+	unlocked_challenges.clear()
+	if enter_scene:
+		change(CHAPTER)
+
+func continue_from_save(path: String = "") -> bool:
+	if not is_instance_valid(save_manager):
+		return false
+	var loaded: Dictionary = save_manager.load_from(path)
+	if loaded.is_empty():
+		return false
+	pending_load_save = loaded.duplicate(true)
+	var enc_cp: Dictionary = loaded.get("encounter_checkpoint", {})
+	cleared_encounters = SaveManager._to_string_array(enc_cp.get("cleared_encounters", []))
+	unlocked_challenges = SaveManager._to_string_array(loaded.get("unlocked_challenges", []))
+	chapter_state = {
+		"scene": str(loaded.get("scene", "city")),
+		"location": loaded.get("location", [430.0, 394.0]).duplicate(),
+		"flags": loaded.get("flags", {}).duplicate(true),
+		"checkpoint_id": str(loaded.get("checkpoint_id", "")),
+		"checkpoint_label": str(loaded.get("checkpoint_label", "")),
+	}
+	if bool(enc_cp.get("active", false)) and not str(enc_cp.get("encounter_path", "")).is_empty():
+		mission_complete = false
+		open_encounter(str(enc_cp["encounter_path"]))
+	else:
+		mission = false
+		mission_complete = false
+		encounter_path = ""
+		change(CHAPTER)
+	return true
+
+func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_active: bool, enc_path: String = "", enc_id: String = "") -> Dictionary:
+	var scene_name := str(chapter_state.get("scene", "city"))
+	if scene_name.is_empty() or scene_name == "railcar":
+		scene_name = "city"
+	var loc_raw: Variant = chapter_state.get("location", [430.0, 394.0])
+	var loc := [430.0, 394.0]
+	if loc_raw is Array and loc_raw.size() >= 2:
+		loc = [float(loc_raw[0]), float(loc_raw[1])]
+	var raw_flags: Variant = chapter_state.get("flags", {})
+	var flags_dict: Dictionary = raw_flags.duplicate(true) if raw_flags is Dictionary else {}
+	return save_manager.build_save_data({
+		"checkpoint_id": checkpoint_id,
+		"checkpoint_label": checkpoint_label,
+		"scene": scene_name,
+		"location": loc,
+		"flags": flags_dict,
+		"encounter_checkpoint": {
+			"active": enc_active,
+			"encounter_path": enc_path if enc_active else "",
+			"encounter_id": enc_id if enc_active else "",
+			"cleared_encounters": cleared_encounters.duplicate(),
+		},
+		"unlocked_challenges": unlocked_challenges.duplicate(),
+	})
+
+func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
+	chapter_state = snapshot.duplicate(true)
+	if not is_instance_valid(save_manager):
+		return ERR_UNAVAILABLE
+	var payload := _build_save_payload(checkpoint_id, checkpoint_label, false)
+	return save_manager.auto_save(payload, path)
+
+func record_encounter_checkpoint(enc_path: String, encounter_id: String, auto_save_now: bool = true) -> void:
+	if not encounter_id.is_empty() and not unlocked_challenges.has(encounter_id):
+		unlocked_challenges.append(encounter_id)
+	if auto_save_now and is_instance_valid(save_manager):
+		var payload := _build_save_payload(
+			"encounter_" + encounter_id,
+			"遭遇战入口 · " + encounter_id,
+			true,
+			enc_path,
+			encounter_id
+		)
+		save_manager.auto_save(payload)
+
+func mark_encounter_cleared(encounter_id: String, auto_save_now: bool = true) -> void:
+	if not encounter_id.is_empty():
+		if not cleared_encounters.has(encounter_id):
+			cleared_encounters.append(encounter_id)
+		if not unlocked_challenges.has(encounter_id):
+			unlocked_challenges.append(encounter_id)
+	if auto_save_now and is_instance_valid(save_manager):
+		var payload := _build_save_payload(
+			"encounter_cleared_" + encounter_id,
+			"遭遇战已清空 · " + encounter_id,
+			false
+		)
+		save_manager.auto_save(payload)
 
 func open_encounter(path: String) -> void:
 	encounter_path = path

@@ -127,6 +127,10 @@ func _ready() -> void:
 		verifier.measure = "--act-benchmark" in args
 		verifier.chapter_handoff = "--smoke" in args
 		add_child(verifier)
+	else:
+		GameSession.pending_load_save = {}
+		if GameSession.mission:
+			GameSession.record_encounter_checkpoint(encounter_path, encounter.id)
 
 func _create_fallback_finish_marker(at: Vector3) -> MeshInstance3D:
 	var shape := BoxMesh.new()
@@ -458,6 +462,7 @@ func finish() -> void:
 		return
 	phase = 2
 	outcome = true
+	GameSession.mark_encounter_cleared(encounter.id, GameSession.mission)
 	set_halted(true)
 	hud.show_modal(encounter.finish_title, encounter.finish_body, false, true)
 

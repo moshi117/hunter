@@ -4,6 +4,12 @@ const SAVE_PATH := "user://display_settings.json"
 const VSYNC_OPTIONS := [0, 1, 2]
 const FPS_OPTIONS := [0, 60, 120, 144, 240]
 const SCALE_OPTIONS := [0.75, 0.85, 1.0, 1.25]
+const RESOLUTION_OPTIONS := [Vector2i(1280, 720), Vector2i(1920, 1080), Vector2i(2560, 1440)]
+const BENCH_FLAGS := [
+	"--act-benchmark",
+	"--benchmark",
+	"--district-benchmark",
+]
 const BENCH_OR_QA_FLAGS := [
 	"--act-benchmark",
 	"--benchmark",
@@ -18,6 +24,7 @@ var vsync_mode := 1
 var fps_limit := 0
 var render_scale := 1.0
 var fullscreen := false
+var resolution := Vector2i(1280, 720)
 var startup_override_skipped := false
 var runtime_applied := false
 
@@ -29,6 +36,12 @@ func _ready() -> void:
 
 static func has_qa_or_bench_cli_args() -> bool:
 	return args_skip_display_override(OS.get_cmdline_args() + OS.get_cmdline_user_args())
+
+static func has_benchmark_cli_args() -> bool:
+	for arg in OS.get_cmdline_args() + OS.get_cmdline_user_args():
+		if arg in BENCH_FLAGS:
+			return true
+	return false
 
 static func args_skip_display_override(args: PackedStringArray) -> bool:
 	for arg in args:
@@ -53,12 +66,32 @@ static func sanitize_scale(value: Variant) -> float:
 			return float(option)
 	return 1.0
 
+static func sanitize_resolution(value: Variant) -> Vector2i:
+	var candidate := Vector2i(1280, 720)
+	if value is Vector2i:
+		candidate = value
+	elif value is Vector2:
+		candidate = Vector2i(roundi(value.x), roundi(value.y))
+	elif value is Array and value.size() >= 2:
+		candidate = Vector2i(int(value[0]), int(value[1]))
+	elif value is Dictionary:
+		if value.has("x") and value.has("y"):
+			candidate = Vector2i(int(value["x"]), int(value["y"]))
+		elif value.has("width") and value.has("height"):
+			candidate = Vector2i(int(value["width"]), int(value["height"]))
+	elif value is String:
+		var parts := str(value).to_lower().replace("×", "x").split("x")
+		if parts.size() == 2:
+			candidate = Vector2i(int(parts[0].strip_edges()), int(parts[1].strip_edges()))
+	return candidate if candidate in RESOLUTION_OPTIONS else Vector2i(1280, 720)
+
 func to_dict() -> Dictionary:
 	return {
 		"vsync_mode": vsync_mode,
 		"fps_limit": fps_limit,
 		"render_scale": render_scale,
 		"fullscreen": fullscreen,
+		"resolution": [resolution.x, resolution.y],
 	}
 
 func apply_dict(data: Dictionary) -> void:
@@ -66,6 +99,7 @@ func apply_dict(data: Dictionary) -> void:
 	fps_limit = sanitize_fps(data.get("fps_limit", 0))
 	render_scale = sanitize_scale(data.get("render_scale", 1.0))
 	fullscreen = bool(data.get("fullscreen", false))
+	resolution = sanitize_resolution(data.get("resolution", Vector2i(1280, 720)))
 
 func load_settings(path: String = SAVE_PATH) -> bool:
 	apply_dict({})
@@ -110,6 +144,16 @@ func apply_settings() -> void:
 		var want_mode := DisplayServer.WINDOW_MODE_FULLSCREEN if fullscreen else DisplayServer.WINDOW_MODE_WINDOWED
 		if DisplayServer.window_get_mode() != want_mode:
 			DisplayServer.window_set_mode(want_mode)
+		if not fullscreen and not has_benchmark_cli_args():
+			if DisplayServer.window_get_size() != resolution:
+				DisplayServer.window_set_size(resolution)
+			var screen_idx := DisplayServer.window_get_current_screen()
+			var usable := DisplayServer.screen_get_usable_rect(screen_idx)
+			if usable.size.x > 0 and usable.size.y > 0:
+				var pos := usable.position + (usable.size - resolution) / 2
+				pos.x = maxi(usable.position.x, pos.x)
+				pos.y = maxi(usable.position.y, pos.y)
+				DisplayServer.window_set_position(pos)
 	settings_changed.emit()
 
 func set_vsync_mode(mode: int, persist: bool = true, path: String = SAVE_PATH) -> void:
@@ -132,6 +176,12 @@ func set_render_scale(scale_value: float, persist: bool = true, path: String = S
 
 func set_fullscreen(enabled: bool, persist: bool = true, path: String = SAVE_PATH) -> void:
 	fullscreen = enabled
+	apply_settings()
+	if persist:
+		save_settings(path)
+
+func set_resolution(res: Vector2i, persist: bool = true, path: String = SAVE_PATH) -> void:
+	resolution = sanitize_resolution(res)
 	apply_settings()
 	if persist:
 		save_settings(path)
