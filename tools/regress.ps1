@@ -52,6 +52,7 @@ $results = @()
 if (-not $UseExe) {
     $results += Invoke-Step 'import' ($Base + @('--headless', '--import')) ''
     $results += Invoke-Step 'display' ($Base + @('--headless', '--script', 'res://tools/qa/check_display_settings.gd')) 'DISPLAY_SETTINGS_CHECK_OK'
+    $results += Invoke-Step 'input' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_input.gd')) 'INPUT_CHECK_OK'
     $results += Invoke-Step 'feel' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_feel.gd')) 'FEEL_CHECK_OK'
     $results += Invoke-Step 'actions' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_actions.gd')) 'MOVE_CHECK_OK'
     $results += Invoke-Step 'tuning' ($Base + @('--headless', '--fixed-fps', '60', '--script', 'res://tools/qa/check_tuning.gd')) 'TUNING_CHECK_OK'

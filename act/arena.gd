@@ -40,6 +40,7 @@ var override_control := false
 var outcome := false
 var lock_distance_hold := false
 var use_interpolated_camera := true
+var manual_camera := false
 var terrain_trace := PhysicsRayQueryParameters3D.new()
 var tuning: Node3D
 
@@ -114,6 +115,8 @@ func _ready() -> void:
 	add_child(camera)
 	update_camera(1.0, true)
 	update_objective()
+	GameSession.input.device_changed.connect(_on_input_changed)
+	GameSession.input.bindings_changed.connect(update_objective)
 	tuning = Tuning.new()
 	tuning.arena = self
 	add_child(tuning)
@@ -255,50 +258,72 @@ func perform_action(action: String) -> void:
 		"style_1": fighter.switch_style(1)
 		"finish": finish()
 
+func _on_input_changed(_mode: String) -> void:
+	update_objective()
+
 func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		if event.button_index == MOUSE_BUTTON_RIGHT:
-			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not halted else Input.MOUSE_MODE_VISIBLE
-		elif event.pressed and event.button_index == MOUSE_BUTTON_LEFT and not halted:
-			perform_action("light")
+	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not halted else Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and not halted and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		camera_yaw -= event.relative.x * 0.004
 		camera_pitch = clampf(camera_pitch + event.relative.y * 0.0024, 0.20, 0.88)
-	if not event is InputEventKey or not event.pressed or event.echo:
+
+	if is_instance_valid(hud) and hud.is_rebind_open():
 		return
-	if event.keycode == KEY_ESCAPE:
+
+	if event.is_action_pressed("pause"):
 		if is_instance_valid(hud) and is_instance_valid(hud.settings_panel):
 			hud.close_settings()
 		else:
 			toggle_pause()
 		get_viewport().set_input_as_handled()
-	elif event.keycode == KEY_F11:
+		return
+	if event.is_action_pressed("toggle_fullscreen"):
 		GameSession.toggle_fullscreen()
-	elif not halted:
-		match event.keycode:
-			KEY_F: perform_action("light")
-			KEY_G: perform_action("heavy")
-			KEY_Q: perform_action("lock")
-			KEY_TAB:
-				perform_action("cycle_lock")
-				get_viewport().set_input_as_handled()
-			KEY_SHIFT: perform_action("dash")
-			KEY_SPACE: perform_action("jump")
-			KEY_1: perform_action("style_0")
-			KEY_2: perform_action("style_1")
-			KEY_E: perform_action("finish")
-			KEY_F3:
-				if is_instance_valid(tuning):
-					tuning.toggle_debug()
-			KEY_F4:
-				if is_instance_valid(tuning):
-					tuning.cycle_time_scale()
-			KEY_F5:
-				if is_instance_valid(tuning):
-					tuning.toggle_recording()
-			KEY_F6:
-				if is_instance_valid(tuning):
-					tuning.replay_last()
+		get_viewport().set_input_as_handled()
+		return
+	if halted and event.is_action_pressed("ui_cancel"):
+		if is_instance_valid(hud) and is_instance_valid(hud.settings_panel):
+			hud.close_settings()
+		else:
+			toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
+
+	if not halted:
+		if event.is_action_pressed("attack_light"):
+			perform_action("light")
+		elif event.is_action_pressed("attack_heavy"):
+			perform_action("heavy")
+		elif event.is_action_pressed("lock_on"):
+			perform_action("lock")
+		elif event.is_action_pressed("cycle_lock"):
+			perform_action("cycle_lock")
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("dash"):
+			perform_action("dash")
+		elif event.is_action_pressed("jump"):
+			perform_action("jump")
+		elif event.is_action_pressed("style_unarmed"):
+			perform_action("style_0")
+		elif event.is_action_pressed("style_staff"):
+			perform_action("style_1")
+		elif event.is_action_pressed("interact"):
+			perform_action("finish")
+		elif event is InputEventKey and event.pressed and not event.echo:
+			match event.keycode:
+				KEY_F3:
+					if is_instance_valid(tuning):
+						tuning.toggle_debug()
+				KEY_F4:
+					if is_instance_valid(tuning):
+						tuning.cycle_time_scale()
+				KEY_F5:
+					if is_instance_valid(tuning):
+						tuning.toggle_recording()
+				KEY_F6:
+					if is_instance_valid(tuning):
+						tuning.replay_last()
 
 func _physics_process(_delta: float) -> void:
 	if halted:
@@ -310,10 +335,8 @@ func _physics_process(_delta: float) -> void:
 		if is_instance_valid(tuning) and tuning.is_recording:
 			tuning.commit_recorded_frame()
 		return
-	var move := Vector3(
-		float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A)), 0.0,
-		float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
-	).limit_length()
+	var input_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var move := Vector3(input_vec.x, 0.0, input_vec.y)
 	fighter.desire = move.rotated(Vector3.UP, camera_yaw)
 	var preparing := false
 	for guard in opponents:
@@ -327,6 +350,11 @@ func _physics_process(_delta: float) -> void:
 func _process(delta: float) -> void:
 	if halted:
 		return
+	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	manual_camera = cam_vec.length_squared() > 0.01
+	if cam_vec.length_squared() > 0.0:
+		camera_yaw = wrapf(camera_yaw - cam_vec.x * 2.5 * delta, -PI, PI)
+		camera_pitch = clampf(camera_pitch + cam_vec.y * 1.45 * delta, 0.20, 0.88)
 	update_camera(delta)
 	hit_clock = maxf(0.0, hit_clock - delta)
 	message_time = maxf(0.0, message_time - delta)
@@ -351,7 +379,7 @@ func update_camera(delta: float, snap: bool = false) -> void:
 	var fighter_origin := _visual_origin(fighter, snap)
 	var anchor := fighter_origin + Vector3.UP * 1.25
 	var focus := anchor
-	if is_instance_valid(locked) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
+	if is_instance_valid(locked) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT) and not manual_camera:
 		var offset := _visual_origin(locked, snap) - fighter_origin
 		var plan := Vector2(offset.x, offset.z)
 		var release_distance := 1.30 if lock_distance_hold else 0.95
@@ -443,14 +471,21 @@ func _format_combat_objective(template: String, remaining: int) -> String:
 func update_objective() -> void:
 	var can_finish := phase == 1 or (phase == 0 and not encounter.require_clear_for_exit)
 	if can_finish and fighter.global_position.distance_to(exit_point) < 2.25:
-		hud.objective.text = encounter.objective_exit
+		var interact_key: String = GameSession.input.get_action_hint("interact", "", true)
+		var exit_text := encounter.objective_exit
+		if exit_text.begins_with("E  "):
+			exit_text = "%s  %s" % [interact_key, exit_text.substr(3)]
+		elif exit_text.is_empty():
+			exit_text = "%s  %s" % [interact_key, "接应技师" if GameSession.mission else "完成训练"]
+		hud.objective.text = exit_text
 	elif phase == 0:
 		if not encounter_started:
 			hud.objective.text = "前往战斗区域触发遭遇"
 		else:
 			hud.objective.text = _format_combat_objective(encounter.objective_combat, active_count())
 	elif not encounter.objective_traversal.is_empty() and fighter.global_position.x < encounter.bridge_hint_threshold_x:
-		hud.objective.text = encounter.objective_traversal
+		var dash_key: String = GameSession.input.get_action_hint("dash", "", true)
+		hud.objective.text = encounter.objective_traversal.replace("Shift", dash_key)
 	else:
 		hud.objective.text = "抵达对岸的绿色标记"
 

@@ -82,14 +82,17 @@ func offer_jump_cancel() -> void:
 	jump_cancel_left = 0.34
 
 func follow_up_hint() -> String:
+	var jump_key: String = GameSession.input.get_action_hint("jump", "", true)
+	var light_key: String = GameSession.input.get_action_hint("attack_light", "", true)
+	var heavy_key: String = GameSession.input.get_action_hint("attack_heavy", "", true)
 	if jump_cancel:
-		return "空格  跳起追击"
+		return "%s  跳起追击" % jump_key
 	if not is_on_floor():
-		return "F  空中追击　G  下砸" if aerial_chain < 2 else "G  下砸收招"
+		return ("%s  空中追击　%s  下砸" % [light_key, heavy_key]) if aerial_chain < 2 else ("%s  下砸收招" % heavy_key)
 	if dodge_follow > 0.0:
-		return "F  闪避追打"
+		return "%s  闪避追打" % light_key
 	if chain_grace > 0.0 and combo >= 0:
-		return "F  继续连击　G  派生重击"
+		return "%s  继续连击　%s  派生重击" % [light_key, heavy_key]
 	return ""
 
 func request_jump() -> void:
@@ -208,7 +211,7 @@ func start_attack() -> void:
 	jump_cancel = false
 	if airborne:
 		if not heavy_queued and aerial_chain >= 2:
-			input_hint.emit("空中轻击已接两段　G 可下砸")
+			input_hint.emit("空中轻击已接两段　%s 可下砸" % GameSession.input.get_action_hint("attack_heavy", "", true))
 			return
 		special = "dive" if heavy_queued else "air_%d" % (aerial_chain + 1)
 		aerial_chain = 2 if heavy_queued else aerial_chain + 1

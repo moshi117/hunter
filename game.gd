@@ -4,6 +4,7 @@ const World = preload("res://live_world.gd")
 const Actors = preload("res://actors.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const TransitMap = preload("res://transit_map.gd")
+const RebindPanel = preload("res://rebind_panel.gd")
 const BG = Color("111b20")
 const SURFACE = Color("1c292f")
 const BORDER = Color("3d5355")
@@ -32,7 +33,13 @@ var location_hint: Label
 var status_label: Label
 var action_button: Button
 var map_button: Button
+var fullscreen_button: Button
+var menu_button: Button
+var controls_hint: Label
 var overlay: Control
+var rebind_panel: Control
+var dialogue_button: Button
+var map_close_button: Button
 
 var scene := "city"
 var location := Vector2(378, 426)
@@ -142,17 +149,49 @@ func configure_hud() -> void:
 	goal_body = label("", Rect2(1009, 179, 232, 75), 15, MUTED, true)
 	status_label = label("", Rect2(1009, 256, 232, 27), 13, AMBER, true)
 	action_button = button("", Rect2(1008, 288, 235, 38), func() -> void: quick_action())
-	map_button = button("城市地图  ·  M", Rect2(1008, 332, 235, 27), func() -> void: open_map(0))
+	map_button = button("", Rect2(1008, 332, 235, 27), func() -> void: open_map(0))
 	style_button(map_button, false)
 	panel(Rect2(20, 665, 1240, 35), Color("15242be9"), BORDER)
-	location_hint = label("", Rect2(37, 667, 830, 27), 13, MUTED)
-	label("WASD / 方向键移动　　 E 交互　　 M 地图", Rect2(915, 668, 330, 25), 13, MINT)
-	var fullscreen_button := button("全屏  F11", Rect2(1160, 19, 100, 33), toggle_fullscreen)
+	location_hint = label("", Rect2(37, 667, 760, 27), 13, MUTED)
+	controls_hint = label("", Rect2(810, 668, 434, 25), 13, MINT)
+	controls_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	fullscreen_button = button("", Rect2(1160, 19, 100, 33), toggle_fullscreen)
 	style_button(fullscreen_button, false)
 	fullscreen_button.add_theme_font_size_override("font_size", 13)
-	var menu_button := button("主菜单", Rect2(1069, 19, 83, 33), return_to_menu)
+	menu_button = button("主菜单", Rect2(1069, 19, 83, 33), return_to_menu)
 	style_button(menu_button, false)
 	menu_button.add_theme_font_size_override("font_size", 13)
+	GameSession.input.device_changed.connect(_on_input_changed)
+	GameSession.input.bindings_changed.connect(refresh_hints)
+	refresh_hints()
+
+func _on_input_changed(_mode: String) -> void:
+	refresh_hints()
+
+func _interact_prompt_key() -> String:
+	var key: String = GameSession.input.get_action_hint("interact", "", true)
+	return "%s / A" % key if GameSession.input.is_gamepad() else key
+
+func refresh_hints() -> void:
+	var ic: Node = GameSession.input
+	if is_instance_valid(map_button):
+		map_button.text = "城市地图  ·  %s" % ic.get_action_hint("open_map", "", true)
+	if is_instance_valid(fullscreen_button):
+		var fs: String = ic.get_action_hint("toggle_fullscreen", "keyboard", true)
+		fullscreen_button.text = "全屏" if fs == "未绑定" else ("全屏  " + fs)
+	if is_instance_valid(controls_hint):
+		controls_hint.text = "%s 移动　　%s 交互　　%s 地图" % [
+			ic.get_move_hint(),
+			_interact_prompt_key(),
+			ic.get_action_hint("open_map", "", true),
+		]
+	if is_instance_valid(dialogue_button):
+		var next := "结束" if dialogue_index == dialogue_data.size() - 1 else "继续"
+		var adv: String = _interact_prompt_key() if ic.is_gamepad() else "Enter"
+		dialogue_button.text = "%s  ·  %s" % [next, adv]
+	if is_instance_valid(map_close_button):
+		var cancel_hint: String = ic.get_action_hint("ui_cancel", "", true) if ic.is_gamepad() else ic.get_action_hint("pause", "keyboard", true)
+		map_close_button.text = "关闭  " + ("B" if ic.is_gamepad() else cancel_hint)
 
 func update_hud_identity(classified_active: bool = false) -> void:
 	if not is_instance_valid(hud_title_label):
@@ -227,12 +266,12 @@ func label(content: String, area: Rect2, size: int, tint: Color, wrap: bool = fa
 	(root if parent == null else parent).add_child(node)
 	return node
 
-func button(content: String, area: Rect2, callback: Callable, parent: Control = null) -> Button:
+func button(content: String, area: Rect2, callback: Callable, parent: Control = null, allow_focus: bool = false) -> Button:
 	var node := Button.new()
 	node.text = content
 	node.position = area.position
 	node.size = area.size
-	node.focus_mode = Control.FOCUS_NONE
+	node.focus_mode = Control.FOCUS_ALL if allow_focus else Control.FOCUS_NONE
 	node.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	node.add_theme_font_override("font", main_font)
 	node.add_theme_font_size_override("font_size", 16)
@@ -246,6 +285,9 @@ func style_button(node: Button, primary: bool) -> void:
 	var ink := Color("19342e") if primary else WHITE
 	for state in ["normal", "hover", "pressed"]:
 		node.add_theme_stylebox_override(state, make_style(base if state == "normal" else base.lightened(0.14), base.lightened(0.12) if primary else BORDER, 7))
+	var focus_style := make_style(base.lightened(0.10), MINT, 7)
+	focus_style.set_border_width_all(2)
+	node.add_theme_stylebox_override("focus", focus_style)
 	for name in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
 		node.add_theme_color_override(name, ink)
 	node.add_theme_stylebox_override("disabled", make_style(Color("253238"), BORDER, 7))
@@ -369,6 +411,8 @@ func close_overlay() -> void:
 		overlay.hide()
 		overlay.queue_free()
 		overlay = null
+	dialogue_button = null
+	map_close_button = null
 	key_dialogue = false
 	update_hud_identity(false)
 
@@ -415,7 +459,9 @@ func draw_dialogue() -> void:
 	label(speaker_text, Rect2(174, 527, 710, 27), 19, MINT, false, false, layer)
 	label(line_text, Rect2(174, 563, 903, 76), 22, WHITE, true, false, layer)
 	var next := "结束" if dialogue_index == dialogue_data.size() - 1 else "继续"
-	button(next + "  ·  Enter", Rect2(949, 637, 147, 39), next_dialogue, layer)
+	var adv := _interact_prompt_key() if GameSession.input.is_gamepad() else "Enter"
+	dialogue_button = button("%s  ·  %s" % [next, adv], Rect2(949, 637, 147, 39), next_dialogue, layer, true)
+	dialogue_button.grab_focus()
 
 func next_dialogue() -> void:
 	if not key_dialogue:
@@ -446,8 +492,15 @@ func experiment(exp: Dictionary, feedback: String = "") -> void:
 	label(str(exp.get("prompt", "")), Rect2(296, 277, 668, 69), 19, MUTED, true, false, layer)
 	label(feedback, Rect2(296, 353, 657, 34), 16, AMBER, false, false, layer)
 	var options: Array = exp.get("options", [])
+	var opt_btns: Array[Button] = []
 	for i in range(options.size()):
-		button(str(options[i]), Rect2(295 + i * 228, 409, 208, 51), choose_experiment.bind(exp, i), layer)
+		opt_btns.append(button(str(options[i]), Rect2(295 + i * 228, 409, 208, 51), choose_experiment.bind(exp, i), layer, true))
+	if opt_btns.size() > 1:
+		for i in range(opt_btns.size()):
+			opt_btns[i].focus_neighbor_left = opt_btns[i].get_path_to(opt_btns[(i - 1 + opt_btns.size()) % opt_btns.size()])
+			opt_btns[i].focus_neighbor_right = opt_btns[i].get_path_to(opt_btns[(i + 1) % opt_btns.size()])
+	if not opt_btns.is_empty():
+		opt_btns[0].grab_focus()
 
 func choose_experiment(exp: Dictionary, index: int) -> void:
 	if index != int(exp.get("correct_index", 0)):
@@ -475,13 +528,18 @@ func confirm_mission(mission_cfg: Dictionary = {}) -> void:
 	panel(Rect2(305, 204, 670, 293), SURFACE, BORDER, layer)
 	label(str(cfg.get("title", "")), Rect2(333, 227, 604, 38), 29, WHITE, false, false, layer)
 	label(str(cfg.get("body", "")), Rect2(334, 288, 602, 69), 21, MUTED, true, false, layer)
-	button(str(cfg.get("confirm_label", "开始行动")), Rect2(334, 395, 290, 53), func() -> void:
+	var go_btn := button(str(cfg.get("confirm_label", "开始行动")), Rect2(334, 395, 290, 53), func() -> void:
 		transition = true
 		close_overlay()
 		GameSession.open_mission(chapter_snapshot())
-	, layer)
-	var back := button(str(cfg.get("cancel_label", "稍后")), Rect2(645, 395, 296, 53), close_overlay, layer)
+	, layer, true)
+	var back := button(str(cfg.get("cancel_label", "稍后")), Rect2(645, 395, 296, 53), close_overlay, layer, true)
 	style_button(back, false)
+	go_btn.focus_neighbor_right = go_btn.get_path_to(back)
+	go_btn.focus_neighbor_left = go_btn.get_path_to(back)
+	back.focus_neighbor_left = back.get_path_to(go_btn)
+	back.focus_neighbor_right = back.get_path_to(go_btn)
+	go_btn.grab_focus()
 
 func open_map(from: int) -> void:
 	if not bool(story.get_scene_config(scene).get("map_enabled", true)) or transition:
@@ -491,8 +549,9 @@ func open_map(from: int) -> void:
 	panel(Rect2(102, 77, 1076, 572), SURFACE, BORDER, layer)
 	label("学园都市", Rect2(131, 99, 490, 48), 34, WHITE, false, false, layer)
 	label("23 个学区  ·  交通示意", Rect2(134, 151, 744, 27), 15, MINT, false, false, layer)
-	var close := button("关闭  Esc", Rect2(1022, 103, 123, 42), close_overlay, layer)
-	style_button(close, false)
+	var cancel_hint: String = "B" if GameSession.input.is_gamepad() else GameSession.input.get_action_hint("pause", "keyboard", true)
+	map_close_button = button("关闭  " + cancel_hint, Rect2(1022, 103, 123, 42), close_overlay, layer, true)
+	style_button(map_close_button, false)
 	panel(Rect2(130, 199, 695, 356), Color("142229"), BORDER, layer)
 	var diagram: Control = TransitMap.new()
 	diagram.position = Vector2(130, 199)
@@ -503,12 +562,15 @@ func open_map(from: int) -> void:
 	for i in range(story.districts.size()):
 		var number := i + 1
 		var station: Vector2 = TransitMap.STOPS[i] + diagram.position
-		var node := button("%02d" % number, Rect2(station - Vector2(22, 17), Vector2(44, 34)), select_district.bind(number), layer)
+		var node := button("%02d" % number, Rect2(station - Vector2(22, 17), Vector2(44, 34)), select_district.bind(number), layer, true)
 		map_buttons.append(node)
 	map_route_label = label("", Rect2(851, 218, 295, 231), 19, WHITE, true, false, layer)
-	map_travel_button = button("", Rect2(849, 479, 296, 54), travel_selected, layer)
+	map_travel_button = button("", Rect2(849, 479, 296, 54), travel_selected, layer, true)
 	label("试玩通车站点  ·  二日站 / 物流区站 / 商业街站", Rect2(132, 576, 815, 36), 15, MUTED, false, false, layer)
-	select_district(11 if from == 7 else 7)
+	var initial := 11 if from == 7 else 7
+	select_district(initial)
+	if initial >= 1 and initial <= map_buttons.size():
+		map_buttons[initial - 1].grab_focus()
 
 func select_district(number: int) -> void:
 	selected_district = number
@@ -543,36 +605,83 @@ func travel_selected() -> void:
 func station_here() -> int:
 	return int(story.get_scene_config(scene).get("station_here", 0))
 
+func open_pause_menu() -> void:
+	if transition or is_instance_valid(overlay) or scene == "railcar":
+		return
+	var layer := draw_overlay()
+	panel(Rect2(420, 162, 440, 396), SURFACE, BORDER, layer)
+	label("行程菜单", Rect2(448, 184, 384, 42), 28, WHITE, false, false, layer)
+	var resume_btn := button("继续行程", Rect2(448, 240, 384, 44), close_overlay, layer, true)
+	var quick_btn := button("前往当前目标", Rect2(448, 294, 384, 42), func() -> void:
+		close_overlay()
+		quick_action()
+	, layer, true)
+	var map_m := button("城市地图", Rect2(448, 346, 384, 42), func() -> void:
+		close_overlay()
+		var spot := nearest_marker()
+		open_map(station_here() if spot.get("id", "") == "rail" else 0)
+	, layer, true)
+	var rebind_m := button("按键设置", Rect2(448, 398, 384, 42), func() -> void:
+		if not is_instance_valid(rebind_panel):
+			rebind_panel = RebindPanel.open_in(root, func() -> void:
+				rebind_panel = null
+				if is_instance_valid(resume_btn):
+					resume_btn.grab_focus()
+			)
+	, layer, true)
+	var menu_m := button("返回主菜单", Rect2(448, 450, 384, 42), func() -> void:
+		close_overlay()
+		return_to_menu()
+	, layer, true)
+	for b in [quick_btn, map_m, rebind_m, menu_m]:
+		style_button(b, false)
+	var items := [resume_btn, quick_btn, map_m, rebind_m, menu_m]
+	for i in range(items.size()):
+		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
+		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
+	resume_btn.grab_focus()
+
 func toggle_fullscreen() -> void:
 	GameSession.toggle_fullscreen()
 
-func _unhandled_key_input(event: InputEvent) -> void:
-	if not event is InputEventKey or not event.pressed or event.echo or transition:
-		return
-	match event.keycode:
-		KEY_F11: toggle_fullscreen()
-		KEY_ESCAPE:
-			if is_instance_valid(overlay):
-				if key_dialogue:
-					next_dialogue()
-				else:
-					close_overlay()
-		KEY_E, KEY_ENTER:
-			if key_dialogue:
-				next_dialogue()
-			elif not is_instance_valid(overlay):
-				var spot := nearest_marker()
-				if not spot.is_empty():
-					interact(spot["id"])
-		KEY_M:
-			if is_instance_valid(overlay) and is_instance_valid(map_travel_button) and map_travel_button.get_parent() == overlay:
-				close_overlay()
-			elif not is_instance_valid(overlay):
-				var spot := nearest_marker()
-				open_map(station_here() if spot.get("id", "") == "rail" else 0)
-
 func _unhandled_input(event: InputEvent) -> void:
-	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed or is_instance_valid(overlay) or transition or not STAGE_RECT.has_point(event.position):
+	if transition or is_instance_valid(rebind_panel):
+		return
+	if event.is_action_pressed("toggle_fullscreen"):
+		toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
+	if key_dialogue:
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			next_dialogue()
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(overlay):
+		if is_instance_valid(map_travel_button) and map_travel_button.get_parent() == overlay and event.is_action_pressed("open_map"):
+			close_overlay()
+			get_viewport().set_input_as_handled()
+		elif event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			close_overlay()
+			get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("open_map"):
+		var spot := nearest_marker()
+		open_map(station_here() if spot.get("id", "") == "rail" else 0)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A):
+		var spot := nearest_marker()
+		if not spot.is_empty():
+			interact(spot["id"])
+			get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("pause"):
+		open_pause_menu()
+		get_viewport().set_input_as_handled()
+		return
+
+	if not event is InputEventMouseButton or event.button_index != MOUSE_BUTTON_LEFT or not event.pressed or not STAGE_RECT.has_point(event.position):
 		return
 	var position: Vector2 = event.position / STAGE_SCALE
 	for item in markers:
@@ -588,9 +697,7 @@ func constrain(p: Vector2) -> Vector2:
 	return Vector2(clampf(p.x, 23.0, 896.0), clampf(p.y, min_y, 480.0))
 
 func directional_input() -> Vector2:
-	var horizontal := float(Input.is_physical_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT)) - float(Input.is_physical_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT))
-	var vertical := float(Input.is_physical_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN)) - float(Input.is_physical_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP))
-	return Vector2(horizontal, vertical)
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 
 func _process(delta: float) -> void:
 	var dt := minf(delta, 0.04)

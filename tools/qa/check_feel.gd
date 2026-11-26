@@ -25,9 +25,11 @@ func expect(ok: bool, detail: String) -> bool:
 		quit(1)
 	return ok
 
-func press(key: Key) -> void:
-	var event := InputEventKey.new()
-	event.keycode = key
+func press(action_name: String) -> void:
+	if not expect(InputMap.has_action(action_name), "InputMap registers " + action_name):
+		return
+	var event := InputEventAction.new()
+	event.action = action_name
 	event.pressed = true
 	arena._unhandled_input(event)
 
@@ -65,25 +67,25 @@ func exercise() -> void:
 	if not expect(arena.lock_distance_hold and absf(wrapf(arena.camera_yaw - bearing, -PI, PI)) < 0.05, "target passing through close range keeps bearing"):
 		return
 	var old := target
-	press(KEY_TAB)
-	if not expect(is_instance_valid(arena.locked) and arena.locked != old and not old.lock_indicator.visible and arena.locked.lock_indicator.visible, "Tab changes lock and indicator"):
+	press("cycle_lock")
+	if not expect(is_instance_valid(arena.locked) and arena.locked != old and not old.lock_indicator.visible and arena.locked.lock_indicator.visible, "Tab/cycle_lock changes lock and indicator"):
 		return
-	press(KEY_Q)
-	if not expect(not is_instance_valid(arena.locked), "Q releases lock"):
+	press("lock_on")
+	if not expect(not is_instance_valid(arena.locked), "Q/lock_on releases lock"):
 		return
 	target.position = Vector3(-9.0, 0.04, 1.05)
 	arena.opponents[1].position = Vector3(-9.0, 0.04, 3.0)
 	arena.opponents[2].position = Vector3(-10.6, 0.04, -2.0)
 	arena.camera_yaw = 0.0
 	await tick(38)
-	press(KEY_Q)
-	if not expect(arena.locked == target, "Q prioritizes target inside the camera view"):
+	press("lock_on")
+	if not expect(arena.locked == target, "Q/lock_on prioritizes target inside the camera view"):
 		return
-	press(KEY_2)
-	press(KEY_F)
+	press("style_staff")
+	press("attack_light")
 	if not expect(await until(func() -> bool: return not player.attack.is_empty() and not player.resolved), "staff light starts up"):
 		return
-	press(KEY_G)
+	press("attack_heavy")
 	if not expect(player.attack_buffer > 0.26, "early heavy persists through slow staff animation"):
 		return
 	if not expect(await until(func() -> bool: return player.figure.current == "StaffLift"), "early heavy selects the staff light-to-heavy branch"):

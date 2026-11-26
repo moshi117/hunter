@@ -21,11 +21,11 @@ static func create_layer(owner: Node) -> Control:
 	root.theme = theme
 	return root
 
-static func style(color: Color, edge: Color, radius: int = 10) -> StyleBoxFlat:
+static func style(color: Color, edge: Color, radius: int = 10, border_width: int = 1) -> StyleBoxFlat:
 	var shape := StyleBoxFlat.new()
 	shape.bg_color = color
 	shape.border_color = edge
-	shape.set_border_width_all(1)
+	shape.set_border_width_all(border_width)
 	shape.set_corner_radius_all(radius)
 	return shape
 
@@ -60,7 +60,7 @@ static func button(parent: Control, title: String, rect: Rect2, callback: Callab
 	node.add_theme_stylebox_override("normal", style(Color("2f665e") if primary else Color("20303d"), Color("8ed9b9") if primary else BORDER))
 	node.add_theme_stylebox_override("hover", style(Color("3c746a"), MINT))
 	node.add_theme_stylebox_override("pressed", style(Color("245248"), MINT))
-	node.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, MINT))
+	node.add_theme_stylebox_override("focus", style(Color.TRANSPARENT, MINT, 10, 2))
 	node.pressed.connect(callback)
 	parent.add_child(node)
 	return node

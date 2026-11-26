@@ -1,6 +1,7 @@
 extends Node
 
 const DisplaySettings = preload("res://display_settings.gd")
+const InputConfigScript = preload("res://input_config.gd")
 const DISTRICT := "res://district.tscn"
 const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
@@ -9,6 +10,7 @@ const MODEL := "res://character_viewer.tscn"
 const TRAINING_ENCOUNTER := "res://act/data/encounters/dock_training.tres"
 const MISSION_ENCOUNTER := "res://act/data/encounters/dock_mission.tres"
 
+var input: Node
 var mission := false
 var mission_complete := false
 var chapter_state := {}
@@ -22,6 +24,12 @@ func _ready() -> void:
 func apply_viewport_settings(viewport: Viewport) -> void:
 	if is_instance_valid(display_settings):
 		display_settings.apply_to_viewport_if_active(viewport)
+
+func _enter_tree() -> void:
+	if input == null:
+		input = InputConfigScript.new()
+		input.name = "InputConfig"
+		add_child(input)
 
 func open_training() -> void:
 	mission = false
@@ -72,3 +80,9 @@ func toggle_fullscreen() -> void:
 		display_settings.set_fullscreen(not leaving)
 	else:
 		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if leaving else DisplayServer.WINDOW_MODE_FULLSCREEN)
+
+func get_action_hint(action_name: String, mode: String = "", primary_only: bool = false) -> String:
+	return input.get_action_hint(action_name, mode, primary_only)
+
+func get_device_mode() -> String:
+	return input.get_device_mode()

@@ -5,6 +5,8 @@ const WindowShader = preload("res://window.gdshader")
 const LeavesShader = preload("res://leaves.gdshader")
 const Character = preload("res://kuse_character.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
+const UI = preload("res://interface.gd")
+const RebindPanel = preload("res://rebind_panel.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PORTRAIT = "res://art/kuse-portrait.png"
@@ -24,7 +26,13 @@ var font: SystemFont
 var panels: Control
 var detail: Label
 var action: Label
+var footer_hint: Label
+var story_button: Button
+var viewer_button: Button
 var dialogue: Panel
+var dialogue_button: Button
+var menu_layer: Control
+var rebind_panel: Control
 var preview: Panel
 var stopping := false
 var motion := Vector3.ZERO
@@ -717,19 +725,23 @@ func caption(text: String, area: Rect2, size: int, tint: Color = TINT, parent: C
 	(panels if parent == null else parent).add_child(node)
 	return node
 
-func control(text: String, area: Rect2, callback: Callable, parent: Control = null) -> void:
+func control(text: String, area: Rect2, callback: Callable, parent: Control = null, allow_focus: bool = false) -> Button:
 	var button := Button.new()
 	button.text = text
 	button.position = area.position
 	button.size = area.size
-	button.focus_mode = Control.FOCUS_NONE
+	button.focus_mode = Control.FOCUS_ALL if allow_focus else Control.FOCUS_NONE
 	button.add_theme_font_override("font", font)
 	button.add_theme_font_size_override("font_size", 15)
 	button.add_theme_stylebox_override("normal", style("203d43e9", "81aaa181", 9))
 	button.add_theme_stylebox_override("hover", style("316267fa", "bad8c4a8", 9))
 	button.add_theme_stylebox_override("pressed", style("1a5052f4", "bad8c4a8", 9))
+	var focus_box := style("316267fa", "a0e8cb", 9)
+	focus_box.set_border_width_all(2)
+	button.add_theme_stylebox_override("focus", focus_box)
 	button.pressed.connect(callback)
 	(panels if parent == null else parent).add_child(button)
+	return button
 
 func make_interface() -> void:
 	var layer := CanvasLayer.new()
@@ -744,13 +756,48 @@ func make_interface() -> void:
 	caption("第七学区 · 二日站街口", Rect2(17, 38, 319, 32), 22, TINT, banner)
 	caption("大霸星祭筹备期", Rect2(204, 9, 125, 26), 13, Color("a9c8b9"), banner)
 	detail = caption("前方公告栏 · 试跑路线有变", Rect2(17, 75, 318, 19), 13, Color("c1d7cb"), banner)
-	control("进入序章　↵", Rect2(1054, 28, 192, 43), enter_story)
-	control("模型查看　F2", Rect2(1054, 77, 192, 34), open_character_viewer)
-	panel(Rect2(26, 652, 453, 41), "17282ddd", "8caaa76b")
-	caption("WASD 移动　Shift 奔跑　按住右键转动镜头　F11 全屏", Rect2(42, 659, 453, 25), 13)
+	story_button = control("进入序章", Rect2(1054, 28, 192, 43), enter_story)
+	viewer_button = control("模型查看", Rect2(1054, 77, 192, 34), open_character_viewer)
+	panel(Rect2(26, 652, 560, 41), "17282ddd", "8caaa76b")
+	footer_hint = caption("", Rect2(42, 659, 530, 25), 13)
 	preview = panel(Rect2(937, 624, 309, 68), "17282dea", "8caaa76b")
 	action = caption("", Rect2(16, 8, 280, 49), 17, Color("e4f3e2"), preview)
 	preview.hide()
+	GameSession.input.device_changed.connect(_on_input_changed)
+	GameSession.input.bindings_changed.connect(refresh_hints)
+	refresh_hints()
+
+func _on_input_changed(_mode: String) -> void:
+	refresh_hints()
+
+func _interact_prompt_key() -> String:
+	var key: String = GameSession.input.get_action_hint("interact", "", true)
+	return "%s / A" % key if GameSession.input.is_gamepad() else key
+
+func refresh_hints() -> void:
+	var ic: Node = GameSession.input
+	if is_instance_valid(story_button):
+		story_button.text = "进入序章　" + (ic.get_action_hint("pause", "gamepad", true) + "菜单" if ic.is_gamepad() else "↵")
+	if is_instance_valid(viewer_button):
+		var mv: String = ic.get_action_hint("open_model_viewer", "", true)
+		viewer_button.text = "模型查看" if mv == "未绑定" else ("模型查看　" + mv)
+	if is_instance_valid(footer_hint):
+		if ic.is_gamepad():
+			footer_hint.text = "%s 移动　%s 奔跑　%s 镜头　%s 菜单" % [
+				ic.get_move_hint(),
+				ic.get_action_hint("dash", "", true),
+				ic.get_camera_hint(),
+				ic.get_action_hint("pause", "", true),
+			]
+		else:
+			footer_hint.text = "%s 移动　%s 奔跑　按住右键转动镜头　%s 菜单　%s 全屏" % [
+				ic.get_move_hint(),
+				ic.get_action_hint("dash", "", true),
+				ic.get_action_hint("pause", "", true),
+				ic.get_action_hint("toggle_fullscreen", "", true),
+			]
+	if is_instance_valid(dialogue_button):
+		dialogue_button.text = "继续　" + _interact_prompt_key()
 
 func open_character_viewer() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -768,7 +815,49 @@ func close_conversation() -> void:
 	if is_instance_valid(dialogue):
 		dialogue.queue_free()
 		dialogue = null
+	dialogue_button = null
 	reading = false
+
+func open_district_menu() -> void:
+	if is_instance_valid(menu_layer):
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	menu_layer = UI.curtain(panels)
+	var card := UI.panel(menu_layer, Rect2(420, 148, 440, 424))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UI.label(card, "街区菜单", Rect2(28, 22, 384, 42), 28)
+	var resume_btn := UI.button(card, "继续漫游", Rect2(28, 82, 384, 44), close_district_menu, true)
+	var story_m := UI.button(card, "进入序章", Rect2(28, 136, 384, 42), func() -> void:
+		close_district_menu()
+		enter_story()
+	)
+	var model_m := UI.button(card, "模型查看", Rect2(28, 188, 384, 42), func() -> void:
+		close_district_menu()
+		open_character_viewer()
+	)
+	var rebind_m := UI.button(card, "按键设置", Rect2(28, 240, 384, 42), func() -> void:
+		if not is_instance_valid(rebind_panel):
+			rebind_panel = RebindPanel.open_in(panels, func() -> void:
+				rebind_panel = null
+				if is_instance_valid(menu_layer):
+					resume_btn.grab_focus()
+			)
+	)
+	var full_m := UI.button(card, "切换全屏", Rect2(28, 292, 384, 42), GameSession.toggle_fullscreen)
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 344, 384, 42), func() -> void:
+		close_district_menu()
+		GameSession.change(GameSession.SHELL)
+	)
+	var items := [resume_btn, story_m, model_m, rebind_m, full_m, main_m]
+	for i in range(items.size()):
+		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
+		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
+	resume_btn.grab_focus()
+
+func close_district_menu() -> void:
+	if is_instance_valid(menu_layer):
+		menu_layer.queue_free()
+		menu_layer = null
 
 func interact() -> void:
 	if reading:
@@ -780,6 +869,7 @@ func interact() -> void:
 	detail_seen = detail_seen or at_notice
 	reading = true
 	dialogue = panel(Rect2(252, 471, 775, 184), "17282df9", "8caaa7b9")
+	dialogue.mouse_filter = Control.MOUSE_FILTER_STOP
 	var inset := 25
 	if at_notice and ResourceLoader.exists(PORTRAIT):
 		var portrait := TextureRect.new()
@@ -799,25 +889,48 @@ func interact() -> void:
 	caption(speaker, Rect2(inset, 22, 240, 28), 20, Color("b2e1cc"), dialogue)
 	var line := caption(remark, Rect2(inset, 58, 551, 77), 20, TINT, dialogue)
 	line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	control("继续　E", Rect2(627, 124, 124, 40), close_conversation, dialogue)
+	dialogue_button = control("继续　" + _interact_prompt_key(), Rect2(627, 124, 124, 40), close_conversation, dialogue, true)
+	dialogue_button.grab_focus()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(rebind_panel):
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
-		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
-	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not reading and not is_instance_valid(menu_layer) else Input.MOUSE_MODE_VISIBLE
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED and not reading and not is_instance_valid(menu_layer):
 		yaw -= event.relative.x * 0.004
 		pitch = clampf(pitch - event.relative.y * 0.003, -0.64, 0.32)
-	if event is InputEventKey and event.pressed and not event.echo:
-		match event.keycode:
-			KEY_E: interact()
-			KEY_ENTER: enter_story()
-			KEY_F2: open_character_viewer()
-			KEY_F11:
-				GameSession.toggle_fullscreen()
-			KEY_ESCAPE:
-				if reading:
-					close_conversation()
-				Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+	if event.is_action_pressed("toggle_fullscreen"):
+		GameSession.toggle_fullscreen()
+		get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(menu_layer):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			close_district_menu()
+			get_viewport().set_input_as_handled()
+		return
+	if reading:
+		if event.is_action_pressed("interact") or event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+			close_conversation()
+			get_viewport().set_input_as_handled()
+		return
+
+	if event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant())):
+		interact()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_model_viewer"):
+		open_character_viewer()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("pause"):
+		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+		else:
+			open_district_menu()
+		get_viewport().set_input_as_handled()
+	elif event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
+		enter_story()
+		get_viewport().set_input_as_handled()
 
 func near_notice() -> bool:
 	return puppet.position.distance_squared_to(NOTICE_POINT) < 8.0
@@ -837,12 +950,15 @@ func blocked(point: Vector3) -> bool:
 
 func _process(delta: float) -> void:
 	elapsed += delta
-	var forward := float(Input.is_physical_key_pressed(KEY_S)) - float(Input.is_physical_key_pressed(KEY_W))
-	var horizontal := float(Input.is_physical_key_pressed(KEY_D)) - float(Input.is_physical_key_pressed(KEY_A))
-	var input := Vector3(horizontal, 0, forward).limit_length().rotated(Vector3.UP, yaw)
-	if reading:
+	var move_vec := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+	var input := Vector3(move_vec.x, 0, move_vec.y).rotated(Vector3.UP, yaw)
+	if reading or is_instance_valid(menu_layer):
 		input = Vector3.ZERO
-	var speed := 6.3 if Input.is_physical_key_pressed(KEY_SHIFT) else 3.78
+	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
+	if not reading and not is_instance_valid(menu_layer) and cam_vec.length_squared() > 0.0:
+		yaw -= cam_vec.x * 2.2 * delta
+		pitch = clampf(pitch - cam_vec.y * 1.4 * delta, -0.64, 0.32)
+	var speed := 6.3 if Input.is_action_pressed("dash") else 3.78
 	if motion != Vector3.ZERO:
 		input = motion
 		speed = 4.05
@@ -864,9 +980,9 @@ func _process(delta: float) -> void:
 	camera.rotation.x = pitch
 	elevated_train.position.x = fposmod(elapsed * 5.3 + 12.0, 63.0) - 24.0
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
-	preview.visible = (near_notice() or near_assistant()) and not reading
+	preview.visible = (near_notice() or near_assistant()) and not reading and not is_instance_valid(menu_layer)
 	if preview.visible:
-		action.text = "E　查看大霸星祭通告" if near_notice() else "E　和相原聊聊"
+		action.text = "%s　%s" % [_interact_prompt_key(), "查看大霸星祭通告" if near_notice() else "和相原聊聊"]
 	if detail_seen:
 		detail.text = "已阅 · 二日站试跑通告"
 
