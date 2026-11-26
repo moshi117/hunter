@@ -11,6 +11,7 @@ var index_flash := 0
 var index_arc := 0
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	var ball := SphereMesh.new()
 	ball.radius = 1.0
 	ball.height = 1.25

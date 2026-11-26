@@ -85,6 +85,7 @@ func _ready() -> void:
 	scene_view.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	scene_view.own_world_3d = true
 	add_child(scene_view)
+	GameSession.apply_viewport_settings(scene_view)
 	world = World.new()
 	world.font = main_font
 	scene_view.add_child(world)
@@ -543,8 +544,7 @@ func station_here() -> int:
 	return int(story.get_scene_config(scene).get("station_here", 0))
 
 func toggle_fullscreen() -> void:
-	var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	GameSession.toggle_fullscreen()
 
 func _unhandled_key_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo or transition:

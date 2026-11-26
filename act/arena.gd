@@ -39,6 +39,7 @@ var halted := false
 var override_control := false
 var outcome := false
 var lock_distance_hold := false
+var use_interpolated_camera := true
 var terrain_trace := PhysicsRayQueryParameters3D.new()
 var tuning: Node3D
 
@@ -86,6 +87,7 @@ func _ready() -> void:
 	fighter.move_started.connect(show_message)
 	fighter.input_hint.connect(show_message)
 	add_child(fighter)
+	fighter.reset_physics_interpolation()
 	sound = Sound.new()
 	add_child(sound)
 	effects = Fx.new()
@@ -110,7 +112,7 @@ func _ready() -> void:
 		set_finish_marker_visible(not encounter.require_clear_for_exit)
 	camera = ChaseCamera.new()
 	add_child(camera)
-	update_camera(1.0)
+	update_camera(1.0, true)
 	update_objective()
 	tuning = Tuning.new()
 	tuning.arena = self
@@ -157,6 +159,7 @@ func add_guard(at: Vector3, kind: int, start_heading: Vector3 = Vector3.BACK, ma
 	guard.attack_landed.connect(enemy_strike)
 	guard.defeated.connect(enemy_down)
 	add_child(guard)
+	guard.reset_physics_interpolation()
 	opponents.append(guard)
 
 func _on_encounter_triggered() -> void:
@@ -264,7 +267,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event is InputEventKey or not event.pressed or event.echo:
 		return
 	if event.keycode == KEY_ESCAPE:
-		toggle_pause()
+		if is_instance_valid(hud) and is_instance_valid(hud.settings_panel):
+			hud.close_settings()
+		else:
+			toggle_pause()
 		get_viewport().set_input_as_handled()
 	elif event.keycode == KEY_F11:
 		GameSession.toggle_fullscreen()
@@ -336,11 +342,17 @@ func _process(delta: float) -> void:
 	if phase > 0 or not encounter.require_clear_for_exit:
 		update_objective()
 
-func update_camera(delta: float) -> void:
-	var anchor := fighter.global_position + Vector3.UP * 1.25
+func _visual_origin(node: Node3D, snap: bool) -> Vector3:
+	if not snap and use_interpolated_camera:
+		return node.get_global_transform_interpolated().origin
+	return node.global_position
+
+func update_camera(delta: float, snap: bool = false) -> void:
+	var fighter_origin := _visual_origin(fighter, snap)
+	var anchor := fighter_origin + Vector3.UP * 1.25
 	var focus := anchor
 	if is_instance_valid(locked) and not Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
-		var offset := locked.global_position - fighter.global_position
+		var offset := _visual_origin(locked, snap) - fighter_origin
 		var plan := Vector2(offset.x, offset.z)
 		var release_distance := 1.30 if lock_distance_hold else 0.95
 		lock_distance_hold = plan.length_squared() < release_distance * release_distance

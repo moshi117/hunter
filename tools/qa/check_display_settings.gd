@@ -1,0 +1,192 @@
+extends SceneTree
+
+const DisplaySettings = preload("res://display_settings.gd")
+
+var ds: Node
+
+func _initialize() -> void:
+	call_deferred("exercise")
+
+func expect(ok: bool, detail: String) -> bool:
+	if not ok:
+		printerr("DISPLAY_SETTINGS_CHECK_FAILED: " + detail)
+		cleanup()
+		quit(1)
+	return ok
+
+func cleanup() -> void:
+	Engine.max_fps = 0
+	if is_instance_valid(get_root()):
+		get_root().scaling_3d_scale = 1.0
+	if DisplayServer.get_name() != "headless":
+		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	if is_instance_valid(ds):
+		ds.apply_dict({})
+		ds.runtime_applied = false
+	var path := ProjectSettings.globalize_path(DisplaySettings.SAVE_PATH)
+	if FileAccess.file_exists(DisplaySettings.SAVE_PATH):
+		DirAccess.remove_absolute(path)
+
+func wait_frames(n: int = 2) -> void:
+	for i in range(n):
+		await process_frame
+
+func exercise() -> void:
+	var session := get_root().get_node_or_null("GameSession")
+	if not expect(is_instance_valid(session) and is_instance_valid(session.display_settings), "GameSession attaches display_settings on startup"):
+		return
+	ds = session.display_settings
+
+	# Ensure clean slate before tests.
+	var save_abs := ProjectSettings.globalize_path(DisplaySettings.SAVE_PATH)
+	if FileAccess.file_exists(DisplaySettings.SAVE_PATH):
+		DirAccess.remove_absolute(save_abs)
+
+	# 1. Verify CLI override suppression for benchmark/QA flags.
+	if not expect(ds.startup_override_skipped, "--script suppresses startup display override"):
+		return
+	for flag in ["--act-benchmark", "--benchmark", "--district-benchmark", "--smoke", "--act-check", "--script", "--script=res://foo.gd"]:
+		if not expect(DisplaySettings.args_skip_display_override(PackedStringArray([flag])), "CLI flag %s suppresses display override" % flag):
+			return
+	if not expect(not DisplaySettings.args_skip_display_override(PackedStringArray(["--fullscreen"])), "normal flags allow startup display apply"):
+		return
+
+	# 2. Exercise all VSync modes, FPS limits, 3D render scales, and fullscreen toggles.
+	var is_headless := DisplayServer.get_name() == "headless"
+	for mode in [0, 1, 2]:
+		ds.set_vsync_mode(mode)
+		if not expect(ds.vsync_mode == mode, "vsync_mode=%d updated" % mode):
+			return
+		if not is_headless and not expect(DisplayServer.window_get_vsync_mode() == mode, "DisplayServer vsync_mode=%d applied" % mode):
+			return
+
+	for fps in [0, 60, 120, 144, 240]:
+		ds.set_fps_limit(fps)
+		if not expect(ds.fps_limit == fps and Engine.max_fps == fps, "fps_limit=%d applied to Engine.max_fps" % fps):
+			return
+
+	for scale_val in [0.75, 0.85, 1.0, 1.25]:
+		ds.set_render_scale(scale_val)
+		if not expect(is_equal_approx(ds.render_scale, scale_val) and is_equal_approx(get_root().scaling_3d_scale, scale_val), "render_scale=%.2f applied to root viewport" % scale_val):
+			return
+
+	ds.set_fullscreen(true)
+	if not expect(ds.fullscreen == true, "fullscreen=true recorded"):
+		return
+	if not is_headless and not expect(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN, "DisplayServer entered fullscreen"):
+		return
+	session.toggle_fullscreen()
+	if not expect(ds.fullscreen == false, "GameSession.toggle_fullscreen syncs fullscreen=false"):
+		return
+	if not is_headless and not expect(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED, "DisplayServer returned to windowed"):
+		return
+
+	# 3. Verify SubViewport scaling integration in game.gd (main.tscn).
+	change_scene_to_file("res://main.tscn")
+	await scene_changed
+	var game_scene := current_scene
+	if not expect(is_instance_valid(game_scene) and is_instance_valid(game_scene.scene_view), "main.tscn creates SubViewport scene_view"):
+		return
+	ds.set_render_scale(0.75)
+	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 0.75), "SubViewport scaling_3d_scale updates live to 0.75"):
+		return
+	ds.set_render_scale(1.25)
+	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 1.25), "SubViewport scaling_3d_scale updates live to 1.25"):
+		return
+	ds.set_render_scale(0.85)
+	change_scene_to_file("res://main.tscn")
+	await scene_changed
+	game_scene = current_scene
+	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 0.85), "new main.tscn SubViewport applies active 0.85 scale on _ready"):
+		return
+
+	# 4. Verify JSON persistence, reload, and invalid value sanitization.
+	ds.set_vsync_mode(2)
+	ds.set_fps_limit(144)
+	ds.set_render_scale(0.85)
+	ds.set_fullscreen(true)
+	if not expect(FileAccess.file_exists(DisplaySettings.SAVE_PATH), "user://display_settings.json created"):
+		return
+	var raw_json := FileAccess.get_file_as_string(DisplaySettings.SAVE_PATH)
+	var parsed: Variant = JSON.parse_string(raw_json)
+	if not expect(parsed is Dictionary and int(parsed.get("vsync_mode", -1)) == 2 and int(parsed.get("fps_limit", -1)) == 144 and is_equal_approx(float(parsed.get("render_scale", 0.0)), 0.85) and bool(parsed.get("fullscreen", false)) == true, "JSON file stores exact values"):
+		return
+
+	ds.vsync_mode = 0
+	ds.fps_limit = 60
+	ds.render_scale = 1.0
+	ds.fullscreen = false
+	if not expect(ds.load_settings(), "load_settings reads user://display_settings.json"):
+		return
+	ds.apply_settings()
+	if not expect(ds.vsync_mode == 2 and ds.fps_limit == 144 and Engine.max_fps == 144 and is_equal_approx(ds.render_scale, 0.85) and is_equal_approx(get_root().scaling_3d_scale, 0.85) and ds.fullscreen == true, "reloaded JSON restores all settings and applies them"):
+		return
+
+	ds.apply_dict({"vsync_mode": 99, "fps_limit": 77, "render_scale": 9.9, "fullscreen": false})
+	if not expect(ds.vsync_mode == 1 and ds.fps_limit == 0 and is_equal_approx(ds.render_scale, 1.0) and ds.fullscreen == false, "invalid settings sanitize to safe defaults"):
+		return
+
+	# 5. Verify Shell main menu UI integration & layout/focus preservation.
+	change_scene_to_file("res://shell.tscn")
+	await scene_changed
+	await wait_frames(2)
+	var shell: Node = current_scene
+	if not expect(is_instance_valid(shell.settings_button) and shell.settings_button.text == "画面设置", "shell.gd exposes 画面设置 button"):
+		return
+	var shell_btn: Button = shell.settings_button
+	var shell_root: Node = shell_btn.get_parent()
+	var training_btn: Button = null
+	for child in shell_root.get_children():
+		if child is Button and child.text == "动作训练":
+			training_btn = child
+			break
+	if not expect(training_btn != null and training_btn.position == Vector2(70, 284) and training_btn.size == Vector2(398, 58) and training_btn.has_focus(), "shell.gd keeps original button position and focus on 动作训练"):
+		return
+	shell_btn.pressed.emit()
+	await wait_frames(2)
+	if not expect(is_instance_valid(shell.settings_panel), "clicking 画面设置 in shell opens DisplaySettingsPanel"):
+		return
+	var panel: Control = shell.settings_panel
+	panel.vsync_buttons[0].pressed.emit()
+	panel.fps_buttons[120].pressed.emit()
+	panel.scale_buttons[0.75].pressed.emit()
+	panel.screen_buttons[false].pressed.emit()
+	if not expect(ds.vsync_mode == 0 and ds.fps_limit == 120 and Engine.max_fps == 120 and is_equal_approx(ds.render_scale, 0.75) and is_equal_approx(get_root().scaling_3d_scale, 0.75) and ds.fullscreen == false, "panel buttons update and apply settings immediately"):
+		return
+	panel.back_button.pressed.emit()
+	await wait_frames(2)
+	if not expect(not is_instance_valid(shell.settings_panel) and shell.settings_button.has_focus(), "closing shell settings panel restores focus"):
+		return
+
+	# 6. Verify ACT HUD pause modal UI integration.
+	change_scene_to_file("res://act/arena.tscn")
+	await scene_changed
+	await wait_frames(2)
+	var arena := current_scene
+	arena.toggle_pause()
+	await wait_frames(2)
+	if not expect(arena.halted and is_instance_valid(arena.hud.modal), "arena pause opens modal"):
+		return
+	arena.hud.open_display_settings()
+	await wait_frames(2)
+	if not expect(is_instance_valid(arena.hud.settings_panel), "HUD pause modal opens DisplaySettingsPanel"):
+		return
+	arena.hud.settings_panel.fps_buttons[240].pressed.emit()
+	arena.hud.settings_panel.scale_buttons[1.25].pressed.emit()
+	if not expect(ds.fps_limit == 240 and Engine.max_fps == 240 and is_equal_approx(get_root().scaling_3d_scale, 1.25), "HUD settings panel updates FPS and 3D render scale"):
+		return
+	arena.hud.close_settings()
+	await wait_frames(2)
+	if not expect(not is_instance_valid(arena.hud.settings_panel) and is_instance_valid(arena.hud.modal), "closing HUD settings returns to pause modal"):
+		return
+	arena.toggle_pause()
+	await wait_frames(2)
+	if not expect(not arena.halted and not is_instance_valid(arena.hud.modal), "resuming combat closes pause modal"):
+		return
+
+	cleanup()
+	if not expect(not FileAccess.file_exists(DisplaySettings.SAVE_PATH), "temporary user://display_settings.json cleaned up"):
+		return
+	print("DISPLAY_SETTINGS_CHECK_OK: vsync(0/1/2), fps(0/60/120/144/240), scaling_3d(0.75/0.85/1.0/1.25 + SubViewport), fullscreen sync, CLI skip flags, JSON round-trip, shell & HUD UI")
+	quit()

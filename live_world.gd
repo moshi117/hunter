@@ -31,6 +31,7 @@ var hero_model: Node3D
 var drawing_agents := true
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	light_rig = Node3D.new()
 	add_child(light_rig)
 	var world_environment := WorldEnvironment.new()

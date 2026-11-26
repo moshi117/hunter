@@ -181,6 +181,7 @@ func recover_platform(at: Vector3) -> void:
 	can_air_burst = true
 	aerial_chain = 0
 	landing_clock = 0.0
+	reset_physics_interpolation()
 
 func face_attack() -> void:
 	if is_instance_valid(target):

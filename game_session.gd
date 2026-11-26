@@ -1,5 +1,6 @@
 extends Node
 
+const DisplaySettings = preload("res://display_settings.gd")
 const DISTRICT := "res://district.tscn"
 const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
@@ -12,6 +13,15 @@ var mission := false
 var mission_complete := false
 var chapter_state := {}
 var encounter_path := ""
+var display_settings: Node
+
+func _ready() -> void:
+	display_settings = DisplaySettings.new()
+	add_child(display_settings)
+
+func apply_viewport_settings(viewport: Viewport) -> void:
+	if is_instance_valid(display_settings):
+		display_settings.apply_to_viewport_if_active(viewport)
 
 func open_training() -> void:
 	mission = false
@@ -56,4 +66,9 @@ func change(path: String) -> void:
 
 func toggle_fullscreen() -> void:
 	var leaving := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
-	DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if leaving else DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if DisplayServer.get_name() == "headless" and is_instance_valid(display_settings):
+		leaving = display_settings.fullscreen
+	if is_instance_valid(display_settings):
+		display_settings.set_fullscreen(not leaving)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if leaving else DisplayServer.WINDOW_MODE_FULLSCREEN)

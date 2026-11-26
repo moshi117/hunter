@@ -164,6 +164,7 @@ func reset_state(at: Vector3, start_heading: Vector3 = Vector3.BACK) -> void:
 		arms[0].rotation = Vector3.ZERO
 		arms[1].rotation = Vector3.ZERO
 		arms[1].position.z = 0.04
+	reset_physics_interpolation()
 	set_physics_process(true)
 
 func _physics_process(delta: float) -> void:

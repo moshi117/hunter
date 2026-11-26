@@ -26,6 +26,7 @@ var distance := 2.45
 var framing := 0.95
 
 func _ready() -> void:
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	hero = Character.new()
 	add_child(hero)
 	staff = hero.attach_staff()
