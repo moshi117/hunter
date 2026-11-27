@@ -286,6 +286,18 @@ func _run() -> void:
 			key_b.pressed = true
 			d7._unhandled_input(key_b)
 			_check(d7.hub.rpg.is_open() and is_instance_valid(d7.hub.rpg.panel) and not is_instance_valid(d7.hub.rpg.contact_dialogue), "B shortcut should open standalone encyclopedia BondPanel")
+			if is_instance_valid(d7.hub.rpg.panel):
+				var bp: Panel = d7.hub.rpg.panel
+				for b_node in bp.find_children("*", "Button", true, false):
+					var btn := b_node as Button
+					_check(not (btn.text in ["AI 自由对话", "自由对话", "AI 接口"]), "encyclopedia should not contain AI chat button: " + btn.text)
+				await process_frame
+				await process_frame
+				var scroll_ref: ScrollContainer = bp.roster_scroll
+				scroll_ref.scroll_vertical = 180
+				bp._select("kamijou_touma")
+				await process_frame
+				_check(bp.roster_scroll == scroll_ref and bp.roster_scroll.scroll_vertical == 180, "clicking roster item should keep roster_scroll intact without resetting (actual=%d)" % bp.roster_scroll.scroll_vertical)
 			d7.hub.rpg.close()
 			d7.queue_free()
 			await process_frame

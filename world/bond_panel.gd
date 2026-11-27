@@ -6,9 +6,7 @@ const Trade := preload("res://world/trade_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
 const Art := preload("res://art_library.gd")
 const Stage := preload("res://dialogue_stage.gd")
-const AiConfig := preload("res://world/ai_config.gd")
 const AiChatClient := preload("res://world/ai_chat_client.gd")
-const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
 
 signal ambush_requested(character_id: String, opener: String)
 
@@ -21,21 +19,17 @@ var selected_faction := ""
 var nav_history: Array[String] = []
 var confirm_break_id := ""
 var gift_reaction := false
+var saved_roster_scroll := 0
+var saved_faction_scroll := 0
 var body: Control
+var person_detail_box: Control
+var faction_detail_box: Control
 var roster_list_box: VBoxContainer
 var roster_scroll: ScrollContainer
+var faction_list_box: VBoxContainer
+var faction_scroll: ScrollContainer
 var search_edit: LineEdit
 var reader: Panel
-var ai_modal: Control
-var chat_box: Panel
-var chat_stage: Stage
-var chat_log: RichTextLabel
-var chat_input: LineEdit
-var chat_send_btn: Button
-var chat_status: Label
-var chat_relation: Label
-var chat_client: Node
-var chat_emotion := "neutral"
 var reader_line: Label
 var speaker_label: Label
 var reader_button: Button
@@ -52,11 +46,14 @@ func setup(person_id: String, nearby_id: String, close: Callable) -> void:
 	view_mode = "person"
 	selected_faction = str(Bonds.faction_of(selected).get("id", "tokiwadai"))
 	UI.porcelain_label(self, "学园人物百科", Rect2(28, 16, 176, 40), 26)
-	UI.glass_button(self, "AI 接口", Rect2(834, 20, 126, 34), _open_ai_settings)
 	UI.glass_button(self, "关闭  Esc", Rect2(974, 20, 112, 34), close)
-	_draw(true)
+	_draw(true, false)
 
-func _draw(focus_left: bool = false) -> void:
+func _draw(focus_left: bool = false, preserve_scroll: bool = true) -> void:
+	if is_instance_valid(roster_scroll):
+		saved_roster_scroll = roster_scroll.scroll_vertical
+	if is_instance_valid(faction_scroll):
+		saved_faction_scroll = faction_scroll.scroll_vertical
 	if is_instance_valid(body):
 		remove_child(body)
 		body.queue_free()
@@ -66,6 +63,10 @@ func _draw(focus_left: bool = false) -> void:
 	body.size = size
 	roster_list_box = null
 	roster_scroll = null
+	faction_list_box = null
+	faction_scroll = null
+	person_detail_box = null
+	faction_detail_box = null
 	search_edit = null
 
 	var all_count := Bonds.all_people().size()
@@ -76,12 +77,11 @@ func _draw(focus_left: bool = false) -> void:
 		UI.glass_button(body, "← 返回", Rect2(528, 20, 92, 34), _go_back_history)
 
 	if view_mode == "factions":
-		_draw_factions_view(focus_left)
+		_draw_factions_view(focus_left, preserve_scroll)
 	else:
-		_draw_person_view(focus_left)
+		_draw_person_view(focus_left, preserve_scroll)
 
-func _draw_person_view(focus_left: bool) -> void:
-	var day: int = GameSession.public_story_day()
+func _draw_person_view(focus_left: bool, preserve_scroll: bool = true) -> void:
 	search_edit = LineEdit.new()
 	search_edit.position = Vector2(28, 74)
 	search_edit.size = Vector2(212, 32)
@@ -101,7 +101,8 @@ func _draw_person_view(focus_left: bool) -> void:
 	search_edit.add_theme_color_override("caret_color", UI.INK)
 	search_edit.text_changed.connect(func(txt: String) -> void:
 		search_query = txt
-		_rebuild_roster(false)
+		saved_roster_scroll = 0
+		_rebuild_roster(false, false)
 	)
 	body.add_child(search_edit)
 
@@ -126,31 +127,41 @@ func _draw_person_view(focus_left: bool) -> void:
 	roster_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	roster_list_box.add_theme_constant_override("separation", 7)
 	roster_scroll.add_child(roster_list_box)
-	_rebuild_roster(focus_left)
+	_rebuild_roster(focus_left, preserve_scroll)
+	_draw_person_detail()
 
+func _draw_person_detail() -> void:
+	if not is_instance_valid(body):
+		return
+	if is_instance_valid(person_detail_box):
+		body.remove_child(person_detail_box)
+		person_detail_box.queue_free()
+	person_detail_box = Control.new()
+	person_detail_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	person_detail_box.size = body.size
+	body.add_child(person_detail_box)
+
+	var day: int = GameSession.public_story_day()
 	var person := Bonds.person(selected)
 	var persona_info: Dictionary = AiChatClient.persona(selected)
 	var rel_prof := Bonds.relation_profile(selected)
 	var faction_info := Bonds.faction_of(selected)
 
-	var pic := UI.glass(body, Rect2(249, 74, 260, 486), false, 16)
+	var pic := UI.glass(person_detail_box, Rect2(249, 74, 260, 486), false, 16)
 	_add_portrait(pic, person, selected)
 	if selected == contact:
-		UI.glass_button(body, "日常交谈", Rect2(262, 514, 110, 34), _open_story.bind(1, true), true)
-		UI.glass_button(body, "自由对话", Rect2(380, 514, 116, 34), _open_ai_chat, true)
-	else:
-		UI.glass_button(body, "AI 自由对话", Rect2(274, 514, 210, 34), _open_ai_chat, true)
+		UI.glass_button(person_detail_box, "日常交谈", Rect2(274, 514, 210, 34), _open_story.bind(1, true), true)
 
 	var tiers: Array = Bonds.catalog_for(selected)["levels"]
 	var points: int = GameSession.bonds.points.get(selected, 0)
 	var epithet := str(rel_prof.get("title", ""))
 	var heading := "%s  ·  %s" % [person["name"], epithet] if not epithet.is_empty() else str(person["name"])
-	UI.porcelain_label(body, heading, Rect2(536, 70, 340, 34), 22)
+	UI.porcelain_label(person_detail_box, heading, Rect2(536, 70, 340, 34), 22)
 
 	if not faction_info.is_empty():
 		var fid := str(faction_info["id"])
 		var fscore := GameSession.bonds.faction_score(fid)
-		var fac_btn := UI.glass_button(body, "%s (%+d)" % [str(faction_info["short"]), fscore], Rect2(886, 72, 200, 30), _open_faction.bind(fid), false)
+		var fac_btn := UI.glass_button(person_detail_box, "%s (%+d)" % [str(faction_info["short"]), fscore], Rect2(886, 72, 200, 30), _open_faction.bind(fid), false)
 		fac_btn.add_theme_font_size_override("font_size", 12)
 
 	var traits_row := HBoxContainer.new()
@@ -158,7 +169,7 @@ func _draw_person_view(focus_left: bool) -> void:
 	traits_row.size = Vector2(552, 24)
 	traits_row.add_theme_constant_override("separation", 6)
 	traits_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	body.add_child(traits_row)
+	person_detail_box.add_child(traits_row)
 	for t in Bonds.character_traits(selected):
 		if t is Dictionary:
 			var lvl := int(t.get("level", 1))
@@ -184,14 +195,14 @@ func _draw_person_view(focus_left: bool) -> void:
 
 	var tier_label := GameSession.bonds.relation_tier_name(selected)
 	var rel_text := "%s  ·  %s  （关系 %+d）" % [GameSession.bonds.relation_label(selected), tier_label, points]
-	UI.porcelain_label(body, rel_text, Rect2(536, 134, 550, 22), 14, Bonds.relation_color(points))
-	_build_bipolar_bar(body, Vector2(536, 159), 548.0, points)
+	UI.porcelain_label(person_detail_box, rel_text, Rect2(536, 134, 550, 22), 14, Bonds.relation_color(points))
+	_build_bipolar_bar(person_detail_box, Vector2(536, 159), 548.0, points)
 
 	var dossier_scroll := ScrollContainer.new()
 	dossier_scroll.position = Vector2(534, 174)
 	dossier_scroll.size = Vector2(558, 294 if selected == contact else 388)
 	dossier_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(dossier_scroll)
+	person_detail_box.add_child(dossier_scroll)
 
 	var dossier_box := VBoxContainer.new()
 	dossier_box.custom_minimum_size = Vector2(540, 0)
@@ -268,7 +279,7 @@ func _draw_person_view(focus_left: bool) -> void:
 	if selected == contact:
 		_gift_controls()
 
-func _rebuild_roster(focus_selected: bool) -> void:
+func _rebuild_roster(focus_selected: bool, preserve_scroll: bool = false) -> void:
 	if not is_instance_valid(roster_list_box):
 		return
 	for ch in roster_list_box.get_children():
@@ -302,6 +313,7 @@ func _rebuild_roster(focus_selected: bool) -> void:
 		var suffix := ("%+d" % pts) if pts != 0 else ("Lv.%d" % GameSession.bonds.level(id))
 		var label := "%s  ·  %s" % [profile["name"], suffix]
 		var option := UI.glass_button(roster_list_box, label, Rect2(0, 0, 196, 40), _select.bind(id), selected == id)
+		option.set_meta("person_id", id)
 		option.custom_minimum_size = Vector2(196, 40)
 		option.add_theme_font_size_override("font_size", 13)
 		if pts <= -20:
@@ -318,9 +330,44 @@ func _rebuild_roster(focus_selected: bool) -> void:
 		empty.add_theme_color_override("font_color", UI.SOFT_INK)
 		roster_list_box.add_child(empty)
 
-	if focus_selected and is_instance_valid(focused) and is_instance_valid(roster_scroll):
+	if preserve_scroll and is_instance_valid(roster_scroll):
+		var target_y := saved_roster_scroll
+		roster_scroll.sort_children.connect(func() -> void:
+			_restore_roster_scroll(target_y)
+		, CONNECT_ONE_SHOT)
+		_restore_roster_scroll(target_y)
+		call_deferred("_restore_roster_scroll", target_y)
+	elif focus_selected and is_instance_valid(focused) and is_instance_valid(roster_scroll):
 		focused.grab_focus()
 		roster_scroll.ensure_control_visible.call_deferred(focused)
+
+func _update_roster_selection() -> void:
+	if not is_instance_valid(roster_list_box):
+		return
+	var normal_box := UI.style(UI.PORCELAIN, UI.GLASS_EDGE, 17, 1, 0.07)
+	var selected_box := UI.style(Color("bcf0dbed"), UI.GLASS_EDGE, 17, 1, 0.07)
+	for child in roster_list_box.get_children():
+		if child is Button and child.has_meta("person_id"):
+			var is_sel := str(child.get_meta("person_id")) == selected
+			(child as Button).add_theme_stylebox_override("normal", selected_box if is_sel else normal_box)
+
+func _update_faction_selection() -> void:
+	if not is_instance_valid(faction_list_box):
+		return
+	var normal_box := UI.style(UI.PORCELAIN, UI.GLASS_EDGE, 17, 1, 0.07)
+	var selected_box := UI.style(Color("bcf0dbed"), UI.GLASS_EDGE, 17, 1, 0.07)
+	for child in faction_list_box.get_children():
+		if child is Button and child.has_meta("faction_id"):
+			var is_sel := str(child.get_meta("faction_id")) == selected_faction
+			(child as Button).add_theme_stylebox_override("normal", selected_box if is_sel else normal_box)
+
+func _restore_roster_scroll(y: int) -> void:
+	if is_instance_valid(roster_scroll):
+		roster_scroll.scroll_vertical = y
+
+func _restore_faction_scroll(y: int) -> void:
+	if is_instance_valid(faction_scroll):
+		faction_scroll.scroll_vertical = y
 
 func _build_bipolar_bar(parent: Control, pos: Vector2, width: float, score: int) -> void:
 	var track := Panel.new()
@@ -502,7 +549,7 @@ func _add_event_log_and_diplomacy(parent: VBoxContainer, char_id: String, points
 	break_btn.add_theme_font_size_override("font_size", 12)
 	break_btn.add_theme_color_override("font_color", Color("a84444"))
 
-func _draw_factions_view(focus_left: bool) -> void:
+func _draw_factions_view(focus_left: bool, preserve_scroll: bool = false) -> void:
 	var all_factions := Bonds.factions()
 	if selected_faction.is_empty() or not all_factions.has(selected_faction):
 		selected_faction = all_factions.keys()[0] if not all_factions.is_empty() else ""
@@ -512,23 +559,51 @@ func _draw_factions_view(focus_left: bool) -> void:
 	fscroll.size = Vector2(236, 492)
 	fscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(fscroll)
+	faction_scroll = fscroll
 
 	var flist := VBoxContainer.new()
 	flist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	flist.add_theme_constant_override("separation", 8)
 	fscroll.add_child(flist)
+	faction_list_box = flist
 
 	var focused_f: Button
 	for fid: String in all_factions:
 		var finfo: Dictionary = all_factions[fid]
 		var fscore := GameSession.bonds.faction_score(fid)
 		var fbtn := UI.glass_button(flist, "%s  (%+d)" % [str(finfo["short"]), fscore], Rect2(0, 0, 220, 40), _open_faction.bind(fid), selected_faction == fid)
+		fbtn.set_meta("faction_id", fid)
 		fbtn.custom_minimum_size = Vector2(220, 40)
 		fbtn.add_theme_font_size_override("font_size", 13)
 		if selected_faction == fid:
 			focused_f = fbtn
 
-	if selected_faction.is_empty():
+	_draw_faction_detail()
+
+	if preserve_scroll and is_instance_valid(faction_scroll):
+		var target_fy := saved_faction_scroll
+		faction_scroll.sort_children.connect(func() -> void:
+			_restore_faction_scroll(target_fy)
+		, CONNECT_ONE_SHOT)
+		_restore_faction_scroll(target_fy)
+		call_deferred("_restore_faction_scroll", target_fy)
+	elif focus_left and is_instance_valid(focused_f) and is_instance_valid(fscroll):
+		focused_f.grab_focus()
+		fscroll.ensure_control_visible.call_deferred(focused_f)
+
+func _draw_faction_detail() -> void:
+	if not is_instance_valid(body) or selected_faction.is_empty():
+		return
+	if is_instance_valid(faction_detail_box):
+		body.remove_child(faction_detail_box)
+		faction_detail_box.queue_free()
+	faction_detail_box = Control.new()
+	faction_detail_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	faction_detail_box.size = body.size
+	body.add_child(faction_detail_box)
+
+	var all_factions := Bonds.factions()
+	if not all_factions.has(selected_faction):
 		return
 	var cur_fac: Dictionary = all_factions[selected_faction]
 	var cur_score := GameSession.bonds.faction_score(selected_faction)
@@ -536,15 +611,15 @@ func _draw_factions_view(focus_left: bool) -> void:
 	var dist_info := Registry.get_district(int(cur_fac.get("district", 7)))
 	var cat_label := "校园与公域" if str(cur_fac.get("category", "public")) == "public" else "夜间与特别线"
 
-	UI.porcelain_label(body, str(cur_fac["name"]), Rect2(286, 72, 460, 38), 26)
-	UI.porcelain_label(body, "%s  ·  主场：%s  ·  势力印象：%s (%+d)" % [cat_label, str(dist_info.get("short", "第七学区")), cur_tier, cur_score], Rect2(288, 114, 780, 24), 14, Bonds.relation_color(cur_score))
-	_build_bipolar_bar(body, Vector2(288, 144), 798.0, cur_score)
+	UI.porcelain_label(faction_detail_box, str(cur_fac["name"]), Rect2(286, 72, 460, 38), 26)
+	UI.porcelain_label(faction_detail_box, "%s  ·  主场：%s  ·  势力印象：%s (%+d)" % [cat_label, str(dist_info.get("short", "第七学区")), cur_tier, cur_score], Rect2(288, 114, 780, 24), 14, Bonds.relation_color(cur_score))
+	_build_bipolar_bar(faction_detail_box, Vector2(288, 144), 798.0, cur_score)
 
 	var fbody_scroll := ScrollContainer.new()
 	fbody_scroll.position = Vector2(284, 162)
 	fbody_scroll.size = Vector2(806, 404)
 	fbody_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(fbody_scroll)
+	faction_detail_box.add_child(fbody_scroll)
 
 	var fcol := VBoxContainer.new()
 	fcol.custom_minimum_size = Vector2(786, 0)
@@ -617,10 +692,6 @@ func _draw_factions_view(focus_left: bool) -> void:
 		mem_rows.append({"id": mid, "tag": title})
 	_add_chip_group(mbox, "全部所属成员（点击打开人物档案）", mem_rows, Color("edf5f7"), Color("bdd5d9"), UI.INK)
 
-	if focus_left and is_instance_valid(focused_f):
-		focused_f.grab_focus()
-		fscroll.ensure_control_visible.call_deferred(focused_f)
-
 func _add_faction_chips(parent: VBoxContainer, caption: String, fids: Array, bg: Color, edge: Color, ink: Color) -> void:
 	var sub := Label.new()
 	sub.text = caption
@@ -688,13 +759,17 @@ func _switch_view_mode(mode_name: String) -> void:
 		return
 	view_mode = mode_name
 	confirm_break_id = ""
-	_draw(true)
+	_draw(true, false)
 
 func _open_faction(fid: String) -> void:
 	selected_faction = fid
-	view_mode = "factions"
 	confirm_break_id = ""
-	_draw(true)
+	if view_mode == "factions" and is_instance_valid(faction_detail_box):
+		_update_faction_selection()
+		_draw_faction_detail()
+		return
+	view_mode = "factions"
+	_draw(true, false)
 
 func _jump_to_person(target_id: String) -> void:
 	if Bonds.person(target_id).is_empty():
@@ -708,7 +783,8 @@ func _jump_to_person(target_id: String) -> void:
 	selected = target_id
 	confirm_break_id = ""
 	gift_reaction = false
-	_draw(true)
+	saved_roster_scroll = 0
+	_draw(true, false)
 
 func _go_back_history() -> void:
 	if nav_history.is_empty():
@@ -718,7 +794,8 @@ func _go_back_history() -> void:
 	selected = prev
 	confirm_break_id = ""
 	gift_reaction = false
-	_draw(true)
+	saved_roster_scroll = 0
+	_draw(true, false)
 
 func _switch_tab(tab_name: String) -> void:
 	if active_tab == tab_name:
@@ -726,17 +803,22 @@ func _switch_tab(tab_name: String) -> void:
 	active_tab = tab_name
 	gift_reaction = false
 	confirm_break_id = ""
+	saved_roster_scroll = 0
 	if active_tab == "public" and Bonds.is_night_contact(selected):
 		selected = Bonds.catalog()["people"].keys()[0]
 	elif active_tab == "night" and not Bonds.is_night_contact(selected):
 		selected = Bonds.night_catalog()["people"].keys()[0]
-	_draw(true)
+	_draw(true, false)
 
 func _select(id: String) -> void:
 	selected = id
 	gift_reaction = false
 	confirm_break_id = ""
-	_draw(true)
+	if view_mode == "person" and is_instance_valid(person_detail_box) and is_instance_valid(roster_list_box):
+		_update_roster_selection()
+		_draw_person_detail()
+		return
+	_draw(false, true)
 
 func _add_portrait(parent: Control, person: Dictionary, person_id: String = "") -> void:
 	var level := GameSession.bonds.level(person_id) if not person_id.is_empty() else 1
@@ -746,7 +828,8 @@ func _add_portrait(parent: Control, person: Dictionary, person_id: String = "") 
 		person_id, emotion, str(person.get("portrait", ""))
 	)
 	if texture != null:
-		var pic := _portrait_rect(parent, Rect2(0, 4, 260, 434))
+		var frame := Rect2(0, 4, 260, 434) if person_id == contact else Rect2(0, 8, 260, 470)
+		var pic := _portrait_rect(parent, frame)
 		pic.texture = texture
 		if gift_reaction:
 			UI.pop_in(pic)
@@ -771,7 +854,8 @@ func _portrait_rect(parent: Control, area: Rect2) -> TextureRect:
 	return pic
 
 func _gift_controls() -> void:
-	UI.porcelain_label(body, "当面赠礼", Rect2(538, 474, 540, 24), 16)
+	var target: Control = person_detail_box if is_instance_valid(person_detail_box) else body
+	UI.porcelain_label(target, "当面赠礼", Rect2(538, 474, 540, 24), 16)
 	var picker := OptionButton.new()
 	picker.position = Vector2(538, 504)
 	picker.size = Vector2(410, 41)
@@ -781,16 +865,16 @@ func _gift_controls() -> void:
 		var gain := GameSession.bonds.gift_value(selected, id)
 		picker.add_item("%s  ×%d  ·  好感 +%d" % [Trade.item(id)["name"], GameSession.trade.quantity(id), gain])
 		picker.set_item_metadata(picker.item_count - 1, id)
-	body.add_child(picker)
+	target.add_child(picker)
 	if picker.item_count == 0:
 		picker.add_item("背包里还没有礼物")
 		picker.disabled = true
 	picker.select(0)
-	var gift := UI.glass_button(body, "送出", Rect2(960, 504, 125, 41), func() -> void:
+	var gift := UI.glass_button(target, "送出", Rect2(960, 504, 125, 41), func() -> void:
 		var id: String = picker.get_selected_metadata()
 		if GameSession.give_bond_gift(selected, id):
 			gift_reaction = true
-			_draw(true)
+			_draw(false, true)
 	, true)
 	gift.disabled = picker.disabled or int(GameSession.bonds.points.get(selected, 0)) >= Bonds.MAX_POINTS
 
@@ -842,33 +926,10 @@ func _next_line() -> void:
 	reader.queue_free()
 	_draw(true)
 
-func _exit_tree() -> void:
-	if is_instance_valid(chat_client):
-		chat_client.cancel()
-
-func _open_ai_settings() -> void:
-	if is_instance_valid(ai_modal):
-		return
-	var host: Control = get_parent() as Control
-	if not is_instance_valid(host):
-		host = self
-	ai_modal = AiSettingsPanel.open_in(host, func() -> void:
-		ai_modal = null
-		if is_instance_valid(chat_status):
-			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击右上角「接口设置」填入 API Key。"
-	)
-
 func has_sub_modal() -> bool:
-	return is_instance_valid(ai_modal) or is_instance_valid(chat_box) or is_instance_valid(reader)
+	return is_instance_valid(reader)
 
 func handle_cancel() -> bool:
-	if is_instance_valid(ai_modal):
-		ai_modal.close()
-		ai_modal = null
-		return true
-	if is_instance_valid(chat_box):
-		_close_ai_chat()
-		return true
 	if is_instance_valid(reader):
 		remove_child(reader)
 		reader.queue_free()
@@ -876,198 +937,3 @@ func handle_cancel() -> bool:
 		_draw(true)
 		return true
 	return false
-
-func _open_ai_chat() -> void:
-	if is_instance_valid(chat_box):
-		return
-	if not is_instance_valid(chat_client):
-		chat_client = AiChatClient.new()
-		chat_client.replied.connect(_on_ai_replied)
-		chat_client.failed.connect(_on_ai_failed)
-		add_child(chat_client)
-	if is_instance_valid(body):
-		remove_child(body)
-		body.queue_free()
-		body = null
-
-	var person := Bonds.person(selected)
-	var cname := str(person.get("name", selected))
-	chat_emotion = "neutral"
-
-	chat_box = UI.glass(self, Rect2(26, 82, 1062, 483), true, 15)
-	chat_box.z_index = 1
-	chat_box.add_theme_stylebox_override("panel", UI.style(Color("edf6f4"), UI.GLASS_EDGE, 15, 1, 0.09))
-
-	chat_stage = Stage.new()
-	var area := Rect2(16, 12, 265, 456)
-	chat_stage.setup(chat_box, null, [area, area], false)
-	_refresh_chat_portrait()
-
-	UI.porcelain_label(chat_box, "%s  ·  自由对话" % cname, Rect2(301, 18, 360, 34), 22)
-	chat_relation = UI.porcelain_label(chat_box, "", Rect2(301, 52, 420, 24), 14, UI.SOFT_INK)
-	_refresh_chat_relation()
-	UI.glass_button(chat_box, "接口设置", Rect2(746, 20, 134, 34), _open_ai_settings)
-	UI.glass_button(chat_box, "返回档案", Rect2(890, 20, 140, 34), _close_ai_chat)
-
-	var log_frame := UI.glass(chat_box, Rect2(301, 84, 729, 294), false, 12)
-	chat_log = RichTextLabel.new()
-	chat_log.bbcode_enabled = true
-	chat_log.scroll_following = true
-	chat_log.selection_enabled = true
-	chat_log.position = Vector2(14, 10)
-	chat_log.size = Vector2(701, 274)
-	chat_log.add_theme_color_override("default_color", UI.INK)
-	chat_log.add_theme_font_size_override("normal_font_size", 15)
-	log_frame.add_child(chat_log)
-
-	chat_status = UI.porcelain_label(chat_box, "", Rect2(301, 384, 729, 22), 13, UI.SOFT_INK)
-	if not AiConfig.is_configured():
-		chat_status.text = "尚未配置 API Key，请先点击右上角「接口设置」填入密钥与接口地址。"
-	else:
-		chat_status.text = "当前模型：%s · 对话将结合人设与关系网实时影响好感度" % str(AiConfig.load_config().get("model", ""))
-
-	chat_input = LineEdit.new()
-	chat_input.position = Vector2(301, 412)
-	chat_input.size = Vector2(582, 42)
-	chat_input.placeholder_text = "输入你想对%s说的话（回车发送）…" % cname
-	chat_input.add_theme_stylebox_override("normal", UI.style(UI.PORCELAIN, UI.GLASS_EDGE, 10))
-	chat_input.add_theme_stylebox_override("focus", UI.style(UI.PORCELAIN, UI.MINT, 10, 2))
-	chat_input.add_theme_color_override("font_color", UI.INK)
-	chat_input.add_theme_color_override("font_placeholder_color", UI.SOFT_INK)
-	chat_input.add_theme_font_size_override("font_size", 15)
-	chat_input.text_submitted.connect(func(_t: String) -> void: _send_ai_chat())
-	chat_box.add_child(chat_input)
-
-	chat_send_btn = UI.glass_button(chat_box, "发送", Rect2(896, 412, 134, 42), _send_ai_chat, true)
-	_populate_chat_log(cname)
-	chat_input.grab_focus()
-
-func _close_ai_chat() -> void:
-	if is_instance_valid(chat_client):
-		chat_client.cancel()
-	if is_instance_valid(chat_box):
-		remove_child(chat_box)
-		chat_box.queue_free()
-		chat_box = null
-	_draw(true)
-
-func _refresh_chat_portrait() -> void:
-	if not is_instance_valid(chat_stage):
-		return
-	var cast := Bonds.person(selected)
-	var cname := str(cast.get("name", ""))
-	var texture := Art.get_portrait_for_line(
-		cname, "", Bonds.is_night_contact(selected), "", "",
-		selected, chat_emotion, str(cast.get("portrait", ""))
-	)
-	chat_stage.show_speaker(cname, texture, chat_emotion, selected, 1)
-
-func _refresh_chat_relation() -> void:
-	if not is_instance_valid(chat_relation):
-		return
-	var pts: int = GameSession.bonds.points.get(selected, 0)
-	chat_relation.text = "%s  ·  %s  /  当前好感 %+d" % [GameSession.bonds.relation_label(selected), GameSession.bonds.relation_tier_name(selected), pts]
-	chat_relation.add_theme_color_override("font_color", Color("c94a4a") if pts < 0 else UI.SOFT_INK)
-
-func _populate_chat_log(cname: String) -> void:
-	if not is_instance_valid(chat_log):
-		return
-	chat_log.clear()
-	var history := GameSession.bonds.get_chat(selected)
-	if history.is_empty():
-		var persona_info := AiChatClient.persona(selected)
-		var hint := str(persona_info.get("speech_style", ""))
-		chat_log.append_text("[color=#55707a]（自由对话已连接 · %s：%s）[/color]\n" % [cname, hint if not hint.is_empty() else "可自由输入台词。"])
-		return
-	for turn in history:
-		if not (turn is Dictionary):
-			continue
-		var role := str(turn.get("role", "user"))
-		var text := str(turn.get("content", ""))
-		if role == "user":
-			chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % text)
-		else:
-			chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, text])
-
-func _send_ai_chat() -> void:
-	if not is_instance_valid(chat_input) or not is_instance_valid(chat_send_btn):
-		return
-	var text := chat_input.text.strip_edges()
-	if text.is_empty():
-		return
-	if not AiConfig.is_configured():
-		chat_status.text = "尚未填写 API Key，请先点击「接口设置」。"
-		_open_ai_settings()
-		return
-	var cname := str(Bonds.person(selected).get("name", selected))
-	var history := GameSession.bonds.get_chat(selected)
-	var ctx := {
-		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
-		"time_label": "深夜" if Bonds.is_night_contact(selected) else "学园时段",
-		"weather_label": "清朗",
-		"relation": GameSession.bonds.relation_label(selected),
-		"points": GameSession.bonds.points.get(selected, 0),
-		"social_context": GameSession.bonds.build_ai_social_context(selected),
-	}
-	chat_input.set_meta("pending_user_text", text)
-	chat_input.text = ""
-	chat_input.editable = false
-	chat_send_btn.disabled = true
-	chat_status.text = "正在等待 %s 回应…" % cname
-	chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % text)
-	var err: Error = chat_client.send_message(selected, text, ctx, history)
-	if err != OK:
-		_on_ai_failed("请求发送失败 (%s)" % error_string(err))
-
-func _on_ai_replied(result: Dictionary) -> void:
-	if not is_instance_valid(chat_box):
-		return
-	var cname := str(Bonds.person(selected).get("name", selected))
-	var user_text := str(chat_input.get_meta("pending_user_text", "")) if is_instance_valid(chat_input) else ""
-	var reply := str(result.get("reply", "……"))
-	var emo := str(result.get("emotion", "neutral"))
-	var delta := int(result.get("affection_delta", 0))
-	var intent := str(result.get("intent", "normal"))
-	var reason := str(result.get("reason", ""))
-
-	if not user_text.is_empty():
-		GameSession.bonds.append_chat(selected, "user", user_text)
-	GameSession.bonds.append_chat(selected, "assistant", reply)
-	if delta != 0:
-		GameSession.adjust_bond_points(selected, delta, reason)
-
-	chat_emotion = emo
-	_refresh_chat_portrait()
-	_refresh_chat_relation()
-
-	chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, reply])
-	if delta > 0:
-		chat_log.append_text("[color=#2d8f6f]  ▲ 好感 +%d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "交谈顺利"])
-	elif delta < 0:
-		chat_log.append_text("[color=#c94a4a]  ▼ 好感 %d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "触及忌讳"])
-
-	var hostile_ambush: bool = (intent == "ambush") or (delta < 0 and GameSession.bonds.is_hostile(selected) and GameSession.bonds.is_ambush_ready(selected))
-	if hostile_ambush:
-		chat_status.text = "⚠ 对方杀意已起，准备迎战！"
-		var target_id := selected
-		await get_tree().create_timer(0.85).timeout
-		if is_instance_valid(self) and is_inside_tree():
-			ambush_requested.emit(target_id, reply)
-		return
-
-	chat_status.text = "情绪：%s · 好感 %+d" % [emo, GameSession.bonds.points.get(selected, 0)]
-	if is_instance_valid(chat_input):
-		chat_input.editable = true
-		chat_input.grab_focus()
-	if is_instance_valid(chat_send_btn):
-		chat_send_btn.disabled = false
-
-func _on_ai_failed(message: String) -> void:
-	if not is_instance_valid(chat_box):
-		return
-	chat_status.text = "连接异常：" + message
-	chat_log.append_text("[color=#c94a4a]（通讯中断：%s）[/color]\n" % message)
-	if is_instance_valid(chat_input):
-		chat_input.editable = true
-	if is_instance_valid(chat_send_btn):
-		chat_send_btn.disabled = false
