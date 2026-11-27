@@ -31,11 +31,11 @@ func trigger_ambush(character_id: String, custom_opener: String = "", player: Ch
 
 	if tier == "civilian":
 		GameSession.bonds.set_ambush_cooldown(character_id, 180.0)
-		var allied := _find_district_ally(character_id)
+		var allied := _find_social_ally(character_id)
 		if not allied.is_empty():
-			GameSession.adjust_bond_points(allied, -4, cname + "传开了恶评")
+			GameSession.adjust_bond_points(allied, -4, cname + "传开了恶评", false)
 		if is_instance_valid(hub):
-			hub.show_toast("%s 彻底翻脸，周边风评下降  ·  「%s」" % [cname, opener.substr(0, 24)], 4.2)
+			hub.show_toast("%s 彻底翻脸，亲友圈风评下降  ·  「%s」" % [cname, opener.substr(0, 24)], 4.2)
 		return true
 
 	if not is_instance_valid(world_root) or not world_root.has_method("start_hostile_ambush"):
@@ -64,7 +64,17 @@ func trigger_ambush(character_id: String, custom_opener: String = "", player: Ch
 		active_attacker_name = ""
 	return ok
 
-func _find_district_ally(exclude_id: String) -> String:
+func _find_social_ally(exclude_id: String) -> String:
+	for f in Bonds.character_friends(exclude_id):
+		if f is Dictionary:
+			var fid := str(f.get("id", ""))
+			if not fid.is_empty() and fid != exclude_id:
+				return fid
+	var fdata := Bonds.faction_of(exclude_id)
+	if not fdata.is_empty():
+		for mid in Bonds.faction_members(str(fdata["id"])):
+			if mid != exclude_id:
+				return mid
 	for id: String in Bonds.all_people():
 		if id == exclude_id:
 			continue
@@ -104,8 +114,14 @@ func finish_ambush(cleared: bool, player: CharacterBody3D) -> void:
 	active_attacker_name = ""
 	if cleared:
 		GameSession.award_exploration_points(18)
+		var note := ""
+		if not attacker_id.is_empty():
+			GameSession.bonds.log_event(attacker_id, GameSession.public_story_day(), 0, "在街头突袭中被久世律击退")
+			var ripples := GameSession.bonds.apply_relation_ripple(attacker_id, -14, GameSession.public_story_day(), "街头交锋落败")
+			if not ripples.is_empty():
+				note = " · 牵动 %d 位相关人物" % ripples.size()
 		if is_instance_valid(hub):
-			hub.show_toast("击退了 %s 的突袭 · 获得 18 探索点，对方暂时退避" % attacker_name, 4.0)
+			hub.show_toast("击退了 %s 的突袭 · 获得 18 探索点%s" % [attacker_name, note], 4.0)
 		return
 	if is_instance_valid(player) and player.health <= 0:
 		var lost := GameSession.apply_ambush_defeat_penalty(attacker_id)

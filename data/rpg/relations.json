@@ -1,0 +1,465 @@
+{
+  "factions": {
+    "tokiwadai": {
+      "id": "tokiwadai",
+      "name": "常盘台中学",
+      "short": "常盘台",
+      "category": "public",
+      "district": 7,
+      "color": "6bc5a8",
+      "leader": "shokuhou_misaki",
+      "summary": "学舍之园内顶尖大小姐名校，重视优雅礼仪与派系均衡，在大霸星祭筹备期备受瞩目。",
+      "allies": ["sakugawa_judgment", "d7_campus"],
+      "rivals": ["kihara_line"]
+    },
+    "sakugawa_judgment": {
+      "id": "sakugawa_judgment",
+      "name": "栅川与风纪177",
+      "short": "风纪177",
+      "category": "public",
+      "district": 15,
+      "color": "63b8c9",
+      "leader": "konori_mii",
+      "summary": "驻守第十五与第七学区街面的学生风纪支部与栅川同伴，日常奔走维护祭典治安。",
+      "allies": ["tokiwadai", "anti_skill", "d7_campus"],
+      "rivals": ["item", "scavenger"]
+    },
+    "d7_campus": {
+      "id": "d7_campus",
+      "name": "第七学区校园与后勤",
+      "short": "七区校园",
+      "category": "public",
+      "district": 7,
+      "color": "75be8c",
+      "leader": "kamijou_touma",
+      "summary": "大霸星祭跑在最前线的普通高中生、外聘教研助手与大会运行委员。",
+      "allies": ["tokiwadai", "sakugawa_judgment", "anti_skill"],
+      "rivals": []
+    },
+    "anti_skill": {
+      "id": "anti_skill",
+      "name": "警备员与教师团",
+      "short": "警备员",
+      "category": "public",
+      "district": 7,
+      "color": "5982b0",
+      "leader": "yomikawa_aiho",
+      "summary": "由教职员志愿组成的学园都市治安防线，对街区安全与学生护卫极为认真。",
+      "allies": ["sakugawa_judgment", "d7_campus", "hospital_court"],
+      "rivals": ["scavenger", "kihara_line", "school"]
+    },
+    "hospital_court": {
+      "id": "hospital_court",
+      "name": "医院疗养庭院",
+      "short": "冥土追魂院",
+      "category": "night",
+      "district": 7,
+      "color": "88adc4",
+      "leader": "heaven_canceller",
+      "summary": "在第七学区医院静养或驻守的一角，对外表冷硬，内部却把守护病患安宁放在首位。",
+      "allies": ["anti_skill", "group"],
+      "rivals": ["kihara_line", "school"]
+    },
+    "item": {
+      "id": "item",
+      "name": "ITEM",
+      "short": "ITEM",
+      "category": "night",
+      "district": 15,
+      "color": "c4738e",
+      "leader": "mugino_shizuri",
+      "summary": "以第十五学区外围为活动轴心的四人精锐小队与联络人，行事果断且极重内部利益。",
+      "allies": [],
+      "rivals": ["school", "scavenger", "sakugawa_judgment"]
+    },
+    "school": {
+      "id": "school",
+      "name": "SCHOOL",
+      "short": "SCHOOL",
+      "category": "night",
+      "district": 18,
+      "color": "c99b52",
+      "leader": "kakine_teitoku",
+      "summary": "活跃于第十八与第三学区夜色间的冷峻小队，盯紧更高层情报与筹码交易。",
+      "allies": [],
+      "rivals": ["item", "hospital_court", "anti_skill"]
+    },
+    "group": {
+      "id": "group",
+      "name": "GROUP",
+      "short": "GROUP",
+      "category": "night",
+      "district": 7,
+      "color": "7d8fb8",
+      "leader": "tsuchimikado_motoharu",
+      "summary": "各自藏着盘算、却不得不互相照应的隐秘协调线，常在第七与十八学区夜巷碰头。",
+      "allies": ["hospital_court"],
+      "rivals": ["block", "member"]
+    },
+    "scavenger": {
+      "id": "scavenger",
+      "name": "食尸部队",
+      "short": "食尸部队",
+      "category": "night",
+      "district": 11,
+      "color": "b06f5d",
+      "leader": "iizumi_rita",
+      "summary": "盘踞第十一学区南侧货柜的年轻四人小队，队内默契十足，对外防备心极强。",
+      "allies": [],
+      "rivals": ["item", "anti_skill", "sakugawa_judgment"]
+    },
+    "kihara_line": {
+      "id": "kihara_line",
+      "name": "猎犬与研究深线",
+      "short": "研究深线",
+      "category": "night",
+      "district": 3,
+      "color": "9c6473",
+      "leader": "kihara_gensei",
+      "summary": "盘桓于第三学区实验外廊的危险科研派系与战术收尾队，只以实验结果衡量一切。",
+      "allies": [],
+      "rivals": ["hospital_court", "tokiwadai", "anti_skill"]
+    },
+    "member": {
+      "id": "member",
+      "name": "MEMBER",
+      "short": "MEMBER",
+      "category": "night",
+      "district": 3,
+      "color": "6f8a96",
+      "leader": "professor_member",
+      "summary": "驻扎在第三与十一学区边缘的精密技术系小队，崇尚精确算计与远程控场。",
+      "allies": [],
+      "rivals": ["group", "school"]
+    },
+    "block": {
+      "id": "block",
+      "name": "BLOCK",
+      "short": "BLOCK",
+      "category": "night",
+      "district": 11,
+      "color": "757d8a",
+      "leader": "saku_tatsuhiko",
+      "summary": "盯着第十一学区夜间港湾调度与防线的冷硬外围行动线。",
+      "allies": [],
+      "rivals": ["group", "anti_skill"]
+    }
+  },
+  "characters": {
+    "shiramine_shiori": {
+      "faction_id": "d7_campus",
+      "title": "风速测绘助手",
+      "traits": [{"label": "严谨", "level": 2}, {"label": "诚实", "level": 2}, {"label": "温和", "level": 1}],
+      "friends": [{"id": "aihara", "tag": "实验协勤"}, {"id": "tsuchimikado_maika", "tag": "学区联络"}, {"id": "uiharu_kazari", "tag": "资料交换"}],
+      "rivals": [{"id": "baba_yoshio", "tag": "设备扰流"}]
+    },
+    "misaka_mikoto": {
+      "faction_id": "tokiwadai",
+      "title": "超电磁炮",
+      "traits": [{"label": "直爽", "level": 2}, {"label": "正义感", "level": 2}, {"label": "傲娇", "level": 1}],
+      "friends": [{"id": "shirai_kuroko", "tag": "室友兼学妹"}, {"id": "saten_ruiko", "tag": "街区好友"}, {"id": "uiharu_kazari", "tag": "可靠后辈"}, {"id": "kamijou_touma", "tag": "冤家熟识"}],
+      "rivals": [{"id": "shokuhou_misaki", "tag": "派系对手"}, {"id": "mugino_shizuri", "tag": "立场敌对"}, {"id": "kihara_gensei", "tag": "深恶痛绝"}]
+    },
+    "saten_ruiko": {
+      "faction_id": "sakugawa_judgment",
+      "title": "都市传说通",
+      "traits": [{"label": "开朗", "level": 2}, {"label": "好奇心", "level": 2}, {"label": "重情义", "level": 1}],
+      "friends": [{"id": "uiharu_kazari", "tag": "挚友"}, {"id": "misaka_mikoto", "tag": "憧憬的学姐"}, {"id": "frenda_seivelun", "tag": "鲭鱼罐头同好"}],
+      "rivals": [{"id": "iizumi_rita", "tag": "街头忌惮"}]
+    },
+    "uiharu_kazari": {
+      "faction_id": "sakugawa_judgment",
+      "title": "风纪信息官",
+      "traits": [{"label": "恪职", "level": 2}, {"label": "温柔", "level": 2}, {"label": "执着", "level": 1}],
+      "friends": [{"id": "saten_ruiko", "tag": "挚友"}, {"id": "shirai_kuroko", "tag": "支部搭档"}, {"id": "konori_mii", "tag": "尊敬的前辈"}, {"id": "misaka_mikoto", "tag": "常盘台学姐"}],
+      "rivals": [{"id": "kakine_teitoku", "tag": "危及支部"}]
+    },
+    "tsuchimikado_maika": {
+      "faction_id": "d7_campus",
+      "title": "缭乱家政研修生",
+      "traits": [{"label": "麻利", "level": 2}, {"label": "护兄", "level": 2}, {"label": "礼貌", "level": 1}],
+      "friends": [{"id": "tsuchimikado_motoharu", "tag": "义兄"}, {"id": "kamijou_touma", "tag": "邻居熟人"}, {"id": "shiramine_shiori", "tag": "外围照应"}],
+      "rivals": []
+    },
+    "aihara": {
+      "faction_id": "d7_campus",
+      "title": "二日站教具助手",
+      "traits": [{"label": "稳重", "level": 2}, {"label": "务实", "level": 2}],
+      "friends": [{"id": "shiramine_shiori", "tag": "外聘搭档"}, {"id": "tsukuyomi_komoe", "tag": "教具对接"}],
+      "rivals": [{"id": "saku_tatsuhiko", "tag": "货运摩擦"}]
+    },
+    "fukiyose_seiri": {
+      "faction_id": "d7_campus",
+      "title": "运行委班长",
+      "traits": [{"label": "严谨", "level": 2}, {"label": "责任感", "level": 2}, {"label": "严厉", "level": 1}],
+      "friends": [{"id": "kamijou_touma", "tag": "同班班长"}, {"id": "tsukuyomi_komoe", "tag": "敬爱班主任"}, {"id": "konori_mii", "tag": "治安协同"}],
+      "rivals": []
+    },
+    "kamijou_touma": {
+      "faction_id": "d7_campus",
+      "title": "幻想杀手",
+      "traits": [{"label": "热血", "level": 2}, {"label": "倔强", "level": 2}, {"label": "省钱达人", "level": 1}],
+      "friends": [{"id": "index_librorum", "tag": "同住搭档"}, {"id": "tsuchimikado_motoharu", "tag": "损友"}, {"id": "fukiyose_seiri", "tag": "严厉班长"}, {"id": "misaka_mikoto", "tag": "电击熟人"}],
+      "rivals": [{"id": "accelerator", "tag": "复杂宿缘"}, {"id": "kihara_amata", "tag": "反感冷血"}]
+    },
+    "index_librorum": {
+      "faction_id": "d7_campus",
+      "title": "银发修女",
+      "traits": [{"label": "坦率", "level": 2}, {"label": "贪吃", "level": 2}, {"label": "护短", "level": 1}],
+      "friends": [{"id": "kamijou_touma", "tag": "最信任的人"}, {"id": "tsukuyomi_komoe", "tag": "热茶照顾"}],
+      "rivals": []
+    },
+    "shokuhou_misaki": {
+      "faction_id": "tokiwadai",
+      "title": "常盘台女王",
+      "traits": [{"label": "城府", "level": 2}, {"label": "护短", "level": 2}, {"label": "傲矜", "level": 1}],
+      "friends": [{"id": "hokaze_junko", "tag": "左右手"}, {"id": "kongou_mitsuko", "tag": "礼节交好"}],
+      "rivals": [{"id": "misaka_mikoto", "tag": "劲敌对手"}, {"id": "kihara_gensei", "tag": "死敌警惕"}, {"id": "kouzaku_mitori", "tag": "暗影对手"}]
+    },
+    "kongou_mitsuko": {
+      "faction_id": "tokiwadai",
+      "title": "航空世家大小姐",
+      "traits": [{"label": "体面", "level": 2}, {"label": "直率", "level": 1}, {"label": "重义气", "level": 2}],
+      "friends": [{"id": "wannai_kinuho", "tag": "挚友"}, {"id": "awatsuki_maaya", "tag": "挚友"}, {"id": "misaka_mikoto", "tag": "敬佩的前辈"}],
+      "rivals": [{"id": "baba_yoshio", "tag": "曾遭卑劣伏击"}]
+    },
+    "sogiita_gunha": {
+      "faction_id": "d7_campus",
+      "title": "第七位原石",
+      "traits": [{"label": "热血", "level": 2}, {"label": "单纯", "level": 2}, {"label": "胆识", "level": 2}],
+      "friends": [{"id": "kamijou_touma", "tag": "气味相投"}],
+      "rivals": [{"id": "misaka_mikoto", "tag": "誓词拉扯"}]
+    },
+    "yomikawa_aiho": {
+      "faction_id": "anti_skill",
+      "title": "警备员教官",
+      "traits": [{"label": "慈爱", "level": 2}, {"label": "正直", "level": 2}, {"label": "威严", "level": 1}],
+      "friends": [{"id": "tessou_tsuzuri", "tag": "搭档后辈"}, {"id": "tsukuyomi_komoe", "tag": "挚友兼室友"}, {"id": "accelerator", "tag": "放心不下的少年"}, {"id": "last_order", "tag": "守护对象"}],
+      "rivals": [{"id": "kihara_amata", "tag": "追缉恶徒"}]
+    },
+    "tessou_tsuzuri": {
+      "faction_id": "anti_skill",
+      "title": "执勤警备员",
+      "traits": [{"label": "认真", "level": 2}, {"label": "胆小却尽责", "level": 1}, {"label": "善良", "level": 2}],
+      "friends": [{"id": "yomikawa_aiho", "tag": "尊敬的前辈"}, {"id": "konori_mii", "tag": "治安协勤"}],
+      "rivals": [{"id": "iizumi_rita", "tag": "夜间滋事者"}]
+    },
+    "tsukuyomi_komoe": {
+      "faction_id": "anti_skill",
+      "title": "娇小班主任",
+      "traits": [{"label": "包容", "level": 2}, {"label": "热心", "level": 2}, {"label": "博学", "level": 1}],
+      "friends": [{"id": "yomikawa_aiho", "tag": "挚友"}, {"id": "kamijou_touma", "tag": "操心学生"}, {"id": "fukiyose_seiri", "tag": "得力班长"}],
+      "rivals": []
+    },
+    "konori_mii": {
+      "faction_id": "sakugawa_judgment",
+      "title": "177支部长",
+      "traits": [{"label": "稳重", "level": 2}, {"label": "干练", "level": 2}, {"label": "护短", "level": 1}],
+      "friends": [{"id": "shirai_kuroko", "tag": "得力后辈"}, {"id": "uiharu_kazari", "tag": "支部中坚"}, {"id": "tessou_tsuzuri", "tag": "警备联防"}],
+      "rivals": []
+    },
+    "hokaze_junko": {
+      "faction_id": "tokiwadai",
+      "title": "派阀二号位",
+      "traits": [{"label": "优雅", "level": 2}, {"label": "忠义", "level": 2}, {"label": "刚直", "level": 1}],
+      "friends": [{"id": "shokuhou_misaki", "tag": "誓死追随"}, {"id": "misaka_mikoto", "tag": "敬重相惜"}],
+      "rivals": [{"id": "kouzaku_mitori", "tag": "敌对暗线"}]
+    },
+    "wannai_kinuho": {
+      "faction_id": "tokiwadai",
+      "title": "水流操作优等生",
+      "traits": [{"label": "端庄", "level": 2}, {"label": "重情义", "level": 2}],
+      "friends": [{"id": "kongou_mitsuko", "tag": "挚友"}, {"id": "awatsuki_maaya", "tag": "搭档挚友"}, {"id": "misaka_mikoto", "tag": "信赖的前辈"}],
+      "rivals": []
+    },
+    "awatsuki_maaya": {
+      "faction_id": "tokiwadai",
+      "title": "浮力操控优等生",
+      "traits": [{"label": "明快", "level": 2}, {"label": "体贴", "level": 2}],
+      "friends": [{"id": "kongou_mitsuko", "tag": "挚友"}, {"id": "wannai_kinuho", "tag": "搭档挚友"}, {"id": "misaka_mikoto", "tag": "信赖的前辈"}],
+      "rivals": []
+    },
+    "mugino_shizuri": {
+      "faction_id": "item",
+      "title": "原子崩坏",
+      "traits": [{"label": "暴烈", "level": 2}, {"label": "支配欲", "level": 2}, {"label": "孤傲", "level": 1}],
+      "friends": [{"id": "kinuhata_saiai", "tag": "小队战力"}, {"id": "takitsubo_rikou", "tag": "小队核心"}],
+      "rivals": [{"id": "kakine_teitoku", "tag": "派系血仇"}, {"id": "misaka_mikoto", "tag": "旧日交手"}, {"id": "hamazura_shiage", "tag": "嫌弃外围"}]
+    },
+    "kinuhata_saiai": {
+      "faction_id": "item",
+      "title": "氮气装甲",
+      "traits": [{"label": "冷静", "level": 2}, {"label": "毒舌", "level": 1}, {"label": "护短", "level": 1}],
+      "friends": [{"id": "takitsubo_rikou", "tag": "信赖同伴"}, {"id": "frenda_seivelun", "tag": "小队同伴"}, {"id": "mugino_shizuri", "tag": "队长"}],
+      "rivals": [{"id": "measure_heart", "tag": "对手侦察"}]
+    },
+    "takitsubo_rikou": {
+      "faction_id": "item",
+      "title": "能力追踪者",
+      "traits": [{"label": "安静", "level": 2}, {"label": "敏感", "level": 1}, {"label": "重情", "level": 2}],
+      "friends": [{"id": "hamazura_shiage", "tag": "最在乎的人"}, {"id": "kinuhata_saiai", "tag": "贴身照应"}, {"id": "frenda_seivelun", "tag": "同伴"}],
+      "rivals": []
+    },
+    "frenda_seivelun": {
+      "faction_id": "item",
+      "title": "爆破奇兵",
+      "traits": [{"label": "狡黠", "level": 2}, {"label": "话多", "level": 1}, {"label": "爱美", "level": 1}],
+      "friends": [{"id": "saten_ruiko", "tag": "日常友伴"}, {"id": "kinuhata_saiai", "tag": "同队同伴"}, {"id": "takitsubo_rikou", "tag": "同队同伴"}],
+      "rivals": [{"id": "yumiya_rakko", "tag": "冷眼对手"}]
+    },
+    "hamazura_shiage": {
+      "faction_id": "item",
+      "title": "夜间跑腿人",
+      "traits": [{"label": "狡猾", "level": 1}, {"label": "骨气", "level": 2}, {"label": "重情义", "level": 2}],
+      "friends": [{"id": "takitsubo_rikou", "tag": "拼命守护"}, {"id": "frenda_seivelun", "tag": "熟识"}],
+      "rivals": [{"id": "mugino_shizuri", "tag": "极度忌惮"}, {"id": "accelerator", "tag": "不敢招惹"}]
+    },
+    "hanano_choubi": {
+      "faction_id": "item",
+      "title": "外围联络员",
+      "traits": [{"label": "谨言", "level": 2}, {"label": "精明", "level": 1}],
+      "friends": [{"id": "hamazura_shiage", "tag": "同线熟人"}, {"id": "frenda_seivelun", "tag": "情报对接"}],
+      "rivals": [{"id": "iizumi_rita", "tag": "货场竞夺"}]
+    },
+    "kakine_teitoku": {
+      "faction_id": "school",
+      "title": "未元物质",
+      "traits": [{"label": "冷傲", "level": 2}, {"label": "野心", "level": 2}, {"label": "残忍", "level": 1}],
+      "friends": [{"id": "measure_heart", "tag": "小队筹码手"}, {"id": "yobou_banka", "tag": "小队观测"}],
+      "rivals": [{"id": "accelerator", "tag": "死敌执念"}, {"id": "mugino_shizuri", "tag": "派系死敌"}]
+    },
+    "measure_heart": {
+      "faction_id": "school",
+      "title": "心理定规",
+      "traits": [{"label": "算计", "level": 2}, {"label": "敏锐", "level": 2}],
+      "friends": [{"id": "kakine_teitoku", "tag": "小队首领"}, {"id": "yumiya_rakko", "tag": "同行同伴"}],
+      "rivals": [{"id": "kinuhata_saiai", "tag": "情报敌对"}, {"id": "shokuhou_misaki", "tag": "精神系避忌"}]
+    },
+    "yumiya_rakko": {
+      "faction_id": "school",
+      "title": "夜间狙击手",
+      "traits": [{"label": "天真", "level": 1}, {"label": "偏执", "level": 2}, {"label": "好交友", "level": 1}],
+      "friends": [{"id": "measure_heart", "tag": "搭档同伴"}],
+      "rivals": [{"id": "frenda_seivelun", "tag": "目标对手"}]
+    },
+    "yobou_banka": {
+      "faction_id": "school",
+      "title": "光学观测员",
+      "traits": [{"label": "冷静", "level": 2}, {"label": "理性", "level": 2}],
+      "friends": [{"id": "kakine_teitoku", "tag": "小队协作"}],
+      "rivals": [{"id": "professor_member", "tag": "技术对立"}]
+    },
+    "accelerator": {
+      "faction_id": "hospital_court",
+      "title": "夜间最强",
+      "traits": [{"label": "冷峻", "level": 2}, {"label": "护短", "level": 2}, {"label": "毒舌", "level": 1}],
+      "friends": [{"id": "last_order", "tag": "拼死守护"}, {"id": "heaven_canceller", "tag": "救命医师"}, {"id": "yomikawa_aiho", "tag": "借住监护"}],
+      "rivals": [{"id": "kihara_amata", "tag": "不共戴天"}, {"id": "kakine_teitoku", "tag": "挑衅死敌"}]
+    },
+    "last_order": {
+      "faction_id": "hospital_court",
+      "title": "御坂网络中枢",
+      "traits": [{"label": "天真", "level": 2}, {"label": "粘人", "level": 2}, {"label": "乐观", "level": 1}],
+      "friends": [{"id": "accelerator", "tag": "最依赖的人"}, {"id": "heaven_canceller", "tag": "温柔医生"}, {"id": "yomikawa_aiho", "tag": "温柔大姐姐"}, {"id": "misaka_mikoto", "tag": "血缘姐姐"}],
+      "rivals": [{"id": "kihara_amata", "tag": "极度害怕"}]
+    },
+    "shirai_kuroko": {
+      "faction_id": "tokiwadai",
+      "title": "空间移动风纪",
+      "traits": [{"label": "忠于职守", "level": 2}, {"label": "崇拜姐姐", "level": 2}, {"label": "骄傲", "level": 1}],
+      "friends": [{"id": "misaka_mikoto", "tag": "敬爱的姐姐大人"}, {"id": "uiharu_kazari", "tag": "铁杆搭档"}, {"id": "konori_mii", "tag": "尊敬的前辈"}],
+      "rivals": [{"id": "musujime_awaki", "tag": "同系宿敌"}, {"id": "kamijou_touma", "tag": "单方敌意"}]
+    },
+    "heaven_canceller": {
+      "faction_id": "hospital_court",
+      "title": "冥土追魂",
+      "traits": [{"label": "仁心", "level": 2}, {"label": "沉稳", "level": 2}, {"label": "慈祥", "level": 2}],
+      "friends": [{"id": "accelerator", "tag": "患者与少年"}, {"id": "last_order", "tag": "看护患儿"}, {"id": "shirai_kuroko", "tag": "住院学生"}],
+      "rivals": [{"id": "kihara_gensei", "tag": "道不同"}]
+    },
+    "tsuchimikado_motoharu": {
+      "faction_id": "group",
+      "title": "多重密探",
+      "traits": [{"label": "圆滑", "level": 2}, {"label": "算计", "level": 2}, {"label": "妹控", "level": 2}],
+      "friends": [{"id": "tsuchimikado_maika", "tag": "疼爱义妹"}, {"id": "kamijou_touma", "tag": "生死损友"}, {"id": "accelerator", "tag": "同一战线"}],
+      "rivals": [{"id": "saku_tatsuhiko", "tag": "夜间排查"}]
+    },
+    "musujime_awaki": {
+      "faction_id": "group",
+      "title": "坐标移动",
+      "traits": [{"label": "警惕", "level": 2}, {"label": "敏感", "level": 1}, {"label": "外冷内善", "level": 1}],
+      "friends": [{"id": "tsuchimikado_motoharu", "tag": "夜间同伴"}],
+      "rivals": [{"id": "shirai_kuroko", "tag": "旧日交锋"}, {"id": "kihara_amata", "tag": "深怀戒备"}]
+    },
+    "iizumi_rita": {
+      "faction_id": "scavenger",
+      "title": "食尸部队长",
+      "traits": [{"label": "矜持", "level": 2}, {"label": "团队意识", "level": 2}, {"label": "狡猾", "level": 1}],
+      "friends": [{"id": "seike_taroumaru", "tag": "小队前锋"}, {"id": "yakumaru_itsuki", "tag": "小队药剂"}, {"id": "sakuragi_naruha", "tag": "小队近战"}],
+      "rivals": [{"id": "accelerator", "tag": "曾遭碾压畏惧"}, {"id": "tessou_tsuzuri", "tag": "治安对手"}]
+    },
+    "seike_taroumaru": {
+      "faction_id": "scavenger",
+      "title": "摩擦操控手",
+      "traits": [{"label": "讲究", "level": 1}, {"label": "直爽", "level": 2}],
+      "friends": [{"id": "iizumi_rita", "tag": "队长"}, {"id": "yakumaru_itsuki", "tag": "小队同伴"}, {"id": "sakuragi_naruha", "tag": "小队同伴"}],
+      "rivals": []
+    },
+    "yakumaru_itsuki": {
+      "faction_id": "scavenger",
+      "title": "液比控制员",
+      "traits": [{"label": "严谨", "level": 2}, {"label": "冷静", "level": 1}],
+      "friends": [{"id": "iizumi_rita", "tag": "队长"}, {"id": "seike_taroumaru", "tag": "小队同伴"}, {"id": "sakuragi_naruha", "tag": "小队同伴"}],
+      "rivals": []
+    },
+    "sakuragi_naruha": {
+      "faction_id": "scavenger",
+      "title": "折纸突击手",
+      "traits": [{"label": "好胜", "level": 2}, {"label": "细腻", "level": 1}],
+      "friends": [{"id": "iizumi_rita", "tag": "队长"}, {"id": "seike_taroumaru", "tag": "小队同伴"}, {"id": "yakumaru_itsuki", "tag": "小队同伴"}],
+      "rivals": []
+    },
+    "kihara_amata": {
+      "faction_id": "kihara_line",
+      "title": "猎犬部队长",
+      "traits": [{"label": "冷酷", "level": 2}, {"label": "实用主义", "level": 2}, {"label": "暴戾", "level": 2}],
+      "friends": [{"id": "kihara_gensei", "tag": "同系研究"}],
+      "rivals": [{"id": "accelerator", "tag": "宿敌"}, {"id": "yomikawa_aiho", "tag": "被重点追查"}]
+    },
+    "kihara_gensei": {
+      "faction_id": "kihara_line",
+      "title": "深线老研究员",
+      "traits": [{"label": "伪善", "level": 2}, {"label": "狂执", "level": 2}, {"label": "城府", "level": 2}],
+      "friends": [{"id": "kihara_amata", "tag": "木原派系"}, {"id": "kouzaku_mitori", "tag": "利用协作"}],
+      "rivals": [{"id": "shokuhou_misaki", "tag": "宿敌交锋"}, {"id": "misaka_mikoto", "tag": "危险研究目标"}, {"id": "heaven_canceller", "tag": "理念决裂"}]
+    },
+    "kouzaku_mitori": {
+      "faction_id": "kihara_line",
+      "title": "水岸暗影操作者",
+      "traits": [{"label": "阴郁", "level": 2}, {"label": "执念", "level": 2}, {"label": "寡言", "level": 1}],
+      "friends": [{"id": "kihara_gensei", "tag": "同线共谋"}],
+      "rivals": [{"id": "shokuhou_misaki", "tag": "宿敌"}, {"id": "hokaze_junko", "tag": "敌对"}]
+    },
+    "professor_member": {
+      "faction_id": "member",
+      "title": "美学算计者",
+      "traits": [{"label": "洁癖", "level": 2}, {"label": "精密", "level": 2}, {"label": "傲慢", "level": 1}],
+      "friends": [{"id": "baba_yoshio", "tag": "部下操纵"}],
+      "rivals": [{"id": "yobou_banka", "tag": "小队冲突"}, {"id": "tsuchimikado_motoharu", "tag": "情报对立"}]
+    },
+    "baba_yoshio": {
+      "faction_id": "member",
+      "title": "机器操作手",
+      "traits": [{"label": "狡诈", "level": 2}, {"label": "怯懦", "level": 2}, {"label": "记仇", "level": 1}],
+      "friends": [{"id": "professor_member", "tag": "上峰指令"}],
+      "rivals": [{"id": "kongou_mitsuko", "tag": "怀恨算计"}, {"id": "misaka_mikoto", "tag": "深怀忌惮"}]
+    },
+    "saku_tatsuhiko": {
+      "faction_id": "block",
+      "title": "夜间港湾队长",
+      "traits": [{"label": "强硬", "level": 2}, {"label": "疑心重", "level": 2}],
+      "friends": [],
+      "rivals": [{"id": "tsuchimikado_motoharu", "tag": "拦截对手"}, {"id": "aihara", "tag": "物流摩擦"}]
+    }
+  }
+}

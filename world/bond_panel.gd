@@ -14,9 +14,17 @@ signal ambush_requested(character_id: String, opener: String)
 
 var selected := ""
 var contact := ""
-var active_tab := "public"
+var active_tab := "all"
+var search_query := ""
+var view_mode := "person"
+var selected_faction := ""
+var nav_history: Array[String] = []
+var confirm_break_id := ""
 var gift_reaction := false
 var body: Control
+var roster_list_box: VBoxContainer
+var roster_scroll: ScrollContainer
+var search_edit: LineEdit
 var reader: Panel
 var ai_modal: Control
 var chat_box: Panel
@@ -40,10 +48,12 @@ var daily_conversation := false
 func setup(person_id: String, nearby_id: String, close: Callable) -> void:
 	contact = nearby_id
 	selected = person_id if not person_id.is_empty() else Bonds.catalog()["people"].keys()[0]
-	active_tab = "night" if Bonds.is_night_contact(selected) else "public"
-	UI.porcelain_label(self, "学园羁绊档案", Rect2(28, 19, 250, 42), 27)
-	UI.glass_button(self, "AI 接口", Rect2(834, 24, 126, 34), _open_ai_settings)
-	UI.glass_button(self, "关闭  Esc", Rect2(974, 24, 112, 34), close)
+	active_tab = "all"
+	view_mode = "person"
+	selected_faction = str(Bonds.faction_of(selected).get("id", "tokiwadai"))
+	UI.porcelain_label(self, "学园人物百科", Rect2(28, 16, 176, 40), 26)
+	UI.glass_button(self, "AI 接口", Rect2(834, 20, 126, 34), _open_ai_settings)
+	UI.glass_button(self, "关闭  Esc", Rect2(974, 20, 112, 34), close)
 	_draw(true)
 
 func _draw(focus_left: bool = false) -> void:
@@ -54,69 +64,132 @@ func _draw(focus_left: bool = false) -> void:
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(body)
 	body.size = size
+	roster_list_box = null
+	roster_scroll = null
+	search_edit = null
+
+	var all_count := Bonds.all_people().size()
+	var fac_count := Bonds.factions().size()
+	UI.glass_button(body, "人物档案 (%d)" % all_count, Rect2(212, 20, 148, 34), _switch_view_mode.bind("person"), view_mode == "person")
+	UI.glass_button(body, "势力总览 (%d)" % fac_count, Rect2(370, 20, 148, 34), _switch_view_mode.bind("factions"), view_mode == "factions")
+	if view_mode == "person" and not nav_history.is_empty():
+		UI.glass_button(body, "← 返回", Rect2(528, 20, 92, 34), _go_back_history)
+
+	if view_mode == "factions":
+		_draw_factions_view(focus_left)
+	else:
+		_draw_person_view(focus_left)
+
+func _draw_person_view(focus_left: bool) -> void:
 	var day: int = GameSession.public_story_day()
+	search_edit = LineEdit.new()
+	search_edit.position = Vector2(28, 74)
+	search_edit.size = Vector2(212, 32)
+	search_edit.text = search_query
+	search_edit.placeholder_text = "搜索姓名 / 势力…"
+	var s_norm := UI.style(Color("fffffffa"), Color("8fb8ba"), 9, 1, 0.0)
+	s_norm.content_margin_left = 10
+	s_norm.content_margin_right = 10
+	var s_focus := UI.style(Color.WHITE, Color("4b9a87"), 9, 2, 0.0)
+	s_focus.content_margin_left = 10
+	s_focus.content_margin_right = 10
+	search_edit.add_theme_stylebox_override("normal", s_norm)
+	search_edit.add_theme_stylebox_override("focus", s_focus)
+	search_edit.add_theme_font_size_override("font_size", 13)
+	search_edit.add_theme_color_override("font_color", UI.INK)
+	search_edit.add_theme_color_override("font_placeholder_color", Color("7b949d"))
+	search_edit.add_theme_color_override("caret_color", UI.INK)
+	search_edit.text_changed.connect(func(txt: String) -> void:
+		search_query = txt
+		_rebuild_roster(false)
+	)
+	body.add_child(search_edit)
 
-	UI.glass_button(body, "校园羁绊 (%d)" % Bonds.catalog()["people"].size(), Rect2(290, 22, 152, 35), _switch_tab.bind("public"), active_tab == "public")
-	UI.glass_button(body, "夜间势力与医院 (%d)" % Bonds.night_catalog()["people"].size(), Rect2(452, 22, 194, 35), _switch_tab.bind("night"), active_tab == "night")
+	var filters := [
+		["all", "全部"],
+		["public", "校园"],
+		["night", "夜间"],
+		["active", "关注"],
+	]
+	for idx in range(filters.size()):
+		var f: Array = filters[idx]
+		var fb := UI.glass_button(body, str(f[1]), Rect2(28 + idx * 54, 112, 50, 28), _switch_tab.bind(str(f[0])), active_tab == str(f[0]))
+		fb.add_theme_font_size_override("font_size", 12)
 
-	var roster: Dictionary = Bonds.night_catalog()["people"] if active_tab == "night" else Bonds.catalog()["people"]
-	if not roster.has(selected) and not roster.is_empty():
-		selected = roster.keys()[0]
+	roster_scroll = ScrollContainer.new()
+	roster_scroll.position = Vector2(28, 148)
+	roster_scroll.size = Vector2(212, 412)
+	roster_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(roster_scroll)
 
-	var scroll := ScrollContainer.new()
-	scroll.position = Vector2(28, 87)
-	scroll.size = Vector2(212, 467)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	body.add_child(scroll)
-
-	var list_box := VBoxContainer.new()
-	list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list_box.add_theme_constant_override("separation", 8)
-	scroll.add_child(list_box)
-
-	var focused: Button
-	for id: String in roster:
-		var profile: Dictionary = roster[id]
-		var label := "%s  ·  Lv.%d" % [profile["name"], GameSession.bonds.level(id)]
-		var option := UI.glass_button(list_box, label, Rect2(0, 0, 196, 42), _select.bind(id), selected == id)
-		option.custom_minimum_size = Vector2(196, 42)
-		option.add_theme_font_size_override("font_size", 14)
-		if selected == id:
-			focused = option
+	roster_list_box = VBoxContainer.new()
+	roster_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	roster_list_box.add_theme_constant_override("separation", 7)
+	roster_scroll.add_child(roster_list_box)
+	_rebuild_roster(focus_left)
 
 	var person := Bonds.person(selected)
 	var persona_info: Dictionary = AiChatClient.persona(selected)
-	var pic := UI.glass(body, Rect2(249, 87, 260, 467), false, 16)
+	var rel_prof := Bonds.relation_profile(selected)
+	var faction_info := Bonds.faction_of(selected)
+
+	var pic := UI.glass(body, Rect2(249, 74, 260, 486), false, 16)
 	_add_portrait(pic, person, selected)
 	if selected == contact:
-		UI.glass_button(body, "日常交谈", Rect2(262, 507, 110, 33), _open_story.bind(1, true), true)
-		UI.glass_button(body, "自由对话", Rect2(380, 507, 116, 33), _open_ai_chat, true)
+		UI.glass_button(body, "日常交谈", Rect2(262, 514, 110, 34), _open_story.bind(1, true), true)
+		UI.glass_button(body, "自由对话", Rect2(380, 514, 116, 34), _open_ai_chat, true)
 	else:
-		UI.glass_button(body, "AI 自由对话", Rect2(274, 507, 210, 33), _open_ai_chat, true)
+		UI.glass_button(body, "AI 自由对话", Rect2(274, 514, 210, 34), _open_ai_chat, true)
 
 	var tiers: Array = Bonds.catalog_for(selected)["levels"]
 	var points: int = GameSession.bonds.points.get(selected, 0)
-	var faction := str(person.get("faction", persona_info.get("faction", "")))
-	var heading := "%s   ·   %s" % [person["name"], faction] if not faction.is_empty() else str(person["name"])
-	UI.porcelain_label(body, heading, Rect2(537, 78, 548, 38), 25)
-	var tier_label := _combat_tier_label(str(persona_info.get("combat_tier", "")))
-	var tier_suffix := ("  ·  " + tier_label) if not tier_label.is_empty() else ""
-	var rel_text := "%s   /   好感 %d%s" % [GameSession.bonds.relation_label(selected), points, tier_suffix]
-	var rel_color := Color("d45b5b") if points < 0 else UI.INK
-	UI.porcelain_label(body, rel_text, Rect2(538, 118, 548, 26), 15, rel_color)
-	var bar := ProgressBar.new()
-	bar.position = Vector2(539, 148)
-	bar.size = Vector2(546, 7)
-	bar.max_value = float(tiers.back()["min"])
-	bar.value = maxf(0.0, float(points))
-	bar.show_percentage = false
-	bar.add_theme_stylebox_override("background", UI.style(Color("c1d5d7"), Color.TRANSPARENT, 5, 0, 0))
-	bar.add_theme_stylebox_override("fill", UI.style(Color("79c8aa"), Color.TRANSPARENT, 5, 0, 0))
-	body.add_child(bar)
+	var epithet := str(rel_prof.get("title", ""))
+	var heading := "%s  ·  %s" % [person["name"], epithet] if not epithet.is_empty() else str(person["name"])
+	UI.porcelain_label(body, heading, Rect2(536, 70, 340, 34), 22)
+
+	if not faction_info.is_empty():
+		var fid := str(faction_info["id"])
+		var fscore := GameSession.bonds.faction_score(fid)
+		var fac_btn := UI.glass_button(body, "%s (%+d)" % [str(faction_info["short"]), fscore], Rect2(886, 72, 200, 30), _open_faction.bind(fid), false)
+		fac_btn.add_theme_font_size_override("font_size", 12)
+
+	var traits_row := HBoxContainer.new()
+	traits_row.position = Vector2(536, 108)
+	traits_row.size = Vector2(552, 24)
+	traits_row.add_theme_constant_override("separation", 6)
+	traits_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body.add_child(traits_row)
+	for t in Bonds.character_traits(selected):
+		if t is Dictionary:
+			var lvl := int(t.get("level", 1))
+			var sign_str := "+" if lvl > 0 else ""
+			var fill := Color("ddf5ec") if lvl > 0 else Color("fae3de")
+			var edge := Color("84cbb2") if lvl > 0 else Color("dba098")
+			var ink := Color("1c6954") if lvl > 0 else Color("993d3d")
+			var badge := PanelContainer.new()
+			badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			badge.add_theme_stylebox_override("panel", UI.style(fill, edge, 8, 1, 0.0))
+			var m := MarginContainer.new()
+			m.add_theme_constant_override("margin_left", 8)
+			m.add_theme_constant_override("margin_right", 8)
+			m.add_theme_constant_override("margin_top", 1)
+			m.add_theme_constant_override("margin_bottom", 1)
+			var tl := Label.new()
+			tl.text = "%s %s%d" % [str(t.get("label", "")), sign_str, lvl]
+			tl.add_theme_font_size_override("font_size", 12)
+			tl.add_theme_color_override("font_color", ink)
+			m.add_child(tl)
+			badge.add_child(m)
+			traits_row.add_child(badge)
+
+	var tier_label := GameSession.bonds.relation_tier_name(selected)
+	var rel_text := "%s  ·  %s  （关系 %+d）" % [GameSession.bonds.relation_label(selected), tier_label, points]
+	UI.porcelain_label(body, rel_text, Rect2(536, 134, 550, 22), 14, Bonds.relation_color(points))
+	_build_bipolar_bar(body, Vector2(536, 159), 548.0, points)
 
 	var dossier_scroll := ScrollContainer.new()
-	dossier_scroll.position = Vector2(534, 162)
-	dossier_scroll.size = Vector2(558, 304 if selected == contact else 392)
+	dossier_scroll.position = Vector2(534, 174)
+	dossier_scroll.size = Vector2(558, 294 if selected == contact else 388)
 	dossier_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	body.add_child(dossier_scroll)
 
@@ -125,6 +198,8 @@ func _draw(focus_left: bool = false) -> void:
 	dossier_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dossier_box.add_theme_constant_override("separation", 10)
 	dossier_scroll.add_child(dossier_box)
+
+	_add_relation_web_section(dossier_box, selected, faction_info)
 
 	var bio_text := str(persona_info.get("persona", person.get("hint", "")))
 	if not bio_text.is_empty():
@@ -140,7 +215,7 @@ func _draw(focus_left: bool = false) -> void:
 	var detail_likes: Array[String] = []
 	for lk in persona_info.get("likes", []):
 		detail_likes.append(str(lk))
-	var like_lines: PackedStringArray = PackedStringArray()
+	var like_lines := PackedStringArray()
 	if not detail_likes.is_empty():
 		like_lines.append("日常喜好：" + " · ".join(detail_likes))
 	if not tags.is_empty():
@@ -151,22 +226,23 @@ func _draw(focus_left: bool = false) -> void:
 	if not like_lines.is_empty():
 		_add_dossier_section(dossier_box, "喜好与偏好线索", "\n".join(like_lines), UI.INK)
 
-	var triggers: Array[String] = []
+	var triggers := PackedStringArray()
 	for trig in persona_info.get("anger_triggers", []):
 		triggers.append(str(trig))
 	if not triggers.is_empty():
 		_add_dossier_section(dossier_box, "忌讳 / 雷点", " · ".join(triggers), Color("a84444"))
 
-	if selected != contact:
-		var district := Registry.get_district(int(person["district"]))
-		var default_hint := "第 %d 日可在%s见面" % [person["day"], district["short"]] if not GameSession.bonds.contact_available(selected, day) else "前往%s见面，可以当面交谈与送礼。" % district["short"]
-		var loc_hint := str(person.get("location_hint", ""))
-		var full_loc := ("%s · %s" % [district["short"], loc_hint]) if not loc_hint.is_empty() else default_hint
-		_add_dossier_section(dossier_box, "常驻地点", full_loc, Color("2b6e68"))
+	var district := Registry.get_district(int(person.get("district", 7)))
+	var loc_hint := str(person.get("location_hint", ""))
+	var avail_str := "第 %d 日解锁" % int(person.get("day", 1)) if not GameSession.bonds.contact_available(selected, day) else "当前可前往见面"
+	var loc_body := ("%s（%s）" % [str(district.get("short", "第七学区")), avail_str])
+	if not loc_hint.is_empty():
+		loc_body += "\n" + loc_hint
+	_add_dossier_section(dossier_box, "最近行踪", loc_body, Color("2b6e68"))
 
 	var story_header := Label.new()
 	story_header.text = "羁绊故事"
-	story_header.add_theme_font_size_override("font_size", 16)
+	story_header.add_theme_font_size_override("font_size", 15)
 	story_header.add_theme_color_override("font_color", UI.INK)
 	dossier_box.add_child(story_header)
 
@@ -178,29 +254,399 @@ func _draw(focus_left: bool = false) -> void:
 	dossier_box.add_child(story_grid)
 	for i in range(tiers.size()):
 		var entry := GameSession.bonds.story_entry(selected, i + 1, day)
+		var req := int(tiers[i].get("min", 0))
 		var title := "Lv.%d  %s" % [i + 1, entry.get("title", tiers[i]["name"])]
+		if entry.is_empty() and req > points:
+			title += " (%d)" % req
 		var story_btn := UI.glass_button(story_grid, title, Rect2(0, 0, 260, 36), _open_story.bind(i + 1, false))
 		story_btn.custom_minimum_size = Vector2(260, 36)
 		story_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		story_btn.disabled = entry.is_empty()
 
+	_add_event_log_and_diplomacy(dossier_box, selected, points)
+
 	if selected == contact:
 		_gift_controls()
-	if focus_left and is_instance_valid(focused):
-		focused.grab_focus()
-		scroll.ensure_control_visible.call_deferred(focused)
 
-static func _combat_tier_label(tier: String) -> String:
-	match tier:
-		"civilian":
-			return "学园日常"
-		"enforcer":
-			return "秩序协勤"
-		"esper_sanction":
-			return "高危能力者"
-		"underworld_assassin":
-			return "夜间高危"
-	return ""
+func _rebuild_roster(focus_selected: bool) -> void:
+	if not is_instance_valid(roster_list_box):
+		return
+	for ch in roster_list_box.get_children():
+		roster_list_box.remove_child(ch)
+		ch.queue_free()
+
+	var q := search_query.strip_edges().to_lower()
+	var roster := Bonds.all_people()
+	var ids: Array[String] = []
+	for id: String in roster:
+		var is_night := Bonds.is_night_contact(id)
+		var pts := int(GameSession.bonds.points.get(id, 0))
+		if active_tab == "public" and is_night:
+			continue
+		if active_tab == "night" and not is_night:
+			continue
+		if active_tab == "active" and pts == 0 and GameSession.bonds.get_events(id).is_empty():
+			continue
+		var profile: Dictionary = roster[id]
+		var fname := str(Bonds.faction_of(id).get("name", ""))
+		if not q.is_empty():
+			var hay := (str(profile.get("name", "")) + " " + fname + " " + str(profile.get("faction", ""))).to_lower()
+			if not hay.contains(q):
+				continue
+		ids.append(id)
+
+	var focused: Button
+	for id in ids:
+		var profile: Dictionary = roster[id]
+		var pts := int(GameSession.bonds.points.get(id, 0))
+		var suffix := ("%+d" % pts) if pts != 0 else ("Lv.%d" % GameSession.bonds.level(id))
+		var label := "%s  ·  %s" % [profile["name"], suffix]
+		var option := UI.glass_button(roster_list_box, label, Rect2(0, 0, 196, 40), _select.bind(id), selected == id)
+		option.custom_minimum_size = Vector2(196, 40)
+		option.add_theme_font_size_override("font_size", 13)
+		if pts <= -20:
+			option.add_theme_color_override("font_color", Color("b53e3e"))
+		elif pts >= 15:
+			option.add_theme_color_override("font_color", Color("1c6954"))
+		if selected == id:
+			focused = option
+
+	if ids.is_empty():
+		var empty := Label.new()
+		empty.text = "没有匹配的角色"
+		empty.add_theme_font_size_override("font_size", 13)
+		empty.add_theme_color_override("font_color", UI.SOFT_INK)
+		roster_list_box.add_child(empty)
+
+	if focus_selected and is_instance_valid(focused) and is_instance_valid(roster_scroll):
+		focused.grab_focus()
+		roster_scroll.ensure_control_visible.call_deferred(focused)
+
+func _build_bipolar_bar(parent: Control, pos: Vector2, width: float, score: int) -> void:
+	var track := Panel.new()
+	track.position = pos
+	track.size = Vector2(width, 8)
+	track.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_theme_stylebox_override("panel", UI.style(Color("c9dcde"), Color.TRANSPARENT, 4, 0, 0.0))
+	parent.add_child(track)
+
+	var half := width * 0.5
+	var clamped := clampi(score, -100, 100)
+	if clamped > 0:
+		var fw := maxf(4.0, half * float(clamped) / 100.0)
+		var fill := ColorRect.new()
+		fill.position = Vector2(half, 0)
+		fill.size = Vector2(fw, 8)
+		fill.color = Color("5ec49e")
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		track.add_child(fill)
+	elif clamped < 0:
+		var fw := maxf(4.0, half * float(-clamped) / 100.0)
+		var fill := ColorRect.new()
+		fill.position = Vector2(half - fw, 0)
+		fill.size = Vector2(fw, 8)
+		fill.color = Color("d45b5b")
+		fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		track.add_child(fill)
+
+	var zero_tick := ColorRect.new()
+	zero_tick.position = Vector2(half - 1.0, -2)
+	zero_tick.size = Vector2(2, 12)
+	zero_tick.color = UI.SOFT_INK
+	zero_tick.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	track.add_child(zero_tick)
+
+func _add_relation_web_section(parent: VBoxContainer, char_id: String, faction_info: Dictionary) -> void:
+	var friends := Bonds.character_friends(char_id)
+	var rivals := Bonds.character_rivals(char_id)
+	var mates: Array[String] = []
+	if not faction_info.is_empty():
+		for mid in Bonds.faction_members(str(faction_info["id"])):
+			if mid != char_id:
+				mates.append(mid)
+	if friends.is_empty() and rivals.is_empty() and mates.is_empty():
+		return
+
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+	parent.add_child(card)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	margin.add_child(col)
+
+	var head := Label.new()
+	head.text = "人际关系网（点击角色跳转百科）"
+	head.add_theme_font_size_override("font_size", 14)
+	head.add_theme_color_override("font_color", UI.INK)
+	col.add_child(head)
+
+	if not friends.is_empty():
+		_add_chip_group(col, "亲友 / 盟友", friends, Color("dff6ee"), Color("86ccb5"), Color("1c6954"))
+	if not rivals.is_empty():
+		_add_chip_group(col, "敌对 / 竞争", rivals, Color("fbe6e3"), Color("dfa39c"), Color("9c3838"))
+	if not mates.is_empty():
+		var mate_rows: Array = []
+		for mid in mates:
+			mate_rows.append({"id": mid, "tag": "同势力"})
+		_add_chip_group(col, "同属势力成员", mate_rows, Color("edf5f7"), Color("bdd5d9"), UI.SOFT_INK)
+
+func _add_chip_group(parent: VBoxContainer, caption: String, entries: Array, bg: Color, edge: Color, ink: Color) -> void:
+	var sub := Label.new()
+	sub.text = caption
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", ink)
+	parent.add_child(sub)
+
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	parent.add_child(flow)
+	for entry in entries:
+		if not (entry is Dictionary):
+			continue
+		var tid := str(entry.get("id", ""))
+		var tp := Bonds.person(tid)
+		if tp.is_empty():
+			continue
+		var pts := int(GameSession.bonds.points.get(tid, 0))
+		var tag := str(entry.get("tag", ""))
+		var chip := Button.new()
+		chip.text = "%s · %s (%+d)" % [str(tp["name"]), tag, pts] if not tag.is_empty() else "%s (%+d)" % [str(tp["name"]), pts]
+		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		chip.add_theme_font_size_override("font_size", 12)
+		chip.add_theme_stylebox_override("normal", UI.style(bg, edge, 9, 1, 0.0))
+		chip.add_theme_stylebox_override("hover", UI.style(Color.WHITE, edge, 9, 1, 0.04))
+		chip.add_theme_stylebox_override("pressed", UI.style(bg, ink, 9, 1, 0.0))
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			chip.add_theme_color_override(k, ink)
+		chip.pressed.connect(_jump_to_person.bind(tid))
+		flow.add_child(chip)
+
+func _add_event_log_and_diplomacy(parent: VBoxContainer, char_id: String, points: int) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+	parent.add_child(card)
+
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.add_theme_constant_override("separation", 6)
+	margin.add_child(col)
+
+	var cap := Label.new()
+	cap.text = "互动大事记与外交处置"
+	cap.add_theme_font_size_override("font_size", 14)
+	cap.add_theme_color_override("font_color", UI.INK)
+	col.add_child(cap)
+
+	var events := GameSession.bonds.get_events(char_id)
+	if events.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "暂无特别互动记录。交谈、赠礼、任务协作或关系涟漪均会记入此表。"
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.add_theme_font_size_override("font_size", 12)
+		empty_lbl.add_theme_color_override("font_color", UI.SOFT_INK)
+		col.add_child(empty_lbl)
+	else:
+		for i in range(events.size() - 1, -1, -1):
+			var ev: Dictionary = events[i]
+			var d := int(ev.get("delta", 0))
+			var d_txt := ("  %+d" % d) if d != 0 else ""
+			var line := Label.new()
+			line.text = "• 第 %d 日：%s%s" % [int(ev.get("day", 1)), str(ev.get("text", "")), d_txt]
+			line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			line.add_theme_font_size_override("font_size", 12)
+			line.add_theme_color_override("font_color", Color("257a60") if d > 0 else (Color("b53e3e") if d < 0 else UI.SOFT_INK))
+			col.add_child(line)
+
+	var dip_row := HBoxContainer.new()
+	dip_row.add_theme_constant_override("separation", 8)
+	col.add_child(dip_row)
+	if points <= -20:
+		var peace_btn := UI.glass_button(dip_row, "托人送礼停战和解 (¥200)", Rect2(0, 0, 220, 32), func() -> void:
+			var res: Dictionary = GameSession.broker_peace(char_id, 200)
+			if not bool(res.get("ok", false)):
+				GameSession.bond_feedback.emit(str(res.get("message", "和解未成")))
+			_draw(true)
+		)
+		peace_btn.custom_minimum_size = Vector2(220, 32)
+		peace_btn.add_theme_font_size_override("font_size", 12)
+		peace_btn.disabled = GameSession.trade.credits < 200
+	var break_text := "确认与对方公开决裂？(-30)" if confirm_break_id == char_id else "公开决裂 (-30)"
+	var break_btn := UI.glass_button(dip_row, break_text, Rect2(0, 0, 200, 32), func() -> void:
+		if confirm_break_id != char_id:
+			confirm_break_id = char_id
+			_draw(false)
+			return
+		confirm_break_id = ""
+		GameSession.declare_estrangement(char_id)
+		_draw(true)
+	)
+	break_btn.custom_minimum_size = Vector2(200, 32)
+	break_btn.add_theme_font_size_override("font_size", 12)
+	break_btn.add_theme_color_override("font_color", Color("a84444"))
+
+func _draw_factions_view(focus_left: bool) -> void:
+	var all_factions := Bonds.factions()
+	if selected_faction.is_empty() or not all_factions.has(selected_faction):
+		selected_faction = all_factions.keys()[0] if not all_factions.is_empty() else ""
+
+	var fscroll := ScrollContainer.new()
+	fscroll.position = Vector2(28, 76)
+	fscroll.size = Vector2(236, 492)
+	fscroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(fscroll)
+
+	var flist := VBoxContainer.new()
+	flist.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flist.add_theme_constant_override("separation", 8)
+	fscroll.add_child(flist)
+
+	var focused_f: Button
+	for fid: String in all_factions:
+		var finfo: Dictionary = all_factions[fid]
+		var fscore := GameSession.bonds.faction_score(fid)
+		var fbtn := UI.glass_button(flist, "%s  (%+d)" % [str(finfo["short"]), fscore], Rect2(0, 0, 220, 40), _open_faction.bind(fid), selected_faction == fid)
+		fbtn.custom_minimum_size = Vector2(220, 40)
+		fbtn.add_theme_font_size_override("font_size", 13)
+		if selected_faction == fid:
+			focused_f = fbtn
+
+	if selected_faction.is_empty():
+		return
+	var cur_fac: Dictionary = all_factions[selected_faction]
+	var cur_score := GameSession.bonds.faction_score(selected_faction)
+	var cur_tier := GameSession.bonds.faction_tier_name(selected_faction)
+	var dist_info := Registry.get_district(int(cur_fac.get("district", 7)))
+	var cat_label := "校园与公域" if str(cur_fac.get("category", "public")) == "public" else "夜间与特别线"
+
+	UI.porcelain_label(body, str(cur_fac["name"]), Rect2(286, 72, 460, 38), 26)
+	UI.porcelain_label(body, "%s  ·  主场：%s  ·  势力印象：%s (%+d)" % [cat_label, str(dist_info.get("short", "第七学区")), cur_tier, cur_score], Rect2(288, 114, 780, 24), 14, Bonds.relation_color(cur_score))
+	_build_bipolar_bar(body, Vector2(288, 144), 798.0, cur_score)
+
+	var fbody_scroll := ScrollContainer.new()
+	fbody_scroll.position = Vector2(284, 162)
+	fbody_scroll.size = Vector2(806, 404)
+	fbody_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(fbody_scroll)
+
+	var fcol := VBoxContainer.new()
+	fcol.custom_minimum_size = Vector2(786, 0)
+	fcol.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fcol.add_theme_constant_override("separation", 10)
+	fbody_scroll.add_child(fcol)
+
+	var perk := GameSession.bonds.district_trade_perk(int(cur_fac.get("district", 7)))
+	var perk_str := str(perk.get("label", ""))
+	var summary_text := str(cur_fac.get("summary", ""))
+	if not perk_str.is_empty():
+		summary_text += "\n当前主场商站效应：" + perk_str
+	else:
+		summary_text += "\n势力平均关系达到 +15 可解锁主场商站 95 折，达到 +40 解锁 9 折。"
+	_add_dossier_section(fcol, "势力概况与声望效应", summary_text, UI.INK)
+
+	var leader_id := str(cur_fac.get("leader", ""))
+	if not leader_id.is_empty() and not Bonds.person(leader_id).is_empty():
+		var l_rows := [{"id": leader_id, "tag": "核心代表"}]
+		var l_card := PanelContainer.new()
+		l_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		l_card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+		fcol.add_child(l_card)
+		var lm := MarginContainer.new()
+		lm.add_theme_constant_override("margin_left", 12)
+		lm.add_theme_constant_override("margin_right", 12)
+		lm.add_theme_constant_override("margin_top", 8)
+		lm.add_theme_constant_override("margin_bottom", 8)
+		l_card.add_child(lm)
+		var lbox := VBoxContainer.new()
+		lm.add_child(lbox)
+		_add_chip_group(lbox, "代表人物", l_rows, Color("dff6ee"), Color("86ccb5"), Color("1c6954"))
+
+	var f_allies: Array = cur_fac.get("allies", [])
+	var f_rivals: Array = cur_fac.get("rivals", [])
+	if not f_allies.is_empty() or not f_rivals.is_empty():
+		var rel_card := PanelContainer.new()
+		rel_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		rel_card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+		fcol.add_child(rel_card)
+		var rm := MarginContainer.new()
+		rm.add_theme_constant_override("margin_left", 12)
+		rm.add_theme_constant_override("margin_right", 12)
+		rm.add_theme_constant_override("margin_top", 8)
+		rm.add_theme_constant_override("margin_bottom", 8)
+		rel_card.add_child(rm)
+		var rbox := VBoxContainer.new()
+		rbox.add_theme_constant_override("separation", 6)
+		rm.add_child(rbox)
+		if not f_allies.is_empty():
+			_add_faction_chips(rbox, "友好势力（点击切换）", f_allies, Color("dff6ee"), Color("86ccb5"), Color("1c6954"))
+		if not f_rivals.is_empty():
+			_add_faction_chips(rbox, "敌对势力（点击切换）", f_rivals, Color("fbe6e3"), Color("dfa39c"), Color("9c3838"))
+
+	var mem_card := PanelContainer.new()
+	mem_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mem_card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+	fcol.add_child(mem_card)
+	var mm := MarginContainer.new()
+	mm.add_theme_constant_override("margin_left", 12)
+	mm.add_theme_constant_override("margin_right", 12)
+	mm.add_theme_constant_override("margin_top", 8)
+	mm.add_theme_constant_override("margin_bottom", 8)
+	mem_card.add_child(mm)
+	var mbox := VBoxContainer.new()
+	mm.add_child(mbox)
+	var mem_rows: Array = []
+	for mid in Bonds.faction_members(selected_faction):
+		var title := str(Bonds.relation_profile(mid).get("title", ""))
+		mem_rows.append({"id": mid, "tag": title})
+	_add_chip_group(mbox, "全部所属成员（点击打开人物档案）", mem_rows, Color("edf5f7"), Color("bdd5d9"), UI.INK)
+
+	if focus_left and is_instance_valid(focused_f):
+		focused_f.grab_focus()
+		fscroll.ensure_control_visible.call_deferred(focused_f)
+
+func _add_faction_chips(parent: VBoxContainer, caption: String, fids: Array, bg: Color, edge: Color, ink: Color) -> void:
+	var sub := Label.new()
+	sub.text = caption
+	sub.add_theme_font_size_override("font_size", 12)
+	sub.add_theme_color_override("font_color", ink)
+	parent.add_child(sub)
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	parent.add_child(flow)
+	for fid_raw in fids:
+		var fid := str(fid_raw)
+		var fdata := Bonds.faction(fid)
+		if fdata.is_empty():
+			continue
+		var chip := Button.new()
+		chip.text = "%s (%+d)" % [str(fdata["name"]), GameSession.bonds.faction_score(fid)]
+		chip.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		chip.add_theme_font_size_override("font_size", 12)
+		chip.add_theme_stylebox_override("normal", UI.style(bg, edge, 9, 1, 0.0))
+		chip.add_theme_stylebox_override("hover", UI.style(Color.WHITE, edge, 9, 1, 0.04))
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			chip.add_theme_color_override(k, ink)
+		chip.pressed.connect(_open_faction.bind(fid))
+		flow.add_child(chip)
 
 func _add_dossier_section(parent: VBoxContainer, title: String, content: String, title_color: Color) -> void:
 	var card := PanelContainer.new()
@@ -237,19 +683,59 @@ func _add_dossier_section(parent: VBoxContainer, title: String, content: String,
 	txt.add_theme_color_override("font_color", UI.SOFT_INK)
 	col.add_child(txt)
 
+func _switch_view_mode(mode_name: String) -> void:
+	if view_mode == mode_name:
+		return
+	view_mode = mode_name
+	confirm_break_id = ""
+	_draw(true)
+
+func _open_faction(fid: String) -> void:
+	selected_faction = fid
+	view_mode = "factions"
+	confirm_break_id = ""
+	_draw(true)
+
+func _jump_to_person(target_id: String) -> void:
+	if Bonds.person(target_id).is_empty():
+		return
+	if view_mode == "person" and selected != target_id and not selected.is_empty():
+		nav_history.append(selected)
+		if nav_history.size() > 16:
+			nav_history.remove_at(0)
+	view_mode = "person"
+	active_tab = "all"
+	selected = target_id
+	confirm_break_id = ""
+	gift_reaction = false
+	_draw(true)
+
+func _go_back_history() -> void:
+	if nav_history.is_empty():
+		return
+	var prev: String = nav_history.pop_back()
+	view_mode = "person"
+	selected = prev
+	confirm_break_id = ""
+	gift_reaction = false
+	_draw(true)
+
 func _switch_tab(tab_name: String) -> void:
 	if active_tab == tab_name:
 		return
 	active_tab = tab_name
 	gift_reaction = false
-	var roster: Dictionary = Bonds.night_catalog()["people"] if active_tab == "night" else Bonds.catalog()["people"]
-	if not roster.is_empty():
-		selected = roster.keys()[0]
+	confirm_break_id = ""
+	if active_tab == "public" and Bonds.is_night_contact(selected):
+		selected = Bonds.catalog()["people"].keys()[0]
+	elif active_tab == "night" and not Bonds.is_night_contact(selected):
+		selected = Bonds.night_catalog()["people"].keys()[0]
 	_draw(true)
 
 func _select(id: String) -> void:
 	selected = id
 	gift_reaction = false
+	confirm_break_id = ""
 	_draw(true)
 
 func _add_portrait(parent: Control, person: Dictionary, person_id: String = "") -> void:
@@ -260,7 +746,7 @@ func _add_portrait(parent: Control, person: Dictionary, person_id: String = "") 
 		person_id, emotion, str(person.get("portrait", ""))
 	)
 	if texture != null:
-		var pic := _portrait_rect(parent, Rect2(0, 4, 260, 446))
+		var pic := _portrait_rect(parent, Rect2(0, 4, 260, 434))
 		pic.texture = texture
 		if gift_reaction:
 			UI.pop_in(pic)
@@ -306,7 +792,7 @@ func _gift_controls() -> void:
 			gift_reaction = true
 			_draw(true)
 	, true)
-	gift.disabled = picker.disabled or int(GameSession.bonds.points.get(selected, 0)) >= int(Bonds.catalog()["levels"].back()["min"])
+	gift.disabled = picker.disabled or int(GameSession.bonds.points.get(selected, 0)) >= Bonds.MAX_POINTS
 
 func _open_story(tier: int, conversation: bool) -> void:
 	var entry := GameSession.bonds.story_entry(selected, tier, GameSession.public_story_day(), true)
@@ -438,7 +924,7 @@ func _open_ai_chat() -> void:
 	if not AiConfig.is_configured():
 		chat_status.text = "尚未配置 API Key，请先点击右上角「接口设置」填入密钥与接口地址。"
 	else:
-		chat_status.text = "当前模型：%s · 对话将依据角色人设实时影响好感度" % str(AiConfig.load_config().get("model", ""))
+		chat_status.text = "当前模型：%s · 对话将结合人设与关系网实时影响好感度" % str(AiConfig.load_config().get("model", ""))
 
 	chat_input = LineEdit.new()
 	chat_input.position = Vector2(301, 412)
@@ -480,7 +966,7 @@ func _refresh_chat_relation() -> void:
 	if not is_instance_valid(chat_relation):
 		return
 	var pts: int = GameSession.bonds.points.get(selected, 0)
-	chat_relation.text = "%s   /   当前好感 %d" % [GameSession.bonds.relation_label(selected), pts]
+	chat_relation.text = "%s  ·  %s  /  当前好感 %+d" % [GameSession.bonds.relation_label(selected), GameSession.bonds.relation_tier_name(selected), pts]
 	chat_relation.add_theme_color_override("font_color", Color("c94a4a") if pts < 0 else UI.SOFT_INK)
 
 func _populate_chat_log(cname: String) -> void:
@@ -521,6 +1007,7 @@ func _send_ai_chat() -> void:
 		"weather_label": "清朗",
 		"relation": GameSession.bonds.relation_label(selected),
 		"points": GameSession.bonds.points.get(selected, 0),
+		"social_context": GameSession.bonds.build_ai_social_context(selected),
 	}
 	chat_input.set_meta("pending_user_text", text)
 	chat_input.text = ""
@@ -568,7 +1055,7 @@ func _on_ai_replied(result: Dictionary) -> void:
 			ambush_requested.emit(target_id, reply)
 		return
 
-	chat_status.text = "情绪：%s · 好感 %d" % [emo, GameSession.bonds.points.get(selected, 0)]
+	chat_status.text = "情绪：%s · 好感 %+d" % [emo, GameSession.bonds.points.get(selected, 0)]
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
 		chat_input.grab_focus()

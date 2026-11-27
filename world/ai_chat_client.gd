@@ -67,13 +67,15 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 	var secrecy_rule := "你在故事里并不认识玩家真实代号，不要自己编造机密设定；"
 	if not is_night_side:
 		secrecy_rule += "保持日常校园与街区交流感。"
+	var social_ctx := str(ctx.get("social_context", "")).strip_edges()
+	var social_block := ("\n" + social_ctx) if not social_ctx.is_empty() else ""
 	return """你正在学园都市题材 RPG《9月中旬大霸星祭前夕》中扮演【%s】（所属：%s）。
 人设性格：%s
 说话风格：%s
 偏好事物：%s
 触怒雷区：%s
 当前场景：%s · %s · 天气 %s
-当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +60）
+当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +100）%s
 战斗倾向：%s。%s
 
 请完全沉浸在角色口吻中回应玩家的最后一句话（回复简练自然，60～130字为宜），并根据玩家态度决定本轮好感度变化与情绪。
@@ -95,6 +97,7 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 		str(ctx.get("weather_label", "晴朗")),
 		relation,
 		points,
+		social_block,
 		combat_tier,
 		secrecy_rule,
 	]

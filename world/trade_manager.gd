@@ -57,7 +57,7 @@ static func has_matching_tag(tags: Array, accepted: Array) -> bool:
 			return true
 	return false
 
-static func quote(district: int, item_id: String, time_id: String, weather_id: String) -> Dictionary:
+static func quote(district: int, item_id: String, time_id: String, weather_id: String, buy_mult: float = 1.0, sell_mult: float = 1.0) -> Dictionary:
 	var market := shop(district)
 	var product := item(item_id)
 	if market.is_empty() or product.is_empty():
@@ -67,8 +67,8 @@ static func quote(district: int, item_id: String, time_id: String, weather_id: S
 		demand = maxf(demand, float(market.get("demand", {}).get(tag, 1.0)))
 	var price := float(product["price"])
 	var bid := float(catalog()["bid_ratio"]) * price * demand
-	var buy_factor := 1.0
-	var sell_factor := 1.0
+	var buy_factor := buy_mult
+	var sell_factor := sell_mult
 	for rule: Dictionary in catalog()["modifiers"]:
 		if rule["districts"].any(func(code: Variant) -> bool: return int(code) == district) and time_id == rule.get("time", time_id) and weather_id == rule.get("weather", weather_id) and has_matching_tag(product["tags"], rule["tags"]):
 			buy_factor *= float(rule.get("buy", 1.0))
@@ -89,8 +89,8 @@ func unit_cost(item_id: String) -> int:
 	var row: Dictionary = inventory.get(item_id, {})
 	return floori(float(row["cost"]) / float(row["qty"])) if not row.is_empty() else 0
 
-func buy(district: int, item_id: String, time_id: String, weather_id: String) -> Dictionary:
-	var offer := quote(district, item_id, time_id, weather_id)
+func buy(district: int, item_id: String, time_id: String, weather_id: String, buy_mult: float = 1.0) -> Dictionary:
+	var offer := quote(district, item_id, time_id, weather_id, buy_mult, 1.0)
 	var price := int(offer.get("buy", 0))
 	return purchase(item_id, price)
 
@@ -116,8 +116,8 @@ func gift_item(item_id: String) -> bool:
 	inventory[item_id] = {"qty": qty + 1, "cost": int(row.get("cost", 0))}
 	return true
 
-func sell(district: int, item_id: String, time_id: String, weather_id: String) -> Dictionary:
-	var offer := quote(district, item_id, time_id, weather_id)
+func sell(district: int, item_id: String, time_id: String, weather_id: String, sell_mult: float = 1.0) -> Dictionary:
+	var offer := quote(district, item_id, time_id, weather_id, 1.0, sell_mult)
 	if offer.is_empty() or quantity(item_id) == 0:
 		return {"ok": false, "message": "背包中没有这件商品"}
 	var price: int = offer["sell"]

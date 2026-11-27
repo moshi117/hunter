@@ -31,7 +31,12 @@ func setup(district: int, time: String, weather: String, close: Callable) -> voi
 		tab.button_group = group
 		tab.set_pressed_no_signal(index == 0)
 		tabs.append(tab)
-	UI.porcelain_label(self, "按当前时段与天气报价 · 每次交易一件", Rect2(538, 106, 440, 24), 13, UI.SOFT_INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	var perk := GameSession.bonds.district_trade_perk(district_id)
+	var perk_label := str(perk.get("label", ""))
+	var buy_mult := float(perk.get("buy_mult", 1.0))
+	var sell_mult := float(perk.get("sell_mult", 1.0))
+	var hint_text := ("声望加成：%s" % perk_label) if not perk_label.is_empty() else "按当前时段与天气报价 · 每次交易一件"
+	UI.porcelain_label(self, hint_text, Rect2(448, 106, 530, 24), 13, Color("2d8f6f") if not perk_label.is_empty() else UI.SOFT_INK).horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	scroll = ScrollContainer.new()
 	scroll.position = Vector2(30, 150)
 	scroll.size = Vector2(958, 374)
@@ -68,9 +73,12 @@ func _refresh(retain_focus: String = "") -> void:
 		empty.add_theme_color_override("font_color", UI.SOFT_INK)
 		rows.add_child(empty)
 		tabs[1].grab_focus()
+	var perk := GameSession.bonds.district_trade_perk(district_id)
+	var buy_mult := float(perk.get("buy_mult", 1.0))
+	var sell_mult := float(perk.get("sell_mult", 1.0))
 	for id: String in ids:
 		var product := Trade.item(id)
-		var quote := Trade.quote(district_id, id, time_id, weather_id)
+		var quote := Trade.quote(district_id, id, time_id, weather_id, buy_mult, sell_mult)
 		var price: int = quote["buy" if buying else "sell"]
 		var change: int = quote["buy_change" if buying else "sell_change"]
 		var row := Panel.new()
@@ -101,7 +109,8 @@ func _best_route(item_id: String, cost: int) -> String:
 		if slot.is_empty():
 			slot = district["default_time"]
 		var weather: String = GameSession.district_weather.get(str(id), "clear")
-		var profit := int(Trade.quote(id, item_id, slot, weather)["sell"]) - cost
+		var perk := GameSession.bonds.district_trade_perk(id)
+		var profit := int(Trade.quote(id, item_id, slot, weather, float(perk.get("buy_mult", 1.0)), float(perk.get("sell_mult", 1.0)))["sell"]) - cost
 		if profit > best_profit:
 			best_profit = profit
 			best_name = district["short"]

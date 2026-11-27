@@ -137,8 +137,58 @@ func _run() -> void:
 						_check(anim_player.has_animation(clip), "converted glb missing clip: " + String(clip))
 				ext_scene.free()
 
+	# 7. Bannerlord-style relation network, factions, traits, ripples, event_log, trade perks & AI social context
+	var rel_data: Dictionary = Bonds.relations()
+	var factions: Dictionary = Bonds.factions()
+	var rel_chars: Dictionary = rel_data.get("characters", {})
+	_check(factions.size() == 12, "expected 12 factions, got %d" % factions.size())
+	for cid: String in all_chars:
+		_check(rel_chars.has(cid), "missing relations entry for: " + cid)
+		if rel_chars.has(cid):
+			var rc: Dictionary = rel_chars[cid]
+			_check(factions.has(str(rc.get("faction_id", ""))), "invalid faction_id for: " + cid)
+			_check(rc.get("traits", []).size() >= 2, "expected >= 2 traits for: " + cid)
+			for f in rc.get("friends", []):
+				var fid := str(f.get("id", ""))
+				_check(fid != cid and all_chars.has(fid), "invalid friend '%s' on %s" % [fid, cid])
+			for r in rc.get("rivals", []):
+				var rid := str(r.get("id", ""))
+				_check(rid != cid and all_chars.has(rid), "invalid rival '%s' on %s" % [rid, cid])
+
+	var bnet := Bonds.new()
+	bnet.restore({})
+	bnet.add_delta("misaka_mikoto", 200)
+	_check(int(bnet.points["misaka_mikoto"]) == 100, "max relation clamp +100 failed")
+	_check(bnet.relation_tier_name("misaka_mikoto") == "挚交", "tier name at +100 should be 挚交")
+	var ripple_pos := bnet.apply_relation_ripple("misaka_mikoto", 16, 1, "送礼")
+	_check(not ripple_pos.is_empty() and int(bnet.points.get("shirai_kuroko", 0)) > 0, "positive ripple should boost close friend shirai_kuroko")
+	_check(not bnet.get_events("shirai_kuroko").is_empty(), "ripple should record event_log entry")
+	var kihara_ripples := bnet.apply_relation_ripple("kihara_amata", -15, 2, "交恶")
+	_check(not kihara_ripples.is_empty() and int(bnet.points.get("accelerator", 0)) > 0, "hostility toward rival kihara_amata should boost accelerator")
+
+	var bnet_perk := Bonds.new()
+	bnet_perk.restore({})
+	var perk_neutral := bnet_perk.district_trade_perk(7)
+	_check(is_equal_approx(float(perk_neutral["buy_mult"]), 1.0), "neutral district should keep 1.0 buy_mult")
+	for mid in Bonds.faction_members("tokiwadai"):
+		bnet_perk.add_delta(mid, 20)
+	var perk_friendly := bnet_perk.district_trade_perk(7)
+	_check(is_equal_approx(float(perk_friendly["buy_mult"]), 0.95), "friendly district faction should unlock 0.95 buy_mult")
+	for mid in Bonds.faction_members("tokiwadai"):
+		bnet_perk.add_delta(mid, 25)
+	var perk_trusted := bnet_perk.district_trade_perk(7)
+	_check(is_equal_approx(float(perk_trusted["buy_mult"]), 0.90), "trusted district faction should unlock 0.90 buy_mult")
+
+	var snap_net := bnet.snapshot()
+	var bnet_restored := Bonds.new()
+	bnet_restored.restore(snap_net)
+	_check(int(bnet_restored.points.get("misaka_mikoto", 0)) == 100, "restored +100 relation failed")
+	_check(bnet_restored.get_events("shirai_kuroko").size() == bnet.get_events("shirai_kuroko").size(), "restored event_log mismatch")
+	var social_ctx := bnet_restored.build_ai_social_context("misaka_mikoto")
+	_check(social_ctx.contains("性格特质") and social_ctx.contains("常盘台中学") and social_ctx.contains("白井黑子"), "AI social context missing expected sections")
+
 	if failures.is_empty():
-		print("NEW_RPG_FEATURES PASS (6 suites)")
+		print("NEW_RPG_FEATURES PASS (7 suites)")
 		quit(0)
 	else:
 		for f in failures:

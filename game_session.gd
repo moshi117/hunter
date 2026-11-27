@@ -217,7 +217,7 @@ func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkp
 	if _quest_story == null:
 		_quest_story = StoryRuntime.new()
 	_quest_story.import_flags(flags)
-	_publish_bond_gains(bonds.reward_completed(_quest_story.get_quest_board_entries()))
+	_publish_bond_gains(bonds.reward_completed(_quest_story.get_quest_board_entries(), _story_day))
 	if not is_instance_valid(save_manager):
 		return ERR_UNAVAILABLE
 	var payload := _build_save_payload(checkpoint_id, checkpoint_label, false)
@@ -351,7 +351,10 @@ func public_story_day() -> int:
 	return _story_day
 
 func exchange_goods(district_id: int, item_id: String, time_id: String, weather_id: String, buying: bool) -> Dictionary:
-	var result := trade.buy(district_id, item_id, time_id, weather_id) if buying else trade.sell(district_id, item_id, time_id, weather_id)
+	var perk := bonds.district_trade_perk(district_id)
+	var buy_mult := float(perk.get("buy_mult", 1.0))
+	var sell_mult := float(perk.get("sell_mult", 1.0))
+	var result := trade.buy(district_id, item_id, time_id, weather_id, buy_mult) if buying else trade.sell(district_id, item_id, time_id, weather_id, sell_mult)
 	if result["ok"]:
 		_save_exploration()
 		trade_updated.emit()
@@ -361,15 +364,31 @@ func give_bond_gift(person_id: String, item_id: String) -> bool:
 	var gain := bonds.gift_value(person_id, item_id)
 	if gain <= 0 or not bonds.contact_available(person_id, _story_day) or not trade.remove_one(item_id):
 		return false
-	bonds.add_points(person_id, gain)
+	var actual := bonds.add_points(person_id, gain)
+	var item_name := str(Trade.item(item_id).get("name", item_id))
+	bonds.log_event(person_id, _story_day, actual, "收到礼物：%s" % item_name)
+	var ripples := bonds.apply_relation_ripple(person_id, actual, _story_day, "赠礼")
 	_save_exploration()
-	_publish_bond_gains({person_id: gain})
+	var msg := "好感提升  ·  %s +%d" % [Bonds.person(person_id)["name"], actual]
+	if not ripples.is_empty():
+		var r_txt := PackedStringArray()
+		for i in range(mini(2, ripples.size())):
+			var r: Dictionary = ripples[i]
+			r_txt.append("%s %+d" % [str(r["name"]), int(r["delta"])])
+		msg += "  （波及 %s）" % "、".join(r_txt)
+	bond_feedback.emit(msg)
 	return true
 
-func adjust_bond_points(person_id: String, delta: int, reason: String = "") -> int:
+func adjust_bond_points(person_id: String, delta: int, reason: String = "", allow_ripple: bool = true) -> int:
 	if Bonds.person(person_id).is_empty() or delta == 0:
 		return 0
 	var actual := bonds.add_delta(person_id, delta)
+	var reason_txt := reason if not reason.is_empty() else ("好感上升" if actual > 0 else "产生摩擦")
+	if actual != 0:
+		bonds.log_event(person_id, _story_day, actual, reason_txt)
+	var ripples: Array[Dictionary] = []
+	if allow_ripple and absi(actual) >= 5:
+		ripples = bonds.apply_relation_ripple(person_id, actual, _story_day, reason_txt)
 	_save_exploration()
 	var cname := str(Bonds.person(person_id).get("name", person_id))
 	if actual > 0:
@@ -377,8 +396,37 @@ func adjust_bond_points(person_id: String, delta: int, reason: String = "") -> i
 		bond_feedback.emit("好感提升  ·  %s +%d%s" % [cname, actual, suffix])
 	elif actual < 0:
 		var suffix := (" · " + reason) if not reason.is_empty() else ""
-		bond_feedback.emit("好感下降  ·  %s %d%s" % [cname, actual, suffix])
+		var extra := ("（牵动 %d 人）" % ripples.size()) if not ripples.is_empty() else ""
+		bond_feedback.emit("好感下降  ·  %s %d%s%s" % [cname, actual, suffix, extra])
 	return actual
+
+func broker_peace(person_id: String, cost: int = 200) -> Dictionary:
+	var profile := Bonds.person(person_id)
+	if profile.is_empty():
+		return {"ok": false, "message": "未找到该角色"}
+	var cur := int(bonds.points.get(person_id, 0))
+	if cur > -20:
+		return {"ok": false, "message": "当前并非敌对状态"}
+	if trade.credits < cost:
+		return {"ok": false, "message": "学园币不足（需要 ¥%d 置办赔礼）" % cost}
+	trade.credits -= cost
+	var diff := (-10) - cur
+	bonds.add_delta(person_id, diff)
+	bonds.ambush_cooldowns.erase(person_id)
+	bonds.log_event(person_id, _story_day, diff, "托人递交赔礼，双方达成停战和解")
+	_save_exploration()
+	trade_updated.emit()
+	var cname := str(profile.get("name", person_id))
+	bond_feedback.emit("关系缓和  ·  与%s停战和解（当前 -10）" % cname)
+	return {"ok": true, "message": "已与%s达成停战和解" % cname}
+
+func declare_estrangement(person_id: String) -> Dictionary:
+	var profile := Bonds.person(person_id)
+	if profile.is_empty():
+		return {"ok": false, "message": "未找到该角色"}
+	var actual := adjust_bond_points(person_id, -30, "当面决裂，断绝往来", true)
+	var cname := str(profile.get("name", person_id))
+	return {"ok": true, "delta": actual, "message": "已与%s公开决裂" % cname}
 
 func apply_ambush_defeat_penalty(attacker_id: String) -> int:
 	var lost := mini(trade.credits, maxi(50, int(round(float(trade.credits) * 0.15))))
