@@ -28,6 +28,8 @@ const OPTIONAL_PORTRAITS := {
 	"初春": "uiharu_kazari_gentle.png",
 	"舞夏": "tsuchimikado_maika_neutral.png",
 	"婚后": "kongou_mitsuko_neutral.png",
+	"相原": "aihara_neutral.png",
+	"吹寄": "fukiyose_seiri_neutral.png",
 }
 
 static var _tex_cache := {}
