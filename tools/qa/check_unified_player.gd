@@ -228,22 +228,18 @@ func _test_district_seamless_combat() -> bool:
 	if not expect(dist.puppet.is_on_floor() and absf(dist.puppet.position.y - (-0.195)) < 0.05, "district road StaticBody3D supports player at road elevation y=-0.195 (got %.3f)" % dist.puppet.position.y):
 		return false
 
-	# Walk from outside PracticeTrigger into PracticeTrigger in Mode.ROAM without scene change
-	dist.puppet.position = Vector3(6.8, 0.05, -32.2)
-	dist.puppet.velocity = Vector3.ZERO
-	dist.puppet.reset_physics_interpolation()
-	await tick(4)
-	if not expect(not dist.combat_active and dist.puppet.current_mode == PlayerScript.Mode.ROAM, "outside PracticeTrigger stays in Mode.ROAM"):
+	# Confirm auto-triggered street mock-combat pads are removed
+	if not expect(dist.get_node_or_null("PracticeTrigger") == null and dist.get_node_or_null("WestParkCombatTrigger") == null, "street mock-combat floor pads removed from district"):
 		return false
 
-	dist.puppet.desire = Vector3.FORWARD
-	dist.puppet.sprint_held = true
-	if not expect(await until(func() -> bool: return dist.combat_active, 90), "walking into PracticeTrigger seamlessly activates combat"):
-		return false
-	dist.puppet.desire = Vector3.ZERO
-	dist.puppet.sprint_held = false
+	# Trigger seamless Mode.ROAM -> Mode.COMBAT transition without scene change
+	dist._begin_open_combat("test", "街头遭遇战", null, Rect2(1.4, -42.5, 8.4, 14.5), -3.2, [
+		{"pos": Vector3(5.8, 0.05, -38.0), "behavior": OpponentScript.STRIKER, "heading": Vector3.BACK},
+		{"pos": Vector3(7.4, 0.05, -38.0), "behavior": OpponentScript.GUARD, "heading": Vector3.BACK},
+	])
+	await tick(2)
 
-	if not expect(current_scene == dist, "entering PracticeTrigger keeps exact same district scene instance"):
+	if not expect(current_scene == dist and dist.combat_active, "seamless combat keeps exact same district scene instance"):
 		return false
 	if not expect(dist.puppet.current_mode == PlayerScript.Mode.COMBAT and dist.combat_opponents.size() == 2, "seamless combat switches to Mode.COMBAT and spawns 2 opponents"):
 		return false

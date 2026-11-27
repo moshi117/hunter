@@ -155,10 +155,6 @@ func _populate_open_world() -> void:
 		Vector3(-26, 8.44, -41.5), Vector3(0, 8.44, -41.5), Vector3(26, 8.44, -41.5)
 	]
 	hub.add_time_trial("d18_clock_course", "坡道钟楼巡回", Vector3(-13, 0, 58), rings, 54.0)
-	add_combat_zone("d18_east_spar", "东翼交流练习场", Vector3(63, 1.1, 17), Vector3(6, 2.2, 6),
-		Rect2(48, 6, 30, 25), [
-			{"pos": Vector3(61, 0.05, 12), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
-			{"pos": Vector3(67, 0.05, 15), "behavior": Opponent.GUARD, "heading": Vector3.BACK}])
 	hub.add_patrol_drone(Vector3(-20, 0, -32), 23, 15, 13, 0.36, 0.4)
 	hub.add_patrol_drone(Vector3(23, 0, 47), 24, 16, 12, 0.29, 2.0)
 	hub.add_cleaning_bot(Vector3(-12, 0, 65), Vector3(12, 0, 65), 1.34, 0.4)

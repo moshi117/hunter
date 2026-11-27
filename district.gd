@@ -37,9 +37,6 @@ const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
 const CAFE_PORTAL = Vector3(8.6, 0.0, -11.0)
 const STATION_PORTAL = Vector3(5.6, 0.0, -17.5)
-const PRACTICE_TRIGGER_CENTER = Vector3(6.8, 1.0, -36.5)
-const PRACTICE_TRIGGER_SIZE = Vector3(4.6, 2.2, 5.0)
-const PRACTICE_ENEMY_BOUNDS = Rect2(1.4, -42.5, 8.4, 14.5)
 
 var art: Node3D
 var puppet: CharacterBody3D
@@ -91,13 +88,8 @@ var locked: CharacterBody3D:
 	get:
 		return lock_controller.locked
 var combat_active := false
-var practice_rearm_required := false
-var practice_trigger: Area3D
-var practice_marker: MeshInstance3D
-var west_combat_trigger: Area3D
-var west_combat_marker: MeshInstance3D
-var west_rearm_required := false
-var active_combat_zone := "practice"
+var active_combat_zone := ""
+var active_combat_title := "街头遭遇战"
 var hub: Node
 var world_env_node: WorldEnvironment
 var sun_light: DirectionalLight3D
@@ -154,7 +146,6 @@ func _ready() -> void:
 	make_light()
 	build_street_collisions()
 	build_street()
-	build_practice_trigger()
 	make_player()
 	make_interface()
 	build_open_world_expansion()
@@ -765,47 +756,6 @@ func build_street_collisions() -> void:
 	]:
 		_add_cylinder_collider(colliders, Vector3(xz.x, 1.5, xz.y), 0.43, 3.0)
 
-func build_practice_trigger() -> void:
-	practice_trigger = Area3D.new()
-	practice_trigger.name = "PracticeTrigger"
-	practice_trigger.collision_layer = 0
-	practice_trigger.collision_mask = 2
-	practice_trigger.monitoring = true
-	practice_trigger.monitorable = false
-	practice_trigger.position = PRACTICE_TRIGGER_CENTER
-	var shape := CollisionShape3D.new()
-	var box := BoxShape3D.new()
-	box.size = PRACTICE_TRIGGER_SIZE
-	shape.shape = box
-	practice_trigger.add_child(shape)
-	add_child(practice_trigger)
-
-	var pad := BoxMesh.new()
-	pad.size = Vector3(PRACTICE_TRIGGER_SIZE.x, 0.035, PRACTICE_TRIGGER_SIZE.z)
-	practice_marker = MeshInstance3D.new()
-	practice_marker.mesh = pad
-	practice_marker.position = Vector3(PRACTICE_TRIGGER_CENTER.x, 0.025, PRACTICE_TRIGGER_CENTER.z)
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.45, 0.85, 0.72, 0.32)
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.emission_enabled = true
-	mat.emission = Color("7ad7ba")
-	mat.emission_energy_multiplier = 0.45
-	practice_marker.material_override = mat
-	practice_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(practice_marker)
-
-	var sign_lbl := Label3D.new()
-	sign_lbl.font = font
-	sign_lbl.text = "街头体术模拟演练"
-	sign_lbl.font_size = 34
-	sign_lbl.pixel_size = 0.005
-	sign_lbl.outline_size = 4
-	sign_lbl.modulate = Color("c5f7e2")
-	sign_lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	sign_lbl.position = Vector3(0.0, 1.85, 0.0)
-	practice_marker.add_child(sign_lbl)
-
 func _ow_solid(center: Vector3, size: Vector3, mat: Material, shadow: bool = true, rot: Vector3 = Vector3.ZERO) -> StaticBody3D:
 	var body := StaticBody3D.new()
 	body.collision_layer = 1
@@ -955,52 +905,10 @@ func build_open_world_expansion() -> void:
 	_ow_wind_turbine(Vector3(82.0, 0.0, -82.0), 44.0, 0.56)
 	_ow_wind_turbine(Vector3(86.0, 0.0, 62.0), 38.0, 0.68)
 
-	# --- Second Open-World Seamless Combat Zone (West Windmill Park) ---
-	west_combat_trigger = Area3D.new()
-	west_combat_trigger.name = "WestParkCombatTrigger"
-	west_combat_trigger.collision_layer = 0
-	west_combat_trigger.collision_mask = 2
-	west_combat_trigger.monitoring = true
-	west_combat_trigger.monitorable = false
-	west_combat_trigger.position = Vector3(-40.0, 1.0, -24.0)
-	var wshape := CollisionShape3D.new()
-	var wbox := BoxShape3D.new()
-	wbox.size = Vector3(5.6, 2.2, 5.6)
-	wshape.shape = wbox
-	west_combat_trigger.add_child(wshape)
-	add_child(west_combat_trigger)
-
-	var wpad := BoxMesh.new()
-	wpad.size = Vector3(5.6, 0.04, 5.6)
-	west_combat_marker = MeshInstance3D.new()
-	west_combat_marker.mesh = wpad
-	west_combat_marker.position = Vector3(-40.0, 0.05, -24.0)
-	var wmat := StandardMaterial3D.new()
-	wmat.albedo_color = Color(0.95, 0.56, 0.40, 0.30)
-	wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	wmat.emission_enabled = true
-	wmat.emission = Color("ff8e6b")
-	wmat.emission_energy_multiplier = 0.52
-	west_combat_marker.material_override = wmat
-	west_combat_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(west_combat_marker)
-	var wlbl := Label3D.new()
-	wlbl.font = font
-	wlbl.text = "风车公园 · 开放切磋场"
-	wlbl.font_size = 34
-	wlbl.pixel_size = 0.0052
-	wlbl.outline_size = 4
-	wlbl.modulate = Color("ffd5c4")
-	wlbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	wlbl.position = Vector3(0.0, 1.95, 0.0)
-	west_combat_marker.add_child(wlbl)
-
 	# --- Register Open-World Anchors, Collectibles, Jump Pads, Time Trial & Ambient Life ---
 	if is_instance_valid(hub):
 		hub.register_atmosphere(world_env_node, sun_light)
 		hub.add_static_poi(STATION_PORTAL, "station", "二日站")
-		hub.add_static_poi(PRACTICE_TRIGGER_CENTER, "combat", "街头模拟演练")
-		hub.add_static_poi(Vector3(-40.0, 0.0, -24.0), "combat", "风车公园切磋")
 		hub.add_static_poi(CAFE_PORTAL, "portal", "家庭餐厅")
 
 		hub.add_anchor("d7_futsuka", "二日站前广场", Vector3(4.6, 0.0, -15.5), true)
@@ -1597,7 +1505,7 @@ func build_combat_hud() -> void:
 	panels.add_child(combat_hud)
 
 	var top_card := panel(Rect2(436, 27, 408, 92), "142431e8", "8caaa76b", combat_hud)
-	caption("街头体术模拟演练", Rect2(16, 10, 180, 24), 16, UI.MINT, top_card)
+	caption(active_combat_title, Rect2(16, 10, 180, 24), 16, UI.MINT, top_card)
 	combat_objective_label = caption("", Rect2(204, 10, 188, 24), 14, TINT, top_card)
 	combat_objective_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	combat_target_label = caption("", Rect2(16, 38, 376, 22), 14, UI.MUTED, top_card)
@@ -1676,19 +1584,6 @@ func update_combat_hud() -> void:
 		combat_target_bar.max_value = current_locked.maximum
 		combat_target_bar.value = current_locked.health
 
-func start_practice_combat() -> void:
-	_begin_open_combat("practice", "街头体术模拟演练", practice_marker, PRACTICE_ENEMY_BOUNDS, -3.2, [
-		{"pos": Vector3(5.2, 0.05, -39.5), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
-		{"pos": Vector3(8.2, 0.05, -39.0), "behavior": Opponent.GUARD, "heading": Vector3.BACK},
-	])
-
-func start_west_combat() -> void:
-	_begin_open_combat("west", "风车公园开放切磋", west_combat_marker, Rect2(-66.0, -48.0, 38.0, 36.0), -4.0, [
-		{"pos": Vector3(-44.0, 0.05, -28.0), "behavior": Opponent.STRIKER, "heading": Vector3.RIGHT},
-		{"pos": Vector3(-44.0, 0.05, -20.0), "behavior": Opponent.GUARD, "heading": Vector3.RIGHT},
-		{"pos": Vector3(-48.0, 0.05, -24.0), "behavior": Opponent.RANGED, "heading": Vector3.RIGHT},
-	])
-
 func start_street_spar(location: Vector3, title: String, health: int, role: String) -> bool:
 	if combat_active:
 		return false
@@ -1720,6 +1615,7 @@ func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rec
 	if combat_active:
 		return
 	active_combat_zone = zone
+	active_combat_title = title if not title.is_empty() else "街头遭遇战"
 	combat_active = true
 	GameSession.audio.set_combat(self, true)
 	hit_count = 0
@@ -1765,10 +1661,6 @@ func end_practice_combat(cleared: bool) -> void:
 		return
 	combat_active = false
 	GameSession.audio.set_combat(self, false)
-	if active_combat_zone == "west":
-		west_rearm_required = true
-	elif active_combat_zone == "practice":
-		practice_rearm_required = true
 	if perfect_dodge_active:
 		perfect_dodge_active = false
 		Engine.time_scale = 1.0
@@ -1791,15 +1683,11 @@ func end_practice_combat(cleared: bool) -> void:
 	puppet.controls_enabled = true
 	puppet.health = puppet.MAX_HEALTH
 	puppet.set_mode(PlayerScript.Mode.ROAM)
-	if is_instance_valid(practice_marker):
-		practice_marker.show()
-	if is_instance_valid(west_combat_marker):
-		west_combat_marker.show()
 	refresh_hints()
 	if active_combat_zone == "street_event":
 		hub.street_events.finish_spar(cleared)
 	elif not is_ambush and is_instance_valid(detail):
-		hub.show_toast("演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游")
+		hub.show_toast("战斗结束 · 已恢复自由漫游" if cleared else "战斗中止 · 已恢复自由漫游")
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:
 	terrain_trace.from = from + Vector3.UP * 0.87
@@ -1918,22 +1806,6 @@ func _physics_process(_delta: float) -> void:
 
 	if not combat_active and not blocked_ui and is_instance_valid(hub):
 		hub.physics_tick(puppet, sound, camera, _delta)
-
-	if not combat_active and not blocked_ui and is_instance_valid(practice_trigger):
-		var inside := practice_trigger.overlaps_body(puppet)
-		if practice_rearm_required:
-			if not inside:
-				practice_rearm_required = false
-		elif inside:
-			start_practice_combat()
-
-	if not combat_active and not blocked_ui and is_instance_valid(west_combat_trigger):
-		var inside_w := west_combat_trigger.overlaps_body(puppet)
-		if west_rearm_required:
-			if not inside_w:
-				west_rearm_required = false
-		elif inside_w:
-			start_west_combat()
 
 	if combat_active:
 		var preparing := false

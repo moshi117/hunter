@@ -128,7 +128,7 @@ func exercise_campus(scene: Node, gs: Node) -> bool:
 	var hub: Node = scene.hub
 	if not expect(scene.district_id == 18 and scene.world_half_extent == 124.0 and scene.puppet.is_on_floor(), "rail arrives at the district 18 station on walkable ground"):
 		return false
-	if not expect(hub.anchors.size() == 3 and hub.collectibles.size() == 4 and hub.jump_pads.size() == 2 and hub.trials.size() == 1 and scene.combat_zones.size() == 1, "campus registers anchors, intel, wind fields, time trial and sparring"):
+	if not expect(hub.anchors.size() == 3 and hub.collectibles.size() == 4 and hub.jump_pads.size() == 2 and hub.trials.size() == 1 and scene.combat_zones.is_empty(), "campus registers anchors, intel, wind fields, time trial without mock combat pads"):
 		return false
 	if not expect(hub.street_population.routes.size() == 5 and hub.street_events.district_events.size() >= 7, "campus warms local cast and events"):
 		return false
@@ -184,11 +184,7 @@ func exercise_campus(scene: Node, gs: Node) -> bool:
 		return false
 	scene.puppet.recover_platform(Vector3(63, 0.06, 17))
 	await tick(8)
-	if not expect(scene.combat_active and scene.combat_opponents.size() == 2, "east court enters real sparring"):
-		return false
-	for opponent: CharacterBody3D in scene.combat_opponents.duplicate():
-		opponent.apply_takedown(250, Vector3.RIGHT)
-	if not expect(not scene.combat_active, "east court spar returns to roaming"):
+	if not expect(not scene.combat_active, "east court stays in free roam without mock sparring pad"):
 		return false
 
 	var origin := Vector3(0, 0.06, 70)
@@ -459,7 +455,7 @@ func _run_all() -> void:
 	d03.override_control = true
 	if not expect(d03.district_id == 3 and gs.current_open_district == 3 and d03.world_half_extent == 124.0, "rail route loads district 03 with 248 m playable extent"):
 		return
-	if not expect(d03.hub.anchors.size() == 4 and d03.hub.collectibles.size() == 5 and d03.hub.jump_pads.size() == 2 and d03.hub.trials.size() == 1 and d03.combat_zones.size() == 1, "district 03 registers the expanded waterfront route"):
+	if not expect(d03.hub.anchors.size() == 4 and d03.hub.collectibles.size() == 5 and d03.hub.jump_pads.size() == 2 and d03.hub.trials.size() == 1 and d03.combat_zones.is_empty(), "district 03 registers the expanded waterfront route"):
 		return
 	if not expect(d03.puppet.is_on_floor(), "district 03 arrival stands on the station plaza"):
 		return

@@ -180,7 +180,3 @@ func _populate_open_world() -> void:
 		Vector3(-8, 4.9, -17), Vector3(-8, 4.9, -4), Vector3(-8, 1.4, 12),
 	]
 	hub.add_time_trial("d03_waterfront_run", "双桥流场巡回", Vector3(-31, 0, 14), route, 48.0)
-	add_combat_zone("d03_sparring", "展馆东侧 · 交流切磋", Vector3(48, 1.1, -57), Vector3(6, 2.2, 6), Rect2(36, -70, 24, 26), [
-		{"pos": Vector3(45, 0.06, -61), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
-		{"pos": Vector3(51, 0.06, -61), "behavior": Opponent.GUARD, "heading": Vector3.BACK},
-	])

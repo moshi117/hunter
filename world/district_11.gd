@@ -182,17 +182,3 @@ func _populate_open_world() -> void:
 		func() -> void:
 			GameSession.open_mission(GameSession.chapter_state)
 	)
-
-	# Open-world night patrol sparring combat zone
-	add_combat_zone(
-		"d11_patrol",
-		"物流港 · 夜间巡逻演练",
-		Vector3(-26.0, 1.1, 22.0),
-		Vector3(6.2, 2.2, 6.2),
-		Rect2(-46.0, 6.0, 38.0, 34.0),
-		[
-			{"pos": Vector3(-29.0, 0.06, 15.0), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
-			{"pos": Vector3(-23.0, 0.06, 15.0), "behavior": Opponent.BRUISER, "heading": Vector3.BACK},
-			{"pos": Vector3(-26.0, 0.06, 11.0), "behavior": Opponent.RANGED, "heading": Vector3.BACK},
-		]
-	)

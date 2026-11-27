@@ -188,17 +188,3 @@ func _populate_open_world() -> void:
 	hub.add_cleaning_bot(Vector3(-10.0, 0.0, 46.0), Vector3(14.0, 0.0, 46.0), 1.6, 0.0)
 	hub.add_cleaning_bot(Vector3(24.0, 4.02, -20.0), Vector3(24.0, 4.02, 10.0), 1.4, 0.6)
 	hub.add_cleaning_bot(Vector3(-24.0, 4.02, -20.0), Vector3(-24.0, 4.02, 10.0), 1.4, 1.2)
-
-	# Open-world seamless combat zone (East Plaza evening sparring)
-	add_combat_zone(
-		"d15_sparring",
-		"商业广场 · 傍晚体术切磋",
-		Vector3(34.0, 1.1, 46.0),
-		Vector3(6.0, 2.2, 6.0),
-		Rect2(16.0, 30.0, 36.0, 32.0),
-		[
-			{"pos": Vector3(31.0, 0.06, 40.0), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
-			{"pos": Vector3(37.0, 0.06, 40.0), "behavior": Opponent.GUARD, "heading": Vector3.BACK},
-			{"pos": Vector3(34.0, 0.06, 36.0), "behavior": Opponent.RANGED, "heading": Vector3.BACK},
-		]
-	)
