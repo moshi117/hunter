@@ -10,12 +10,17 @@ const ACCEL := 38.0
 const GRAVITY := 20.0
 const BURST_LENGTH := 0.245
 const DODGE_LENGTH := 0.22
+const ARMOR_DODGE_LENGTH := 0.145
+const ARMOR_LAND_TIME := 0.24
+const ARMOR_LAND_MIN_SPEED := 4.0
+const ARMOR_CHAIN_WINDOW := 0.30
 
 enum Mode { ROAM, COMBAT }
 enum State { GROUND, AIR, ATTACK, DODGE, STAGGER }
 
 signal swing_hit(move: Dictionary, direction: Vector3)
 signal dashed(direction: Vector3, air: bool)
+signal armor_landed(speed: float)
 signal hit_taken(amount: int)
 signal move_started(label: String)
 signal input_hint(message: String)
@@ -24,6 +29,10 @@ var current_mode: int = Mode.COMBAT
 var current_state: int = State.GROUND
 var sprint_held: bool = false
 var allow_roam_traversal: bool = false
+# 仓库在安全点实例化角色前赋值，街区与训练场沿用默认形态。
+var warehouse_armor: bool = false
+var _armor_heavies: Array[Dictionary] = []
+var _armor_heavy_step: int = 0
 var dark_outfit_override: int = -1:
 	set(value):
 		dark_outfit_override = value
@@ -76,6 +85,9 @@ func _ready() -> void:
 	add_child(shape)
 	figure = Figure.new()
 	figure.dark_outfit = _resolve_dark_outfit()
+	figure.use_warehouse_armor = warehouse_armor
+	if warehouse_armor:
+		_armor_heavies = MoveBook.warehouse_armor_heavies()
 	add_child(figure)
 	figure.rotation.y = PI
 	weapon = figure.attach_staff()
@@ -91,7 +103,7 @@ func _resolve_dark_outfit() -> bool:
 func _apply_outfit_override() -> void:
 	if is_instance_valid(figure):
 		var want_dark := _resolve_dark_outfit()
-		if figure.dark_outfit != want_dark:
+		if figure.dark_outfit != want_dark and not figure.warehouse_armor_model_loaded:
 			figure.dark_outfit = want_dark
 			figure.style_meshes(figure)
 
@@ -108,6 +120,7 @@ func set_mode(next_mode: int) -> void:
 		jump_cancel_left = 0.0
 		dodge_follow = 0.0
 		chain_grace = 0.0
+		_armor_heavy_step = 0
 		combo = -1
 		aerial_chain = 0
 		dash_left = 0.0
@@ -148,6 +161,7 @@ func switch_style(next: int) -> void:
 	if current_mode == Mode.ROAM or not controls_enabled or not attack.is_empty():
 		return
 	style = clampi(next, 0, MoveBook.STYLES.size() - 1)
+	_armor_heavy_step = 0
 	combo = -1
 	if is_instance_valid(weapon):
 		weapon.visible = style == 1
@@ -178,6 +192,8 @@ func follow_up_hint() -> String:
 		return ("%s  空中追击　%s  下砸" % [light_key, heavy_key]) if aerial_chain < 2 else ("%s  下砸收招" % heavy_key)
 	if dodge_follow > 0.0:
 		return "%s  闪避追打" % light_key
+	if chain_grace > 0.0 and _armor_heavy_step > 0:
+		return "%s  续接装甲重击" % heavy_key
 	if chain_grace > 0.0 and combo >= 0:
 		return "%s  继续连击　%s  派生重击" % [light_key, heavy_key]
 	return ""
@@ -208,6 +224,7 @@ func leap() -> void:
 	jump_buffer = 0.0
 	jump_cancel = false
 	combo = -1
+	_armor_heavy_step = 0
 	landing_clock = 0.0
 	velocity.y = 7.1
 	can_air_burst = true
@@ -236,19 +253,22 @@ func request_dash() -> bool:
 		return false
 	dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
 	is_air_burst = airborne
-	dash_left = BURST_LENGTH if airborne else DODGE_LENGTH
+	# 装甲地面突进缩短距离，空中爆发维持过桥所需的原有距离。
+	var ground_dash_length: float = ARMOR_DODGE_LENGTH if warehouse_armor else DODGE_LENGTH
+	dash_left = BURST_LENGTH if airborne else ground_dash_length
 	dash_lock = 0.34
 	evade_left = 0.30 if airborne else 0.27
 	if airborne:
 		can_air_burst = false
 		velocity.y = 0.0
 	else:
-		dodge_follow = DODGE_LENGTH + 0.34
+		dodge_follow = ground_dash_length + 0.34
 	attack = {}
 	attack_buffer = 0.0
 	jump_cancel = false
 	jump_buffer = 0.0
 	combo = -1
+	_armor_heavy_step = 0
 	_refresh_state()
 	dashed.emit(dash_direction, airborne)
 	return true
@@ -264,6 +284,7 @@ func take_damage(amount: int, direction: Vector3) -> bool:
 	jump_buffer = 0.0
 	dodge_follow = 0.0
 	combo = -1
+	_armor_heavy_step = 0
 	velocity.x = direction.x * 3.9
 	velocity.z = direction.z * 3.9
 	_refresh_state()
@@ -283,6 +304,7 @@ func recover_platform(at: Vector3) -> void:
 	jump_cancel = false
 	combo = -1
 	chain_grace = 0.0
+	_armor_heavy_step = 0
 	stagger = 0.0
 	hitstop = 0.0
 	dash_left = 0.0
@@ -320,6 +342,10 @@ func start_attack() -> void:
 	var special := ""
 	attack_buffer = 0.0
 	jump_cancel = false
+	var armor_heavy: bool = warehouse_armor and style == 0 and heavy_queued and not airborne \
+		and (combo < 0 or chain_grace <= 0.0)
+	if not armor_heavy or chain_grace <= 0.0:
+		_armor_heavy_step = 0
 	if airborne:
 		if not heavy_queued and aerial_chain >= 2:
 			input_hint.emit("空中轻击已接两段　%s 可下砸" % GameSession.input.get_action_hint("attack_heavy", "", true))
@@ -332,7 +358,14 @@ func start_attack() -> void:
 		special = "counter"
 	dodge_follow = 0.0
 	var clip: String
-	if special.is_empty():
+	if armor_heavy:
+		combo = -1
+		attack = _armor_heavies[_armor_heavy_step]
+		_armor_heavy_step = (_armor_heavy_step + 1) % _armor_heavies.size()
+		chain_grace = float(attack["length"]) + ARMOR_CHAIN_WINDOW
+		clip = attack["clip"]
+		move_started.emit(attack["label"])
+	elif special.is_empty():
 		if chain_grace <= 0.0:
 			combo = -1
 		combo = (combo + 1) % 3
@@ -512,7 +545,9 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_update_footsteps(delta)
 	if is_on_floor() and not grounded and fall_speed < -2.0:
-		landing_clock = 0.18
+		landing_clock = ARMOR_LAND_TIME if warehouse_armor else 0.18
+		if warehouse_armor and fall_speed <= -ARMOR_LAND_MIN_SPEED:
+			armor_landed.emit(-fall_speed)
 	if finish_dive and is_on_floor() and not attack.is_empty():
 		resolved = true
 		swing_clock = float(attack["windup"])

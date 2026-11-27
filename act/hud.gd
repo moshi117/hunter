@@ -28,6 +28,8 @@ var target_health: ProgressBar
 var target_posture: ProgressBar
 var target_portrait: TextureRect
 var player_portrait: TextureRect
+var player_name: Label
+var armor_status: bool = false
 var takedown_prompt: Label
 var footer_label: Label
 var modal: Control
@@ -66,7 +68,9 @@ func _ready() -> void:
 	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
 	takedown_prompt.hide()
 	UI.panel(ui, Rect2(24, 575, 330, 96), Color("101e2ae6"))
-	var p_tex := ArtLib.get_portrait_by_name("kuse_ritsu_night_combat.png" if GameSession.mission else "kuse_ritsu_casual_neutral.png")
+	var p_tex: Texture2D
+	if not armor_status:
+		p_tex = ArtLib.get_portrait_by_name("kuse_ritsu_night_combat.png" if GameSession.mission else "kuse_ritsu_casual_neutral.png")
 	if p_tex != null:
 		player_portrait = TextureRect.new()
 		player_portrait.texture = p_tex
@@ -76,7 +80,8 @@ func _ready() -> void:
 		player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		player_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui.add_child(player_portrait)
-	UI.label(ui, "久世律", Rect2(106 if p_tex != null else 44, 587, 113, 26), 18)
+	var player_caption: String = "装甲已同步" if armor_status else "久世律"
+	player_name = UI.label(ui, player_caption, Rect2(106 if p_tex != null else 44, 587, 170, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
 	health_trail = make_bar(Rect2(43, 624, 292, 16), Color("f5b971"))
 	health = make_bar(Rect2(43, 624, 292, 16), UI.MINT)
@@ -189,7 +194,10 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 		shown_style = player.style
 		shown_count = count
 		style_label.text = "流派   " + StyleBook.STYLES[shown_style]
-		combo_label.text = ("命中 %d 连" % count) if count > 0 else ("短距离快连击" if shown_style == 0 else "大范围打断")
+		var style_hint: String = "大范围打断"
+		if shown_style == 0:
+			style_hint = "连续重击 · 三段" if armor_status else "短距离快连击"
+		combo_label.text = ("命中 %d 连" % count) if count > 0 else style_hint
 		_update_rank_badge(count)
 	var action: String = player.follow_up_hint()
 	var interact_key: String = GameSession.input.get_action_hint("interact", "", true)

@@ -32,3 +32,15 @@ const SPECIAL := [
 		"counter": {"label": "侧身回棍", "clip": "StaffReturn", "windup": 0.13, "length": 0.40, "damage": 24, "reach": 3.38, "arc": -0.27, "push": 1.23, "stop": 0.049, "drive": 10.0, "counter": true, "posture_damage": 50},
 	},
 ]
+
+# 仓库装甲徒手重击：第一段复用挑空判定，后两段沿用原连段缓冲。
+static func warehouse_armor_heavies() -> Array[Dictionary]:
+	return [
+		SPECIAL[0]["heavy"].merged({"label": "装甲重击 1 · 挑空", "armor_step": 1}, true),
+		{"label": "装甲重击 2 · 进身直拳", "clip": "Punch2", "windup": 0.16,
+			"length": 0.47, "damage": 24, "reach": 2.45, "arc": 0.12, "push": 1.35,
+			"stop": 0.060, "drive": 8.5, "posture_damage": 32, "armor_step": 2},
+		{"label": "装甲重击 3 · 贯劲拳", "clip": "Punch3", "windup": 0.20,
+			"length": 0.61, "damage": 34, "reach": 2.75, "arc": -0.05, "push": 3.75,
+			"stop": 0.086, "drive": 9.3, "posture_damage": 46, "armor_step": 3},
+	]

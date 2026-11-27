@@ -41,6 +41,11 @@ const TAKEDOWN_RANGE := 2.6
 const TAKEDOWN_DURATION := 0.45
 const TAKEDOWN_DAMAGE := 75
 const EXTRACTION_POINT := Vector3(47.0, 0.05, 0.0)
+const ARMOR_GROUND_KICK := 1.8
+const ARMOR_AIR_KICK := 3.8
+const ARMOR_LANDING_SHAKE := 0.085
+const ARMOR_CAMERA_HIDE_DISTANCE := 0.62
+const ARMOR_CAMERA_RESTORE_DISTANCE := 0.85
 
 var stage: Node3D
 var fighter: CharacterBody3D
@@ -73,6 +78,7 @@ var outcome := false
 
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.36
+var _armor_camera_hidden: bool = false
 var shake := 0.0
 var hit_count := 0
 var hit_clock := 0.0
@@ -137,11 +143,13 @@ func _ready() -> void:
 
 	fighter = PlayerScene.instantiate() as CharacterBody3D
 	fighter.dark_outfit_override = 1
+	fighter.warehouse_armor = GameSession.mission
 	fighter.set_mode(PlayerScript.Mode.ROAM)
 	fighter.position = _zone_entry_spawn(checkpoint_zone_index)
 	fighter.aim = Vector3.RIGHT
 	fighter.swing_hit.connect(resolve_swing)
 	fighter.dashed.connect(dash_effect)
+	fighter.armor_landed.connect(_on_armor_landed)
 	fighter.hit_taken.connect(player_hit)
 	fighter.move_started.connect(_on_move_started)
 	fighter.input_hint.connect(show_message)
@@ -157,6 +165,7 @@ func _ready() -> void:
 	add_child(damage_numbers)
 
 	hud = Hud.new()
+	hud.armor_status = fighter.warehouse_armor
 	hud.restart.connect(retry_current_zone)
 	hud.leave.connect(leave)
 	hud.resume.connect(toggle_pause)
@@ -174,6 +183,8 @@ func _ready() -> void:
 	GameSession.pending_load_save = {}
 	if GameSession.mission and not ("--smoke" in OS.get_cmdline_user_args()):
 		GameSession.record_encounter_checkpoint(ZONE_PATHS[checkpoint_zone_index], encounter.id)
+	if fighter.warehouse_armor:
+		show_message("加密通讯 · 代号 HUNTER · 行动外观就绪")
 
 	if _all_zones_cleared():
 		phase = 1
@@ -552,7 +563,7 @@ func _physics_process(delta: float) -> void:
 		fighter.desire = move.rotated(Vector3.UP, camera_yaw)
 		fighter.sprint_held = Input.is_action_pressed("dash") and not combat_active
 	# Return to ROAM smoothly after Zone C bridge traversal landing if not in combat
-	if roam_jump_active and not combat_active and fighter.is_on_floor() and fighter.velocity.y <= 0.05 and fighter.dash_left <= 0.0 and fighter.attack.is_empty():
+	if roam_jump_active and not combat_active and fighter.is_on_floor() and fighter.velocity.y <= 0.05 and fighter.dash_left <= 0.0 and fighter.attack.is_empty() and fighter.landing_clock <= 0.0:
 		roam_jump_active = false
 		fighter.set_mode(PlayerScript.Mode.ROAM)
 	_check_zone_triggers()
@@ -626,6 +637,11 @@ func update_camera(delta: float, snap: bool = false) -> void:
 	var focus: Vector3 = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
 	camera.follow(anchor, focus, camera_yaw, camera_pitch, shake, delta)
+	if fighter.figure.warehouse_armor_model_loaded:
+		# 依据碰撞缩回后的实际镜头臂判断；恢复阈值留出间距以避免货架边缘闪烁。
+		var threshold: float = ARMOR_CAMERA_RESTORE_DISTANCE if _armor_camera_hidden else ARMOR_CAMERA_HIDE_DISTANCE
+		_armor_camera_hidden = camera.boom_length < threshold
+		fighter.figure.visible = not _armor_camera_hidden
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:
 	terrain_trace.from = from + Vector3.UP * 0.87
@@ -732,6 +748,9 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		hit_clock = 1.6
 		fighter.hitstop = float(move["stop"]) if any_unblocked_hit else float(move["stop"]) * 0.4
 		shake = 0.125 if strong_break or float(move["push"]) > 2.0 or move.get("dive", false) else 0.061
+		var armor_step: int = int(move.get("armor_step", 0))
+		if armor_step > 0 and any_unblocked_hit:
+			shake = maxf(shake, 0.075 + 0.024 * armor_step)
 		if is_instance_valid(camera) and (strong_break or float(move["push"]) > 2.0 or move.get("dive", false)):
 			camera.kick_fov(3.8 if strong_break else 2.6)
 		sound.play_effect("heavy" if shake > 0.10 else "light", center + direction)
@@ -962,12 +981,22 @@ func leave() -> void:
 
 func dash_effect(direction: Vector3, airborne: bool) -> void:
 	sound.play_effect("air", fighter.global_position)
-	show_message("空气爆发" if airborne else "闪避")
-	moves_used["空气爆发" if airborne else "闪避"] = true
+	var action_name: String = "空气爆发" if airborne else ("短突进" if fighter.warehouse_armor else "闪避")
+	show_message(action_name)
+	moves_used[action_name] = true
+	if fighter.warehouse_armor:
+		shake = maxf(shake, 0.09 if airborne else 0.065)
+		camera.kick_fov(ARMOR_AIR_KICK if airborne else ARMOR_GROUND_KICK)
 	for i in range(4 if airborne else 2):
 		var trail := fighter.global_position - direction * i * 0.38
 		trail.y += 0.8 - i * 0.082
 		effects.pulse(trail, "air" if airborne else "dash", 0.44 - i * 0.078)
+
+func _on_armor_landed(speed: float) -> void:
+	# 用着地前的速度驱动重量反馈，普通走步与出生落定不触发。
+	shake = maxf(shake, ARMOR_LANDING_SHAKE * clampf(speed / 7.1, 0.6, 1.5))
+	sound.play_effect("heavy", fighter.global_position)
+	effects.pulse(fighter.global_position + Vector3.UP * 0.06, "dash", 0.36)
 
 func _run_smoke_handoff() -> void:
 	override_control = true

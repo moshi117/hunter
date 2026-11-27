@@ -1,5 +1,6 @@
 extends Node3D
 
+const WarehouseArmor = preload("res://act/warehouse_armor.gd")
 const Model = preload("res://art/characters/kuse_ritsu_refined.glb")
 const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
@@ -9,27 +10,40 @@ var animations: AnimationPlayer
 var current := ""
 var moves := PackedStringArray(["Idle", "Walk", "Run"])
 var dark_outfit := false
+var use_warehouse_armor := false
+var warehouse_armor_model_loaded := false
+var _model: Node3D
 var staff: MeshInstance3D
 
 func _ready() -> void:
-	var model := Model.instantiate() as Node3D
-	add_child(model)
-	animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+	if use_warehouse_armor:
+		_model = WarehouseArmor.load_local_model()
+	warehouse_armor_model_loaded = _model != null
+	if _model == null:
+		_model = Model.instantiate() as Node3D
+	add_child(_model)
+	animations = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for clip in moves:
 		animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	style_meshes(model)
+	if not warehouse_armor_model_loaded:
+		style_meshes(_model)
 	play_motion("Idle")
 
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:
 	if current != clip:
 		current = clip
-		animations.play(clip, blend)
+		var available_clip: String = clip
+		if warehouse_armor_model_loaded and not animations.has_animation(clip):
+			available_clip = WarehouseArmor.OPTIONAL_ALIASES.get(clip, "Idle")
+		if warehouse_armor_model_loaded and animations.current_animation == available_clip:
+			animations.seek(0.0, true)
+		animations.play(available_clip, blend)
 	animations.speed_scale = speed
 
 func attach_staff() -> MeshInstance3D:
 	if is_instance_valid(staff):
 		return staff
-	var skeleton := find_child("Skeleton3D", true, false) as Skeleton3D
+	var skeleton: Skeleton3D = WarehouseArmor.find_staff_skeleton(_model)
 	if skeleton == null:
 		return null
 	var attachment := BoneAttachment3D.new()

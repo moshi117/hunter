@@ -12,3 +12,7 @@ custom_bgm/
 # Local VRoid/VRM source files and runtime hot-drop avatar folder
 art/vrm_source/
 custom_vrm/
+
+# Local warehouse appearance, loaded from disk only in source-project runs
+/local_appearance/*
+!/local_appearance/.gdignore
