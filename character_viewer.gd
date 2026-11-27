@@ -3,6 +3,7 @@ extends Node3D
 const Character = preload("res://kuse_character.gd")
 const RefinedCast = preload("res://refined_cast.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
+const Bonds = preload("res://world/bond_manager.gd")
 const VRM_SPECS_PATH := "res://docs/VRM_CHARACTER_SPECS.json"
 const DISTRICT = "res://district.tscn"
 const MOTIONS := ["Idle", "Walk", "Run"]
@@ -53,8 +54,12 @@ func _build_model_catalog() -> void:
 			vrm_specs = parsed.get("characters", {})
 	for cid in CastAvatarLoader.list_available_cast_ids():
 		var spec: Dictionary = vrm_specs.get(cid, {})
-		cast_titles.append(str(spec.get("name", cid)))
-		cast_costumes.append("VRM / VRoid 角色模组")
+		var bp: Dictionary = Bonds.person(cid) if spec.is_empty() else {}
+		var display_name := str(spec.get("name", bp.get("name", cid)))
+		var faction := str(bp.get("faction", ""))
+		var subtitle := ("%s · VRM 角色模组" % faction) if not faction.is_empty() else "VRM / VRoid 角色模组"
+		cast_titles.append(display_name)
+		cast_costumes.append(subtitle)
 		cast_statures.append(float(spec.get("height_m", 1.61)))
 		cast_vrm_ids.append(cid)
 

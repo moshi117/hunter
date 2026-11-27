@@ -62,16 +62,25 @@ static func list_available_cast_ids() -> Array[String]:
 	var ids: Array[String] = []
 	for cid: String in _external_paths:
 		ids.append(cid)
+	var entries: PackedStringArray = PackedStringArray()
 	var dir := DirAccess.open(CAST_DIR)
 	if dir != null:
 		dir.list_dir_begin()
 		var fname := dir.get_next()
 		while not fname.is_empty():
-			if not dir.current_is_dir() and fname.get_extension().to_lower() == "glb":
-				var cid := fname.get_basename()
-				if not ids.has(cid):
-					ids.append(cid)
+			if not dir.current_is_dir():
+				entries.append(fname)
 			fname = dir.get_next()
+	if ResourceLoader.has_method("list_directory"):
+		for rname: String in ResourceLoader.list_directory(CAST_DIR):
+			if not entries.has(rname):
+				entries.append(rname)
+	for raw_name: String in entries:
+		var clean := raw_name.trim_suffix(".remap") if raw_name.to_lower().ends_with(".glb.remap") else raw_name
+		if clean.get_extension().to_lower() == "glb":
+			var cid := clean.get_basename()
+			if not ids.has(cid) and ResourceLoader.exists(CAST_DIR + clean):
+				ids.append(cid)
 	ids.sort()
 	return ids
 
