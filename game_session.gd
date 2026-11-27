@@ -34,6 +34,9 @@ var chapter_state := {}
 var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
 var pending_chapter_scene := ""
+var pending_open_world_pos := Vector3.INF
+var pending_hospital_recovery := false
+var hospital_recovery_lost := 0
 var last_mission_stats: Dictionary = {}
 var active_challenge_rules: Dictionary = {}
 var challenge_records: Dictionary = {}
@@ -339,6 +342,77 @@ func give_bond_gift(person_id: String, item_id: String) -> bool:
 	_save_exploration()
 	_publish_bond_gains({person_id: gain})
 	return true
+
+func adjust_bond_points(person_id: String, delta: int, reason: String = "") -> int:
+	if Bonds.person(person_id).is_empty() or delta == 0:
+		return 0
+	var actual := bonds.add_delta(person_id, delta)
+	_save_exploration()
+	var cname := str(Bonds.person(person_id).get("name", person_id))
+	if actual > 0:
+		var suffix := (" · " + reason) if not reason.is_empty() else ""
+		bond_feedback.emit("好感提升  ·  %s +%d%s" % [cname, actual, suffix])
+	elif actual < 0:
+		var suffix := (" · " + reason) if not reason.is_empty() else ""
+		bond_feedback.emit("好感下降  ·  %s %d%s" % [cname, actual, suffix])
+	return actual
+
+func apply_ambush_defeat_penalty(attacker_id: String) -> int:
+	var lost := mini(trade.credits, maxi(50, int(round(float(trade.credits) * 0.15))))
+	if trade.credits < 50:
+		lost = trade.credits
+	trade.credits = maxi(0, trade.credits - lost)
+	if not attacker_id.is_empty():
+		bonds.set_ambush_cooldown(attacker_id, 240.0)
+	pending_hospital_recovery = true
+	hospital_recovery_lost = lost
+	_save_exploration()
+	trade_updated.emit()
+	return lost
+
+func save_to_slot(slot: int, open_world_mode: bool = false, district_id: int = -1, player_pos: Vector3 = Vector3.INF, label_override: String = "") -> Error:
+	if not is_instance_valid(save_manager):
+		return ERR_UNAVAILABLE
+	var target_district := district_id if district_id > 0 else current_open_district
+	var label_text := label_override
+	if label_text.is_empty():
+		if open_world_mode:
+			label_text = str(WorldRegistry.get_district(target_district).get("short", "开放学区"))
+		else:
+			label_text = str(chapter_state.get("checkpoint_label", "序章进度"))
+	var payload := _build_save_payload("manual_slot_%d" % slot, label_text, false)
+	payload["open_world_mode"] = open_world_mode
+	payload["open_world_district"] = target_district
+	if player_pos.is_finite():
+		payload["open_world_pos"] = [snappedf(player_pos.x, 0.01), snappedf(player_pos.y, 0.01), snappedf(player_pos.z, 0.01)]
+	return save_manager.save_to(save_manager.slot_path(slot), payload)
+
+func load_from_slot(slot: int) -> bool:
+	if not is_instance_valid(save_manager):
+		return false
+	var path: String = save_manager.slot_path(slot)
+	var loaded: Dictionary = save_manager.load_from(path)
+	if loaded.is_empty():
+		return false
+	if bool(loaded.get("open_world_mode", false)):
+		pending_load_save = loaded.duplicate(true)
+		_apply_saved_exploration(loaded)
+		var raw_pos: Variant = loaded.get("open_world_pos", [])
+		if raw_pos is Array and raw_pos.size() >= 3:
+			pending_open_world_pos = Vector3(float(raw_pos[0]), float(raw_pos[1]), float(raw_pos[2]))
+		else:
+			pending_open_world_pos = Vector3.INF
+		mission = false
+		mission_complete = false
+		open_district(int(loaded.get("open_world_district", 7)))
+		return true
+	pending_open_world_pos = Vector3.INF
+	return continue_from_save(path)
+
+func delete_slot(slot: int) -> Error:
+	if not is_instance_valid(save_manager):
+		return ERR_UNAVAILABLE
+	return save_manager.delete_save(save_manager.slot_path(slot))
 
 func buy_street_offer(offer: Dictionary) -> Dictionary:
 	var result := trade.purchase(offer["item"], int(offer["price"]))

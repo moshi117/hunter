@@ -5,6 +5,7 @@ const Actors = preload("res://actors.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const TransitMap = preload("res://transit_map.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
+const SaveLoadPanel = preload("res://save_load_panel.gd")
 const ArtLib = preload("res://art_library.gd")
 const DialogueStage = preload("res://dialogue_stage.gd")
 const UI = preload("res://interface.gd")
@@ -43,6 +44,7 @@ var menu_button: Button
 var controls_hint: Label
 var overlay: Control
 var rebind_panel: Control
+var save_panel: Control
 var dialogue_button: Button
 var dialogue_stage: Control
 var dialogue_speaker: Label
@@ -932,7 +934,7 @@ func open_pause_menu() -> void:
 		return
 	var layer := draw_overlay()
 	var can_summary := day > 1 and bridge_answer_done
-	var card_h := 552 if can_summary else 500
+	var card_h := 604 if can_summary else 552
 	var card_y := (STAGE_SIZE.y - card_h) * 0.5
 	panel(Rect2(420, card_y, 440, card_h), SURFACE, BORDER, layer)
 	label("行程菜单", Rect2(448, card_y + 22, 384, 42), 28, WHITE, false, false, layer)
@@ -941,6 +943,20 @@ func open_pause_menu() -> void:
 	var resume_btn := button("继续行程", Rect2(448, y_cursor, 384, 44), close_overlay, layer, true)
 	items.append(resume_btn)
 	y_cursor += 54
+	var save_btn := button("存档 / 读档", Rect2(448, y_cursor, 384, 42), func() -> void:
+		if not is_instance_valid(save_panel):
+			save_panel = SaveLoadPanel.open_in(root, {
+				"allow_save": true,
+				"open_world_mode": false,
+				"district_id": GameSession.current_open_district,
+			}, func() -> void:
+				save_panel = null
+				if is_instance_valid(resume_btn):
+					resume_btn.grab_focus()
+			)
+	, layer, true)
+	items.append(save_btn)
+	y_cursor += 52
 	var quick_btn := button("前往当前目标", Rect2(448, y_cursor, 384, 42), func() -> void:
 		close_overlay()
 		quick_action()
@@ -997,7 +1013,7 @@ func toggle_fullscreen() -> void:
 	GameSession.toggle_fullscreen()
 
 func _unhandled_input(event: InputEvent) -> void:
-	if transition or is_instance_valid(rebind_panel):
+	if transition or is_instance_valid(rebind_panel) or is_instance_valid(save_panel):
 		return
 	if event.is_action_pressed("toggle_fullscreen"):
 		toggle_fullscreen()

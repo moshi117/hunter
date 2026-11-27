@@ -127,18 +127,44 @@ func _focus(side: int, alpha: float, temperature: Color) -> void:
 func _nudge(side: int, emotion: String, entering: bool) -> void:
 	_stop(motion_tweens[side])
 	var carrier := carriers[side]
-	var offset := Vector2.ZERO
 	if entering and carrier.modulate.a < 0.07:
-		offset = Vector2(-18.0 if side == 0 else 18.0, 3.0)
-	elif emotion == "surprise":
-		offset = Vector2(0.0, -3.0)
-	elif emotion in ["shy", "think", "serious"]:
-		offset = Vector2(0.0, 1.6)
-	elif emotion == "smile":
-		offset = Vector2(0.0, -1.5)
-	carrier.position = rests[side] + offset
+		carrier.position = rests[side] + Vector2(-18.0 if side == 0 else 18.0, 3.0)
+		var enter_tween := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		enter_tween.tween_property(carrier, "position", rests[side], 0.29)
+		motion_tweens[side] = enter_tween
+		return
+	var base := rests[side]
 	var movement := create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	movement.tween_property(carrier, "position", rests[side], 0.29)
+	match emotion:
+		"angry":
+			carrier.position = base + Vector2(-5.0, 0.0)
+			movement.tween_property(carrier, "position", base + Vector2(5.0, 0.0), 0.05)
+			movement.tween_property(carrier, "position", base + Vector2(-3.0, 0.0), 0.05)
+			movement.tween_property(carrier, "position", base, 0.08)
+		"laugh":
+			carrier.position = base
+			movement.tween_property(carrier, "position", base + Vector2(0.0, -5.0), 0.08)
+			movement.tween_property(carrier, "position", base, 0.08)
+			movement.tween_property(carrier, "position", base + Vector2(0.0, -2.5), 0.07)
+			movement.tween_property(carrier, "position", base, 0.08)
+		"smug":
+			carrier.position = base + Vector2(0.0, -3.5)
+			movement.tween_property(carrier, "position", base, 0.24)
+		"sweat":
+			carrier.position = base + Vector2(0.0, 4.0)
+			movement.tween_property(carrier, "position", base, 0.30)
+		"surprise":
+			carrier.position = base + Vector2(0.0, -4.5)
+			movement.tween_property(carrier, "position", base, 0.26)
+		"shy", "think", "serious":
+			carrier.position = base + Vector2(0.0, 1.8)
+			movement.tween_property(carrier, "position", base, 0.26)
+		"smile":
+			carrier.position = base + Vector2(0.0, -1.8)
+			movement.tween_property(carrier, "position", base, 0.26)
+		_:
+			carrier.position = base
+			movement.tween_property(carrier, "position", base, 0.16)
 	motion_tweens[side] = movement
 
 func _stop(tween: Tween) -> void:

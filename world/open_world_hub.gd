@@ -20,6 +20,8 @@ const StreetDialogue := preload("res://world/street_dialogue.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
 const StreetLens := preload("res://dialogue_camera.gd")
 const StreetArt := preload("res://art_library.gd")
+const HostilityDirectorScript := preload("res://world/hostility_director.gd")
+const SaveLoadPanelScript := preload("res://save_load_panel.gd")
 
 const DRINK_PRICE := 1
 const DRINK_HEAL := 32
@@ -78,6 +80,8 @@ var toast_panel: Panel
 var toast_label: Label
 var toast_timer := 0.0
 var map_layer: Control
+var save_panel: Control
+var hostility: Node
 var transit_in_progress := false
 var _beacon_clock := 0.0
 var _radar_clock := 0.0
@@ -145,6 +149,15 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	world_root.add_child(rpg)
 	rpg.setup(district_id, ui_parent)
 	rpg.apply_time_slot(current_time_slot)
+	hostility = HostilityDirectorScript.new()
+	hostility.name = "HostilityDirector"
+	world_root.add_child(hostility)
+	hostility.configure(world_root, self, district_id)
+	rpg.ambush_requested.connect(func(char_id: String, opener: String) -> void:
+		hostility.trigger_ambush(char_id, opener)
+	)
+	if not GameSession.audio.track_changed.is_connected(_on_track_changed):
+		GameSession.audio.track_changed.connect(_on_track_changed)
 	GameSession.bond_feedback.connect(show_toast)
 	GameSession.trade_updated.connect(_refresh_points)
 
@@ -379,6 +392,27 @@ func _refresh_atmosphere_label() -> void:
 	var time_label: String = {"day": "正午", "evening": "傍晚", "night": "夜间"}.get(current_time_slot, "正午")
 	var current: String = weather.current if is_instance_valid(weather) else "clear"
 	atmosphere_label.text = "%s  /  %s" % [time_label, WorldRegistry.weather_name(current)]
+
+func _on_track_changed(title: String) -> void:
+	show_toast("♪ 正在播放 · " + title, 3.0)
+
+func handle_walkman_input(event: InputEvent) -> bool:
+	if is_modal_open() or transit_in_progress:
+		return false
+	var focus_owner := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if focus_owner is LineEdit:
+		return false
+	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_N:
+		if event.shift_pressed:
+			GameSession.audio.toggle_walkman_mode()
+			show_toast("随身听模式：" + ("开启（全区自选歌单）" if GameSession.audio.is_walkman_mode() else "关闭（学区情景配乐）"), 2.8)
+		else:
+			if GameSession.audio.has_custom_tracks():
+				GameSession.audio.next_custom_track()
+			else:
+				show_toast("未检测到自定义音乐 · 可在 custom_bgm 放入 mp3/ogg/wav", 3.4)
+		return true
+	return false
 
 func note_input(event: InputEvent) -> void:
 	if event.is_pressed() or (event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED):
@@ -674,6 +708,8 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 		street_events.market_time = current_time_slot
 		street_events.weather = weather.current
 		street_events.tick_roam(delta, player.global_position)
+		if is_instance_valid(hostility):
+			hostility.tick_roam(delta, player, current_time_slot, false, is_modal_open())
 		var status: String = street_events.challenge_status()
 		if status != street_challenge_label.text:
 			street_challenge_label.text = status
@@ -846,7 +882,7 @@ func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
 func is_modal_open() -> bool:
-	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open())
+	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open()) or is_instance_valid(save_panel)
 
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
@@ -884,11 +920,33 @@ func open_map(player: CharacterBody3D) -> void:
 	map_layer.color = Color("203b5087")
 	var card := UI.glass(map_layer, Rect2(84, 46, 1112, 628), true, 20)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 820, 36), 25)
-	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 920, 22), 14, UI.SOFT_INK)
-	UI.glass_button(card, "羁绊档案  B", Rect2(930, 21, 154, 35), func() -> void:
+	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 460, 36), 25)
+	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 500, 22), 14, UI.SOFT_INK)
+	var track_now: String = GameSession.audio.current_track_title()
+	var walkman_text := "♪ " + (track_now if not track_now.is_empty() else "内置配乐")
+	if walkman_text.length() > 14:
+		walkman_text = walkman_text.substr(0, 13) + "…"
+	UI.porcelain_label(card, "%s · %s" % [walkman_text, "随身听开" if GameSession.audio.is_walkman_mode() else "学区配乐"], Rect2(540, 56, 540, 22), 13, UI.SOFT_INK)
+	UI.glass_button(card, "切歌 N", Rect2(536, 21, 126, 35), func() -> void:
+		if GameSession.audio.has_custom_tracks():
+			GameSession.audio.next_custom_track()
+			close_map()
+			open_map(player)
+		else:
+			show_toast("尚未在 custom_bgm 放入音频", 3.2)
+	)
+	UI.glass_button(card, "随身听" + ("·开" if GameSession.audio.is_walkman_mode() else "·关"), Rect2(670, 21, 110, 35), func() -> void:
+		GameSession.audio.toggle_walkman_mode()
+		close_map()
+		open_map(player)
+	)
+	UI.glass_button(card, "羁绊档案  B", Rect2(788, 21, 136, 35), func() -> void:
 		close_map()
 		rpg.open_bonds(player)
+	)
+	UI.glass_button(card, "存档 / 读档", Rect2(932, 21, 152, 35), func() -> void:
+		close_map()
+		open_save_panel(player)
 	)
 
 	# Left column: Interactive 2D Spatial District Map Canvas
@@ -968,6 +1026,12 @@ func open_map(player: CharacterBody3D) -> void:
 			first_btn = btn
 		row_y += 44.0
 
+	UI.glass_button(card, "重载歌单", Rect2(540, 576, 134, 38), func() -> void:
+		var count: int = GameSession.audio.reload_custom_bgm()
+		show_toast("已重新扫描自定义音乐 · 共 %d 首" % count, 3.0)
+		close_map()
+		open_map(player)
+	)
 	var clear_pin_btn := UI.glass_button(card, "清除追踪标记", Rect2(686, 576, 176, 38), func() -> void:
 		clear_waypoint()
 		close_map()
@@ -995,3 +1059,19 @@ func close_map() -> void:
 		map_layer.queue_free()
 		map_layer = null
 		forecast_label = null
+
+func open_save_panel(player: CharacterBody3D = null, on_closed: Callable = Callable()) -> void:
+	if is_instance_valid(save_panel):
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var ctx := {
+		"allow_save": true,
+		"open_world_mode": true,
+		"district_id": district_id,
+		"player_pos": player.global_position if is_instance_valid(player) else Vector3.INF,
+	}
+	save_panel = SaveLoadPanelScript.open_in(ui_parent, ctx, func() -> void:
+		save_panel = null
+		if on_closed.is_valid():
+			on_closed.call()
+	)

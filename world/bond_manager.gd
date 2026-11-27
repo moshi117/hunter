@@ -4,12 +4,16 @@ const DATA := "res://data/rpg/bonds.json"
 const NIGHT_DATA := "res://data/rpg/night_contacts.json"
 const Runtime := preload("res://story_runtime.gd")
 const Trade := preload("res://world/trade_manager.gd")
+const MIN_POINTS := -100
+const MAX_CHAT_HISTORY := 16
 static var _catalog: Dictionary = {}
 static var _night_catalog: Dictionary = {}
 
 var points: Dictionary = {}
 var last_talk_day: Dictionary = {}
 var rewarded_quests: Array[String] = []
+var chat_history: Dictionary = {}
+var ambush_cooldowns: Dictionary = {}
 var _story: Runtime
 
 static func catalog() -> Dictionary:
@@ -55,7 +59,13 @@ static func _cap() -> int:
 
 static func sanitize(raw: Variant) -> Dictionary:
 	var data: Dictionary = raw if raw is Dictionary else {}
-	var clean := {"points": {}, "last_talk_day": {}, "rewarded_quests": []}
+	var clean := {
+		"points": {},
+		"last_talk_day": {},
+		"rewarded_quests": [],
+		"chat_history": {},
+		"ambush_cooldowns": {},
+	}
 	var people: Dictionary = all_people()
 	for key in ["points", "last_talk_day"]:
 		var saved: Variant = data.get(key)
@@ -64,7 +74,9 @@ static func sanitize(raw: Variant) -> Dictionary:
 		for id in saved:
 			var value: Variant = saved[id]
 			if people.has(id) and (value is int or value is float) and is_finite(float(value)):
-				clean[key][id] = int(clampf(float(value), 0.0, float(_cap() if key == "points" else 9999)))
+				var low := float(MIN_POINTS) if key == "points" else 0.0
+				var high := float(_cap() if key == "points" else 9999)
+				clean[key][id] = int(clampf(float(value), low, high))
 	var quests: Variant = data.get("rewarded_quests")
 	if quests is Array:
 		for id in quests:
@@ -73,6 +85,26 @@ static func sanitize(raw: Variant) -> Dictionary:
 					if profile.get("quests", {}).has(id):
 						clean["rewarded_quests"].append(id)
 						break
+	var raw_hist: Variant = data.get("chat_history")
+	if raw_hist is Dictionary:
+		for id in raw_hist:
+			if people.has(id) and raw_hist[id] is Array:
+				var kept: Array = []
+				for turn in raw_hist[id]:
+					if turn is Dictionary and str(turn.get("role", "")) in ["user", "assistant"]:
+						var txt := str(turn.get("content", "")).strip_edges()
+						if not txt.is_empty():
+							kept.append({"role": str(turn["role"]), "content": txt.substr(0, 600)})
+				if kept.size() > MAX_CHAT_HISTORY:
+					kept = kept.slice(kept.size() - MAX_CHAT_HISTORY)
+				if not kept.is_empty():
+					clean["chat_history"][id] = kept
+	var raw_cd: Variant = data.get("ambush_cooldowns")
+	if raw_cd is Dictionary:
+		for id in raw_cd:
+			var v: Variant = raw_cd[id]
+			if people.has(id) and (v is int or v is float) and is_finite(float(v)) and float(v) > 0.0:
+				clean["ambush_cooldowns"][id] = float(v)
 	return clean
 
 func restore(raw: Variant) -> void:
@@ -80,9 +112,17 @@ func restore(raw: Variant) -> void:
 	points = clean["points"]
 	last_talk_day = clean["last_talk_day"]
 	rewarded_quests.assign(clean["rewarded_quests"])
+	chat_history = clean["chat_history"]
+	ambush_cooldowns = clean["ambush_cooldowns"]
 
 func snapshot() -> Dictionary:
-	return {"points": points.duplicate(), "last_talk_day": last_talk_day.duplicate(), "rewarded_quests": rewarded_quests.duplicate()}
+	return {
+		"points": points.duplicate(),
+		"last_talk_day": last_talk_day.duplicate(),
+		"rewarded_quests": rewarded_quests.duplicate(),
+		"chat_history": chat_history.duplicate(true),
+		"ambush_cooldowns": ambush_cooldowns.duplicate(),
+	}
 
 func level(id: String) -> int:
 	var index := 0
@@ -114,6 +154,50 @@ func add_points(id: String, amount: int) -> int:
 	if total > previous:
 		points[id] = total
 	return total - previous
+
+func add_delta(id: String, delta: int) -> int:
+	var previous := int(points.get(id, 0))
+	var total := clampi(previous + delta, MIN_POINTS, _cap())
+	points[id] = total
+	return total - previous
+
+func is_hostile(id: String) -> bool:
+	return int(points.get(id, 0)) <= -40
+
+func relation_label(id: String) -> String:
+	var score := int(points.get(id, 0))
+	if score <= -40:
+		return "仇恨 · 危险 (%d)" % score
+	if score <= -20:
+		return "敌视 · 戒备 (%d)" % score
+	if score < 0:
+		return "疏远 (%d)" % score
+	var tiers: Array = catalog_for(id)["levels"]
+	return "Lv.%d %s" % [level(id), str(tiers[level(id) - 1]["name"])]
+
+func append_chat(id: String, role: String, content: String) -> void:
+	var txt := content.strip_edges()
+	if id.is_empty() or txt.is_empty():
+		return
+	var arr: Array = chat_history.get(id, [])
+	arr.append({"role": role, "content": txt.substr(0, 600)})
+	if arr.size() > MAX_CHAT_HISTORY:
+		arr = arr.slice(arr.size() - MAX_CHAT_HISTORY)
+	chat_history[id] = arr
+
+func get_chat(id: String) -> Array:
+	return chat_history.get(id, []).duplicate(true)
+
+func clear_chat(id: String) -> void:
+	chat_history.erase(id)
+
+func set_ambush_cooldown(id: String, seconds: float) -> void:
+	if not id.is_empty():
+		ambush_cooldowns[id] = Time.get_unix_time_from_system() + maxf(10.0, seconds)
+
+func is_ambush_ready(id: String) -> bool:
+	var until := float(ambush_cooldowns.get(id, 0.0))
+	return Time.get_unix_time_from_system() >= until
 
 func record_talk(id: String, day: int) -> int:
 	if not contact_available(id, day) or int(last_talk_day.get(id, 0)) >= day:

@@ -7,6 +7,9 @@ const TradePanel := preload("res://world/trade_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
 const People := preload("res://world/street_population.gd")
 const RefinedCast := preload("res://refined_cast.gd")
+
+signal ambush_requested(character_id: String, opener: String)
+
 const SHOP_RADIUS_SQ := 1.35 * 1.35
 const TALK_RADIUS_SQ := 2.4 * 2.4
 const CONTACT_ROLES := {
@@ -161,6 +164,12 @@ func is_open() -> bool:
 func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) -> bool:
 	var shortcut: bool = event is InputEventKey and event.physical_keycode == KEY_B and event.pressed and not event.echo
 	if is_open():
+		var focused_edit := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+		if focused_edit is LineEdit:
+			if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+				focused_edit.release_focus()
+				return true
+			return false
 		if shortcut or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 			close()
 		return true
@@ -173,6 +182,10 @@ func open_bonds(player: CharacterBody3D, id: String = "") -> void:
 	if is_open():
 		return
 	var page := BondPanel.new()
+	page.ambush_requested.connect(func(char_id: String, opener: String) -> void:
+		close()
+		ambush_requested.emit(char_id, opener)
+	)
 	_mount(page, Rect2(82, 55, 1116, 610))
 	var nearby := nearby_contact(player.global_position)
 	page.setup(id if not id.is_empty() else nearby, nearby, close)

@@ -1,0 +1,148 @@
+extends Node
+
+const PERSONA_PATH := "res://data/rpg/ai_personas.json"
+const AiConfig := preload("res://world/ai_config.gd")
+const Art := preload("res://art_library.gd")
+const Bonds := preload("res://world/bond_manager.gd")
+
+signal replied(result: Dictionary)
+signal failed(message: String)
+
+static var _personas: Dictionary = {}
+var _req: HTTPRequest
+
+static func personas() -> Dictionary:
+	if _personas.is_empty() and FileAccess.file_exists(PERSONA_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(PERSONA_PATH))
+		if parsed is Dictionary:
+			_personas = parsed.get("personas", {})
+	return _personas
+
+static func persona(char_id: String) -> Dictionary:
+	return personas().get(char_id, {})
+
+func _ready() -> void:
+	_req = HTTPRequest.new()
+	add_child(_req)
+	_req.request_completed.connect(_on_completed)
+
+func send_message(character_id: String, user_text: String, ctx: Dictionary, history: Array) -> Error:
+	var cfg := AiConfig.load_config()
+	if not AiConfig.is_configured():
+		return ERR_UNCONFIGURED
+	var p := persona(character_id)
+	if p.is_empty():
+		return ERR_DOES_NOT_EXIST
+	var url := AiConfig.endpoint_url(cfg)
+	_req.timeout = float(cfg.get("timeout_sec", 30.0))
+	var headers := PackedStringArray([
+		"Content-Type: application/json",
+		"Authorization: Bearer " + str(cfg["api_key"]),
+	])
+
+	var messages: Array = [{"role": "system", "content": _build_system_prompt(character_id, p, ctx)}]
+	for turn in history:
+		if turn is Dictionary:
+			messages.append({"role": str(turn.get("role", "user")), "content": str(turn.get("content", ""))})
+	messages.append({"role": "user", "content": user_text})
+
+	var payload := JSON.stringify({
+		"model": str(cfg["model"]),
+		"messages": messages,
+		"temperature": float(cfg.get("temperature", 0.8)),
+		"max_tokens": 360,
+	})
+	_req.cancel_request()
+	return _req.request(url, headers, HTTPClient.METHOD_POST, payload)
+
+func cancel() -> void:
+	if is_instance_valid(_req):
+		_req.cancel_request()
+
+static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary) -> String:
+	var points := int(ctx.get("points", 0))
+	var relation := str(ctx.get("relation", "初识"))
+	var combat_tier := str(p.get("combat_tier", "civilian"))
+	var is_night_side := Bonds.is_night_contact(char_id)
+	var secrecy_rule := "你在故事里并不认识玩家真实代号，不要自己编造机密设定；"
+	if not is_night_side:
+		secrecy_rule += "保持日常校园与街区交流感。"
+	return """你正在学园都市题材 RPG《9月中旬大霸星祭前夕》中扮演【%s】（所属：%s）。
+人设性格：%s
+说话风格：%s
+偏好事物：%s
+触怒雷区：%s
+当前场景：%s · %s · 天气 %s
+当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +60）
+战斗倾向：%s。%s
+
+请完全沉浸在角色口吻中回应玩家的最后一句话（回复简练自然，60～130字为宜），并根据玩家态度决定本轮好感度变化与情绪。
+必须严格只输出一个 JSON 对象，不要附加任何解释或多余文字：
+{"reply":"角色台词","emotion":"从[neutral,smile,laugh,smug,surprise,serious,angry,shy,think,sweat]选一个","affection_delta":整数(-20到+10),"intent":"normal或warn或hostile或ambush","reason":"3到8字好感变化原因"}
+判定准则：
+- 尊重友善、投其所好：affection_delta +2 到 +8，intent 为 normal。
+- 普通寒暄：affection_delta +1 到 +2，intent 为 normal。
+- 无礼挑衅、踩中雷区或试图胁迫：affection_delta -5 到 -15，intent 为 warn 或 hostile。
+- 当好感分已跌入负数深处（例如加上本轮低于 -35）或遭到极端羞辱威胁时：若具备战力，可设 intent 为 "ambush" 并发出反击警告。""" % [
+		str(p.get("name", char_id)),
+		str(p.get("faction", "")),
+		str(p.get("persona", "")),
+		str(p.get("speech_style", "")),
+		", ".join(p.get("likes", [])),
+		", ".join(p.get("anger_triggers", [])),
+		str(ctx.get("district_name", "第七学区")),
+		str(ctx.get("time_label", "正午")),
+		str(ctx.get("weather_label", "晴朗")),
+		relation,
+		points,
+		combat_tier,
+		secrecy_rule,
+	]
+
+func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
+	if result != HTTPRequest.RESULT_SUCCESS:
+		failed.emit("网络未连通（result=%d），请检查 AI 接口地址与网络" % result)
+		return
+	var raw := body.get_string_from_utf8()
+	if code < 200 or code >= 300:
+		failed.emit("接口报错 %d：%s" % [code, raw.substr(0, 120)])
+		return
+	var parsed: Variant = JSON.parse_string(raw)
+	if not parsed is Dictionary or not parsed.has("choices") or not parsed["choices"] is Array or parsed["choices"].is_empty():
+		failed.emit("接口返回格式异常：" + raw.substr(0, 100))
+		return
+	var content := str(parsed["choices"][0].get("message", {}).get("content", "")).strip_edges()
+	if content.is_empty():
+		failed.emit("模型返回为空")
+		return
+	replied.emit(parse_ai_response(content))
+
+static func parse_ai_response(raw_content: String) -> Dictionary:
+	var cleaned := raw_content.strip_edges()
+	var start := cleaned.find("{")
+	var finish := cleaned.rfind("}")
+	if start >= 0 and finish > start:
+		var candidate := cleaned.substr(start, finish - start + 1)
+		var data: Variant = JSON.parse_string(candidate)
+		if data is Dictionary and not str(data.get("reply", "")).is_empty():
+			var emo := str(data.get("emotion", "neutral")).strip_edges()
+			if emo not in Art.EMOTIONS:
+				emo = Art.infer_emotion(str(data["reply"]))
+			var intent := str(data.get("intent", "normal")).strip_edges()
+			if intent not in ["normal", "warn", "hostile", "ambush"]:
+				intent = "normal"
+			var delta := clampi(int(round(float(data.get("affection_delta", 0)))), -20, 10)
+			return {
+				"reply": str(data["reply"]).strip_edges(),
+				"emotion": emo,
+				"affection_delta": delta,
+				"intent": intent,
+				"reason": str(data.get("reason", "")).strip_edges().substr(0, 16),
+			}
+	return {
+		"reply": cleaned,
+		"emotion": Art.infer_emotion(cleaned),
+		"affection_delta": 0,
+		"intent": "normal",
+		"reason": "",
+	}

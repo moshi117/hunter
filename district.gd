@@ -16,6 +16,7 @@ const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
+const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const ArtLib = preload("res://art_library.gd")
 const DialogueCamera = preload("res://dialogue_camera.gd")
@@ -58,6 +59,7 @@ var conversation_layer: Control
 var dialogue_button: Button
 var menu_layer: Control
 var rebind_panel: Control
+var ai_settings_panel: Control
 var preview: Panel
 var stopping := false
 var motion := Vector3.ZERO
@@ -161,9 +163,26 @@ func _ready() -> void:
 	make_player()
 	make_interface()
 	build_open_world_expansion()
+	_apply_pending_spawn()
 	City.flush(art)
 	if "--district-benchmark" in args or not capture_dir.is_empty():
 		benchmark()
+
+func _apply_pending_spawn() -> void:
+	if GameSession.pending_hospital_recovery:
+		GameSession.pending_hospital_recovery = false
+		var lost := GameSession.hospital_recovery_lost
+		GameSession.hospital_recovery_lost = 0
+		puppet.global_position = Vector3(104.0, 0.05, 38.0)
+		puppet.reset_physics_interpolation()
+		update_camera(0.0, true)
+		if is_instance_valid(hub):
+			hub.show_toast("遭遇突袭负伤，已送至第七学区医院门前 · 医疗费 ¥%d" % lost, 4.6)
+	elif GameSession.pending_open_world_pos.is_finite():
+		puppet.global_position = GameSession.pending_open_world_pos
+		GameSession.pending_open_world_pos = Vector3.INF
+		puppet.reset_physics_interpolation()
+		update_camera(0.0, true)
 
 func _exit_tree() -> void:
 	if perfect_dodge_active:
@@ -1245,19 +1264,34 @@ func open_district_menu() -> void:
 				g.set_physics_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
-	var card := UI.panel(menu_layer, Rect2(420, 122, 440, 476))
+	var card := UI.panel(menu_layer, Rect2(420, 76, 440, 568))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.label(card, "街区菜单", Rect2(28, 22, 384, 42), 28)
 	var resume_btn := UI.button(card, "继续漫游", Rect2(28, 82, 384, 44), close_district_menu, true)
-	var story_m := UI.button(card, "进入序章", Rect2(28, 136, 384, 42), func() -> void:
+	var save_m := UI.button(card, "存档 / 读档", Rect2(28, 136, 384, 42), func() -> void:
+		if is_instance_valid(hub):
+			hub.open_save_panel(puppet, func() -> void:
+				if is_instance_valid(menu_layer) and is_instance_valid(resume_btn):
+					resume_btn.grab_focus()
+			)
+	)
+	var story_m := UI.button(card, "进入序章", Rect2(28, 188, 384, 42), func() -> void:
 		close_district_menu()
 		enter_story()
 	)
-	var model_m := UI.button(card, "模型查看", Rect2(28, 188, 384, 42), func() -> void:
+	var model_m := UI.button(card, "模型查看", Rect2(28, 240, 384, 42), func() -> void:
 		close_district_menu()
 		open_character_viewer()
 	)
-	var rebind_m := UI.button(card, "按键设置", Rect2(28, 240, 384, 42), func() -> void:
+	var ai_m := UI.button(card, "AI 接口设置", Rect2(28, 292, 384, 42), func() -> void:
+		if not is_instance_valid(ai_settings_panel):
+			ai_settings_panel = AiSettingsPanel.open_in(panels, func() -> void:
+				ai_settings_panel = null
+				if is_instance_valid(menu_layer):
+					resume_btn.grab_focus()
+			)
+	)
+	var rebind_m := UI.button(card, "按键设置", Rect2(28, 344, 384, 42), func() -> void:
 		if not is_instance_valid(rebind_panel):
 			rebind_panel = RebindPanel.open_in(panels, func() -> void:
 				rebind_panel = null
@@ -1265,15 +1299,15 @@ func open_district_menu() -> void:
 					resume_btn.grab_focus()
 			)
 	)
-	var full_m := UI.button(card, "切换全屏", Rect2(28, 292, 384, 42), GameSession.toggle_fullscreen)
+	var full_m := UI.button(card, "切换全屏", Rect2(28, 396, 384, 42), GameSession.toggle_fullscreen)
 	var settings := GameSession.display_settings
-	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 344, 384, 42), settings.toggle_dialogue_presentation)
+	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 448, 384, 42), settings.toggle_dialogue_presentation)
 	mode_m.pressed.connect(func() -> void: mode_m.text = settings.dialogue_mode_label())
-	var main_m := UI.button(card, "返回主菜单", Rect2(28, 396, 384, 42), func() -> void:
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 500, 384, 42), func() -> void:
 		close_district_menu()
 		GameSession.change(GameSession.SHELL)
 	)
-	var items := [resume_btn, story_m, model_m, rebind_m, full_m, mode_m, main_m]
+	var items := [resume_btn, save_m, story_m, model_m, ai_m, rebind_m, full_m, mode_m, main_m]
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
@@ -1349,13 +1383,16 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.handle_walkman_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if hub.handle_street_dialogue_input(event):
 			get_viewport().set_input_as_handled()
 			return
-		if hub.rpg.handle_input(event, puppet, not combat_active and not reading and not is_instance_valid(menu_layer) and not hub.is_map_open()):
+		if hub.rpg.handle_input(event, puppet, not combat_active and not reading and not is_instance_valid(menu_layer) and not hub.is_map_open() and not is_instance_valid(hub.save_panel) and not is_instance_valid(ai_settings_panel)):
 			get_viewport().set_input_as_handled()
 			return
-	if is_instance_valid(rebind_panel):
+	if is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel) or (is_instance_valid(hub) and is_instance_valid(hub.save_panel)):
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not reading and not is_instance_valid(menu_layer) else Input.MOUSE_MODE_VISIBLE
@@ -1593,6 +1630,18 @@ func start_street_spar(location: Vector3, title: String, health: int, role: Stri
 	])
 	return true
 
+func start_hostile_ambush(location: Vector3, title: String, health: int, role: String, enemy_name: String = "") -> bool:
+	if combat_active or reading:
+		return false
+	var toward := puppet.global_position - location
+	toward.y = 0.0
+	var half := float(hub.half_extent) - 4.0 if is_instance_valid(hub) else 110.0
+	_begin_open_combat("hostile_ambush", title, null, Rect2(-half, -half, half * 2.0, half * 2.0), -4.0, [
+		{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
+		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role, "custom_name": enemy_name},
+	])
+	return combat_active
+
 func cancel_street_spar() -> void:
 	if active_combat_zone == "street_event":
 		end_practice_combat(false)
@@ -1617,7 +1666,7 @@ func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rec
 			if not pooled.attack_landed.is_connected(enemy_strike):
 				pooled.attack_landed.connect(enemy_strike)
 				pooled.defeated.connect(enemy_down)
-			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds)
+			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds, str(spec.get("custom_name", "")))
 			combat_opponents.append(pooled)
 			continue
 		var guard := Opponent.new()
@@ -1656,15 +1705,19 @@ func end_practice_combat(cleared: bool) -> void:
 	hit_count = 0
 	hit_clock = 0.0
 	lock_controller.set_lock(null)
+	var is_ambush := active_combat_zone == "hostile_ambush"
+	var pooled_fight := active_combat_zone == "street_event" or is_ambush
 	for guard in combat_opponents:
 		if is_instance_valid(guard):
-			if active_combat_zone == "street_event":
+			if pooled_fight:
 				hub.street_spar.recycle()
 			else:
 				guard.queue_free()
 	combat_opponents.clear()
 	lock_controller.targets = combat_opponents
 	destroy_combat_hud()
+	if is_ambush and is_instance_valid(hub) and is_instance_valid(hub.hostility):
+		hub.hostility.finish_ambush(cleared, puppet)
 	puppet.controls_enabled = true
 	puppet.health = puppet.MAX_HEALTH
 	puppet.set_mode(PlayerScript.Mode.ROAM)
@@ -1675,7 +1728,7 @@ func end_practice_combat(cleared: bool) -> void:
 	refresh_hints()
 	if active_combat_zone == "street_event":
 		hub.street_events.finish_spar(cleared)
-	elif is_instance_valid(detail):
+	elif not is_ambush and is_instance_valid(detail):
 		hub.show_toast("演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游")
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:

@@ -1,0 +1,109 @@
+extends SceneTree
+
+const ArtLib := preload("res://art_library.gd")
+const Bonds := preload("res://world/bond_manager.gd")
+const SaveMgr := preload("res://save_manager.gd")
+const AiConfig := preload("res://world/ai_config.gd")
+const AiClient := preload("res://world/ai_chat_client.gd")
+const AudioMgr := preload("res://audio_manager.gd")
+
+var failures: Array[String] = []
+
+func _check(cond: bool, msg: String) -> void:
+	if not cond:
+		failures.append(msg)
+
+func _initialize() -> void:
+	call_deferred("_run")
+
+func _run() -> void:
+	await process_frame
+
+	# 1. 10-emotion portrait slots & fallback mapping
+	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
+	for e in ["neutral", "smile", "laugh", "smug", "surprise", "serious", "angry", "shy", "think", "sweat"]:
+		_check(e in ArtLib.EMOTIONS, "missing emotion: " + e)
+		if not e in ["neutral", "smile"]:
+			_check(ArtLib.EMOTION_FALLBACKS.has(e), "missing fallback for: " + e)
+	_check(ArtLib.infer_emotion("哈哈哈") == "laugh", "infer laugh failed")
+	_check(ArtLib.infer_emotion("什么？！真的吗") == "surprise", "infer surprise failed")
+	_check(ArtLib.infer_emotion("哼，少废话") == "smug", "infer smug failed")
+
+	# 2. 45 character AI personas alignment & parse_ai_response
+	var personas := AiClient.personas()
+	var all_chars := Bonds.all_people()
+	_check(all_chars.size() == 45, "expected 45 characters in Bonds, got %d" % all_chars.size())
+	for cid: String in all_chars:
+		_check(personas.has(cid), "missing AI persona for: " + cid)
+		if personas.has(cid):
+			var p: Dictionary = personas[cid]
+			_check(not str(p.get("persona", "")).is_empty(), "empty persona for: " + cid)
+			_check(str(p.get("combat_tier", "")) in ["civilian", "enforcer", "esper_sanction", "underworld_assassin"], "bad tier for: " + cid)
+	var parsed := AiClient.parse_ai_response("```json\n{\"reply\":\"测试\",\"emotion\":\"laugh\",\"affection_delta\":99,\"intent\":\"normal\",\"reason\":\"开心\"}\n```")
+	_check(str(parsed.get("reply", "")) == "测试", "parse fenced json failed")
+	_check(parsed.get("emotion", "") == "laugh", "parsed emotion mismatch")
+	_check(int(parsed.get("affection_delta", 0)) == 10, "affection_delta clamp failed")
+
+	# 3. Negative affection (-100..+60), hostility, ambush cooldown, chat history
+	var bm := Bonds.new()
+	bm.restore({})
+	bm.add_delta("misaka_mikoto", -45)
+	_check(int(bm.points["misaka_mikoto"]) == -45, "negative delta failed")
+	_check(bm.is_hostile("misaka_mikoto"), "should be hostile at -45")
+	_check(bm.relation_label("misaka_mikoto") == "仇恨 · 危险 (-45)", "relation label mismatch")
+	bm.add_delta("misaka_mikoto", -999)
+	_check(int(bm.points["misaka_mikoto"]) == -100, "min clamp -100 failed")
+	bm.set_ambush_cooldown("misaka_mikoto", 200.0)
+	_check(not bm.is_ambush_ready("misaka_mikoto"), "cooldown should block immediate ambush")
+	bm.append_chat("misaka_mikoto", "user", "hi")
+	_check(bm.get_chat("misaka_mikoto").size() == 1, "chat append failed")
+	var snap := bm.snapshot()
+	var bm2 := Bonds.new()
+	bm2.restore(snap)
+	_check(int(bm2.points.get("misaka_mikoto", 0)) == -100, "negative points restore failed")
+	_check(bm2.get_chat("misaka_mikoto").size() == 1, "chat history restore failed")
+
+	# 4. Multi-slot save sanitization + endpoint_url normalization
+	_check(AiConfig.endpoint_url({"base_url": "https://api.deepseek.com"}) == "https://api.deepseek.com/v1/chat/completions", "endpoint url 1")
+	_check(AiConfig.endpoint_url({"base_url": "https://proxy.example/v1/"}) == "https://proxy.example/v1/chat/completions", "endpoint url 2")
+	var sm := SaveMgr.new()
+	var sample := sm.migrate_save({"version": 1, "scene": "cafe", "flags": {"day": 2}, "open_world_mode": true, "open_world_district": 15, "open_world_pos": [12.34, 0.5, -8.75]})
+	_check(bool(sample.get("open_world_mode", false)), "save open_world_mode")
+	_check(int(sample.get("open_world_district", 0)) == 15, "save open_world_district")
+	_check(sample.get("open_world_pos", []).size() == 3, "save open_world_pos")
+	var slots := sm.list_slots()
+	_check(slots.size() == 7, "expected 7 save slots (0..6)")
+	sm.free()
+
+	# 5. Runtime script load & instantiation check (after autoload init)
+	var am := AudioMgr.new()
+	_check(not am.is_walkman_mode(), "default walkman should be false")
+	am.toggle_walkman_mode()
+	_check(am.is_walkman_mode(), "toggle walkman failed")
+	am.free()
+
+	for path in [
+		"res://world/hostility_director.gd",
+		"res://world/bond_panel.gd",
+		"res://save_load_panel.gd",
+		"res://world/ai_settings_panel.gd",
+		"res://world/open_world_hub.gd",
+		"res://district.gd",
+		"res://world/open_district_base.gd",
+		"res://game.gd",
+	]:
+		var res := load(path)
+		_check(res != null, "failed to load " + path)
+		if res is GDScript and path in ["res://world/hostility_director.gd", "res://world/bond_panel.gd", "res://save_load_panel.gd", "res://world/ai_settings_panel.gd"]:
+			var obj: Variant = (res as GDScript).new()
+			_check(is_instance_valid(obj), "failed to instantiate " + path)
+			if obj is Node:
+				(obj as Node).free()
+
+	if failures.is_empty():
+		print("NEW_RPG_FEATURES PASS (5 suites)")
+		quit(0)
+	else:
+		for f in failures:
+			printerr("FAIL: ", f)
+		quit(1)

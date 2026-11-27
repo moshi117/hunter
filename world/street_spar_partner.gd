@@ -25,7 +25,7 @@ func _ready() -> void:
 		if item is Node3D:
 			item.hide()
 
-func activate(at: Vector3, facing: Vector3, count: int, role: String, player: CharacterBody3D, bounds: Rect2) -> void:
+func activate(at: Vector3, facing: Vector3, count: int, role: String, player: CharacterBody3D, bounds: Rect2, custom_name: String = "") -> void:
 	maximum = count
 	destination = player
 	engaged = true
@@ -33,12 +33,18 @@ func activate(at: Vector3, facing: Vector3, count: int, role: String, player: Ch
 	collision_mask = 1
 	configure_bounds(true, bounds)
 	reset_state(at, facing)
+	if not costumes.has(role):
+		var person := Population.make_cast(role, &"Idle")
+		person.hide()
+		Population.player_of(person).active = false
+		body.add_child(person)
+		costumes[role] = person
 	costume = costumes[role]
 	costume.rotation = Vector3.ZERO
 	costume.show()
 	Population.player_of(costume).active = true
 	Population.play(costume, &"Idle")
-	opponent_name = Catalog.role(role)["name"]
+	opponent_name = custom_name if not custom_name.is_empty() else Catalog.role(role)["name"]
 	show()
 
 func recycle() -> void:

@@ -4,6 +4,8 @@ const UI = preload("res://interface.gd")
 const ArtLib = preload("res://art_library.gd")
 const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
+const SaveLoadPanel = preload("res://save_load_panel.gd")
+const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
 
 var root: Control
 var controls_layer: Control
@@ -14,6 +16,10 @@ var rebind_btn: Button
 var controls_btn: Button
 var settings_panel: Control
 var settings_button: Button
+var save_panel: Control
+var save_menu_btn: Button
+var ai_panel: Control
+var ai_menu_btn: Button
 var challenges_layer: Control
 var challenges_button: Button
 var challenge_rule_mode := 0
@@ -81,8 +87,11 @@ func _ready() -> void:
 		continue_button = null
 		chapter_button = UI.button(root, "进入序章", Rect2(70, 353, 398, 53), GameSession.start_new_chapter)
 		chapter_row = [chapter_button]
+	save_menu_btn = UI.button(root, "存档 / 读档", Rect2(478, 353, 132, 53), show_save_panel.bind(root))
+	chapter_row.append(save_menu_btn)
 	var district_btn := UI.button(root, "街区漫游", Rect2(70, 417, 194, 50), GameSession.change.bind(GameSession.DISTRICT))
 	var model_btn := UI.button(root, "角色查看", Rect2(274, 417, 194, 50), GameSession.change.bind(GameSession.MODEL))
+	ai_menu_btn = UI.button(root, "AI 接口", Rect2(478, 417, 132, 50), show_ai_settings.bind(root))
 	controls_btn = UI.button(root, "操作说明", Rect2(70, 480, 194, 44), show_controls.bind(root))
 	rebind_btn = UI.button(root, "按键设置", Rect2(274, 480, 194, 44), open_rebind.bind(root))
 	settings_button = UI.button(root, "画面设置", Rect2(70, 534, 194, 44), show_display_settings.bind(root))
@@ -93,7 +102,7 @@ func _ready() -> void:
 	_wire_menu_focus([
 		[training, challenges_button],
 		chapter_row,
-		[district_btn, model_btn],
+		[district_btn, model_btn, ai_menu_btn],
 		[controls_btn, rebind_btn],
 		[settings_button, fullscreen_btn],
 		[quit_btn],
@@ -254,6 +263,24 @@ func show_challenges(target_root: Control) -> void:
 	rows.append([back_btn])
 	_wire_menu_focus(rows)
 	rows[1][0].grab_focus() if rows.size() > 1 else rule_btn.grab_focus()
+
+func show_save_panel(target_root: Control) -> void:
+	if is_instance_valid(save_panel) or is_instance_valid(ai_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
+		return
+	save_panel = SaveLoadPanel.open_in(target_root, {"allow_save": false}, func() -> void:
+		save_panel = null
+		if is_instance_valid(save_menu_btn):
+			save_menu_btn.grab_focus()
+	)
+
+func show_ai_settings(target_root: Control) -> void:
+	if is_instance_valid(ai_panel) or is_instance_valid(save_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
+		return
+	ai_panel = AiSettingsPanel.open_in(target_root, func() -> void:
+		ai_panel = null
+		if is_instance_valid(ai_menu_btn):
+			ai_menu_btn.grab_focus()
+	)
 
 func close_challenges() -> void:
 	if is_instance_valid(challenges_layer):

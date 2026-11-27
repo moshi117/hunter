@@ -11,7 +11,17 @@ const STREET_PORTRAITS := {
 	"volunteer": "npc_volunteer.png",
 	"port_engineer": "npc_port_engineer.png",
 }
-const EMOTIONS := ["neutral", "smile", "surprise", "serious", "shy", "think"]
+const EMOTIONS := ["neutral", "smile", "laugh", "smug", "surprise", "serious", "angry", "shy", "think", "sweat"]
+const EMOTION_FALLBACKS := {
+	"laugh": ["smile", "neutral"],
+	"smug": ["smile", "neutral"],
+	"angry": ["serious", "neutral"],
+	"sweat": ["surprise", "shy", "think", "neutral"],
+	"shy": ["smile", "neutral"],
+	"think": ["neutral"],
+	"surprise": ["neutral"],
+	"serious": ["neutral"],
+}
 
 const BACKDROPS := {
 	"city": "market_evening_backdrop.png",
@@ -86,15 +96,23 @@ static func get_portrait_by_name(filename: String) -> Texture2D:
 	return load_tex(PORTRAIT_DIR + filename)
 
 static func infer_emotion(text: String) -> String:
-	if text.contains("？！") or text.contains("居然") or text.contains("糟") or text.contains("什"):
+	if text.contains("哈哈哈") or text.contains("哈哈") or text.contains("大笑"):
+		return "laugh"
+	if text.contains("可恶") or text.contains("混蛋") or text.contains("找死") or text.contains("闭嘴") or text.contains("滚") or text.contains("别挡"):
+		return "angry"
+	if text.contains("哼") or text.contains("呵") or text.contains("得意") or text.contains("算你识相") or text.contains("雕虫小技"):
+		return "smug"
+	if text.contains("不幸") or text.contains("冷汗") or text.contains("糟了") or text.contains("呜") or text.contains("对不起"):
+		return "sweat"
+	if text.contains("？！") or text.contains("居然") or text.contains("什"):
 		return "surprise"
 	if text.contains("？") or text.contains("觉得") or text.contains("莫非") or text.contains("记录"):
 		return "think"
 	if text.contains("脸红") or text.contains("别乱") or text.contains("那个……"):
 		return "shy"
-	if text.contains("小心") or text.contains("别") or text.contains("必须") or text.contains("站住"):
+	if text.contains("小心") or text.contains("必须") or text.contains("站住"):
 		return "serious"
-	if text.contains("谢") or text.contains("哈哈") or text.contains("太好了") or text.contains("不错"):
+	if text.contains("谢") or text.contains("太好了") or text.contains("不错"):
 		return "smile"
 	return "neutral"
 
@@ -122,6 +140,12 @@ static func get_portrait_for_line(speaker: String, text: String = "", classified
 		var exact: Texture2D
 		if emotion in EMOTIONS and (emotion != "neutral" or not fallback_file.is_empty() or character_id != "kuse_ritsu"):
 			exact = get_portrait_by_name(key + "_" + emotion + ".png")
+		if exact == null and EMOTION_FALLBACKS.has(emotion):
+			for alt: String in EMOTION_FALLBACKS[emotion]:
+				var resolved := ("alert" if alt == "neutral" and key == "kuse_ritsu_night" else alt)
+				exact = get_portrait_by_name(key + "_" + resolved + ".png")
+				if exact != null:
+					break
 		if exact == null and not fallback_file.is_empty():
 			exact = get_portrait_by_name(fallback_file)
 		if exact == null and emotion != "neutral":

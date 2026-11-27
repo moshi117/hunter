@@ -6,6 +6,7 @@ const Bonds := preload("res://world/bond_manager.gd")
 
 const SCHEMA_VERSION := 1
 const DEFAULT_SAVE_PATH := "user://save_slot_1.json"
+const MANUAL_SLOT_COUNT := 6
 const BENCH_OR_QA_FLAGS := [
 	"--act-benchmark",
 	"--benchmark",
@@ -191,6 +192,44 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"rpg": _sanitize_rpg(raw.get("rpg")),
 	}
 
+static func slot_path(slot: int) -> String:
+	if slot <= 0:
+		return DEFAULT_SAVE_PATH
+	var clamped := clampi(slot, 1, MANUAL_SLOT_COUNT)
+	return "user://save_manual_%d.json" % clamped
+
+func list_slots() -> Array[Dictionary]:
+	var slots: Array[Dictionary] = []
+	for slot in range(0, MANUAL_SLOT_COUNT + 1):
+		var path := slot_path(slot)
+		var data := load_from(path)
+		var empty := data.is_empty()
+		var flags: Dictionary = data.get("flags", {}) if not empty else {}
+		var trade_data: Dictionary = data.get("rpg", {}).get("trade", {}) if not empty else {}
+		slots.append({
+			"slot": slot,
+			"title": "自动存档" if slot == 0 else "档案 %d" % slot,
+			"path": path,
+			"empty": empty,
+			"saved_at": str(data.get("saved_at", "")),
+			"label": str(data.get("checkpoint_label", data.get("scene", ""))),
+			"day": int(flags.get("day", 1)),
+			"district": int(data.get("open_world_district", 7)),
+			"time_slot": str(data.get("open_world_time_slot", "day")),
+			"credits": int(trade_data.get("credits", 1500)),
+			"open_world_mode": bool(data.get("open_world_mode", false)),
+		})
+	return slots
+
+static func _sanitize_open_world_pos(raw_pos: Variant) -> Array:
+	if raw_pos is Array and raw_pos.size() >= 3 and _is_number(raw_pos[0]) and _is_number(raw_pos[1]) and _is_number(raw_pos[2]):
+		var x := float(raw_pos[0])
+		var y := float(raw_pos[1])
+		var z := float(raw_pos[2])
+		if not is_nan(x) and not is_nan(y) and not is_nan(z) and is_finite(x) and is_finite(y) and is_finite(z):
+			return [snappedf(x, 0.01), snappedf(y, 0.01), snappedf(z, 0.01)]
+	return []
+
 static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 	if not raw.has("scene") or typeof(raw["scene"]) != TYPE_STRING:
 		return {}
@@ -233,6 +272,10 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 	if saved_at.is_empty():
 		saved_at = Time.get_datetime_string_from_system(false, true)
 
+	var ow_district := int(raw.get("open_world_district", 7))
+	if not (ow_district in [3, 7, 11, 15, 18]):
+		ow_district = 7
+
 	return {
 		"version": SCHEMA_VERSION,
 		"saved_at": saved_at,
@@ -247,6 +290,9 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"open_world_mode": bool(raw.get("open_world_mode", false)),
+		"open_world_district": ow_district,
+		"open_world_pos": _sanitize_open_world_pos(raw.get("open_world_pos", [])),
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(raw.get("district_weather", {})),
 		"rpg": _sanitize_rpg(raw.get("rpg")),
 		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
@@ -294,6 +340,9 @@ func build_save_data(params: Dictionary) -> Dictionary:
 	var ow_time := str(params.get("open_world_time_slot", ""))
 	if not (ow_time in ["", "day", "evening", "night"]):
 		ow_time = ""
+	var ow_district := int(params.get("open_world_district", 7))
+	if not (ow_district in [3, 7, 11, 15, 18]):
+		ow_district = 7
 	var saved_at := str(params.get("saved_at", ""))
 	if saved_at.is_empty():
 		saved_at = Time.get_datetime_string_from_system(false, true)
@@ -311,6 +360,9 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"open_world_mode": bool(params.get("open_world_mode", false)),
+		"open_world_district": ow_district,
+		"open_world_pos": _sanitize_open_world_pos(params.get("open_world_pos", [])),
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(params.get("district_weather", {})),
 		"rpg": _sanitize_rpg(params.get("rpg")),
 		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),

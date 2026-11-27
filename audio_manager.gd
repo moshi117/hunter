@@ -21,11 +21,15 @@ const SCENE_MUSIC := {
 	"res://act/arena.tscn": "battle",
 	"res://act/warehouse_mission.tscn": "battle",
 }
+const AUDIO_EXTS := ["mp3", "ogg", "wav"]
+const CUSTOM_SLOTS := ["menu", "day", "evening", "night", "battle", "playlist"]
 const SFX := {
 	"light": [-5.0, 28.0], "heavy": [-3.0, 34.0], "hurt": [-6.0, 28.0],
 	"shield_break": [-2.0, 36.0], "air": [-8.0, 24.0], "wind_field": [-3.0, 45.0],
 	"anchor": [-3.0, 24.0],
 }
+
+signal track_changed(title: String)
 
 var settings: Node
 var base_track := "menu"
@@ -37,6 +41,14 @@ var _enabled := false
 var _music_players: Dictionary = {}
 var _music_gains: Dictionary = {}
 var _music_positions: Dictionary = {}
+var _music_is_custom: Dictionary = {}
+var _music_track_path: Dictionary = {}
+var _custom_playlists: Dictionary = {}
+var _custom_indices: Dictionary = {}
+var _custom_gain_db := -6.0
+var _custom_shuffle := true
+var _walkman_mode := false
+var _current_track_title := ""
 var _fade_start_gains: Dictionary = {}
 var _fade_started := -1.0
 var _dodge_started := -1.0
@@ -100,6 +112,7 @@ func _ready() -> void:
 	_rail.max_distance = 48.0
 	_rail.volume_db = -8.0
 	_rng.randomize()
+	reload_custom_bgm()
 	get_tree().node_added.connect(_bind_button)
 
 func _add_bus(bus_name: String, destination: String) -> void:
@@ -233,6 +246,188 @@ func set_combat(scene: Node, active: bool) -> void:
 		_combat_scene = null
 	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
 
+func _resolve_custom_root() -> String:
+	var exe_dir := OS.get_executable_path().get_base_dir().path_join("custom_bgm")
+	if DirAccess.dir_exists_absolute(exe_dir):
+		return exe_dir
+	var proj_dir := ProjectSettings.globalize_path("res://").path_join("custom_bgm")
+	if DirAccess.dir_exists_absolute(proj_dir):
+		return proj_dir
+	return exe_dir
+
+func reload_custom_bgm() -> int:
+	_custom_playlists.clear()
+	_custom_indices.clear()
+	_custom_gain_db = -6.0
+	_custom_shuffle = true
+	for slot: String in CUSTOM_SLOTS:
+		_custom_playlists[slot] = []
+	var root := _resolve_custom_root()
+	if not DirAccess.dir_exists_absolute(root):
+		return 0
+	var cfg_path := root.path_join("config.json")
+	var external_root := ""
+	if FileAccess.file_exists(cfg_path):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(cfg_path))
+		if parsed is Dictionary:
+			var cfg: Dictionary = parsed
+			external_root = str(cfg.get("external_root", "")).strip_edges()
+			_custom_gain_db = clampf(float(cfg.get("gain_db", -6.0)), -24.0, 6.0)
+			_custom_shuffle = bool(cfg.get("shuffle", true))
+			_walkman_mode = bool(cfg.get("walkman_mode", _walkman_mode))
+	for slot: String in CUSTOM_SLOTS:
+		_collect_audio_files(root.path_join(slot), _custom_playlists[slot])
+	_collect_audio_files(root, _custom_playlists["playlist"])
+	if not external_root.is_empty() and DirAccess.dir_exists_absolute(external_root):
+		_collect_audio_files(external_root, _custom_playlists["playlist"])
+		for slot: String in CUSTOM_SLOTS:
+			if slot != "playlist":
+				_collect_audio_files(external_root.path_join(slot), _custom_playlists[slot])
+	var total := 0
+	for slot: String in CUSTOM_SLOTS:
+		var list: Array = _custom_playlists[slot]
+		total += list.size()
+	return total
+
+func _collect_audio_files(dir_path: String, out_list: Array) -> void:
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while not fname.is_empty():
+		if not dir.current_is_dir():
+			var ext := fname.get_extension().to_lower()
+			if ext in AUDIO_EXTS:
+				var full := dir_path.path_join(fname)
+				if full not in out_list:
+					out_list.append(full)
+		fname = dir.get_next()
+	dir.list_dir_end()
+	out_list.sort()
+
+func has_custom_tracks() -> bool:
+	for slot: String in CUSTOM_SLOTS:
+		if not _custom_playlists.get(slot, []).is_empty():
+			return true
+	return false
+
+func _custom_list_for(key: String) -> Array:
+	if _walkman_mode:
+		var walkman: Array = _custom_playlists.get("playlist", [])
+		if not walkman.is_empty():
+			return walkman
+		var combined: Array = []
+		for slot: String in CUSTOM_SLOTS:
+			for p in _custom_playlists.get(slot, []):
+				if p not in combined:
+					combined.append(p)
+		return combined
+	var specific: Array = _custom_playlists.get(key, [])
+	if not specific.is_empty():
+		return specific
+	return []
+
+func _load_external_stream(file_path: String) -> AudioStream:
+	var ext := file_path.get_extension().to_lower()
+	if ext == "mp3":
+		return AudioStreamMP3.load_from_file(file_path)
+	if ext == "ogg":
+		return AudioStreamOggVorbis.load_from_file(file_path)
+	if ext == "wav":
+		return AudioStreamWAV.load_from_file(file_path)
+	return null
+
+func _pick_custom_path(key: String, advance: bool = false) -> String:
+	var list := _custom_list_for(key)
+	if list.is_empty():
+		return ""
+	var count := list.size()
+	var idx := int(_custom_indices.get(key, -1))
+	if idx < 0 or idx >= count:
+		idx = _rng.randi_range(0, count - 1) if (_custom_shuffle and count > 1) else 0
+	elif advance and count > 1:
+		idx = (_rng.randi_range(0, count - 2) if _custom_shuffle else idx + 1) % count
+	_custom_indices[key] = idx
+	return str(list[idx])
+
+func _configure_player_track(key: String, player: AudioStreamPlayer, force_advance: bool = false) -> void:
+	var custom_path := _pick_custom_path(key, force_advance)
+	if not custom_path.is_empty():
+		var ext_stream := _load_external_stream(custom_path)
+		if ext_stream != null:
+			player.stream = ext_stream
+			_music_is_custom[key] = true
+			_music_track_path[key] = custom_path
+			_current_track_title = custom_path.get_file().get_basename()
+			return
+	var fallback := load(AUDIO_PATH + MUSIC[key] + ".ogg") as AudioStreamOggVorbis
+	fallback.loop = true
+	player.stream = fallback
+	_music_is_custom[key] = false
+	_music_track_path[key] = ""
+	_current_track_title = MUSIC[key]
+
+func _on_track_finished(key: String) -> void:
+	if not _enabled or not _music_players.has(key) or not _music_is_custom.get(key, false):
+		return
+	var player: AudioStreamPlayer = _music_players[key]
+	var prev_path := str(_music_track_path.get(key, ""))
+	_configure_player_track(key, player, true)
+	player.play(0.0)
+	if key == requested_track:
+		track_changed.emit(_current_track_title)
+	elif not prev_path.is_empty() and str(_music_track_path.get(key, "")) != prev_path:
+		_music_positions[key] = 0.0
+
+func next_custom_track() -> String:
+	reload_custom_bgm()
+	var key := requested_track if not requested_track.is_empty() else base_track
+	if not MUSIC.has(key):
+		key = "day"
+	var list := _custom_list_for(key)
+	if list.is_empty() and not _walkman_mode:
+		list = _custom_playlists.get("playlist", [])
+		if not list.is_empty():
+			_walkman_mode = true
+	if list.is_empty():
+		return ""
+	if not _music_players.has(key):
+		_request_music(key)
+	var player: AudioStreamPlayer = _music_players[key]
+	_configure_player_track(key, player, true)
+	if _enabled:
+		player.play(0.0)
+		_music_gains[key] = 1.0
+		player.volume_db = _custom_gain_db if _music_is_custom.get(key, false) else 0.0
+	track_changed.emit(_current_track_title)
+	return _current_track_title
+
+func toggle_walkman_mode() -> String:
+	reload_custom_bgm()
+	_walkman_mode = not _walkman_mode
+	var key := requested_track if not requested_track.is_empty() else base_track
+	if _music_players.has(key):
+		var player: AudioStreamPlayer = _music_players[key]
+		var was_custom: bool = bool(_music_is_custom.get(key, false))
+		_configure_player_track(key, player, false)
+		if _enabled and (was_custom or _music_is_custom.get(key, false)):
+			player.play(0.0)
+			_music_gains[key] = 1.0
+			player.volume_db = _custom_gain_db if _music_is_custom.get(key, false) else 0.0
+	var mode_name := "随身听自由歌单模式" if _walkman_mode else "学区场景分曲模式"
+	if _walkman_mode and _music_is_custom.get(key, false):
+		track_changed.emit(_current_track_title)
+	return mode_name
+
+func current_track_title() -> String:
+	return _current_track_title
+
+func is_walkman_mode() -> bool:
+	return _walkman_mode
+
 func _request_music(key: String) -> void:
 	if requested_track == key:
 		return
@@ -240,15 +435,17 @@ func _request_music(key: String) -> void:
 	if not _enabled:
 		return
 	if not _music_players.has(key):
-		var stream := load(AUDIO_PATH + MUSIC[key] + ".ogg") as AudioStreamOggVorbis
-		stream.loop = true
 		var player := _new_2d("MusicTravel", -80.0)
-		player.stream = stream
+		player.finished.connect(_on_track_finished.bind(key))
+		_configure_player_track(key, player, false)
 		_music_players[key] = player
 		_music_gains[key] = 0.0
 	var incoming: AudioStreamPlayer = _music_players[key]
 	if not incoming.playing:
 		incoming.play(_music_positions.get(key, 0.0))
+	if _music_is_custom.get(key, false):
+		_current_track_title = str(_music_track_path.get(key, "")).get_file().get_basename()
+		track_changed.emit(_current_track_title)
 	_fade_start_gains = _music_gains.duplicate()
 	_fade_started = _now()
 
@@ -262,9 +459,11 @@ func _update_music(now: float) -> void:
 		var previous: float = _fade_start_gains[key]
 		var gain := sqrt(lerpf(previous * previous, 1.0 if key == requested_track else 0.0, blend))
 		_music_gains[key] = gain
-		player.volume_db = linear_to_db(maxf(0.0001, gain))
+		var offset_db := _custom_gain_db if _music_is_custom.get(key, false) else 0.0
+		player.volume_db = linear_to_db(maxf(0.0001, gain)) + offset_db
 		if progress >= 1.0 and key != requested_track and player.playing:
-			_music_positions[key] = fposmod(player.get_playback_position(), player.stream.get_length())
+			var slen := player.stream.get_length() if player.stream != null else 0.0
+			_music_positions[key] = fposmod(player.get_playback_position(), slen) if slen > 0.0 else 0.0
 			player.stop()
 	if progress >= 1.0:
 		_fade_started = -1.0
