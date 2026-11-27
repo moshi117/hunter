@@ -318,3 +318,293 @@ characters:
     knows_hunter: false
     notes: "原创学生角色，对应立绘 shiramine_shiori_neutral.png。"
     confidence: "A"
+
+  - id: "mugino_shizuri"
+    name: "麦野沉利（麦野沈利）"
+    affiliation: "学园都市暗部组织「ITEM（道具）」领袖"
+    ability: "原子崩坏（メルトダウナー），Lv.5 第4位"
+    first_source: "小说《魔法禁书目录》旧约第15卷；外传《某科学的超电磁炮》姐妹篇；前传《某暗部的少女共栖》第1卷"
+    status_at_chapter1: "9月中旬大霸星祭前夕（10月9日暗部大战发生前约三周），ITEM 四人全员健在且保持合作默契，于暗面承接统括高层密令、清剿异常武装与调货线。"
+    knows_hunter: false
+    notes: "平时维持优雅冷静的大姐姐风度，触怒或失控时极具压迫感与暴烈气场；与《某暗部的少女共栖》2026动画版（木本茂树人设）保持一致。"
+    confidence: "A"
+
+  - id: "kinuhata_saiai"
+    name: "绢旗最爱（絹旗最愛）"
+    affiliation: "学园都市暗部组织「ITEM（道具）」成员（原『暗暗的五月计划』被验者）"
+    ability: "氮气装甲（オフェンスアーマー），Lv.4"
+    first_source: "小说《魔法禁书目录》旧约第15卷；外传《某科学的超电磁炮S》；前传《某暗部的少女共栖》第1卷"
+    status_at_chapter1: "9月中旬随 ITEM 执行暗部防卫与清扫任务，休班时常在街头关注冷门B级电影与零食情报。"
+    knows_hunter: false
+    notes: "口癖是在形容词或句尾加上「超（……）」；自称中学生，性格直率好胜且重同伴情义。"
+    confidence: "A"
+
+  - id: "frenda_seivelun"
+    name: "芙兰达·塞维伦（フレンダ＝セイヴェルン）"
+    affiliation: "学园都市暗部组织「ITEM（道具）」成员"
+    ability: "无能力者（Lv.0；体术、爆破与人偶陷阱专家）"
+    first_source: "小说《魔法禁书目录》旧约第15卷；漫画《某科学的超电磁炮》第5-6卷；前传《某暗部的少女共栖》第1卷"
+    status_at_chapter1: "9月中旬仍在 ITEM 全员活跃状态（距10月暗部大战与涉外背叛事件尚有三周以上），常在港区仓库、货场与地下街负责设伏与扰敌，休班期偶与佐天泪子提及青花鱼罐头等琐事。"
+    knows_hunter: false
+    notes: "社交话痨、精明又容易慌张讨饶，金发蓝丝带与格纹裙配战术腰包；须严格避开10月才发生的退场剧透。"
+    confidence: "A"
+
+  - id: "takitsubo_rikou"
+    name: "泷壶理后（滝壺理后）"
+    affiliation: "学园都市暗部组织「ITEM（道具）」成员"
+    ability: "能力追踪（AIMストーカー），Lv.4（需借助体晶强化运算与定位）"
+    first_source: "小说《魔法禁书目录》旧约第15卷；漫画《某科学的超电磁炮》第5-6卷；前传《某暗部的少女共栖》第1卷"
+    status_at_chapter1: "9月中旬负责追踪全城能力者的 AIM 扩散力场异常波动，常穿粉色运动外套、神情略显困倦安静，被麦野、绢旗与芙兰达护在团队核心。"
+    knows_hunter: false
+    notes: "语速平缓少波动，对体晶依赖与能力追踪边界极为敏感，不可在公共场合暴露暗部侦察用途。"
+    confidence: "A"
+
+  - id: "hamazura_shiage"
+    name: "滨面仕上（浜面仕上）"
+    affiliation: "无能力者武装集团「Skill-Out」首领 / 暗部「ITEM（道具）」外围司机与杂务（9月过渡期）"
+    ability: "无能力者（Lv.0）"
+    first_source: "小说《魔法禁书目录》SS第1卷（10月篇前奏）/ 旧约第15卷"
+    status_at_chapter1: "8月下旬曾短暂接触黑暗势力并接手部分外围跑腿/驾驶委托，至9月中旬处于武装无能力者外围与暗部杂务的灰色过渡窗口，尚未爆发10月暗部大战与救出泷壶后的转折。"
+    knows_hunter: false
+    notes: "街头混混出身，嘴硬重义气、临场应变强，面对强敌时会一边吐槽一边硬扛到底。"
+    confidence: "B"
+
+  - id: "hanano_choubi"
+    name: "华野超美（華野超美）"
+    affiliation: "前传《某暗部的少女共栖》登场关键角色（曾涉足 ITEM「第五位」与电话中介线）"
+    ability: "无能力者（Lv.0；超越常轨的全方位变装、模仿与潜入专家）"
+    first_source: "小说《某暗部的少女共栖》第1卷；2026年TV动画《某暗部的少女共栖》"
+    status_at_chapter1: "《某暗部的少女共栖》主事件发生于本篇约1年前的7月；至9月中旬可作为暗部档案回溯、匿名变装潜入线索或神秘联络人呼应出现，保留原作前传的留白悬念。"
+    knows_hunter: false
+    notes: "外表温和怯懦却拥有精准复制声音、习性乃至生理细节的恐怖变装技术；可作为第11/15学区夜间匿名委托线的高级暗线。"
+    confidence: "B"
+
+  - id: "kakine_teitoku"
+    name: "垣根帝督（垣根帝督）"
+    affiliation: "学园都市暗部组织「SCHOOL（学校）」首领"
+    ability: "未元物质（ダークマター），Lv.5 第2位"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬大霸星祭筹备期正值其暗中扩充「SCHOOL」人脉、准备在未来10月突破第二位桎梏、夺取直接交涉权的关键前夕，常在第18学区实验楼群阴影或高空俯瞰全城动态。"
+    knows_hunter: false
+    notes: "言行傲慢冷冽却深谙暗部算计，看穿统括高层以第二位作备胎的定位，绝不可在白天公开街道露面。"
+    confidence: "A"
+
+  - id: "measure_heart"
+    name: "心理定规 / 狱彩海美（獄彩海美）"
+    affiliation: "学园都市暗部组织「SCHOOL（学校）」成员"
+    ability: "心理定规（メジャーハート），Lv.4"
+    first_source: "小说《魔法禁书目录》旧约第15卷（旧约15卷仅称心理定规，后续披露狱彩海美）"
+    status_at_chapter1: "9月中旬在「SCHOOL」内负责暗部交涉、情报牵制与同伴心理距离微调，与垣根帝督一同活动于封闭研究楼宇间。"
+    knows_hunter: false
+    notes: "擅长言辞试探与从容谈判，对自身立场极其现实，绝不主动替人白打工。"
+    confidence: "A"
+
+  - id: "yobou_banka"
+    name: "誉望万化（誉望万化）"
+    affiliation: "学园都市暗部组织「SCHOOL（学校）」成员"
+    ability: "念动力（テレキネシス），Lv.4（佩戴特殊金属环与护目镜精密控制）"
+    first_source: "小说《魔法禁书目录》旧约第15卷；漫画《某科学的超电磁炮》天赋梦路篇回顾提及"
+    status_at_chapter1: "9月中旬作为 SCHOOL 核心行动员负责外围掩护、情报整合与狙击手弓箭猎虎的战术协同。"
+    knows_hunter: false
+    notes: "佩戴护目镜与金属环的理智派青年暗部员，也是指导弓箭猎虎的前辈。"
+    confidence: "A"
+
+  - id: "sunazara_chimitsu"
+    name: "砂皿致密（砂皿緻密）"
+    affiliation: "独立雇佣狙击手（长期受雇于暗部「SCHOOL」等组织）"
+    ability: "无能力者（Lv.0；磁力驱动超远程高精度狙击手）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬于第18学区高层建筑群与货运高架外围接受秘密委托待命，靠精密光学镜具与冷酷计算执行任务。"
+    knows_hunter: false
+    notes: "专业且寡言的职业雇佣狙击手，将杀伤与撤离视为纯工程算式。"
+    confidence: "A"
+
+  - id: "yumiya_rakko"
+    name: "弓箭猎虎（弓箭猟虎）"
+    affiliation: "学园都市暗部组织「SCHOOL（学校）」狙击手"
+    ability: "无能力者（Lv.0；高敏锐度伏击追踪与精密狙击专家）"
+    first_source: "小说《魔法禁书目录》旧约第15卷后提及背景；漫画《某科学的超电磁炮》第12-13卷（天赋梦路篇）正式登场"
+    status_at_chapter1: "9月中旬大霸星祭前夕在 SCHOOL 内部接受誉望万化指导执行暗部侦察与伏击任务（距9月下旬天赋梦路篇对决操齿凉子与芙兰达尚有一周以上）。"
+    knows_hunter: false
+    notes: "穿着深色制服风格战斗装、在暗部仍执着寻找「普通校园朋友」的矛盾狙击少女；说话轻快却带病态执念。"
+    confidence: "A"
+
+  - id: "etzali"
+    name: "艾扎力 / 海原光贵（エツァリ / 海原光貴）"
+    affiliation: "暗部组织「GROUP（集团）」成员（对外以常盘台理事长之孙「海原光贵」身份活动，实为阿兹特克魔法师渗透者）"
+    ability: "阿兹特克系魔法师（持有『黑曜石之矛』等术式）"
+    first_source: "小说《魔法禁书目录》旧约第5卷；旧约第15卷正式编入 GROUP"
+    status_at_chapter1: "8月31日向御坂美琴起誓守望后仍以「海原光贵」之姿留在第7学区暗中守护美琴周边，同时在暗面受统括渠道牵制。"
+    knows_hunter: false
+    notes: "外表温文儒雅的贵族公子感，对美琴周边异常敏感；对外严守普通高材生礼仪，暗面则以冷澈术士立场行事。"
+    confidence: "A"
+
+  - id: "iizumi_rita"
+    name: "饭栖丽塔 / 领袖（リーダー / 飯棲リタ）"
+    affiliation: "统括理事会亡本里藏直属暗部「食尸部队（Scavenger / 屍喰部隊）」队长"
+    ability: "鸟瞰把握（プレデター），Lv.3"
+    first_source: "漫画/动画《某科学的一方通行》死灵术师篇；漫画《某科学的超电磁炮》天赋梦路篇"
+    status_at_chapter1: "9月初（9/6-9/9死灵术师篇）在奉命清剿 DA 时遭一方通行压倒性击溃并产生心理阴影，至9月中旬大霸星祭前处于冷冻休整/待命窗口，直至9月下旬天赋梦路篇再出动追查多普勒尔根。"
+    knows_hunter: false
+    notes: "小个子短发队长，平时高傲自负，一提及医院里那个白发怪物（一方通行）便会立刻失态紧张。"
+    confidence: "A"
+
+  - id: "seike_taroumaru"
+    name: "清ヶ太郎丸（清ヶ / 清清太郎丸）"
+    affiliation: "暗部组织「食尸部队（Scavenger）」成员"
+    ability: "摩擦增减（スティックスリップ），能力等级未公开"
+    first_source: "漫画/动画《某科学的一方通行》；漫画《某科学的超电磁炮》天赋梦路篇"
+    status_at_chapter1: "9月初随队卷入第十四学区混乱后，9月中旬处于等待亡本里藏密令的低调休整期，常与队员在夜间暗巷活动。"
+    knows_hunter: false
+    notes: "队伍中唯一的男性却习惯黑长直女装 COS 造型、舌上有骷髅刺青；相对于其他队员极少仇视一般教师。"
+    confidence: "A"
+
+  - id: "yakumaru_itsuki"
+    name: "药丸医月（薬丸医月）"
+    affiliation: "暗部组织「食尸部队（Scavenger）」成员"
+    ability: "液体比重操作（名称/等级未详，可分离混合液体）"
+    first_source: "漫画/动画《某科学的一方通行》；漫画《某科学的超电磁炮》天赋梦路篇"
+    status_at_chapter1: "9月中旬处于食尸部队待命状态，负责部队化学溶剂与药剂配合支援。"
+    knows_hunter: false
+    notes: "外表娇小稚气却语气扭曲冷静的医疗/药剂向暗部少女。"
+    confidence: "A"
+
+  - id: "sakuragi_naruha"
+    name: "作乐木鸣羽 / 奈留（ナル / 作楽木鳴羽）"
+    affiliation: "暗部组织「食尸部队（Scavenger）」成员"
+    ability: "念动力系纸张装甲（テレキネシス，Lv.3；将纸张赋予合金硬度与布料柔韧度）"
+    first_source: "漫画/动画《某科学的一方通行》；漫画《某科学的超电磁炮》天赋梦路篇"
+    status_at_chapter1: "9月中旬处于食尸部队休整与夜间待命阶段。"
+    knows_hunter: false
+    notes: "将纸张折成巨大兔耳/机械臂外骨骼包裹全身战斗，情绪起伏尖锐。"
+    confidence: "A"
+
+  - id: "nakimoto_rizou"
+    name: "亡本里藏（亡本里蔵）"
+    affiliation: "学园都市统括理事会成员（主管农业与食品，常驻「永不停歇的战斗列车」），「食尸部队」直属掌控者"
+    ability: "无能力者（政治权谋与武装专列调动）"
+    first_source: "漫画/动画《某科学的一方通行》；小说《魔法禁书目录》相关暗部档案"
+    status_at_chapter1: "9月期间长期乘坐高速行驶的重装甲食品专列在学园都市各区循环，远距审批并冷冻调度食尸部队。"
+    knows_hunter: false
+    notes: "掌控第11学区外围物资与暗部清除权的理事之一，仅适合作为加密文件或电车干线背景的暗流名字提及。"
+    confidence: "B"
+
+  - id: "esther_rosenthal"
+    name: "埃斯特·罗森塔尔（エステル＝ローゼンタール）"
+    affiliation: "欧洲罗森塔尔家死灵术师（非学园都市正规暗部）"
+    ability: "罗森塔尔家死灵术（借助人造灵魂『祸斗』驱动符咒与机关）"
+    first_source: "漫画《某科学的一方通行》第1话；动画第1话"
+    status_at_chapter1: "9月6日-9日「死灵术师篇」与一方通行联手挫败菱形干比古及 DA 后已黯然告别并离开相关一线舞台；9月中旬不可在公共街道直接登场，仅宜在医院或警备员旧案线索中被间接追忆。"
+    knows_hunter: false
+    notes: "时间线红线角色：死灵术师篇落幕于9月中旬前，切勿让其在9/15-18日常大街自由闲逛。"
+    confidence: "B"
+
+  - id: "professor_member"
+    name: "博士（博士 / プロフェッサー）"
+    affiliation: "学园都市暗部组织「MEMBER（人员）」领队"
+    ability: "无能力者（光学伪装设备与精密机械武装操盘手）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬率领 MEMBER 于学园都市各研究区暗中监控防卫动向、承接清理失控人员的精密监视委托。"
+    knows_hunter: false
+    notes: "总是一身纯白正装并借助光学道具藏身暗处，对「数字」和「观测数据」极度挑剔；注意避开与大霸星祭马场芳郎9/19-20既定行动的日程重叠。"
+    confidence: "A"
+
+  - id: "xochitl"
+    name: "索绮特（ショチトル）"
+    affiliation: "暗部组织「MEMBER（人员）」成员（实为潜入科学侧的阿兹特克『有翼者的归来』魔法师）"
+    ability: "阿兹特克死神系魔法（持黑曜石圆盘与魔导书）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬以 MEMBER 行动员身份潜在暗部交涉线上活动，伺机打探昔日同伴艾扎力的动向。"
+    knows_hunter: false
+    notes: "冷静果决的褐发少女暗杀者，夜间第11学区港湾或货仓暗线极佳人选。"
+    confidence: "A"
+
+  - id: "saraku"
+    name: "查乐（査楽）"
+    affiliation: "暗部组织「MEMBER（人员）」成员"
+    ability: "死角移动（キルポイント），能力等级未详（瞬间移动到对方视野死角）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬于暗部外围担任 MEMBER 护卫与暗杀执行手。"
+    knows_hunter: false
+    notes: "沉默精瘦、习惯潜伏在集装箱与阴影死角中突然现身。"
+    confidence: "A"
+
+  - id: "saku_tatsuhiko"
+    name: "佐久辰彦（佐久辰彦）"
+    affiliation: "暗部组织「BLOCK（区块）」核心干员"
+    ability: "无能力者（战术枪械、武装整备与谍报渗透专家）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬（距10月9日暗部联合叛变尚有三周）正在暗中联络外援、清点第11学区陆上运输网与警备装备库存。"
+    knows_hunter: false
+    notes: "外表冷静如普通事务官，实则长期布局反制理事长统治；极契合第11学区夜间物流港暗流线索。"
+    confidence: "A"
+
+  - id: "teshio_megumi"
+    name: "手盐惠未（手塩恵未）"
+    affiliation: "暗部组织「BLOCK（区块）」核心干员（出身警备员内部）"
+    ability: "无能力者（警备员近身格斗术与催眠/麻醉战术）"
+    first_source: "小说《魔法禁书目录》旧约第15卷"
+    status_at_chapter1: "9月中旬以警备员背景活动于第7与第18学区交界，暗中搜集警备调度漏洞。"
+    knows_hunter: false
+    notes: "表面严谨守纪，骨子里对高层的冷酷体制深怀质疑，与黄泉川爱穗的正统警备立场形成鲜明对照。"
+    confidence: "A"
+
+  - id: "kihara_amata"
+    name: "木原数多（木原数多）"
+    affiliation: "暗部「猎犬部队（Hound Dog）」队长；『木原一族』成员"
+    ability: "无能力者（曾主导一方通行开发，对『矢量反射』拥有精确到毫秒的回拳反击格斗技）"
+    first_source: "小说《魔法禁书目录》旧约第12-13卷；漫画/动画正传系列"
+    status_at_chapter1: "9月中旬全盛期（9月30日入侵篇才覆灭），率领猎犬部队在学园都市暗夜待命，对实验室违规与逃逸检体保持残暴嗅觉。"
+    knows_hunter: false
+    notes: "凌乱黑发搭配敞开白大褂与黑色背心，疯狂残忍又兼具科学家式的傲慢；9月中旬极其活跃危险。"
+    confidence: "A"
+
+  - id: "konori_mii"
+    name: "固法美伟（固法美偉）"
+    affiliation: "风纪委员（Judgment）第177活动支部代理支部长"
+    ability: "透视能力（クレアボイアンス），Lv.3"
+    first_source: "漫画《某科学的超电磁炮》第1话；动画《某科学的超电磁炮》第1期"
+    status_at_chapter1: "9月中旬负责统筹第177支部大霸星祭前夕街面巡逻、失物排查与照看因黑子住院而加班的初春饰利。"
+    knows_hunter: false
+    notes: "成熟可靠的学姐，擅长大局调度与后勤支持，是第七/第十五学区风纪巡查的优质常驻窗口。"
+    confidence: "A"
+
+  - id: "tessou_tsuzuri"
+    name: "铁装缀里（鉄装綴里）"
+    affiliation: "警备员（Anti-Skill）第73活动支部成员（第七学区高中教师）"
+    ability: "无能力者（Lv.0）"
+    first_source: "漫画/动画《某科学的超电磁炮》第1期；《某科学的一方通行》"
+    status_at_chapter1: "9月中旬随黄泉川爱穗承担大霸星祭前期校区与主干道巡逻，曾经历9月初 DA 暴乱余波，对街区治安略带紧张。"
+    knows_hunter: false
+    notes: "绿框眼镜、性格略易紧张却责任心极强，常在商业区和校区门口维持秩序。"
+    confidence: "A"
+
+  - id: "yoshikawa_kikyou"
+    name: "芳川桔梗（芳川桔梗）"
+    affiliation: "原「绝对能力者进化实验」负责研究员（后协力守护最后之作）"
+    ability: "无能力者（研究员）"
+    first_source: "小说《魔法禁书目录》旧约第5卷；《某科学的一方通行》"
+    status_at_chapter1: "8月31日遭天井亚雄枪击后仍在冥土追魂医院住院康复，9月30日方与一方通行、最后之作一同搬入黄泉川爱穗家。"
+    knows_hunter: false
+    notes: "9月中旬仍处于第7学区冥土追魂医院休养圈层，不可在街头商业区随意走动。"
+    confidence: "A"
+
+  - id: "nunotaba_shinobu"
+    name: "布束砥信（布束砥信）"
+    affiliation: "原能力开发机构与妹妹们项目『学习装置』研究员"
+    ability: "无能力者（擅长神经学与心理诱导装置开发）"
+    first_source: "漫画《某科学的超电磁炮》第5-6卷（姐妹篇）；小说《新约》亦有提及"
+    status_at_chapter1: "8月妹妹们事件冻结后暗中脱离原项目线，9月中旬游走于研究外围圈层清理『学习装置』残留隐患。"
+    knows_hunter: false
+    notes: "黑长发配白大褂与红框眼镜（或深色衬衣），性格冷清带负罪感，非常适合作为第18学区实验楼群的科研背景线索角色。"
+    confidence: "A"
+
+  - id: "index_librorum"
+    name: "茵蒂克丝（インデックス / Index）"
+    affiliation: "英国清教『必要之恶教会』修女（寄住第七学区上条当麻学生宿舍）"
+    ability: "完全记忆能力（大脑保存十万三千本魔道书，无超能力）"
+    first_source: "小说《魔法禁书目录》旧约第1卷第1章"
+    status_at_chapter1: "9月中旬正常寄住在第7学区学生宿舍日常觅食、随当麻逛街准备迎接大霸星祭观赛。本作聚焦科学侧与暗部，仅在公开街头美食/杂货日常场景以纯粹烟火气路人/羁绊互动登场，不触及魔法主线。"
+    knows_hunter: false
+    notes: "标志性金色绣边白色修道服与别针；对所有食物与小吃怀有极高热情，绝对禁止在公开场景谈及超能力等级或暗部机密。"
+    confidence: "A"

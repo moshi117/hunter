@@ -1,0 +1,1184 @@
+{
+  "schema_version": "1.0",
+  "timeline_window": "09-15~09-18 (大霸星祭前夕)",
+  "art_production_policy": {
+    "rule": "严禁凭记忆或纯文字臆造外貌。必须先联网检索官方设定图并缓存到本地参考目录 tools/art/refs/<character_id>/，再以官方图作为 Image-to-Image 参考底图锁定五官、发型、头饰与标志性服装；同时避免全员正面垂手微笑证件照，必须赋予 3/4 微侧身倾角与性格姿势，并生成 5 张像素级锁锚点的表情差分 + 横向联系表自检。",
+    "style_baseline": "J.C.STAFF 现代动画人设基准（木本茂树 / 田中雄一）；《某暗部的少女共栖》角色优先对齐 2026 TV 动画官网木本茂树人设与ニリツ轻小说原案",
+    "local_ref_dir": "tools/art/refs/<character_id>/",
+    "expression_slots": [
+      "neutral",
+      "smile",
+      "surprise",
+      "serious",
+      "shy_or_think"
+    ]
+  },
+  "official_portals": {
+    "item_2026": "https://toaru-project.com/item/",
+    "railgun_t": "https://toaru-project.com/railgun_t/chara/",
+    "accelerator": "https://toaru-project.com/accelerator/chara/",
+    "index_3": "https://toaru-project.com/index_3/chara/",
+    "toaru_fandom_wiki": "https://toarumajutsunoindex.fandom.com/wiki/",
+    "toaru_if_archive": "とある魔術の禁書目録 幻想収束 (とあるIF) atwiki / Gamerch 攻略wiki / 電撃オンライン",
+    "cn_wikis": [
+      "萌娘百科",
+      "灰机Wiki 魔禁维基"
+    ]
+  },
+  "characters": {
+    "kuse_ritsu": {
+      "original": true,
+      "name_zh": "久世律",
+      "name_ja": "久世律（オリジナル）",
+      "name_en": "Ritsu Kuse",
+      "faction": "HUNTER / 外聘实验研究员",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["original"],
+      "primary_official_url": "",
+      "wiki_url": "",
+      "search_keywords": ["local art/portraits/kuse_ritsu_*.png"],
+      "recommended_portraits": [
+        "kuse_ritsu_casual_neutral.png",
+        "kuse_ritsu_casual_smile.png",
+        "kuse_ritsu_casual_think.png",
+        "kuse_ritsu_night_alert.png",
+        "kuse_ritsu_night_combat.png"
+      ],
+      "canon_constraints": "原创双面主角，仅本人与加密频道在里世界知晓 HUNTER。"
+    },
+    "aihara": {
+      "original": true,
+      "name_zh": "相原",
+      "name_ja": "相原（オリジナル）",
+      "name_en": "Aihara",
+      "faction": "第七学区实验器材配送助手",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["original"],
+      "primary_official_url": "",
+      "wiki_url": "",
+      "search_keywords": ["local art/portraits/aihara_neutral.png"],
+      "recommended_portraits": [
+        "aihara_neutral.png",
+        "aihara_smile.png",
+        "aihara_surprise.png",
+        "aihara_serious.png",
+        "aihara_think.png"
+      ],
+      "canon_constraints": "原创表世界 NPC，knows_hunter=false。"
+    },
+    "shiramine_shiori": {
+      "original": true,
+      "name_zh": "白峰栞",
+      "name_ja": "白峰栞（オリジナル）",
+      "name_en": "Shiori Shiramine",
+      "faction": "第七学区学生·理科展板测绘协力",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["original"],
+      "primary_official_url": "",
+      "wiki_url": "",
+      "search_keywords": ["local art/portraits/shiramine_shiori_neutral.png", "local art/characters/shiramine_shiori.glb"],
+      "recommended_portraits": [
+        "shiramine_shiori_neutral.png",
+        "shiramine_shiori_smile.png",
+        "shiramine_shiori_surprise.png",
+        "shiramine_shiori_serious.png",
+        "shiramine_shiori_think.png"
+      ],
+      "canon_constraints": "原创表世界角色，knows_hunter=false。"
+    },
+    "aleister_crowley": {
+      "name_zh": "亚雷斯塔·克劳利",
+      "name_ja": "アレイスター＝クロウリー",
+      "name_en": "Aleister Crowley",
+      "faction": "统括理事会统括理事长",
+      "world_side": "classified",
+      "sept_mid_status": "confined_night_only",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Aleister_Crowley",
+      "search_keywords": ["アレイスター クロウリー 設定画", "Aleister Crowley Toaru anime tank", "亚雷斯塔 克劳利 倒吊"],
+      "recommended_portraits": ["aleister_crowley_tank.png"],
+      "canon_constraints": "仅在夜间加密频道剪影登场；表世界严禁提及。"
+    },
+    "oyafune_monaka": {
+      "name_zh": "亲船最中",
+      "name_ja": "親船最中",
+      "name_en": "Monaka Oyafune",
+      "faction": "统括理事会（温和派理事）",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Oyafune_Monaka",
+      "search_keywords": ["親船最中 とある魔術の禁書目録III", "Monaka Oyafune Toaru anime"],
+      "recommended_portraits": [
+        "oyafune_monaka_neutral.png",
+        "oyafune_monaka_smile.png",
+        "oyafune_monaka_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false，仅作为高层温和派或密函人物。"
+    },
+    "misaka_mikoto": {
+      "name_zh": "御坂美琴",
+      "name_ja": "御坂美琴",
+      "name_en": "Mikoto Misaka",
+      "faction": "常盘台中学 2 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Misaka_Mikoto",
+      "search_keywords": ["御坂美琴 とある科学の超電磁砲T キャラクター", "Mikoto Misaka Railgun T character sheet", "御坂美琴 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "misaka_mikoto_neutral.png",
+        "misaka_mikoto_smile.png",
+        "misaka_mikoto_surprise.png",
+        "misaka_mikoto_serious.png",
+        "misaka_mikoto_shy.png"
+      ],
+      "canon_constraints": "public 对话严禁提 Lv.5 / 克隆体 / 暗部。"
+    },
+    "shirai_kuroko": {
+      "name_zh": "白井黑子",
+      "name_ja": "白井黒子",
+      "name_en": "Kuroko Shirai",
+      "faction": "常盘台中学 1 年级 / 风纪委员 177 支部",
+      "world_side": "hospital_only",
+      "sept_mid_status": "hospital_only",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Shirai_Kuroko",
+      "search_keywords": ["白井黒子 とある科学の超電磁砲T キャラクター", "Kuroko Shirai Railgun T", "白井黒子 車椅子 大覇星祭"],
+      "recommended_portraits": [
+        "shirai_kuroko_neutral.png",
+        "shirai_kuroko_smile.png",
+        "shirai_kuroko_surprise.png",
+        "shirai_kuroko_serious.png",
+        "shirai_kuroko_shy.png"
+      ],
+      "canon_constraints": "09-15~09-25 期间因残骸事件重伤，必须限定出现在 loc_d7_heaven_canceller_hospital（轮椅/病服静养）。"
+    },
+    "uiharu_kazari": {
+      "name_zh": "初春饰利",
+      "name_ja": "初春飾利",
+      "name_en": "Kazari Uiharu",
+      "faction": "栅川中学 1 年级 / 风纪委员 177 支部",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Uiharu_Kazari",
+      "search_keywords": ["初春飾利 とある科学の超電磁砲T キャラクター", "Kazari Uiharu Railgun T", "初春飾利 幻想収束"],
+      "recommended_portraits": [
+        "uiharu_kazari_neutral.png",
+        "uiharu_kazari_smile.png",
+        "uiharu_kazari_surprise.png",
+        "uiharu_kazari_serious.png",
+        "uiharu_kazari_shy.png"
+      ],
+      "canon_constraints": "knows_hunter=false，称美琴为学姐/前辈。"
+    },
+    "saten_ruiko": {
+      "name_zh": "佐天泪子",
+      "name_ja": "佐天涙子",
+      "name_en": "Ruiko Saten",
+      "faction": "栅川中学 1 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Saten_Ruiko",
+      "search_keywords": ["佐天涙子 とある科学の超電磁砲T キャラクター", "Ruiko Saten Railgun T", "佐天涙子 幻想収束"],
+      "recommended_portraits": [
+        "saten_ruiko_neutral.png",
+        "saten_ruiko_smile.png",
+        "saten_ruiko_surprise.png",
+        "saten_ruiko_serious.png",
+        "saten_ruiko_shy.png"
+      ],
+      "canon_constraints": "就读栅川中学，knows_hunter=false。"
+    },
+    "tsuchimikado_maika": {
+      "name_zh": "土御门舞夏",
+      "name_ja": "土御門舞夏",
+      "name_en": "Maika Tsuchimikado",
+      "faction": "缭乱家政女学校见习生",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Tsuchimikado_Maika",
+      "search_keywords": ["土御門舞夏 とある科学の超電磁砲", "Maika Tsuchimikado anime character"],
+      "recommended_portraits": [
+        "tsuchimikado_maika_neutral.png",
+        "tsuchimikado_maika_smile.png",
+        "tsuchimikado_maika_surprise.png",
+        "tsuchimikado_maika_serious.png",
+        "tsuchimikado_maika_shy.png"
+      ],
+      "canon_constraints": "非经常盘台学籍；在 loc_d7_tokiwadai_school 出现时台词必须提及「缭乱 / 研修 / 协勤」。"
+    },
+    "shokuhou_misaki": {
+      "name_zh": "食蜂操祈",
+      "name_ja": "食蜂操祈",
+      "name_en": "Misaki Shokuhou",
+      "faction": "常盘台中学 2 年级（女王派阀）",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Shokuhou_Misaki",
+      "search_keywords": ["食蜂操祈 とある科学の超電磁砲T キャラクター", "Misaki Shokuhou Railgun T", "食蜂操祈 幻想収束"],
+      "recommended_portraits": [
+        "shokuhou_misaki_neutral.png",
+        "shokuhou_misaki_smile.png",
+        "shokuhou_misaki_surprise.png",
+        "shokuhou_misaki_serious.png",
+        "shokuhou_misaki_shy.png"
+      ],
+      "canon_constraints": "public 台词严禁提 Lv.5 / 外装代脑失控剧透。"
+    },
+    "kongou_mitsuko": {
+      "name_zh": "婚后光子",
+      "name_ja": "婚后光子",
+      "name_en": "Mitsuko Kongou",
+      "faction": "常盘台中学 2 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kongou_Mitsuko",
+      "search_keywords": ["婚后光子 とある科学の超電磁砲T", "Mitsuko Kongou Railgun T fan", "婚后光子 幻想収束"],
+      "recommended_portraits": [
+        "kongou_mitsuko_neutral.png",
+        "kongou_mitsuko_smile.png",
+        "kongou_mitsuko_surprise.png",
+        "kongou_mitsuko_serious.png",
+        "kongou_mitsuko_shy.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "wannai_kinuho": {
+      "name_zh": "湾内绢保",
+      "name_ja": "湾内絹保",
+      "name_en": "Kinuho Wannai",
+      "faction": "常盘台中学 1 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Wannai_Kinuho",
+      "search_keywords": ["湾内絹保 とある科学の超電磁砲T", "Kinuho Wannai Railgun T"],
+      "recommended_portraits": [
+        "wannai_kinuho_neutral.png",
+        "wannai_kinuho_smile.png",
+        "wannai_kinuho_surprise.png",
+        "wannai_kinuho_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "awatsuki_maaya": {
+      "name_zh": "泡浮万彬",
+      "name_ja": "泡浮万彬",
+      "name_en": "Maaya Awatsuki",
+      "faction": "常盘台中学 1 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Awatsuki_Maaya",
+      "search_keywords": ["泡浮万彬 とある科学の超電磁砲T", "Maaya Awatsuki Railgun T"],
+      "recommended_portraits": [
+        "awatsuki_maaya_neutral.png",
+        "awatsuki_maaya_smile.png",
+        "awatsuki_maaya_surprise.png",
+        "awatsuki_maaya_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "hokaze_junko": {
+      "name_zh": "帆风润子",
+      "name_ja": "帆風潤子",
+      "name_en": "Junko Hokaze",
+      "faction": "常盘台中学 3 年级（食蜂派阀二把手）",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Hokaze_Junko",
+      "search_keywords": ["帆風潤子 アストラルバディ", "Junko Hokaze Railgun T Astral Buddy", "帆風潤子 幻想収束"],
+      "recommended_portraits": [
+        "hokaze_junko_neutral.png",
+        "hokaze_junko_smile.png",
+        "hokaze_junko_surprise.png",
+        "hokaze_junko_serious.png",
+        "hokaze_junko_shy.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "watanabe": {
+      "name_zh": "绵边老师",
+      "name_ja": "綿辺",
+      "name_en": "Watanabe",
+      "faction": "常盘台中学在籍女教师",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Watanabe",
+      "search_keywords": ["綿辺 とある科学の超電磁砲", "Watanabe Tokiwadai teacher Railgun"],
+      "recommended_portraits": [
+        "watanabe_neutral.png",
+        "watanabe_smile.png",
+        "watanabe_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "tokiwadai_dorm_supervisor": {
+      "name_zh": "常盘台宿舍管理员（寮监）",
+      "name_ja": "常盤台中学女子寮 寮監",
+      "name_en": "Tokiwadai Dorm Supervisor",
+      "faction": "常盘台中学女子宿舍",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Tokiwadai_Dorm_Supervisor",
+      "search_keywords": ["常盤台 寮監 超電磁砲", "Tokiwadai Dorm Supervisor Railgun"],
+      "recommended_portraits": [
+        "tokiwadai_dorm_supervisor_neutral.png",
+        "tokiwadai_dorm_supervisor_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "misaka_10032": {
+      "name_zh": "御坂妹 10032 号",
+      "name_ja": "ミサカ10032号",
+      "name_en": "Misaka 10032",
+      "faction": "妹妹们",
+      "world_side": "classified",
+      "sept_mid_status": "confined_night_only",
+      "series": ["index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Misaka_10032",
+      "search_keywords": ["ミサカ10032号 超電磁砲T ゴーグル", "Misaka 10032 goggles Railgun T"],
+      "recommended_portraits": [
+        "misaka_10032_neutral.png",
+        "misaka_10032_smile.png",
+        "misaka_10032_surprise.png",
+        "misaka_10032_serious.png"
+      ],
+      "canon_constraints": "大霸星祭前属高度机密，仅限 classified 线低调出场，public 禁用「克隆体 / 妹妹们」。"
+    },
+    "kamijou_touma": {
+      "name_zh": "上条当麻",
+      "name_ja": "上条当麻",
+      "name_en": "Touma Kamijou",
+      "faction": "第七学区某高中 1 年级",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kamijou_Touma",
+      "search_keywords": ["上条当麻 とある魔術の禁書目録III キャラクター", "Touma Kamijou Index III character", "上条当麻 幻想収束"],
+      "recommended_portraits": [
+        "kamijou_touma_neutral.png",
+        "kamijou_touma_smile.png",
+        "kamijou_touma_surprise.png",
+        "kamijou_touma_serious.png",
+        "kamijou_touma_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false，避开 09-08/09 与 09-14 夜档冲突。"
+    },
+    "fukiyose_seiri": {
+      "name_zh": "吹寄制理",
+      "name_ja": "吹寄制理",
+      "name_en": "Seiri Fukiyose",
+      "faction": "第七学区某高中 1 年级 / 大霸星祭运行委员",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Fukiyose_Seiri",
+      "search_keywords": ["吹寄制理 禁書目録 アニメ", "Seiri Fukiyose Toaru Index anime"],
+      "recommended_portraits": [
+        "fukiyose_seiri_neutral.png",
+        "fukiyose_seiri_smile.png",
+        "fukiyose_seiri_surprise.png",
+        "fukiyose_seiri_serious.png",
+        "fukiyose_seiri_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "tsukuyomi_komoe": {
+      "name_zh": "月咏小萌",
+      "name_ja": "月詠小萌",
+      "name_en": "Komoe Tsukuyomi",
+      "faction": "第七学区某高中教师",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Tsukuyomi_Komoe",
+      "search_keywords": ["月詠小萌 禁書目録 アニメ", "Komoe Tsukuyomi Index anime"],
+      "recommended_portraits": [
+        "tsukuyomi_komoe_neutral.png",
+        "tsukuyomi_komoe_smile.png",
+        "tsukuyomi_komoe_surprise.png",
+        "tsukuyomi_komoe_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "tsuchimikado_motoharu": {
+      "name_zh": "土御门元春",
+      "name_ja": "土御門元春",
+      "name_en": "Motoharu Tsuchimikado",
+      "faction": "GROUP（集团） / 第七学区高中生",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Tsuchimikado_Motoharu",
+      "search_keywords": ["土御門元春 とある魔術の禁書目録III キャラクター", "Motoharu Tsuchimikado Index III"],
+      "recommended_portraits": [
+        "tsuchimikado_motoharu_neutral.png",
+        "tsuchimikado_motoharu_smile.png",
+        "tsuchimikado_motoharu_surprise.png",
+        "tsuchimikado_motoharu_serious.png",
+        "tsuchimikado_motoharu_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false，不得直呼 HUNTER / 测定报告。"
+    },
+    "accelerator": {
+      "name_zh": "一方通行",
+      "name_ja": "一方通行（アクセラレータ）",
+      "name_en": "Accelerator",
+      "faction": "GROUP（集团） / 9 月全月医院住院",
+      "world_side": "hospital_only",
+      "sept_mid_status": "hospital_only",
+      "series": ["accelerator", "index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Accelerator",
+      "search_keywords": ["一方通行 とある科学の一方通行 キャラクター", "Accelerator anime hospital crutch", "一方通行 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "accelerator_neutral.png",
+        "accelerator_smile.png",
+        "accelerator_surprise.png",
+        "accelerator_serious.png",
+        "accelerator_shy.png"
+      ],
+      "canon_constraints": "lint_story 硬红线：9 月全月仅能于 loc_d7_heaven_canceller_hospital（且 visibility=classified）登场！"
+    },
+    "last_order": {
+      "name_zh": "最后之作",
+      "name_ja": "打ち止め（ラストオーダー）",
+      "name_en": "Last Order",
+      "faction": "御坂网络 / 9 月全月医院疗养",
+      "world_side": "hospital_only",
+      "sept_mid_status": "hospital_only",
+      "series": ["accelerator", "index"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Last_Order",
+      "search_keywords": ["打ち止め とある科学の一方通行 キャラクター", "Last Order Accelerator anime", "ラストオーダー 幻想収束"],
+      "recommended_portraits": [
+        "last_order_neutral.png",
+        "last_order_smile.png",
+        "last_order_surprise.png",
+        "last_order_serious.png",
+        "last_order_shy.png"
+      ],
+      "canon_constraints": "lint_story 硬红线：9 月全月仅能于 loc_d7_heaven_canceller_hospital（且 visibility=classified）登场！"
+    },
+    "heaven_canceller": {
+      "name_zh": "冥土追魂（蛙脸医生）",
+      "name_ja": "冥土帰し",
+      "name_en": "Heaven Canceller",
+      "faction": "第七学区冥土追魂医院医师",
+      "world_side": "hospital_only",
+      "sept_mid_status": "hospital_only",
+      "series": ["accelerator", "index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Heaven_Canceller",
+      "search_keywords": ["冥土帰し とある科学の一方通行", "Heaven Canceller frog doctor Toaru"],
+      "recommended_portraits": [
+        "heaven_canceller_neutral.png",
+        "heaven_canceller_smile.png",
+        "heaven_canceller_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false，医院常驻医师。"
+    },
+    "yomikawa_aiho": {
+      "name_zh": "黄泉川爱穗",
+      "name_ja": "黄泉川愛穂",
+      "name_en": "Aiho Yomikawa",
+      "faction": "警备员第 73 活动支部 / 第七学区体育教师",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["accelerator", "index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Yomikawa_Aiho",
+      "search_keywords": ["黄泉川愛穂 とある科学の一方通行 キャラクター", "Aiho Yomikawa Anti-Skill", "黄泉川愛穂 幻想収束"],
+      "recommended_portraits": [
+        "yomikawa_aiho_neutral.png",
+        "yomikawa_aiho_smile.png",
+        "yomikawa_aiho_surprise.png",
+        "yomikawa_aiho_serious.png",
+        "yomikawa_aiho_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false，9/30 才接一方通行与最后之作回家。"
+    },
+    "musujime_awaki": {
+      "name_zh": "结标淡希",
+      "name_ja": "結標淡希",
+      "name_en": "Awaki Musujime",
+      "faction": "雾丘女学院 / GROUP（集团）",
+      "world_side": "classified",
+      "sept_mid_status": "confined_night_only",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Musujime_Awaki",
+      "search_keywords": ["結標淡希 とある魔術の禁書目録III キャラクター", "Awaki Musujime Index III"],
+      "recommended_portraits": [
+        "musujime_awaki_neutral.png",
+        "musujime_awaki_smile.png",
+        "musujime_awaki_surprise.png",
+        "musujime_awaki_serious.png"
+      ],
+      "canon_constraints": "9/14 战败后处于软禁观察态，knows_hunter=false。"
+    },
+    "kihara_gensei": {
+      "name_zh": "木原幻生",
+      "name_ja": "木原幻生",
+      "name_en": "Gensei Kihara",
+      "faction": "木原一族元老",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kihara_Gensei",
+      "search_keywords": ["木原幻生 とある科学の超電磁砲T", "Gensei Kihara Railgun T"],
+      "recommended_portraits": [
+        "kihara_gensei_neutral.png",
+        "kihara_gensei_smile.png",
+        "kihara_gensei_serious.png",
+        "kihara_gensei_think.png"
+      ],
+      "canon_constraints": "潜伏幕后，严禁在 09-15~18 提前触发 09-20 外装代脑事件。"
+    },
+    "kouzaku_mitori": {
+      "name_zh": "警策看取",
+      "name_ja": "警策看取",
+      "name_en": "Mitori Kouzaku",
+      "faction": "暗部协力者（外装代脑暗线）",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kouzaku_Mitori",
+      "search_keywords": ["警策看取 とある科学の超電磁砲T キャラクター", "Mitori Kouzaku Railgun T"],
+      "recommended_portraits": [
+        "kouzaku_mitori_neutral.png",
+        "kouzaku_mitori_smile.png",
+        "kouzaku_mitori_surprise.png",
+        "kouzaku_mitori_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false，仅夜间暗流铺垫。"
+    },
+    "baba_yoshio": {
+      "name_zh": "马场芳郎",
+      "name_ja": "馬場芳郎",
+      "name_en": "Yoshio Baba",
+      "faction": "暗部组织「MEMBER」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Baba_Yoshio",
+      "search_keywords": ["馬場芳郎 とある科学の超電磁砲T", "Yoshio Baba Railgun T"],
+      "recommended_portraits": [
+        "baba_yoshio_neutral.png",
+        "baba_yoshio_smile.png",
+        "baba_yoshio_surprise.png",
+        "baba_yoshio_serious.png"
+      ],
+      "canon_constraints": "避开 09-19/20 既定下毒伏击剧情。"
+    },
+    "sogiita_gunha": {
+      "name_zh": "削板军霸",
+      "name_ja": "削板軍覇",
+      "name_en": "Gunha Sogiita",
+      "faction": "第七学区学生（原石能力者）",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Sogiita_Gunha",
+      "search_keywords": ["削板軍覇 とある科学の超電磁砲T キャラクター", "Gunha Sogiita Railgun T", "削板軍覇 幻想収束"],
+      "recommended_portraits": [
+        "sogiita_gunha_neutral.png",
+        "sogiita_gunha_smile.png",
+        "sogiita_gunha_surprise.png",
+        "sogiita_gunha_serious.png",
+        "sogiita_gunha_think.png"
+      ],
+      "canon_constraints": "public 禁止直呼 Lv.5，knows_hunter=false。"
+    },
+    "oyafune_suama": {
+      "name_zh": "亲船素甘",
+      "name_ja": "親船素甘",
+      "name_en": "Suama Oyafune",
+      "faction": "第七学区某高中数学教师",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Oyafune_Suama",
+      "search_keywords": ["親船素甘 禁書目録", "Suama Oyafune Toaru"],
+      "recommended_portraits": [
+        "oyafune_suama_neutral.png",
+        "oyafune_suama_smile.png",
+        "oyafune_suama_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "mugino_shizuri": {
+      "name_zh": "麦野沉利",
+      "name_ja": "麦野沈利",
+      "name_en": "Shizuri Mugino",
+      "faction": "暗部「ITEM（道具）」领袖",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["item_2026", "railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/item/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Mugino_Shizuri",
+      "search_keywords": ["麦野沈利 とある暗部の少女共棲", "Shizuri Mugino Toaru ITEM 2026", "麦野沈利 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "mugino_shizuri_neutral.png",
+        "mugino_shizuri_smile.png",
+        "mugino_shizuri_surprise.png",
+        "mugino_shizuri_serious.png",
+        "mugino_shizuri_think.png"
+      ],
+      "canon_constraints": "9 月中旬 ITEM 全员健在；knows_hunter=false。"
+    },
+    "kinuhata_saiai": {
+      "name_zh": "绢旗最爱",
+      "name_ja": "絹旗最愛",
+      "name_en": "Saiai Kinuhata",
+      "faction": "暗部「ITEM（道具）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["item_2026", "railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/item/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kinuhata_Saiai",
+      "search_keywords": ["絹旗最愛 とある暗部の少女共棲", "Saiai Kinuhata Toaru ITEM", "絹旗最愛 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "kinuhata_saiai_neutral.png",
+        "kinuhata_saiai_smile.png",
+        "kinuhata_saiai_surprise.png",
+        "kinuhata_saiai_serious.png",
+        "kinuhata_saiai_shy.png"
+      ],
+      "canon_constraints": "保留「超」口癖，knows_hunter=false。"
+    },
+    "frenda_seivelun": {
+      "name_zh": "芙兰达·塞维伦",
+      "name_ja": "フレンダ＝セイヴェルン",
+      "name_en": "Frenda Seivelun",
+      "faction": "暗部「ITEM（道具）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["item_2026", "railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/item/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Frenda_Seivelun",
+      "search_keywords": ["フレンダ セイヴェルン とある暗部の少女共棲", "Frenda Seivelun Toaru ITEM", "フレンダ 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "frenda_seivelun_neutral.png",
+        "frenda_seivelun_smile.png",
+        "frenda_seivelun_surprise.png",
+        "frenda_seivelun_serious.png",
+        "frenda_seivelun_shy.png"
+      ],
+      "canon_constraints": "9 月中旬仍在 TEAM 全员状态，不可剧透 10 月暗部大战结局。"
+    },
+    "takitsubo_rikou": {
+      "name_zh": "泷壶理后",
+      "name_ja": "滝壺理后",
+      "name_en": "Rikou Takitsubo",
+      "faction": "暗部「ITEM（道具）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["item_2026", "railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/item/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Takitsubo_Rikou",
+      "search_keywords": ["滝壺理后 とある暗部の少女共棲", "Rikou Takitsubo Toaru ITEM", "滝壺理后 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "takitsubo_rikou_neutral.png",
+        "takitsubo_rikou_smile.png",
+        "takitsubo_rikou_surprise.png",
+        "takitsubo_rikou_serious.png",
+        "takitsubo_rikou_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "hamazura_shiage": {
+      "name_zh": "滨面仕上",
+      "name_ja": "浜面仕上",
+      "name_en": "Shiage Hamazura",
+      "faction": "Skill-Out / ITEM 外围司机过渡期",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Hamazura_Shiage",
+      "search_keywords": ["浜面仕上 とある魔術の禁書目録III キャラクター", "Shiage Hamazura Index III", "浜面仕上 幻想収束"],
+      "recommended_portraits": [
+        "hamazura_shiage_neutral.png",
+        "hamazura_shiage_smile.png",
+        "hamazura_shiage_surprise.png",
+        "hamazura_shiage_serious.png",
+        "hamazura_shiage_think.png"
+      ],
+      "canon_constraints": "9 月处于外围过渡期，knows_hunter=false。"
+    },
+    "hanano_choubi": {
+      "name_zh": "华野超美",
+      "name_ja": "華野超美",
+      "name_en": "Choubi Hanano",
+      "faction": "《某暗部的少女共栖》第五位关联潜入者",
+      "world_side": "classified",
+      "sept_mid_status": "confined_night_only",
+      "series": ["item_2026"],
+      "primary_official_url": "https://toaru-project.com/item/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Hanano_Choubi",
+      "search_keywords": ["華野超美 とある暗部の少女共棲", "Choubi Hanano Toaru ITEM 2026", "华野超美 某暗部的少女共栖"],
+      "recommended_portraits": [
+        "hanano_choubi_neutral.png",
+        "hanano_choubi_smile.png",
+        "hanano_choubi_surprise.png",
+        "hanano_choubi_serious.png",
+        "hanano_choubi_shy.png"
+      ],
+      "canon_constraints": "前传为约 1 年前 7 月，9 月中旬可作为夜间匿名委托/档案伏笔，knows_hunter=false。"
+    },
+    "kakine_teitoku": {
+      "name_zh": "垣根帝督",
+      "name_ja": "垣根帝督",
+      "name_en": "Teitoku Kakine",
+      "faction": "暗部「SCHOOL（学校）」首领",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kakine_Teitoku",
+      "search_keywords": ["垣根帝督 とある魔術の禁書目録III キャラクター", "Teitoku Kakine Index III", "垣根帝督 幻想収束 立ち絵"],
+      "recommended_portraits": [
+        "kakine_teitoku_neutral.png",
+        "kakine_teitoku_smile.png",
+        "kakine_teitoku_surprise.png",
+        "kakine_teitoku_serious.png",
+        "kakine_teitoku_think.png"
+      ],
+      "canon_constraints": "仅限夜间暗部与第 18 学区暗面，knows_hunter=false。"
+    },
+    "measure_heart": {
+      "name_zh": "心理定规（狱彩海美）",
+      "name_ja": "心理定規（獄彩海美）",
+      "name_en": "Gokusai Kaibi (Measure Heart)",
+      "faction": "暗部「SCHOOL（学校）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Measure_Heart",
+      "search_keywords": ["心理定規 とある魔術の禁書目録III", "Gokusai Kaibi Toaru anime", "心理定規 幻想収束"],
+      "recommended_portraits": [
+        "measure_heart_neutral.png",
+        "measure_heart_smile.png",
+        "measure_heart_surprise.png",
+        "measure_heart_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "yobou_banka": {
+      "name_zh": "誉望万化",
+      "name_ja": "誉望万化",
+      "name_en": "Banka Yobou",
+      "faction": "暗部「SCHOOL（学校）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index", "railgun"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Yobou_Banka",
+      "search_keywords": ["誉望万化 とある魔術の禁書目録III", "Banka Yobou Toaru"],
+      "recommended_portraits": [
+        "yobou_banka_neutral.png",
+        "yobou_banka_serious.png",
+        "yobou_banka_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "sunazara_chimitsu": {
+      "name_zh": "砂皿致密",
+      "name_ja": "砂皿緻密",
+      "name_en": "Chimitsu Sunazara",
+      "faction": "独立狙击手（SCHOOL 雇佣）",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Sunazara_Chimitsu",
+      "search_keywords": ["砂皿緻密 とある魔術の禁書目録III", "Chimitsu Sunazara Toaru"],
+      "recommended_portraits": [
+        "sunazara_chimitsu_neutral.png",
+        "sunazara_chimitsu_serious.png",
+        "sunazara_chimitsu_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "yumiya_rakko": {
+      "name_zh": "弓箭猎虎",
+      "name_ja": "弓箭猟虎",
+      "name_en": "Rakko Yumiya",
+      "faction": "暗部「SCHOOL（学校）」狙击手",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["railgun", "index"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Yumiya_Rakko",
+      "search_keywords": ["弓箭猟虎 とある科学の超電磁砲T", "Rakko Yumiya Railgun T", "弓箭猟虎 幻想収束"],
+      "recommended_portraits": [
+        "yumiya_rakko_neutral.png",
+        "yumiya_rakko_smile.png",
+        "yumiya_rakko_surprise.png",
+        "yumiya_rakko_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "etzali": {
+      "name_zh": "艾扎力（海原光贵）",
+      "name_ja": "エツァリ（海原光貴）",
+      "name_en": "Etzali",
+      "faction": "暗部「GROUP（集团）」",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Etzali",
+      "search_keywords": ["エツァリ 海原光貴 禁書目録", "Etzali Toaru anime"],
+      "recommended_portraits": [
+        "etzali_neutral.png",
+        "etzali_smile.png",
+        "etzali_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "iizumi_rita": {
+      "name_zh": "饭栖丽塔（领袖）",
+      "name_ja": "リーダー（飯棲リタ）",
+      "name_en": "Rita Iizumi (Leader / Scavenger)",
+      "faction": "暗部「食尸部队（Scavenger）」队长",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["accelerator", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Leader_(Scavenger)",
+      "search_keywords": ["屍喰部隊 リーダー 飯棲リタ とある科学の一方通行 超電磁砲T", "Scavenger Leader Toaru anime", "飯棲リタ 幻想収束"],
+      "recommended_portraits": [
+        "iizumi_rita_neutral.png",
+        "iizumi_rita_smile.png",
+        "iizumi_rita_surprise.png",
+        "iizumi_rita_serious.png"
+      ],
+      "canon_constraints": "9 月初在死灵术师篇遭一方通行击溃，9 月中旬待命窗口，knows_hunter=false。"
+    },
+    "seike_taroumaru": {
+      "name_zh": "清ヶ太郎丸",
+      "name_ja": "清ヶ（清清太郎丸）",
+      "name_en": "Taroumaru Seike",
+      "faction": "暗部「食尸部队（Scavenger）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["accelerator", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Seike_Taroumaru",
+      "search_keywords": ["屍喰部隊 清ヶ とある科学の一方通行 超電磁砲T", "Seike Toaru Scavenger"],
+      "recommended_portraits": [
+        "seike_taroumaru_neutral.png",
+        "seike_taroumaru_smile.png",
+        "seike_taroumaru_surprise.png",
+        "seike_taroumaru_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "yakumaru_itsuki": {
+      "name_zh": "药丸医月",
+      "name_ja": "薬丸医月",
+      "name_en": "Itsuki Yakumaru",
+      "faction": "暗部「食尸部队（Scavenger）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["accelerator", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Yakumaru",
+      "search_keywords": ["屍喰部隊 薬丸 とある科学の一方通行 超電磁砲T", "Yakumaru Toaru Scavenger"],
+      "recommended_portraits": [
+        "yakumaru_itsuki_neutral.png",
+        "yakumaru_itsuki_smile.png",
+        "yakumaru_itsuki_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "sakuragi_naruha": {
+      "name_zh": "作乐木鸣羽（奈留）",
+      "name_ja": "ナル（作楽木鳴羽）",
+      "name_en": "Naruha Sakuragi (Naru)",
+      "faction": "暗部「食尸部队（Scavenger）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["accelerator", "railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Naru_(Scavenger)",
+      "search_keywords": ["屍喰部隊 ナル 作楽木鳴羽 とある科学の一方通行 超電磁砲T", "Naru Scavenger Toaru"],
+      "recommended_portraits": [
+        "sakuragi_naruha_neutral.png",
+        "sakuragi_naruha_smile.png",
+        "sakuragi_naruha_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "nakimoto_rizou": {
+      "name_zh": "亡本里藏",
+      "name_ja": "亡本里蔵",
+      "name_en": "Rizou Nakimoto",
+      "faction": "统括理事会（食尸部队直属上司）",
+      "world_side": "archive_only",
+      "sept_mid_status": "confined_night_only",
+      "series": ["accelerator", "index"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Nakimoto_Rizou",
+      "search_keywords": ["亡本里蔵 とある科学の一方通行", "Rizou Nakimoto Toaru"],
+      "recommended_portraits": ["nakimoto_rizou_neutral.png"],
+      "canon_constraints": "常驻装甲专列，仅适宜作暗部密电或背景档案名，knows_hunter=false。"
+    },
+    "esther_rosenthal": {
+      "name_zh": "埃斯特·罗森塔尔",
+      "name_ja": "エステル＝ローゼンタール",
+      "name_en": "Esther Rosenthal",
+      "faction": "欧洲死灵术师（《某科学的一方通行》）",
+      "world_side": "archive_only",
+      "sept_mid_status": "departed_mention_only",
+      "series": ["accelerator"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Esther_Rosenthal",
+      "search_keywords": ["エステル ローゼンタール とある科学の一方通行 キャラクター", "Esther Rosenthal Accelerator anime"],
+      "recommended_portraits": ["esther_rosenthal_neutral.png"],
+      "canon_constraints": "死灵术师篇（09-06~09）结束后已退场，9 月中旬严禁在街头活人出场，仅可于医院旧案回忆中提及。"
+    },
+    "professor_member": {
+      "name_zh": "博士（MEMBER）",
+      "name_ja": "博士（プロフェッサー）",
+      "name_en": "The Professor (MEMBER)",
+      "faction": "暗部「MEMBER（人员）」领队",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Professor_(MEMBER)",
+      "search_keywords": ["博士 禁書目録III MEMBER", "Professor MEMBER Toaru anime"],
+      "recommended_portraits": [
+        "professor_member_neutral.png",
+        "professor_member_serious.png",
+        "professor_member_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "xochitl": {
+      "name_zh": "索绮特",
+      "name_ja": "ショチトル",
+      "name_en": "Xochitl",
+      "faction": "暗部「MEMBER（人员）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Xochitl",
+      "search_keywords": ["ショチトル とある魔術の禁書目録III", "Xochitl Toaru anime"],
+      "recommended_portraits": [
+        "xochitl_neutral.png",
+        "xochitl_serious.png",
+        "xochitl_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "saraku": {
+      "name_zh": "查乐",
+      "name_ja": "査楽",
+      "name_en": "Saraku",
+      "faction": "暗部「MEMBER（人员）」成员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Saraku",
+      "search_keywords": ["査楽 とある魔術の禁書目録III", "Saraku Kill Point Toaru"],
+      "recommended_portraits": [
+        "saraku_neutral.png",
+        "saraku_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "saku_tatsuhiko": {
+      "name_zh": "佐久辰彦",
+      "name_ja": "佐久辰彦",
+      "name_en": "Tatsuhiko Saku",
+      "faction": "暗部「BLOCK（区块）」核心干员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Saku_Tatsuhiko",
+      "search_keywords": ["佐久辰彦 とある魔術の禁書目録III", "Tatsuhiko Saku Toaru"],
+      "recommended_portraits": [
+        "saku_tatsuhiko_neutral.png",
+        "saku_tatsuhiko_serious.png",
+        "saku_tatsuhiko_think.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "teshio_megumi": {
+      "name_zh": "手盐惠未",
+      "name_ja": "手塩恵未",
+      "name_en": "Megumi Teshio",
+      "faction": "暗部「BLOCK（区块）」干员",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Teshio_Megumi",
+      "search_keywords": ["手塩恵未 とある魔術の禁書目録III", "Megumi Teshio Toaru"],
+      "recommended_portraits": [
+        "teshio_megumi_neutral.png",
+        "teshio_megumi_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "kihara_amata": {
+      "name_zh": "木原数多",
+      "name_ja": "木原数多",
+      "name_en": "Amata Kihara",
+      "faction": "暗部「猎犬部队（Hound Dog）」队长",
+      "world_side": "classified",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Kihara_Amata",
+      "search_keywords": ["木原数多 禁書目録 アニメ", "Amata Kihara Toaru anime", "木原数多 幻想収束"],
+      "recommended_portraits": [
+        "kihara_amata_neutral.png",
+        "kihara_amata_smile.png",
+        "kihara_amata_surprise.png",
+        "kihara_amata_serious.png"
+      ],
+      "canon_constraints": "9 月中旬处于全盛活跃期（9/30 才在入侵篇退场），knows_hunter=false。"
+    },
+    "konori_mii": {
+      "name_zh": "固法美伟",
+      "name_ja": "固法美偉",
+      "name_en": "Mii Konori",
+      "faction": "风纪委员第 177 活动支部代理支部长",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Konori_Mii",
+      "search_keywords": ["固法美偉 とある科学の超電磁砲T", "Mii Konori Railgun anime", "固法美偉 幻想収束"],
+      "recommended_portraits": [
+        "konori_mii_neutral.png",
+        "konori_mii_smile.png",
+        "konori_mii_surprise.png",
+        "konori_mii_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "tessou_tsuzuri": {
+      "name_zh": "铁装缀里",
+      "name_ja": "鉄装綴里",
+      "name_en": "Tsuzuri Tessou",
+      "faction": "警备员第 73 活动支部",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["railgun", "accelerator"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Tessou_Tsuzuri",
+      "search_keywords": ["鉄装綴里 超電磁砲", "Tsuzuri Tessou Anti-Skill anime"],
+      "recommended_portraits": [
+        "tessou_tsuzuri_neutral.png",
+        "tessou_tsuzuri_smile.png",
+        "tessou_tsuzuri_surprise.png",
+        "tessou_tsuzuri_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false。"
+    },
+    "yoshikawa_kikyou": {
+      "name_zh": "芳川桔梗",
+      "name_ja": "芳川桔梗",
+      "name_en": "Kikyou Yoshikawa",
+      "faction": "研究员（9 月全月医院疗养）",
+      "world_side": "hospital_only",
+      "sept_mid_status": "hospital_only",
+      "series": ["accelerator", "index"],
+      "primary_official_url": "https://toaru-project.com/accelerator/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Yoshikawa_Kikyou",
+      "search_keywords": ["芳川桔梗 とある科学の一方通行", "Kikyou Yoshikawa Toaru anime"],
+      "recommended_portraits": [
+        "yoshikawa_kikyou_neutral.png",
+        "yoshikawa_kikyou_smile.png",
+        "yoshikawa_kikyou_serious.png"
+      ],
+      "canon_constraints": "8/31 枪伤后 9 月全月在冥土追魂医院住院康复，9/30 才出院。"
+    },
+    "nunotaba_shinobu": {
+      "name_zh": "布束砥信",
+      "name_ja": "布束砥信",
+      "name_en": "Shinobu Nunotaba",
+      "faction": "原能力开发机构研究员",
+      "world_side": "classified",
+      "sept_mid_status": "confined_night_only",
+      "series": ["railgun"],
+      "primary_official_url": "https://toaru-project.com/railgun_t/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Nunotaba_Shinobu",
+      "search_keywords": ["布束砥信 とある科学の超電磁砲S", "Shinobu Nunotaba Railgun", "布束砥信 幻想収束"],
+      "recommended_portraits": [
+        "nunotaba_shinobu_neutral.png",
+        "nunotaba_shinobu_smile.png",
+        "nunotaba_shinobu_surprise.png",
+        "nunotaba_shinobu_serious.png"
+      ],
+      "canon_constraints": "knows_hunter=false，避免在 public 文本泄露妹妹们相关词汇。"
+    },
+    "index_librorum": {
+      "name_zh": "茵蒂克丝",
+      "name_ja": "インデックス",
+      "name_en": "Index Librorum Prohibitorum",
+      "faction": "寄住第七学区学生宿舍（日常烟火气配角）",
+      "world_side": "public",
+      "sept_mid_status": "active",
+      "series": ["index"],
+      "primary_official_url": "https://toaru-project.com/index_3/chara/",
+      "wiki_url": "https://toarumajutsunoindex.fandom.com/wiki/Index",
+      "search_keywords": ["インデックス とある魔術の禁書目録III キャラクター", "Index Toaru anime white habit", "インデックス 幻想収束"],
+      "recommended_portraits": [
+        "index_neutral.png",
+        "index_smile.png",
+        "index_surprise.png",
+        "index_serious.png",
+        "index_shy.png"
+      ],
+      "canon_constraints": "本作主打科学侧与暗部，仅在第七学区日常街景与饮食日常中登场，不展开魔法侧主线。"
+    }
+  }
+}

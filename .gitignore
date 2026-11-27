@@ -5,3 +5,5 @@
 build/
 logs/
 *.log
+# Local visual reference art cache (img2img references fetched from official sources)
+tools/art/refs/
