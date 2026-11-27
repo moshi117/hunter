@@ -1,0 +1,92 @@
+extends Control
+
+const UI := preload("res://interface.gd")
+const Stage := preload("res://dialogue_stage.gd")
+const Art := preload("res://art_library.gd")
+
+signal closed
+
+var stage: Stage
+var text_label: Label
+var speaker_label: Label
+var tray: Control
+var button: Button
+var options: Array = []
+var reply := ""
+var choose: Callable
+
+func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Texture2D) -> void:
+	parent.add_child(self)
+	theme = inherited_theme
+	z_index = 12
+	mouse_filter = MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	stage = Stage.new()
+	stage.setup(self, backdrop)
+	var speaker: String = spec["speaker"]
+	var portrait := Art.get_portrait_for_line(speaker, spec["line"], false, "", str(spec.get("portrait_id", "")))
+	stage.show_speaker(speaker, portrait)
+	stage.present(0, Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.84)
+	var card := UI.glass(self, Rect2(148, 489, 984, 196), true, 18)
+	card.z_index = 1
+	card.add_theme_stylebox_override("panel", UI.style(Color("eef7f5f8"), UI.GLASS_EDGE, 18, 1, 0.14))
+	speaker_label = UI.porcelain_label(card, speaker, Rect2(26, 11, 480, 29), 18)
+	var topic := UI.porcelain_label(card, spec.get("title", ""), Rect2(540, 11, 410, 26), 14, UI.SOFT_INK)
+	topic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	text_label = UI.porcelain_label(card, spec["line"], Rect2(26, 47, 932, 61), 19)
+	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tray = Control.new()
+	tray.z_index = 1
+	card.add_child(tray)
+	choose = spec.get("choose", Callable())
+	options = spec.get("options", [])
+	if options.is_empty():
+		_continue_button("继续", close)
+		return
+	var spacing := 10.0
+	var width := (932.0 - spacing * (options.size() - 1)) / options.size()
+	for index in options.size():
+		var option := UI.glass_button(tray, options[index]["label"], Rect2(26 + index * (width + spacing), 137, width, 37), select.bind(index), index == 0)
+		option.disabled = bool(options[index].get("disabled", false))
+		if index == 0 and not option.disabled:
+			option.grab_focus()
+	if get_viewport().gui_get_focus_owner() == null:
+		UI.glass_button(tray, "返回", Rect2(803, 66, 155, 32), close).grab_focus()
+
+func _continue_button(title: String, action: Callable) -> void:
+	button = UI.glass_button(tray, title, Rect2(803, 137, 155, 37), action, true)
+	button.grab_focus()
+
+func select(index: int) -> void:
+	if options.is_empty() or index < 0 or index >= options.size() or bool(options[index].get("disabled", false)):
+		return
+	var result: Dictionary = choose.call(index)
+	if not result.get("ok", true):
+		text_label.text = result.get("message", "")
+		return
+	reply = str(result.get("reply", ""))
+	options = []
+	if reply.is_empty():
+		close()
+		return
+	for node in tray.get_children():
+		node.hide()
+		node.queue_free()
+	text_label.text = reply
+	_continue_button("完成", close)
+
+func handle_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
+		close()
+	elif event.is_action_pressed("interact"):
+		if options.is_empty():
+			close()
+		else:
+			var focus := get_viewport().gui_get_focus_owner() as Button
+			if is_instance_valid(focus) and focus.get_parent() == tray and not focus.disabled:
+				focus.pressed.emit()
+
+func close() -> void:
+	hide()
+	queue_free()
+	closed.emit()

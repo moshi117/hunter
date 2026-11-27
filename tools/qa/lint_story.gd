@@ -4,6 +4,8 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
+const StreetCatalog := preload("res://world/street_catalog.gd")
+const Art := preload("res://art_library.gd")
 
 const CLASSIFIED_PUBLIC_TERMS := [
 	"HUNTER", "Lv.5", "Level 5", "暗部", "理事长", "亚雷斯塔",
@@ -174,6 +176,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 	var errors := lint_bundle(bundle)
 	if data_root == "res://data/story":
 		_lint_rpg(bundle, errors)
+		_lint_street_catalog(errors)
 	return errors
 
 static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) -> void:
@@ -185,6 +188,86 @@ static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) 
 	elif value is Array:
 		for entry in value:
 			_scan_rpg_text(entry, path, errors)
+
+static func _lint_street_catalog(errors: Array[String]) -> void:
+	var catalog := StreetCatalog.data()
+	_scan_rpg_text(catalog, "random_events.json", errors)
+	for script in ["open_world_hub", "street_dialogue", "street_events"]:
+		_scan_rpg_text(extract_gd_hud_strings("res://world/%s.gd" % script), script, errors)
+	var cast: Dictionary = catalog["cast"]
+	if cast.size() != 6 or catalog["events"].size() < 24:
+		errors.append("random_events.json: expected six cast roles and at least 24 events")
+	for id in cast:
+		if not Art.STREET_PORTRAITS.has(id) or str(cast[id].get("name", "")).is_empty() or cast[id].get("lines", {}).is_empty():
+			errors.append("random_events.json: invalid cast role " + id)
+		for lines: Array in cast[id]["lines"].values():
+			if lines.is_empty() or lines.any(func(line: Variant) -> bool: return str(line).strip_edges().is_empty()):
+				errors.append("random_events.json: empty ambient lines for " + id)
+	for area: Dictionary in Registry.get_playable_districts():
+		var roles: Array = area["street"].get("walker_cast", [])
+		if roles.is_empty() or roles.any(func(id: Variant) -> bool: return not cast.has(id)):
+			errors.append("districts.json: invalid walker cast in " + str(area["id"]))
+		for standing: Dictionary in area["street"].get("standers", []):
+			if not cast.has(standing.get("role")) or standing.get("pos", []).size() != 3:
+				errors.append("districts.json: invalid standing actor in " + str(area["id"]))
+	var ids := {}
+	var kinds := {}
+	var district_ids: Array = Registry.get_playable_districts().map(func(area: Dictionary) -> float: return float(area["id"]))
+	var time_ids: Array = Registry.get_time_slots().map(func(slot: Dictionary) -> String: return slot["id"])
+	for event: Dictionary in catalog["events"]:
+		var id: String = event.get("id", "")
+		var kind: String = event.get("kind", "")
+		var label := "random_events.json." + id
+		if id.is_empty() or ids.has(id) or kind not in StreetCatalog.KINDS:
+			errors.append(label + ": missing or duplicate event id, or invalid event kind")
+		ids[id] = true
+		kinds[kind] = true
+		if not cast.has(event.get("actor")) and not (kind == "challenge" and event.get("actor") == "robot"):
+			errors.append(label + ": invalid street actor")
+		for field in ["title", "line", "done", "prompt"]:
+			if str(event.get(field, "")).strip_edges().is_empty():
+				errors.append(label + ": missing " + field)
+		if not StreetCatalog.PREPARATION_DAYS.has(str(int(event.get("min_day", 1)))) or event["districts"].is_empty() or event["districts"].any(func(code: Variant) -> bool: return code not in district_ids):
+			errors.append(label + ": invalid preparation date or district")
+		if event.get("time", []).any(func(slot: Variant) -> bool: return slot not in time_ids) or event.get("weather", []).any(func(state: Variant) -> bool: return state not in Registry.WEATHER_IDS):
+			errors.append(label + ": invalid time or weather")
+		match kind:
+			"choice":
+				var options: Array = event.get("options", [])
+				if options.size() < 2 or options.size() > 3:
+					errors.append(label + ": expected two or three branches")
+				for option: Dictionary in options:
+					if str(option.get("label", "")).is_empty() or str(option.get("reply", "")).is_empty():
+						errors.append(label + ": missing branch label or reply")
+					_lint_event_reward(option.get("reward", {}), label, errors)
+			"challenge":
+				if float(event.get("limit", 0)) <= 0.0 or event.get("mode") not in ["moving", "checkpoints"] or event.get("prop") not in ["cleaner", "balloon", "beacon"]:
+					errors.append(label + ": invalid challenge configuration")
+				if event.get("mode") == "checkpoints" and event.get("offsets", []).is_empty() or event.get("mode") == "moving" and float(event.get("gate_seconds", 0.0)) <= 0.0:
+					errors.append(label + ": invalid challenge targets")
+			"spar":
+				if int(event.get("health", 0)) <= 0 or int(event.get("limit", 0)) <= 0:
+					errors.append(label + ": spar requires positive health and time")
+			"sale":
+				var offer: Dictionary = event.get("offer", {})
+				if Trade.item(offer.get("item", "")).is_empty() or int(offer.get("price", 0)) <= 0:
+					errors.append(label + ": invalid flash sale offer")
+			"encounter":
+				if not event.has("weather") and not event.has("time"):
+					errors.append(label + ": encounter needs a weather or time restriction")
+		if kind in ["aid", "encounter"] and str(event.get("reply", "")).strip_edges().is_empty():
+			errors.append(label + ": missing conclusion")
+		if kind != "choice":
+			_lint_event_reward(event.get("reward", {}), label, errors)
+	if kinds.size() != StreetCatalog.KINDS.size():
+		errors.append("random_events.json: every supported event kind must be present")
+
+static func _lint_event_reward(reward: Dictionary, label: String, errors: Array[String]) -> void:
+	if reward.is_empty() or (reward.has("item") and Trade.item(reward["item"]).is_empty()) or (reward.has("bond") and Bonds.person(reward["bond"]).is_empty()):
+		errors.append(label + ": invalid reward")
+	for key in ["points", "credits", "affection"]:
+		if int(reward.get(key, 0)) < 0:
+			errors.append(label + ": unexpected negative reward " + key)
 
 static func _lint_rpg(bundle: Dictionary, errors: Array[String]) -> void:
 	var trade := Trade.catalog()

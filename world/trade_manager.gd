@@ -92,7 +92,10 @@ func unit_cost(item_id: String) -> int:
 func buy(district: int, item_id: String, time_id: String, weather_id: String) -> Dictionary:
 	var offer := quote(district, item_id, time_id, weather_id)
 	var price := int(offer.get("buy", 0))
-	if price <= 0:
+	return purchase(item_id, price)
+
+func purchase(item_id: String, price: int) -> Dictionary:
+	if price <= 0 or item(item_id).is_empty():
 		return {"ok": false, "message": "本站暂无此货"}
 	if price > credits:
 		return {"ok": false, "message": "学园币不足"}
@@ -104,6 +107,14 @@ func buy(district: int, item_id: String, time_id: String, weather_id: String) ->
 	credits -= price
 	inventory[item_id] = {"qty": qty + 1, "cost": cost + price}
 	return {"ok": true, "price": price, "message": "已买入 %s · ¥%d" % [item(item_id)["name"], price]}
+
+func gift_item(item_id: String) -> bool:
+	var qty := quantity(item_id)
+	if item(item_id).is_empty() or qty >= MAX_STACK:
+		return false
+	var row: Dictionary = inventory.get(item_id, {})
+	inventory[item_id] = {"qty": qty + 1, "cost": int(row.get("cost", 0))}
+	return true
 
 func sell(district: int, item_id: String, time_id: String, weather_id: String) -> Dictionary:
 	var offer := quote(district, item_id, time_id, weather_id)

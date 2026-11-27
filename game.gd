@@ -584,11 +584,13 @@ func draw_dialogue() -> void:
 	var line_text := ""
 	var line_vis := "public"
 	var character_id := ""
+	var portrait_id := ""
 	if entry is Dictionary:
 		speaker_text = str(entry.get("speaker", ""))
 		line_text = str(entry.get("text", ""))
 		line_vis = str(entry.get("visibility", "public"))
 		character_id = str(entry.get("character_id", ""))
+		portrait_id = str(entry.get("portrait_id", ""))
 	elif entry is Array and entry.size() >= 2:
 		speaker_text = str(entry[0])
 		line_text = str(entry[1])
@@ -600,7 +602,7 @@ func draw_dialogue() -> void:
 				focus = location.lerp(person["p"], 0.65)
 				break
 	world.set_dialogue_focus(use_live, focus)
-	dialogue_stage.show_speaker(speaker_text, ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene))
+	dialogue_stage.show_speaker(speaker_text, ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene, portrait_id))
 	dialogue_speaker.text = speaker_text
 	dialogue_line.text = line_text
 	refresh_hints()

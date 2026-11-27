@@ -81,6 +81,9 @@ func _draw() -> void:
 			var p2 := Vector2(x, h - 8.0)
 			draw_colored_polygon(PackedVector2Array([p2 + Vector2(0, -7), p2 + Vector2(7, 0), p2 + Vector2(0, 7), p2 + Vector2(-7, 0)]), Color("dbacff"))
 			draw_string(font, p2 + Vector2(-2.4, 3), "!", HORIZONTAL_ALIGNMENT_LEFT, -1, 10, Color("312047"))
+			var badge := Vector2(clampf(x - 22.0, 0.0, w - 44.0), h + 1.0)
+			draw_style_box(compass_plate, Rect2(badge, Vector2(44, 17)))
+			draw_string(font, badge + Vector2(0, 12), "%d m" % roundi(dist), HORIZONTAL_ALIGNMENT_CENTER, 44, 11, Color("ecd5ff"))
 			continue
 		var col := Color("9ef0d2")
 		match kind:

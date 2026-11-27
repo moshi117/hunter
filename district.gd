@@ -14,7 +14,6 @@ const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const MoveBook = preload("res://act/moves.gd")
 const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
-const PedestrianModels = preload("res://world/street_population.gd")
 const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
@@ -372,7 +371,6 @@ func build_street() -> void:
 	batch_street()
 	bus(Vector3(-6.4, 0.0, -15.7))
 	add_elevated_train()
-	add_pedestrians()
 
 func make_block(unit: Node3D, width: float, height: float, shell: Material, accent: Material, name: String, variant: int, interiors: bool) -> void:
 	var frame := material("486568", 0.46, 0.2)
@@ -722,16 +720,6 @@ func add_elevated_train() -> void:
 		part(elevated_train, x, 0.31, 0.916, 6.19, 0.25, 0.047, stripe, false)
 		for pane in range(6):
 			part(elevated_train, x - 2.6 + pane * 1.04, 1.04, 0.924, 0.86, 0.64, 0.052, black, false)
-
-func add_pedestrians() -> void:
-	var colors := ["a9a997", "647e88", "b28a7a", "9a9c82", "747d83", "a2837e"]
-	var points := [Vector3(4.5, 0, -10.1), ASSISTANT_POINT, Vector3(5.3, 0, -32.2), Vector3(-10.5, 0, -28.4), Vector3(3.1, 0, -19.5), Vector3(3.7, 0, -20.5)]
-	var headings := [2.0, -1.0, 1.0, 0.84, 0.36, -1.32]
-	for i in points.size():
-		var person := PedestrianModels.make_figure(Color(colors[i]).lightened(0.35), &"Idle")
-		person.position = points[i]
-		person.rotation.y = headings[i]
-		art.add_child(person)
 
 func _add_box_collider(parent: Node3D, center: Vector3, size: Vector3, rot_z: float = 0.0) -> StaticBody3D:
 	var body := StaticBody3D.new()
@@ -1227,6 +1215,8 @@ func close_conversation() -> void:
 	dialogue_button = null
 	reading = false
 	hub.street_population.dialogue_focus = Vector3.INF
+	hub.street_population.dialogue_camera = Vector3.INF
+	hub.street_population.dialogue_actor = null
 	district_hud.show()
 
 func open_district_menu() -> void:
@@ -1318,6 +1308,11 @@ func interact() -> void:
 	var use_live: bool = GameSession.display_settings.live_dialogue
 	if use_live:
 		hub.street_population.dialogue_focus = dialogue_focus_point
+		if at_assistant:
+			for route: Dictionary in hub.street_population.routes:
+				if route["a"] == ASSISTANT_POINT:
+					hub.street_population.dialogue_actor = route["figure"]
+					break
 	stage.setup(conversation_layer, null if use_live else ArtLib.get_scene_backdrop("city"))
 	dialogue = UI.glass(conversation_layer, Rect2(148, 528, 984, 154), true, 18)
 	var dialogue_id := "city_street_notice" if at_notice else "city_street_assistant"
@@ -1338,6 +1333,9 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.handle_street_dialogue_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if hub.rpg.handle_input(event, puppet, not combat_active and not reading and not is_instance_valid(menu_layer) and not hub.is_map_open()):
 			get_viewport().set_input_as_handled()
 			return
@@ -1568,14 +1566,14 @@ func start_west_combat() -> void:
 		{"pos": Vector3(-48.0, 0.05, -24.0), "behavior": Opponent.RANGED, "heading": Vector3.RIGHT},
 	])
 
-func start_street_spar(location: Vector3) -> bool:
+func start_street_spar(location: Vector3, title: String, health: int, role: String) -> bool:
 	if combat_active:
 		return false
 	var toward := puppet.global_position - location
 	toward.y = 0.0
-	_begin_open_combat("street_event", "临时体术切磋", null, Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)), -4.0, [
+	_begin_open_combat("street_event", title, null, Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)), -4.0, [
 		{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": 62},
+		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role},
 	])
 	return true
 
@@ -1598,6 +1596,14 @@ func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rec
 	if is_instance_valid(marker):
 		marker.hide()
 	for spec in specs:
+		if spec.has("street_role"):
+			var pooled: CharacterBody3D = hub.street_spar
+			if not pooled.attack_landed.is_connected(enemy_strike):
+				pooled.attack_landed.connect(enemy_strike)
+				pooled.defeated.connect(enemy_down)
+			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds)
+			combat_opponents.append(pooled)
+			continue
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
@@ -1636,7 +1642,10 @@ func end_practice_combat(cleared: bool) -> void:
 	lock_controller.set_lock(null)
 	for guard in combat_opponents:
 		if is_instance_valid(guard):
-			guard.queue_free()
+			if active_combat_zone == "street_event":
+				hub.street_spar.recycle()
+			else:
+				guard.queue_free()
 	combat_opponents.clear()
 	lock_controller.targets = combat_opponents
 	destroy_combat_hud()
@@ -1650,7 +1659,7 @@ func end_practice_combat(cleared: bool) -> void:
 	refresh_hints()
 	if active_combat_zone == "street_event":
 		hub.street_events.finish_spar(cleared)
-	if is_instance_valid(detail):
+	elif is_instance_valid(detail):
 		hub.show_toast("演练完成 · 已恢复自由漫游" if cleared else "演练中止 · 已恢复自由漫游")
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:
@@ -1831,7 +1840,8 @@ func update_camera(delta: float, snap: bool = false) -> void:
 		camera.global_position = camera.global_position.lerp(shot, dialogue_cam_blend)
 		focus = focus.lerp(mid, dialogue_cam_blend)
 		camera.look_at(focus, Vector3.UP)
-	DialogueCamera.update(dialogue_lens, camera, focus, dialogue_cam_blend, 0.75)
+	if not is_instance_valid(hub) or not hub.update_street_camera(camera, fighter_origin, focus, delta):
+		DialogueCamera.update(dialogue_lens, camera, focus, dialogue_cam_blend, 0.75)
 
 func _process(delta: float) -> void:
 	elapsed += delta
@@ -1858,7 +1868,8 @@ func _process(delta: float) -> void:
 		train_was_audible = in_range
 	street_bus.position.z = fposmod(-elapsed * 3.1 + 27.0, 75.0) - 37.0
 	if is_instance_valid(hub):
-		hub.street_population.dialogue_camera = camera.global_position if is_instance_valid(conversation_layer) else Vector3.INF
+		if is_instance_valid(conversation_layer):
+			hub.street_population.dialogue_camera = camera.global_position
 		hub.tick(delta, puppet.global_position, yaw, sound, camera)
 	if combat_active:
 		hit_clock = maxf(0.0, hit_clock - delta)

@@ -506,6 +506,14 @@ func _start_zone_combat(zone: Dictionary) -> void:
 
 	var bounds: Rect2 = zone["bounds"]
 	for spec in zone["specs"]:
+		if spec.has("street_role"):
+			var pooled: CharacterBody3D = hub.street_spar
+			if not pooled.attack_landed.is_connected(_enemy_strike):
+				pooled.attack_landed.connect(_enemy_strike)
+				pooled.defeated.connect(_enemy_down)
+			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds)
+			combat_opponents.append(pooled)
+			continue
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
@@ -545,7 +553,10 @@ func _end_zone_combat(cleared: bool) -> void:
 	lock_controller.set_lock(null)
 	for g in combat_opponents:
 		if is_instance_valid(g):
-			g.queue_free()
+			if street_spar:
+				hub.street_spar.recycle()
+			else:
+				g.queue_free()
 	combat_opponents.clear()
 	lock_controller.targets = combat_opponents
 	_destroy_combat_hud()
@@ -559,16 +570,16 @@ func _end_zone_combat(cleared: bool) -> void:
 		else:
 			hub.show_toast("街头切磋完成 · 已恢复开放漫游" if cleared else "切磋中止 · 已恢复状态")
 
-func start_street_spar(location: Vector3) -> bool:
+func start_street_spar(location: Vector3, title: String, health: int, role: String) -> bool:
 	if combat_active:
 		return false
 	var facing := puppet.global_position - location
 	facing.y = 0.0
 	_start_zone_combat({
-		"id": "street_event", "title": "临时体术切磋", "marker": null,
+		"id": "street_event", "title": title, "marker": null,
 		"bounds": Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)),
 		"specs": [{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-			"heading": facing.normalized() if facing.length_squared() > 0.01 else Vector3.BACK, "health": 62}],
+			"heading": facing.normalized() if facing.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role}],
 	})
 	return true
 
@@ -731,6 +742,9 @@ func _near_station() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.handle_street_dialogue_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if hub.rpg.handle_input(event, puppet, not combat_active and not is_instance_valid(menu_layer) and not hub.is_map_open()):
 			get_viewport().set_input_as_handled()
 			return
@@ -871,6 +885,8 @@ func update_camera(delta: float, snap: bool = false) -> void:
 		focus = cam_track["focus"]
 	shake = maxf(0.0, shake - delta * 1.9)
 	camera.follow(anchor, focus, yaw, pitch, shake, delta)
+	if is_instance_valid(hub):
+		hub.update_street_camera(camera, fighter_origin, focus, delta)
 
 func _process(delta: float) -> void:
 	elapsed += delta

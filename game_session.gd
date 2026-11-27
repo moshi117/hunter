@@ -54,6 +54,7 @@ var trade := Trade.new()
 var bonds := Bonds.new()
 var _quest_story: StoryRuntime
 var _story_day := 1
+var street_event_revisit: Dictionary = {}
 
 signal bond_feedback(message: String)
 signal trade_updated
@@ -338,6 +339,36 @@ func give_bond_gift(person_id: String, item_id: String) -> bool:
 	_save_exploration()
 	_publish_bond_gains({person_id: gain})
 	return true
+
+func buy_street_offer(offer: Dictionary) -> Dictionary:
+	var result := trade.purchase(offer["item"], int(offer["price"]))
+	if result["ok"]:
+		_save_exploration()
+		trade_updated.emit()
+	return result
+
+func reward_street_event(reward: Dictionary) -> String:
+	var changes := PackedStringArray()
+	var cash := mini(int(reward.get("credits", 0)), Trade.MAX_CREDITS - trade.credits)
+	var item_id: String = reward.get("item", "")
+	var person_id: String = reward.get("bond", "")
+	var points := mini(int(reward.get("points", 0)), 999999 - exploration_points)
+	if cash > 0:
+		trade.credits += cash
+		changes.append("学园币 +¥%d" % cash)
+	if not item_id.is_empty() and trade.gift_item(item_id):
+		changes.append(Trade.item(item_id)["name"] + " ×1")
+	if bonds.contact_available(person_id, _story_day):
+		var gain := bonds.add_points(person_id, int(reward.get("affection", 0)))
+		if gain > 0:
+			changes.append("%s好感 +%d" % [Bonds.person(person_id)["name"], gain])
+	if points > 0:
+		exploration_points += points
+		changes.append("探索点 +%d" % points)
+	if not changes.is_empty():
+		_save_exploration()
+		trade_updated.emit()
+	return "  ·  ".join(changes)
 
 func record_public_conversation(lines: Array, day: int) -> void:
 	var gains := {}

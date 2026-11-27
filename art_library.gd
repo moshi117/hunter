@@ -2,6 +2,15 @@ extends RefCounted
 
 const PORTRAIT_DIR := "res://art/portraits/"
 const TEX_DIR := "res://art/textures/"
+const StreetCatalog := preload("res://world/street_catalog.gd")
+const STREET_PORTRAITS := {
+	"student_female": "npc_student_female.png",
+	"student_male": "npc_student_male.png",
+	"researcher": "npc_researcher.png",
+	"shopkeeper": "npc_shopkeeper.png",
+	"volunteer": "npc_volunteer.png",
+	"port_engineer": "npc_port_engineer.png",
+}
 
 const BACKDROPS := {
 	"city": "market_evening_backdrop.png",
@@ -41,7 +50,14 @@ static func get_scene_backdrop(scene_id: String) -> Texture2D:
 		return null
 	return load_tex(TEX_DIR + str(BACKDROPS[scene_id]))
 
-static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "") -> Texture2D:
+static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "", portrait_id: String = "") -> Texture2D:
+	var role := portrait_id.trim_prefix("npc_")
+	if STREET_PORTRAITS.has(role):
+		return get_portrait_by_name(STREET_PORTRAITS[role])
+	if not classified:
+		for street_role: String in STREET_PORTRAITS:
+			if speaker == StreetCatalog.role(street_role).get("name"):
+				return get_portrait_by_name(STREET_PORTRAITS[street_role])
 	if speaker.contains("白峰") or speaker.contains("栞"):
 		return get_portrait_by_name("shiramine_shiori_neutral.png")
 	if speaker.contains("技师"):

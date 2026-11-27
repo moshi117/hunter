@@ -1,0 +1,17 @@
+shader_type spatial;
+render_mode ambient_light_disabled, specular_disabled;
+
+void fragment() {
+	ALBEDO = COLOR.rgb;
+	float fill_band = smoothstep(0.27, 0.50, dot(NORMAL, normalize(vec3(-0.31, 0.40, 0.86))));
+	EMISSION = COLOR.rgb * mix(vec3(0.19, 0.22, 0.29), vec3(0.34, 0.35, 0.39), fill_band);
+	ROUGHNESS = 0.88;
+}
+
+void light() {
+	float facing = dot(NORMAL, LIGHT);
+	float band = smoothstep(0.38, 0.54, facing);
+	float rim = smoothstep(0.65, 1.0, facing) * 0.13;
+	vec3 shade = mix(vec3(0.16, 0.19, 0.27), vec3(0.73, 0.71, 0.69), band);
+	DIFFUSE_LIGHT += ALBEDO * LIGHT_COLOR * ATTENUATION * (shade + rim) * (1.0 / PI);
+}

@@ -2,6 +2,9 @@ extends SceneTree
 
 const DistrictMapCanvas := preload("res://world/district_map_canvas.gd")
 const Trade := preload("res://world/trade_manager.gd")
+const StreetCatalog := preload("res://world/street_catalog.gd")
+const Population := preload("res://world/street_population.gd")
+const Linter := preload("res://tools/qa/lint_story.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_all")
@@ -25,6 +28,99 @@ func interact(scene: Node) -> void:
 
 func has_event_pin(pins: Array) -> bool:
 	return pins.any(func(pin: Dictionary) -> bool: return pin["kind"] == "street_event")
+
+func exercise_street_events(scene: Node, gs: Node, origin: Vector3) -> bool:
+	var hub: Node = scene.hub
+	var street: Node = hub.street_events
+	hub.set_weather("clear", false)
+	var points: int = gs.exploration_points
+	var cash: int = gs.trade.credits
+	if not await open_event(scene, origin, "survey_method"):
+		return false
+	hub.street_dialogue.select(1)
+	if not expect(gs.exploration_points == points + 2 and gs.trade.credits == cash + 65 and not hub.street_dialogue.reply.is_empty(), "the selected survey reply grants the configured cash and points"):
+		return false
+	hub.street_dialogue.close()
+	if not expect(street.current.is_empty() and hub.tracked_pin_id.is_empty() and not street.spawn_near(origin, "survey_method"), "settlement clears the pin and prevents immediate repeats"):
+		return false
+	if not await open_event(scene, origin, "directions"):
+		return false
+	hub.street_dialogue.select(0)
+	hub.street_dialogue.close()
+	if not expect(street.current.is_empty() and hub.toast_label.text.contains("国际展馆站"), "daily assistance uses the active district's station"):
+		return false
+
+	if not await open_event(scene, origin, "optics_info"):
+		return false
+	var funds: int = gs.trade.credits
+	var optics: int = gs.trade.quantity("optical_film")
+	gs.trade.credits = 0
+	hub.street_dialogue.select(0)
+	if not expect(not street.current.is_empty() and gs.trade.quantity("optical_film") == optics, "unaffordable flash sale leaves the offer and inventory intact"):
+		return false
+	gs.trade.credits = funds
+	hub.street_dialogue.select(0)
+	if not expect(street.current.is_empty() and gs.trade.credits == funds - 210 and gs.trade.quantity("optical_film") == optics + 1 and gs.trade.unit_cost("optical_film") == 210, "flash sale charges the configured price and preserves resale basis"):
+		return false
+
+	scene.puppet.health = 74
+	points = gs.exploration_points
+	if not await open_event(scene, origin, "spar"):
+		return false
+	hub.street_dialogue.select(0)
+	if not expect(scene.combat_active and scene.combat_opponents.size() == 1 and scene.combat_opponents[0] == hub.street_spar and gs.exploration_points == points, "street spar activates the prewarmed opponent without an early reward"):
+		return false
+	if not expect(gs.audio.requested_track == "battle" and gs.audio.base_track == "day", "street spar switches music"):
+		return false
+	hub.street_spar.apply_takedown(150, Vector3.RIGHT)
+	if not expect(not scene.combat_active and scene.puppet.health == 74 and gs.exploration_points == points + 4 and not hub.street_spar.visible and gs.audio.requested_track == "day", "spar awards victory, returns health and music, and recycles the same actor"):
+		return false
+
+	street.weather = "clear"
+	if not expect(not street.spawn_near(origin, "eaves_rain"), "rain encounter is excluded during clear weather"):
+		return false
+	hub.set_weather("rain", false)
+	await tick(2)
+	if not await open_event(scene, origin, "eaves_rain"):
+		return false
+	hub.street_dialogue.select(0)
+	hub.street_dialogue.close()
+	if not expect(street.current.is_empty() and hub.toast_label.text.contains("雨棚闲聊"), "rain-only encounter resolves when district weather changes"):
+		return false
+	hub.set_weather("clear", false)
+
+	if not await open_event(scene, origin, "wind_beacon"):
+		return false
+	hub.street_dialogue.select(0)
+	if not expect(street.challenge_active and street.remaining == 30.0 and street.current["targets"].size() == 3, "configured trial starts with three checkpoints and 30 seconds"):
+		return false
+	for index in 3:
+		scene.puppet.recover_platform(street.challenge_marker.position + Vector3(0, -0.25, 0.22))
+		interact(scene)
+	if not expect(street.current.is_empty() and hub.toast_label.text.contains("校准点已同步"), "all three wind beacons can be completed"):
+		return false
+
+	if not await open_event(scene, origin, "cleaner"):
+		return false
+	hub.street_dialogue.select(0)
+	# Run until the pooled cleaner enters the marked stop window.
+	street.tick_roam(2.0, scene.puppet.global_position)
+	scene.puppet.recover_platform(street.challenge_marker.position + Vector3(0.25, 0.04, 0.28))
+	interact(scene)
+	return expect(street.current.is_empty() and street.figures["robot"].visible, "stopped prewarmed cleaner remains briefly visible before rail cutover")
+
+func open_event(scene: Node, origin: Vector3, id: String) -> bool:
+	var hub: Node = scene.hub
+	var street: Node = hub.street_events
+	scene.puppet.recover_platform(origin)
+	await tick(2)
+	if not expect(street.spawn_near(origin, id), "event has a reachable placement: " + id):
+		return false
+	var pin: Dictionary = street.map_pin()
+	hub.set_waypoint(pin["id"], pin["label"], pin["pos"])
+	scene.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
+	interact(scene)
+	return expect(is_instance_valid(hub.street_dialogue) and hub.street_dialogue.stage.portraits[1].texture != null and hub.street_dialogue.stage.portraits[0].texture != null, "both portraits load for " + id)
 
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
@@ -52,6 +148,19 @@ func _run_all() -> void:
 		"shiramine_shiori_neutral.png", "test_technician_neutral.png", "kurosaki_captain_neutral.png",
 	]:
 		if not expect(ArtLib.get_portrait_by_name(p_name) != null, "Portrait loads cleanly: " + p_name):
+			return
+	if not expect(StreetCatalog.data()["events"].size() >= 24 and Linter.lint_project().is_empty(), "street catalog contains at least 24 public, linted events"):
+		return
+	Population.warm_cast()
+	for role: String in StreetCatalog.data()["cast"]:
+		var portrait: Texture2D = ArtLib.get_portrait_for_line("", "", false, "", role)
+		var figure := Population.make_cast(role, &"Idle")
+		var animation := Population.player_of(figure)
+		var meshes := figure.find_children("*", "MeshInstance3D", true, false)
+		var bones := figure.find_children("*", "Skeleton3D", true, false)
+		var ready := portrait != null and portrait.get_size() == Vector2(1024, 1536) and bones.size() == 1 and meshes.size() == 1 and animation.has_animation(&"Idle") and animation.has_animation(&"Walk")
+		figure.free()
+		if not expect(ready, "skinned cast mesh, Idle / Walk clips and HD portrait load: " + role):
 			return
 	for sc_id in ["cafe", "school", "depot", "market", "railcar"]:
 		if not expect(ArtLib.get_scene_backdrop(sc_id) != null, "Anime backdrop loads cleanly: " + sc_id):
@@ -308,44 +417,11 @@ func _run_all() -> void:
 	if not expect(spatial_has_event, "event also appears on the interactive spatial map"):
 		return
 	d03.hub.close_map()
-	street.retire("", 0)
+	street.retire("")
+	gs.street_event_revisit.clear()
 	await tick(2)
 
-	for kind in ["directions", "cleaner", "spar"]:
-		d03.puppet.recover_platform(origin)
-		await tick(2)
-		var points: int = gs.exploration_points
-		if not expect(street.spawn_near(origin, kind), "event type has a reachable placement: " + kind):
-			return
-		var pin: Dictionary = street.map_pin()
-		d03.hub.set_waypoint(pin["id"], pin["label"], pin["pos"])
-		d03.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
-		d03.puppet.health = 74
-		interact(d03)
-		if kind == "spar":
-			if not expect(d03.combat_active and d03.combat_opponents.size() == 1 and gs.exploration_points == points, "spar starts real combat without paying reward early"):
-				return
-			if not expect(gs.audio.requested_track == "battle" and gs.audio.base_track == "day", "street spar selects battle music while preserving district music"):
-				return
-			var sparring_partner: CharacterBody3D = d03.combat_opponents[0]
-			sparring_partner.apply_takedown(150, Vector3.RIGHT)
-			if not expect(not d03.combat_active and d03.puppet.health == 74, "spar victory restores pre-spar health and returns to roaming"):
-				return
-			if not expect(gs.audio.requested_track == "day", "street spar victory restores the district music"):
-				return
-		if not expect(street.current.is_empty() and d03.hub.tracked_pin_id.is_empty() and gs.exploration_points == points + (4 if kind == "spar" else 2), "event rewards once, clears pins and tracking: " + kind):
-			return
-		if not expect(not d03.hub.interact_street(d03.puppet) and gs.exploration_points == points + (4 if kind == "spar" else 2), "completed event does not pay again"):
-			return
-
-	# Leave while the pooled cleaner is still dwelling. Its timer must survive the old scene.
-	d03.puppet.recover_platform(origin)
-	street.last_site = Vector3.INF
-	if not expect(street.spawn_near(origin, "cleaner"), "cleaner can reuse its initialized actor"):
-		return
-	d03.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
-	interact(d03)
-	if not expect(street.current.is_empty() and street.figures["cleaner"].visible, "stopped cleaner dwells until cutover"):
+	if not await exercise_street_events(d03, gs, origin):
 		return
 	if not expect(d03.hub.travel_to_district(7, true), "Railcar return travel to District 7 starts"):
 		return
@@ -377,6 +453,11 @@ func _run_all() -> void:
 		return
 	gs.exchange_goods(7, "metric_kit", "day", "clear", true)
 	archive._draw()
+	var inventory_picker := archive.find_children("*", "OptionButton", true, false)[0] as OptionButton
+	for index in inventory_picker.item_count:
+		if inventory_picker.get_item_metadata(index) == "metric_kit":
+			inventory_picker.select(index)
+			break
 	var gift_button: Button
 	for candidate: Button in archive.find_children("*", "Button", true, false):
 		if candidate.text == "送出":

@@ -1,0 +1,716 @@
+{
+  "timing": {
+    "first": [
+      14,
+      22
+    ],
+    "cooldown": [
+      28,
+      48
+    ],
+    "repeat": 220,
+    "lifetime": 115
+  },
+  "cast": {
+    "student_female": {
+      "name": "背书包的女生",
+      "lines": {
+        "7": [
+          "南大道的连廊能避开车流。我放学会走那边，窗边还能看见风车。",
+          "学舍之园外墙可以沿街散步。校门那边有访客登记，别误走到学生通道啦。"
+        ],
+        "15": [
+          "东侧连廊的摊位会更换甜点，放学来早一点还有柚子挞。"
+        ]
+      }
+    },
+    "student_male": {
+      "name": "斜挎包的男生",
+      "lines": {
+        "7": [
+          "公园外圈有练跑的人。走近蓝色标志就能看清路线，记得把步道让给散步的人。"
+        ],
+        "15": [
+          "想看钻石塔的倒影，就从广场东边绕过去。太阳落下时玻璃会变暖色。"
+        ]
+      }
+    },
+    "researcher": {
+      "name": "青年研究员",
+      "lines": {
+        "3": [
+          "科研展馆的光学演示上午比较好看，窗边散射光还没照到展示台。",
+          "过水上步廊时，可以留意桥脚那排小灯。那是给夜间观测人员留的步道标记。"
+        ],
+        "7": [
+          "实验栋外有一段开阔连廊。同一把标尺从两个方向读数，挺适合练视差校正。"
+        ],
+        "11": [
+          "码头的湿度变得快。量值记两遍，再记一下测量的具体时刻。"
+        ]
+      }
+    },
+    "shopkeeper": {
+      "name": "围裙店员",
+      "lines": {
+        "7": [
+          "站前的面包和书店文具在同一取货点结账，赶车时省得多绕一圈。"
+        ],
+        "15": [
+          "广场东侧同时收货和售货。雨天带热饮来问价，说不定合适。",
+          "休息区有暖水。窗边卡座留给拿着托盘经过的人，我给你指靠里面那排。"
+        ]
+      }
+    },
+    "volunteer": {
+      "name": "协勤志愿生",
+      "lines": {
+        "3": [
+          "展馆的桥一层通行，二层适合观景。带着展板的人请走一层斜坡。",
+          "大霸星祭的筹备摊位还在排线。有编号的架子要先留给负责布展的人。"
+        ],
+        "15": [
+          "彩旗挂好之后会再测一遍过街净高。需要找站口，可以看广场的薄荷色导览柱。"
+        ]
+      }
+    },
+    "port_engineer": {
+      "name": "戴安全帽的港区技工",
+      "lines": {
+        "3": [
+          "港区送来的展框厚薄不同，先看夹具再拿货，省得来回换托盘。"
+        ],
+        "11": [
+          "晚班交接后，零件整包报价会降一点。有研究所收同一规格的话，拿整包更划算。",
+          "黄色划线里面是吊装作业面。沿有栏杆的岸边走，能看见桥架又能避开货运线。"
+        ]
+      }
+    }
+  },
+  "events": [
+    {
+      "id": "directions",
+      "kind": "aid",
+      "actor": "student_female",
+      "districts": [
+        7,
+        15,
+        3
+      ],
+      "title": "第一次换乘",
+      "prompt": "帮新生确认电车站",
+      "line": "导览牌写了两个站名。我想先去离这里最近的那一个，应该往哪边走？",
+      "done": "已指明前往{station}的路线",
+      "reply": "从有雨棚的站口进去就对了。谢谢，我这次能自己认出来。",
+      "reward": {
+        "points": 2,
+        "credits": 0
+      }
+    },
+    {
+      "id": "rain_umbrella",
+      "kind": "aid",
+      "actor": "student_female",
+      "districts": [
+        7,
+        15
+      ],
+      "title": "多一把伞",
+      "prompt": "帮学生找临时避雨处",
+      "line": "天突然下雨，我书包里还有刚画完的纸桥图。附近有能等雨的地方吗？",
+      "done": "已帮学生找到雨棚",
+      "weather": [
+        "rain"
+      ],
+      "reply": "纸桥图没淋到！等雨小些，我再沿屋檐走回站口。",
+      "reward": {
+        "points": 2,
+        "credits": 0
+      }
+    },
+    {
+      "id": "student_pass",
+      "kind": "aid",
+      "actor": "student_male",
+      "districts": [
+        7,
+        15
+      ],
+      "title": "遗落的学生证",
+      "prompt": "查看掉在路边的卡夹",
+      "line": "我收耳机时听见一声轻响。能帮我看看脚边那块浅蓝色的是卡夹吗？",
+      "done": "学生证已归还",
+      "reply": "是我的。透明袋破了一个角，我回去换个结实点的。",
+      "reward": {
+        "points": 2,
+        "item": "scale_notebook"
+      }
+    },
+    {
+      "id": "exhibit_board",
+      "kind": "aid",
+      "actor": "volunteer",
+      "districts": [
+        3,
+        15
+      ],
+      "title": "会转弯的展板",
+      "prompt": "协助把展板抬上支架",
+      "line": "这块板的右角老往下掉。能搭把手吗？支架左后脚有个斜撑，别撞到了。",
+      "done": "展板已固定在支架上",
+      "min_day": 2,
+      "reply": "展板在水平线上了。我把扳手留在支架旁，下一组就不用找半天。",
+      "reward": {
+        "points": 3,
+        "credits": 45
+      }
+    },
+    {
+      "id": "lost_label",
+      "kind": "aid",
+      "actor": "port_engineer",
+      "districts": [
+        11
+      ],
+      "title": "没有编号的零件盒",
+      "prompt": "帮技工核对零件",
+      "line": "两个盒子一样大，可一边的导轨短两厘米。能扶一下盒盖，让我把量尺放平吗？",
+      "done": "零件盒已复核",
+      "reply": "这盒送展馆，那盒留给港区。少写一张退货单，今天就多一点时间喝茶。",
+      "reward": {
+        "points": 2,
+        "item": "ginger_tea"
+      }
+    },
+    {
+      "id": "sample_cup",
+      "kind": "aid",
+      "actor": "shopkeeper",
+      "districts": [
+        15,
+        7
+      ],
+      "title": "风吹翻了试饮杯",
+      "prompt": "帮店员收拢托盘",
+      "line": "有风的话，空纸杯比托盘先跑。帮我按住靠外侧的角，我把杯子收起来。",
+      "done": "试饮桌恢复整洁",
+      "reply": "谢谢！先收外侧的杯子确实省事。这份面包给你路上吃。",
+      "reward": {
+        "points": 1,
+        "item": "milk_roll"
+      }
+    },
+    {
+      "id": "survey_method",
+      "kind": "choice",
+      "actor": "researcher",
+      "districts": [
+        7,
+        3
+      ],
+      "title": "两个读数",
+      "prompt": "聊聊测绘记录",
+      "line": "正面和侧面的标尺差了一格。你会先重拍一张，还是先问问昨天量过这里的人？",
+      "done": "测绘思路已记下",
+      "options": [
+        {
+          "label": "从正面复测",
+          "reply": "我会把相机位置也画进草图，下次便能复现这个角度。",
+          "reward": {
+            "points": 3,
+            "bond": "shiramine_shiori",
+            "affection": 4
+          }
+        },
+        {
+          "label": "请现场志愿者交叉核对",
+          "reply": "两份独立记录放一起看，偏差就容易找了。",
+          "reward": {
+            "points": 2,
+            "credits": 65
+          }
+        },
+        {
+          "label": "送一份空白记录模板",
+          "reply": "模板我收下了。这本留给你，里面还夹着两张空白格纸。",
+          "reward": {
+            "points": 1,
+            "item": "scale_notebook"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tart_trial",
+      "kind": "choice",
+      "actor": "shopkeeper",
+      "districts": [
+        15
+      ],
+      "title": "柜台上的最后一批",
+      "prompt": "替店员拿个主意",
+      "line": "柚子挞还剩一批，我想留给晚课来的学生。柜台上该摆个什么提示？",
+      "done": "试吃牌已摆好",
+      "options": [
+        {
+          "label": "写清补货时间",
+          "reply": "好主意，打烊前到的人就知道什么时候该来。",
+          "reward": {
+            "points": 2,
+            "credits": 55
+          }
+        },
+        {
+          "label": "留一份试吃小样",
+          "reply": "那我先切一小块，你也帮我试试甜度。",
+          "reward": {
+            "points": 1,
+            "item": "citrus_tart",
+            "bond": "saten_ruiko",
+            "affection": 3
+          }
+        }
+      ]
+    },
+    {
+      "id": "route_poster",
+      "kind": "choice",
+      "actor": "volunteer",
+      "districts": [
+        3,
+        15
+      ],
+      "title": "海报上的捷径",
+      "prompt": "讨论展馆导览",
+      "line": "我把桥头写成最近入口，可拿着展板的人更适合走斜坡。你觉得导览该怎么写？",
+      "done": "导览稿已更新",
+      "options": [
+        {
+          "label": "区分步行和搬运路线",
+          "reply": "好，我让两个箭头从同一个起点分开。",
+          "reward": {
+            "points": 3,
+            "bond": "fukiyose_seiri",
+            "affection": 4
+          }
+        },
+        {
+          "label": "按过桥所需时间标注",
+          "reply": "步行者自己选，推车的人也能提前留出时间。",
+          "reward": {
+            "points": 2,
+            "credits": 55
+          }
+        }
+      ]
+    },
+    {
+      "id": "cargo_stamp",
+      "kind": "choice",
+      "actor": "port_engineer",
+      "districts": [
+        11
+      ],
+      "title": "夜班签收栏",
+      "prompt": "和港工核对交接方案",
+      "line": "这张签收单只有姓名和时间。遇到批次贴错，你会让人多记一项什么？",
+      "done": "夜班交接单已改好",
+      "options": [
+        {
+          "label": "把外箱批号抄进表格",
+          "reply": "箱子转了两次也留得下线索。相原上次说的正是这回事。",
+          "reward": {
+            "points": 2,
+            "bond": "aihara",
+            "affection": 4
+          }
+        },
+        {
+          "label": "给托盘的位置画图",
+          "reply": "临时换班的人能顺着图找，省得走遍整个库区。",
+          "reward": {
+            "points": 2,
+            "credits": 80
+          }
+        }
+      ]
+    },
+    {
+      "id": "cleaner",
+      "kind": "challenge",
+      "actor": "robot",
+      "districts": [
+        7,
+        15,
+        11,
+        3
+      ],
+      "title": "绕圈的清扫机器人",
+      "prompt": "按下机器人急停键",
+      "line": "清扫机器人正在重复打转。等状态灯进入可停机区间，再靠近触碰急停键。",
+      "done": "清扫机器人已安全停机",
+      "mode": "moving",
+      "prop": "cleaner",
+      "limit": 18,
+      "gate_seconds": 3.6,
+      "reward": {
+        "points": 2,
+        "credits": 0
+      }
+    },
+    {
+      "id": "survey_balloon",
+      "kind": "challenge",
+      "actor": "researcher",
+      "districts": [
+        3,
+        7
+      ],
+      "title": "被风拖走的测绘气球",
+      "prompt": "接下气球追踪委托",
+      "line": "定位气球的系绳在空中飘，跟住青色反光夹，在它降到能碰到的高度时按交互键。",
+      "done": "测绘气球已收回",
+      "mode": "moving",
+      "prop": "balloon",
+      "limit": 25,
+      "gate_seconds": 4.8,
+      "reward": {
+        "points": 3,
+        "credits": 60
+      }
+    },
+    {
+      "id": "wind_beacon",
+      "kind": "challenge",
+      "actor": "volunteer",
+      "districts": [
+        7,
+        3,
+        15
+      ],
+      "title": "风场信标校准",
+      "prompt": "接受三点校准",
+      "line": "校准要跑完三个点。每个点亮起后靠近按交互键，三十秒内让三个读数都稳定。",
+      "done": "三个风场校准点已同步",
+      "mode": "checkpoints",
+      "prop": "beacon",
+      "limit": 30,
+      "offsets": [
+        [
+          4.5,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          5.5
+        ],
+        [
+          -4.5,
+          0,
+          -1
+        ]
+      ],
+      "reward": {
+        "points": 4,
+        "credits": 55
+      }
+    },
+    {
+      "id": "waterfront_samples",
+      "kind": "challenge",
+      "actor": "researcher",
+      "districts": [
+        3,
+        11
+      ],
+      "title": "交班前的三份水样",
+      "prompt": "接受三点采样",
+      "line": "要在同一轮潮位取三个读数。沿标记顺序确认采样位置，别急着下到水面。",
+      "done": "水样读数已完整提交",
+      "mode": "checkpoints",
+      "prop": "beacon",
+      "limit": 28,
+      "offsets": [
+        [
+          0,
+          0,
+          5
+        ],
+        [
+          -4,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          -4
+        ]
+      ],
+      "reward": {
+        "points": 3,
+        "credits": 80
+      }
+    },
+    {
+      "id": "spar",
+      "kind": "spar",
+      "actor": "student_male",
+      "districts": [
+        7,
+        15,
+        3
+      ],
+      "title": "格斗社的课后练习",
+      "prompt": "接受格斗社切磋",
+      "line": "能陪我练一轮吗？我想试试能不能看出你什么时候变招。我们点到为止。",
+      "done": "格斗社切磋完成",
+      "health": 62,
+      "limit": 60,
+      "reward": {
+        "points": 4,
+        "credits": 0
+      }
+    },
+    {
+      "id": "safety_drill",
+      "kind": "spar",
+      "actor": "volunteer",
+      "districts": [
+        7,
+        3,
+        15
+      ],
+      "title": "广场应急演练",
+      "prompt": "参加志愿巡查陪练",
+      "line": "我负责练习腾出通道。你从侧面接近，让我检验一下转身时还有没有空当。",
+      "done": "志愿巡查陪练完成",
+      "health": 78,
+      "limit": 50,
+      "reward": {
+        "points": 4,
+        "credits": 65
+      }
+    },
+    {
+      "id": "dock_spar",
+      "kind": "spar",
+      "actor": "port_engineer",
+      "districts": [
+        11
+      ],
+      "title": "码头安保的小测验",
+      "prompt": "参加港区体术测试",
+      "line": "换班前还有时间。我出手慢半拍，想试试能不能站稳再还手。",
+      "done": "港区体术测试完成",
+      "health": 92,
+      "limit": 60,
+      "reward": {
+        "points": 5,
+        "credits": 80
+      }
+    },
+    {
+      "id": "campus_club",
+      "kind": "spar",
+      "actor": "student_female",
+      "districts": [
+        7,
+        15
+      ],
+      "title": "借用五分钟的步法课",
+      "prompt": "参加步法切磋",
+      "line": "我在体育馆练过步法，但换个地方就会忘记看脚下。能陪我走几回合吗？",
+      "done": "步法切磋完成",
+      "health": 55,
+      "limit": 48,
+      "reward": {
+        "points": 3,
+        "credits": 45
+      }
+    },
+    {
+      "id": "umbrella_cart",
+      "kind": "sale",
+      "actor": "shopkeeper",
+      "districts": [
+        7,
+        15
+      ],
+      "title": "雨棚下的折伞摊",
+      "prompt": "看看雨天特卖",
+      "line": "这一批伞外箱沾湿了，伞面和骨架都好好的。摊位走之前，每人可以挑一把。",
+      "done": "已买入雨天特卖折伞",
+      "weather": [
+        "rain"
+      ],
+      "lifetime": 75,
+      "offer": {
+        "item": "folding_umbrella",
+        "price": 150
+      },
+      "reward": {
+        "points": 1,
+        "credits": 0
+      }
+    },
+    {
+      "id": "port_clearance",
+      "kind": "sale",
+      "actor": "port_engineer",
+      "districts": [
+        11
+      ],
+      "title": "码头尾货快闪",
+      "prompt": "查看港区尾货",
+      "line": "这盒接头数量够，纸箱有道折痕。晚班车开之前给个尾货价，运到展区还能用。",
+      "done": "已买入港区清仓耗材",
+      "time": [
+        "night"
+      ],
+      "lifetime": 72,
+      "offer": {
+        "item": "salvage_roll",
+        "price": 125
+      },
+      "reward": {
+        "points": 1,
+        "credits": 0
+      }
+    },
+    {
+      "id": "rare_booklet",
+      "kind": "sale",
+      "actor": "volunteer",
+      "districts": [
+        3,
+        15
+      ],
+      "title": "少量会展纪念册",
+      "prompt": "看看限量纪念册",
+      "line": "这几册是预展留下来的样品，内页都是完整的。有人正需要交展板底稿，我先留一册给你挑。",
+      "done": "已买入会展限量册",
+      "min_day": 2,
+      "lifetime": 84,
+      "offer": {
+        "item": "expo_album",
+        "price": 145
+      },
+      "reward": {
+        "points": 1,
+        "credits": 0
+      }
+    },
+    {
+      "id": "optics_info",
+      "kind": "sale",
+      "actor": "researcher",
+      "districts": [
+        3
+      ],
+      "title": "光学演示临时摊",
+      "prompt": "听荐购示范材料",
+      "line": "刚结束一组演示，余下的传感片可以按教学价拿。想转售的话，先核对下一站的公开牌价。",
+      "done": "已领取教学价传感片",
+      "time": [
+        "day",
+        "evening"
+      ],
+      "lifetime": 85,
+      "offer": {
+        "item": "optical_film",
+        "price": 210
+      },
+      "reward": {
+        "points": 1,
+        "credits": 0
+      }
+    },
+    {
+      "id": "eaves_rain",
+      "kind": "encounter",
+      "actor": "student_male",
+      "districts": [
+        7,
+        15,
+        3
+      ],
+      "title": "屋檐下的雨声",
+      "prompt": "到屋檐下聊一会儿",
+      "line": "雨打在不同长短的排水槽上，好像能听见不一样的节拍。等车时我就站这里听。",
+      "done": "雨棚闲聊已记录",
+      "weather": [
+        "rain"
+      ],
+      "reply": "脚边这块砖干得最快。明天等车时，我想带个本子把节拍记下来。",
+      "reward": {
+        "points": 2,
+        "credits": 0
+      }
+    },
+    {
+      "id": "sunset_photo",
+      "kind": "encounter",
+      "actor": "shopkeeper",
+      "districts": [
+        15,
+        3
+      ],
+      "title": "黄昏的玻璃倒影",
+      "prompt": "帮忙看取景方向",
+      "line": "现在暖色的天光落在玻璃最右边。帮我看看要再等一刻，还是趁光线还没变就拍。",
+      "done": "留下一张黄昏街景照片",
+      "time": [
+        "evening"
+      ],
+      "reply": "收进去了，窗框刚好把两种颜色分开。我会把成片放在休息区。",
+      "reward": {
+        "points": 3,
+        "credits": 80
+      }
+    },
+    {
+      "id": "dock_night_log",
+      "kind": "encounter",
+      "actor": "port_engineer",
+      "districts": [
+        11
+      ],
+      "title": "末班车后的观测记录",
+      "prompt": "帮港工核对岸灯记录",
+      "line": "最后一辆电车走后，可以从亮灯的桥架边数到对岸。先听到风，再看见水面亮一小截。",
+      "done": "码头夜间观测已登记",
+      "time": [
+        "night"
+      ],
+      "reply": "你也数到第六盏了。看来记录上的缺灯是反光被吊臂挡住，灯其实还亮着。",
+      "reward": {
+        "points": 3,
+        "item": "ginger_tea"
+      }
+    },
+    {
+      "id": "petal_collection",
+      "kind": "encounter",
+      "actor": "student_female",
+      "districts": [
+        7,
+        3
+      ],
+      "title": "风里的一枚花瓣",
+      "prompt": "和学生聊聊观察笔记",
+      "line": "花瓣落到水边会慢一拍，我想画下来。你看前面那一片，是先转了个弯吗？",
+      "done": "花吹雪观察记入街头笔记",
+      "weather": [
+        "sakura_breeze"
+      ],
+      "reply": "原来是风碰到栏杆后往上折了。下一页我试着把风也画出来。",
+      "reward": {
+        "points": 2,
+        "credits": 0
+      }
+    }
+  ]
+}

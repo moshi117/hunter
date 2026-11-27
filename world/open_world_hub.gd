@@ -15,6 +15,11 @@ const StreetPopulation = preload("res://world/street_population.gd")
 const StreetEvents = preload("res://world/street_events.gd")
 const Weather = preload("res://world/weather_controller.gd")
 const RpgInteractions := preload("res://world/rpg_interactions.gd")
+const StreetCatalog := preload("res://world/street_catalog.gd")
+const StreetDialogue := preload("res://world/street_dialogue.gd")
+const StreetSpar := preload("res://world/street_spar_partner.gd")
+const StreetLens := preload("res://dialogue_camera.gd")
+const StreetArt := preload("res://art_library.gd")
 
 const DRINK_PRICE := 1
 const DRINK_HEAL := 32
@@ -52,6 +57,13 @@ var ambient_life: Node3D
 var street_population: StreetPopulation
 var street_events: StreetEvents
 var vending_points: Array[Vector3] = []
+var street_spar: StreetSpar
+var street_dialogue: StreetDialogue
+var street_target := Vector3.INF
+var street_blend := 0.0
+var street_lens: CameraAttributesPractical
+var street_camera_ray := PhysicsRayQueryParameters3D.new()
+var street_challenge_label: Label
 
 var minimap: Control
 var compass: Control
@@ -118,6 +130,10 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	trial_label = UI.label(trial_banner, "", Rect2(14, 4, 372, 32), 16, Color("ffe38a"))
 	trial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	trial_banner.hide()
+	var challenge := UI.glass(ui_parent, Rect2(440, 62, 400, 37), false, 17)
+	street_challenge_label = UI.label(challenge, "", Rect2(12, 1, 376, 35), 15, UI.MINT)
+	street_challenge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	challenge.hide()
 
 	toast_panel = UI.glass(ui_parent, Rect2(398, 111, 484, 36))
 	toast_label = UI.porcelain_label(toast_panel, "", Rect2(12, 0, 460, 36), 14)
@@ -135,11 +151,20 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 
 func _setup_street(reg: Dictionary) -> void:
 	var street: Dictionary = reg.get("street", {})
+	StreetPopulation.warm_cast()
+	for portrait: String in StreetArt.STREET_PORTRAITS.values():
+		StreetArt.get_portrait_by_name(portrait)
 	street_population = StreetPopulation.new()
 	street_population.name = "StreetPopulation"
 	world_root.add_child(street_population)
-	for route in street.get("walkers", []):
-		street_population.add_route(_street_point(route[0]), _street_point(route[1]))
+	var walkers: Array = street["walkers"]
+	var cast: Array = street["walker_cast"]
+	for index in walkers.size():
+		var route: Array = walkers[index]
+		street_population.add_route(_street_point(route[0]), _street_point(route[1]), cast[index % cast.size()])
+	for standing: Dictionary in street.get("standers", []):
+		var at := _street_point(standing["pos"])
+		street_population.add_route(at, at, standing["role"], float(standing["yaw"]), bool(standing.get("chat", true)))
 	var sites: Array[Vector3] = []
 	for coordinates in street.get("event_sites", []):
 		sites.append(_street_point(coordinates))
@@ -149,6 +174,12 @@ func _setup_street(reg: Dictionary) -> void:
 	street_events.configure(world_root, district_id, str(reg.get("station", "电车站")), sites, ambient_life)
 	street_events.discovered.connect(func(title: String) -> void: show_toast("附近突发事件 · " + title))
 	street_events.resolved.connect(_resolve_street_event)
+	street_events.conversation_requested.connect(_open_street_dialogue)
+	street_spar = StreetSpar.new()
+	street_spar.behavior = StreetSpar.STRIKER
+	world_root.add_child(street_spar)
+	street_spar.warm(district_id)
+	street_camera_ray.collision_mask = 1
 	for vending in street.get("vending", []):
 		var origin := _street_point(vending["pos"])
 		var yaw := float(vending.get("yaw", 0.0))
@@ -162,13 +193,9 @@ static func _street_point(values: Array) -> Vector3:
 func _refresh_points() -> void:
 	point_label.text = "¥%d  ·  %d 点" % [GameSession.trade.credits, GameSession.exploration_points]
 
-func _resolve_street_event(id: String, text: String, points: int) -> void:
+func _resolve_street_event(id: String, text: String) -> void:
 	if tracked_pin_id == id:
 		clear_waypoint()
-	if points > 0:
-		GameSession.award_exploration_points(points)
-		_refresh_points()
-		text += "  ·  探索点 +%d" % points
 	show_toast(text, 3.4)
 
 func _vending_at(player_pos: Vector3) -> int:
@@ -186,21 +213,29 @@ func street_prompt(player_pos: Vector3) -> String:
 	var shop_prompt := rpg.prompt_at(player_pos)
 	if not shop_prompt.is_empty():
 		return shop_prompt
-	return "购买饮料 · 1 探索点" if _vending_at(player_pos) >= 0 else ""
+	if _vending_at(player_pos) >= 0:
+		return "购买饮料 · 1 探索点"
+	var route := street_population.nearby(player_pos)
+	return "和%s聊聊" % StreetCatalog.role(route["role"])["name"] if not route.is_empty() else ""
 
 func interact_street(player: CharacterBody3D) -> bool:
-	if transit_in_progress or is_map_open() or is_instance_valid(active_trial()):
+	if transit_in_progress or is_modal_open() or is_instance_valid(active_trial()):
 		return false
-	var event_id := str(street_events.current.get("id", ""))
+	street_events.market_time = current_time_slot
+	street_events.weather = weather.current
 	if street_events.interact(player):
-		if tracked_pin_id == event_id:
-			clear_waypoint()
 		return true
 	if rpg.interact(player, current_time_slot, weather.current):
 		return true
 	var index := _vending_at(player.global_position)
 	if index < 0:
-		return false
+		var route := street_population.nearby(player.global_position)
+		if route.is_empty():
+			return false
+		var role: String = route["role"]
+		_open_street_dialogue({"speaker": StreetCatalog.role(role)["name"], "portrait_id": role,
+			"line": street_population.talk_line(route, district_id)}, route["figure"])
+		return true
 	var heal := mini(DRINK_HEAL, player.MAX_HEALTH - player.health)
 	if heal <= 0:
 		show_toast("生命值已满 · 贩卖机：请保持这个状态")
@@ -211,6 +246,71 @@ func interact_street(player: CharacterBody3D) -> bool:
 		var drink: Array = DRINKS[(district_id + index) % DRINKS.size()]
 		show_toast("%s +%d HP · %s" % [drink[0], heal, drink[1]], 3.4)
 		_refresh_points()
+	return true
+
+func _open_street_dialogue(spec: Dictionary, subject: Node3D) -> void:
+	if is_instance_valid(street_dialogue):
+		return
+	street_target = subject.global_position
+	street_population.dialogue_focus = street_target
+	street_population.dialogue_actor = subject
+	var facing: Vector3 = world_root.puppet.global_position - street_target
+	if Vector2(facing.x, facing.z).length_squared() > 0.04:
+		subject.rotation.y = atan2(facing.x, facing.z)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var backdrop: Texture2D
+	if not GameSession.display_settings.live_dialogue:
+		backdrop = StreetArt.get_scene_backdrop("depot" if district_id == 11 else "city")
+	street_dialogue = StreetDialogue.new()
+	street_dialogue.setup(ui_parent.get_parent(), ui_parent.theme, spec, backdrop)
+	street_dialogue.closed.connect(_close_street_dialogue)
+	ui_parent.hide()
+
+func _close_street_dialogue() -> void:
+	street_dialogue = null
+	street_events.close_conversation()
+	street_population.dialogue_focus = Vector3.INF
+	street_population.dialogue_actor = null
+	ui_parent.show()
+
+func handle_street_dialogue_input(event: InputEvent) -> bool:
+	if not is_instance_valid(street_dialogue):
+		return false
+	street_dialogue.handle_input(event)
+	return true
+
+func update_street_camera(camera: Camera3D, origin: Vector3, roam_focus: Vector3, delta: float) -> bool:
+	var playing: bool = is_instance_valid(street_dialogue) and GameSession.display_settings.live_dialogue
+	if not playing and street_blend <= 0.0:
+		return false
+	if street_lens == null:
+		street_lens = camera.attributes as CameraAttributesPractical
+		if street_lens == null:
+			street_lens = StreetLens.attach(camera, 3.6)
+	street_blend = lerpf(street_blend, 1.0 if playing else 0.0, 1.0 - exp(-delta * 8.0))
+	if not playing and street_blend <= 0.01:
+		street_blend = 0.0
+		StreetLens.update(street_lens, camera, roam_focus, 0.0, 0.7)
+		street_population.dialogue_camera = Vector3.INF
+		return false
+	var focus := street_target.lerp(origin, 0.26) + Vector3.UP * 1.27
+	var heading := street_target - origin
+	heading.y = 0.0
+	heading = heading.normalized() if heading.length_squared() > 0.04 else Vector3.BACK
+	var side := heading.cross(Vector3.UP)
+	if side.dot(camera.global_position - focus) < 0.0:
+		side = -side
+	var shot := focus + side * 2.55 - heading * 0.58 + Vector3.UP * 0.27
+	street_camera_ray.from = focus
+	street_camera_ray.to = shot
+	var obstacle := camera.get_world_3d().direct_space_state.intersect_ray(street_camera_ray)
+	if not obstacle.is_empty():
+		var wall: Vector3 = obstacle["position"]
+		shot = wall.move_toward(focus, 0.19)
+	camera.global_position = camera.global_position.lerp(shot, street_blend)
+	camera.look_at(roam_focus.lerp(focus, street_blend), Vector3.UP)
+	StreetLens.update(street_lens, camera, street_target + Vector3.UP * 1.32, street_blend, 0.55)
+	street_population.dialogue_camera = camera.global_position if playing else Vector3.INF
 	return true
 
 func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -> void:
@@ -570,7 +670,14 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 				cam.kick_fov(4.5)
 			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
 	if not transit_in_progress and not is_instance_valid(active_trial()):
+		street_events.market_time = current_time_slot
+		street_events.weather = weather.current
 		street_events.tick_roam(delta, player.global_position)
+		var status: String = street_events.challenge_status()
+		if status != street_challenge_label.text:
+			street_challenge_label.text = status
+			var badge := street_challenge_label.get_parent() as Control
+			badge.visible = not status.is_empty()
 
 func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null) -> void:
 	_beacon_clock += delta
@@ -585,7 +692,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 		if is_instance_valid(n):
 			n.rotation.z += float(r["speed"]) * delta
 
-	if toast_timer > 0.0:
+	if toast_timer > 0.0 and not is_instance_valid(street_dialogue):
 		toast_timer = maxf(0.0, toast_timer - delta)
 		if toast_timer <= 0.0 and is_instance_valid(toast_panel):
 			toast_panel.hide()
@@ -594,6 +701,8 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pois.append(event_pin)
+		if tracked_pin_id == event_pin["id"]:
+			tracked_pin_pos = event_pin["pos"]
 	for sp in static_pois:
 		pois.append(sp)
 
@@ -733,7 +842,7 @@ func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
 func is_modal_open() -> bool:
-	return is_map_open() or (is_instance_valid(rpg) and rpg.is_open())
+	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open())
 
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
