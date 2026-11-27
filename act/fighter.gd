@@ -10,7 +10,13 @@ const ACCEL := 38.0
 const GRAVITY := 20.0
 const BURST_LENGTH := 0.245
 const DODGE_LENGTH := 0.22
-const ARMOR_DODGE_LENGTH := 0.145
+const ARMOR_DODGE_LENGTH := 0.20
+const ARMOR_GROUND_BOOST_SPEED := 31.0
+const ARMOR_AIR_BOOST_SPEED := 40.0
+const ARMOR_BOOST_RECOVERY := 0.22
+const ARMOR_SPEED_MULTIPLIER := 1.65
+const ARMOR_HEALTH := 1400
+const ARMOR_DAMAGE_TAKEN := 0.05
 const ARMOR_LAND_TIME := 0.24
 const ARMOR_LAND_MIN_SPEED := 4.0
 const ARMOR_CHAIN_WINDOW := 0.30
@@ -21,6 +27,7 @@ enum State { GROUND, AIR, ATTACK, DODGE, STAGGER }
 signal swing_hit(move: Dictionary, direction: Vector3)
 signal dashed(direction: Vector3, air: bool)
 signal armor_landed(speed: float)
+signal armor_boost_step(from: Vector3, to: Vector3)
 signal hit_taken(amount: int)
 signal move_started(label: String)
 signal input_hint(message: String)
@@ -88,10 +95,14 @@ func _ready() -> void:
 	figure.use_warehouse_armor = warehouse_armor
 	if warehouse_armor:
 		_armor_heavies = MoveBook.warehouse_armor_heavies()
+		health = maximum_health()
 	add_child(figure)
 	figure.rotation.y = PI
 	weapon = figure.attach_staff()
 	set_mode(current_mode)
+
+func maximum_health() -> int:
+	return ARMOR_HEALTH if warehouse_armor else MAX_HEALTH
 
 func _resolve_dark_outfit() -> bool:
 	if dark_outfit_override == 0:
@@ -253,10 +264,10 @@ func request_dash() -> bool:
 		return false
 	dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
 	is_air_burst = airborne
-	# 装甲地面突进缩短距离，空中爆发维持过桥所需的原有距离。
+	# 两种装甲推进共用原碰撞与空中次数限制，地面推进独立调整持续时间。
 	var ground_dash_length: float = ARMOR_DODGE_LENGTH if warehouse_armor else DODGE_LENGTH
 	dash_left = BURST_LENGTH if airborne else ground_dash_length
-	dash_lock = 0.34
+	dash_lock = ARMOR_BOOST_RECOVERY if warehouse_armor else 0.34
 	evade_left = 0.30 if airborne else 0.27
 	if airborne:
 		can_air_burst = false
@@ -276,7 +287,13 @@ func request_dash() -> bool:
 func take_damage(amount: int, direction: Vector3) -> bool:
 	if current_mode == Mode.ROAM or invulnerable > 0.0 or is_evading() or health <= 0:
 		return false
+	if warehouse_armor and amount > 0:
+		amount = maxi(1, roundi(float(amount) * ARMOR_DAMAGE_TAKEN))
 	health = maxi(0, health - amount)
+	# 装甲被命中依然扣血，但生还时保留正在播放的招式和推进。
+	if warehouse_armor and health > 0:
+		hit_taken.emit(amount)
+		return true
 	stagger = 0.19
 	invulnerable = 0.62
 	attack = {}
@@ -380,6 +397,8 @@ func start_attack() -> void:
 		move_started.emit(attack["label"])
 		if airborne and not heavy_queued:
 			velocity.y = maxf(velocity.y, 0.8)
+	if warehouse_armor and not armor_heavy:
+		attack = MoveBook.warehouse_armor_move(attack)
 	swing_clock = 0.0
 	resolved = false
 	face_attack()
@@ -449,6 +468,8 @@ func _process_roam_physics(delta: float) -> void:
 	elif dash_left <= 0.0 or not is_air_burst:
 		velocity.y -= GRAVITY * delta
 	var roam_speed := ROAM_RUN_SPEED if sprint_held else ROAM_WALK_SPEED
+	if warehouse_armor and sprint_held:
+		roam_speed *= ARMOR_SPEED_MULTIPLIER
 	var desired_velocity := desire * roam_speed
 	var response := ACCEL
 	if dash_left > 0.0 and is_air_burst:
@@ -507,10 +528,14 @@ func _physics_process(delta: float) -> void:
 	if grounded and jump_buffer > 0.0 and jump_cancel:
 		leap()
 	jump_buffer = maxf(jump_buffer - delta, 0.0)
-	var desired_velocity := desire * BASE_SPEED
+	var speed := BASE_SPEED * (ARMOR_SPEED_MULTIPLIER if warehouse_armor else 1.0)
+	var desired_velocity := desire * speed
 	var finish_dive := false
+	var boosting := warehouse_armor and dash_left > 0.0
 	if dash_left > 0.0:
 		var power := 23.5 if is_air_burst else 13.3
+		if boosting:
+			power = ARMOR_AIR_BOOST_SPEED if is_air_burst else ARMOR_GROUND_BOOST_SPEED
 		desired_velocity = dash_direction * power
 		dash_left = maxf(dash_left - delta, 0.0)
 		if is_air_burst:
@@ -542,7 +567,10 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
 	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
 	var fall_speed := velocity.y
+	var previous_pos := global_position
 	move_and_slide()
+	if boosting and global_position.distance_squared_to(previous_pos) > 0.0001:
+		armor_boost_step.emit(previous_pos, global_position)
 	_update_footsteps(delta)
 	if is_on_floor() and not grounded and fall_speed < -2.0:
 		landing_clock = ARMOR_LAND_TIME if warehouse_armor else 0.18

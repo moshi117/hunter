@@ -183,13 +183,13 @@ func update_fighter(player: CharacterBody3D, target: CharacterBody3D, count: int
 	last_takedown_target = takedown_target
 	if shown_hp != player.health:
 		shown_hp = player.health
-		health.max_value = player.MAX_HEALTH
+		health.max_value = player.maximum_health()
 		health.value = shown_hp
 		if is_instance_valid(health_trail):
-			health_trail.max_value = player.MAX_HEALTH
+			health_trail.max_value = player.maximum_health()
 			if health_trail.value < shown_hp:
 				health_trail.value = shown_hp
-		numbers.text = "%d / %d" % [shown_hp, player.MAX_HEALTH]
+		numbers.text = "%d / %d" % [shown_hp, player.maximum_health()]
 	if shown_style != player.style or shown_count != count:
 		shown_style = player.style
 		shown_count = count

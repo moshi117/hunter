@@ -17,6 +17,7 @@ const ElectricBoltScript = preload("res://act/electric_bolt.gd")
 const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const Moves = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
+const ArmorIntro = preload("res://act/warehouse_armor_intro.gd")
 
 const ZONE_KEYS := ["A", "B", "C", "D"]
 const ZONE_PATHS := [
@@ -41,8 +42,11 @@ const TAKEDOWN_RANGE := 2.6
 const TAKEDOWN_DURATION := 0.45
 const TAKEDOWN_DAMAGE := 75
 const EXTRACTION_POINT := Vector3(47.0, 0.05, 0.0)
-const ARMOR_GROUND_KICK := 1.8
-const ARMOR_AIR_KICK := 3.8
+const ARMOR_GROUND_KICK := 4.4
+const ARMOR_AIR_KICK := 7.2
+const ARMOR_RAM_WIDTH := 1.25
+const ARMOR_RAM_HEIGHT := 1.8
+const ARMOR_HIT_HEIGHT := 3.1
 const ARMOR_LANDING_SHAKE := 0.085
 const ARMOR_CAMERA_HIDE_DISTANCE := 0.62
 const ARMOR_CAMERA_RESTORE_DISTANCE := 0.85
@@ -79,6 +83,8 @@ var outcome := false
 var camera_yaw := -PI * 0.5
 var camera_pitch := 0.36
 var _armor_camera_hidden: bool = false
+var _armor_intro: Node3D
+var _boost_contacts: Dictionary = {}
 var shake := 0.0
 var hit_count := 0
 var hit_clock := 0.0
@@ -150,6 +156,7 @@ func _ready() -> void:
 	fighter.swing_hit.connect(resolve_swing)
 	fighter.dashed.connect(dash_effect)
 	fighter.armor_landed.connect(_on_armor_landed)
+	fighter.armor_boost_step.connect(_on_armor_boost_step)
 	fighter.hit_taken.connect(player_hit)
 	fighter.move_started.connect(_on_move_started)
 	fighter.input_hint.connect(show_message)
@@ -183,8 +190,15 @@ func _ready() -> void:
 	GameSession.pending_load_save = {}
 	if GameSession.mission and not ("--smoke" in OS.get_cmdline_user_args()):
 		GameSession.record_encounter_checkpoint(ZONE_PATHS[checkpoint_zone_index], encounter.id)
-	if fighter.warehouse_armor:
-		show_message("加密通讯 · 代号 HUNTER · 行动外观就绪")
+	# 仅新行动演出着装。读取检查点和区段重试直接恢复操作。
+	if fighter.figure.warehouse_armor_model_loaded and pending_zone_id.is_empty() \
+			and start_zone == 0 and not cleared_zones[0] and _wants_armor_intro():
+		_armor_intro = ArmorIntro.new()
+		add_child(_armor_intro)
+		_armor_intro.completed.connect(_on_armor_intro_completed)
+		_armor_intro.start(fighter, camera, hud.ui, sound, effects)
+	elif fighter.warehouse_armor:
+		_on_armor_intro_completed()
 
 	if _all_zones_cleared():
 		phase = 1
@@ -194,6 +208,18 @@ func _ready() -> void:
 
 	if "--smoke" in OS.get_cmdline_user_args() and GameSession.mission:
 		call_deferred("_run_smoke_handoff")
+
+func _wants_armor_intro() -> bool:
+	var args := OS.get_cmdline_user_args()
+	if "--warehouse-intro" in args:
+		return true
+	if DisplayServer.get_name() == "headless" or "--smoke" in args or "--act-check" in args:
+		return false
+	return "--script" not in OS.get_cmdline_args()
+
+func _on_armor_intro_completed() -> void:
+	_armor_intro = null
+	show_message("加密通讯 · 代号 HUNTER · 行动外观就绪")
 
 func _zone_entry_spawn(zone_idx: int) -> Vector3:
 	match zone_idx:
@@ -321,7 +347,7 @@ func retry_current_zone() -> void:
 
 	var target_zone := clampi(checkpoint_zone_index, 0, zone_defs.size() - 1)
 	encounter = zone_defs[target_zone]
-	fighter.health = fighter.MAX_HEALTH
+	fighter.health = fighter.maximum_health()
 	fighter.recover_platform(_zone_entry_spawn(target_zone))
 	fighter.set_mode(PlayerScript.Mode.ROAM)
 	fighter.aim = Vector3.RIGHT
@@ -452,6 +478,11 @@ func _on_input_changed(_mode: String) -> void:
 	update_objective()
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_armor_intro):
+		if event.is_action_pressed("interact") or event.is_action_pressed("pause"):
+			_armor_intro.finish()
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not halted else Input.MOUSE_MODE_VISIBLE
 	if event is InputEventMouseMotion and not halted and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -551,7 +582,7 @@ func _check_zone_triggers() -> void:
 			return
 
 func _physics_process(delta: float) -> void:
-	if halted:
+	if halted or is_instance_valid(_armor_intro):
 		return
 	camera.sample_collision(fighter.global_position + Vector3.UP * 1.25, camera_yaw, camera_pitch)
 	token_manager.tick(delta)
@@ -595,7 +626,7 @@ func _process(delta: float) -> void:
 		if perfect_dodge_timer <= 0.0 or halted:
 			perfect_dodge_active = false
 			Engine.time_scale = 1.0
-	if halted:
+	if halted or is_instance_valid(_armor_intro):
 		return
 	var cam_vec := Input.get_vector("cam_left", "cam_right", "cam_up", "cam_down")
 	manual_camera = cam_vec.length_squared() > 0.01
@@ -679,7 +710,8 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 		if not is_instance_valid(guard) or not guard.active:
 			continue
 		var offset := guard.global_position - center
-		if absf(offset.y) > 1.55:
+		var hit_height := ARMOR_HIT_HEIGHT if fighter.warehouse_armor else 1.55
+		if absf(offset.y) > hit_height:
 			continue
 		offset.y = 0.0
 		var distance := offset.length()
@@ -687,7 +719,8 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 			if terrain_blocks(center, guard.global_position):
 				blocked = true
 				continue
-			var push_direction := offset.normalized() if move.get("dive", false) and distance > 0.03 else direction
+			var radial: bool = move.get("dive", false) or move.get("armor_shock", false)
+			var push_direction := offset.normalized() if radial and distance > 0.03 else direction
 			var hit_move := move.duplicate()
 			hit_move["airborne"] = not fighter.is_on_floor()
 			hit_move["attacker_pos"] = center
@@ -762,7 +795,14 @@ func resolve_swing(move: Dictionary, direction: Vector3) -> void:
 			show_message(feedback_msg)
 	elif blocked:
 		show_message("障碍挡住了攻击")
-	effects.slash(center, direction, float(move["reach"]), hit > 0 or crate_kicked)
+	if move.get("armor_shock", false):
+		effects.pressure_ring(center + Vector3.UP * 0.08, float(move["reach"]))
+		camera.kick_fov(7.0)
+		shake = maxf(shake, 0.17)
+		if hit == 0:
+			sound.play_effect("heavy", center)
+	else:
+		effects.slash(center, direction, float(move["reach"]), hit > 0 or crate_kicked)
 
 func _on_crate_impacted_enemy(_crate: CharacterBody3D, _enemy: CharacterBody3D, hit_pos: Vector3) -> void:
 	hit_count += 1
@@ -981,22 +1021,52 @@ func leave() -> void:
 
 func dash_effect(direction: Vector3, airborne: bool) -> void:
 	sound.play_effect("air", fighter.global_position)
-	var action_name: String = "空气爆发" if airborne else ("短突进" if fighter.warehouse_armor else "闪避")
+	var action_name: String = "空气爆发" if airborne else ("装甲推进" if fighter.warehouse_armor else "闪避")
 	show_message(action_name)
 	moves_used[action_name] = true
 	if fighter.warehouse_armor:
-		shake = maxf(shake, 0.09 if airborne else 0.065)
+		_boost_contacts.clear()
+		shake = maxf(shake, 0.13 if airborne else 0.09)
 		camera.kick_fov(ARMOR_AIR_KICK if airborne else ARMOR_GROUND_KICK)
+		effects.armor_jet(fighter.global_position, direction, airborne)
+		return
 	for i in range(4 if airborne else 2):
 		var trail := fighter.global_position - direction * i * 0.38
 		trail.y += 0.8 - i * 0.082
 		effects.pulse(trail, "air" if airborne else "dash", 0.44 - i * 0.078)
 
+func _on_armor_boost_step(from: Vector3, to: Vector3) -> void:
+	var travel := to - from
+	travel.y = 0.0
+	if travel.length_squared() < 0.0001:
+		return
+	var forward := travel.normalized()
+	for guard in opponents:
+		if not is_instance_valid(guard) or not guard.active or _boost_contacts.has(guard.get_instance_id()):
+			continue
+		var foot: Vector3 = guard.global_position
+		var contact := Geometry3D.get_closest_point_to_segment(foot, from, to)
+		if absf(foot.y - contact.y) > ARMOR_RAM_HEIGHT \
+				or Vector2(foot.x - contact.x, foot.z - contact.z).length_squared() > ARMOR_RAM_WIDTH * ARMOR_RAM_WIDTH \
+				or terrain_blocks(contact, foot):
+			continue
+		_boost_contacts[guard.get_instance_id()] = true
+		var impact := Moves.ARMOR_RAM.merged({"attacker_pos": contact})
+		guard.hurt(impact, forward)
+		effects.pressure_ring(foot + Vector3.UP * 0.12, 2.1)
+		sound.play_effect("heavy", foot)
+		if is_instance_valid(damage_numbers):
+			damage_numbers.spawn(foot + Vector3.UP * 1.36, "装甲冲撞", "break")
+		shake = maxf(shake, 0.15)
+		hit_count += 1
+		hit_clock = 1.6
+		moves_used[Moves.ARMOR_RAM["label"]] = true
+
 func _on_armor_landed(speed: float) -> void:
 	# 用着地前的速度驱动重量反馈，普通走步与出生落定不触发。
 	shake = maxf(shake, ARMOR_LANDING_SHAKE * clampf(speed / 7.1, 0.6, 1.5))
 	sound.play_effect("heavy", fighter.global_position)
-	effects.pulse(fighter.global_position + Vector3.UP * 0.06, "dash", 0.36)
+	effects.pressure_ring(fighter.global_position + Vector3.UP * 0.06, 2.2)
 
 func _run_smoke_handoff() -> void:
 	override_control = true

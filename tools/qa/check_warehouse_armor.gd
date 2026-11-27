@@ -92,6 +92,35 @@ func _run() -> void:
 	var warehouse: Node = current_scene
 	var player: CharacterBody3D = warehouse.fighter
 	warehouse.override_control = true
+	if "--warehouse-intro" in OS.get_cmdline_user_args():
+		var intro: Node3D = warehouse.get("_armor_intro")
+		if not _check(expect_model and is_instance_valid(intro) and intro.active
+				and not player.controls_enabled and not warehouse.hud.ui.visible and not player.figure.visible,
+				"landing marker appears while the armor is above the camera"):
+			return
+		if "--skip-intro" in OS.get_cmdline_user_args():
+			_press(&"interact")
+		else:
+			if not _check(await _until(func() -> bool: return player.figure.visible, 130)
+					and is_instance_valid(intro) and not player.controls_enabled,
+					"armor descends before the cinematic releases movement"):
+				return
+			if not _check(await _until(func() -> bool: return intro.elapsed >= intro.IMPACT + 0.16, 140),
+					"the impact window reaches the locked-foot pose"):
+				return
+			var landing: RefCounted = intro.get("_landing")
+			var rig: Skeleton3D = landing.get("rig")
+			var left := rig.to_global(rig.get_bone_global_pose(rig.find_bone("foot.L")).origin)
+			var right := rig.to_global(rig.get_bone_global_pose(rig.find_bone("foot.R")).origin)
+			var contact: Vector3 = landing.left_foot_point() + Vector3.UP * float(landing.SOLE_DEPTH)
+			if not _check(left.distance_to(contact) < 0.04 and right.y - left.y > 0.25,
+					"the leading boot stays within %.3f m of contact and the rear boot stays %.2f m above it" %
+					[left.distance_to(contact), right.y - left.y]):
+				return
+		if not _check(await _until(func() -> bool: return player.controls_enabled, 260)
+				and warehouse.hud.ui.visible and warehouse.camera.is_current() and player.figure.visible,
+				"natural completion or skip restores camera, input and the armor"):
+			return
 	if not _check(player.warehouse_armor and player.figure.dark_outfit and not warehouse.combat_active \
 			and warehouse.hud.flash_label.text.contains("代号 HUNTER"), "armor and encrypted message available at safe entry"):
 		return
@@ -111,7 +140,9 @@ func _run() -> void:
 	player.desire = Vector3.ZERO
 	_quiet_opponents(warehouse)
 	var target: CharacterBody3D = warehouse.opponents[0]
-	target.maximum = 250
+	if not _check(player.maximum_health() == player.MAX_HEALTH * 10 and player.health == player.maximum_health(), "armor has ten times ordinary health"):
+		return
+	target.maximum = 2400
 	target.health = target.maximum
 	warehouse.set_lock(target)
 	var hits: Array[int] = []
@@ -122,22 +153,30 @@ func _run() -> void:
 		_press(&"attack_heavy")
 		if not _check(await _until(func() -> bool: return int(player.attack.get("armor_step", 0)) == step), "G queues armor heavy %d" % step):
 			return
+	var hp_before: int = player.health
+	var armor_hit: bool = player.take_damage(100, Vector3.LEFT)
+	if not _check(armor_hit and player.health == hp_before - 5 and player.stagger == 0.0 and not player.attack.is_empty(), "armor reduces incoming damage 95% and keeps its active attack"):
+		return
 	var resolved_chain: bool = await _until(func() -> bool: return hits == [1, 2, 3])
-	if not _check(resolved_chain and warehouse.locked == target and target.health < 250, "all three hit windows resolve and lock is retained (steps %s, HP %d)" % [hits, target.health]):
+	if not _check(resolved_chain and warehouse.locked == target and target.health <= 1040, "all three hit windows resolve and lock is retained (steps %s, HP %d)" % [hits, target.health]):
 		return
 	if not _check(await _until(func() -> bool: return player.attack.is_empty()), "third punch recovers"):
 		return
 	warehouse.set_lock(null)
+	target.global_position = player.global_position + Vector3.LEFT * 2.2
+	var hp_before_ram: int = target.health
 	player.desire = Vector3.LEFT
 	var dash_start: float = player.position.x
 	_press(&"dash")
 	if not _check(await _until(func() -> bool: return player.dash_left > 0.0, 8) and player.dash_left <= fighter_script.ARMOR_DODGE_LENGTH \
-			and not player.is_air_burst, "Shift uses short ground dash"):
+			and not player.is_air_burst, "Shift starts ground boost"):
 		return
 	player.desire = Vector3.ZERO
-	await _frames(14)
+	await _frames(18)
 	var dash_distance: float = dash_start - player.position.x
-	if not _check(dash_distance > 1.1 and dash_distance < 3.1, "short dash displacement %.2f m" % dash_distance):
+	if not _check(dash_distance > 4.25 and dash_distance < 8.5, "ground boost displacement %.2f m" % dash_distance):
+		return
+	if not _check(target.health == hp_before_ram - 480, "ground boost deals 480 contact damage once per target"):
 		return
 	var landings: Array[float] = []
 	player.armor_landed.connect(func(speed: float) -> void: landings.append(speed))
@@ -158,7 +197,28 @@ func _run() -> void:
 	# 使用已清掉 A 区的夹具，检查点仍由正式 B 区触发代码写盘。
 	warehouse.cleared_zones[0] = true
 	session.mark_encounter_cleared("warehouse_a_yard", false)
+	# 强化震爆覆盖身后，保留货箱实体遮断；使用高生命盾卫观察这两条路径。
 	warehouse.trigger_zone(1)
+	player.recover_platform(Vector3(-14.3, 0.045, -2.6))
+	var shield: CharacterBody3D = warehouse.opponents[0]
+	for guard in warehouse.opponents:
+		guard.set_physics_process(false)
+		guard.position = Vector3(-16.0, 0.045, 4.0)
+	shield.global_position = Vector3(-10.5, 0.045, -2.6)
+	shield.maximum = 1800
+	shield.health = 1800
+	var move_book: GDScript = load("res://act/moves.gd")
+	var shock: Dictionary = move_book.warehouse_armor_heavies()[2]
+	await _frames(2)
+	warehouse.resolve_swing(shock, Vector3.RIGHT)
+	if not _check(shield.health == 1800, "intervening cargo blocks the armor shockwave"):
+		return
+	shield.global_position = player.global_position + Vector3.LEFT * 1.40
+	shield.heading = Vector3.RIGHT
+	warehouse.resolve_swing(shock, Vector3.RIGHT)
+	if not _check(shield.health == 1020 and shield.posture_broken, "shockwave hits behind the player and crushes the frontal shield"):
+		return
+	player.hitstop = 0.0
 	player.recover_platform(B_CAMERA_TEST_POS)
 	_quiet_opponents(warehouse)
 	warehouse.camera_yaw = PI
