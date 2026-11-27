@@ -1,0 +1,535 @@
+{
+  "schema_version": 1,
+  "workflow": "VRoid Studio (VRM 1.0 + .vroid) -> Blender VRM-to-GLB (Godot 4.7) / Unity UniVRM 1.x",
+  "body_templates": {
+    "petite_girl": {
+      "label": "娇小少女素体",
+      "default_height_m": 1.42,
+      "vroid_sliders": {
+        "height_ratio": -0.35,
+        "head_size": 0.15,
+        "chest_size": -0.60,
+        "limb_slimness": 0.25
+      },
+      "notes": "适合小学/娇小体型（最后之作、月咏小萌、初春饰利、清ヶ太郎丸、绢旗最爱等），头身比约 5.5–6.0。"
+    },
+    "school_girl": {
+      "label": "标准中学少女素体",
+      "default_height_m": 1.60,
+      "vroid_sliders": {
+        "height_ratio": -0.05,
+        "head_size": 0.0,
+        "chest_size": -0.15,
+        "limb_slimness": 0.15
+      },
+      "notes": "适合绝大多数初中/高中女生（御坂美琴、白峰栞、佐天泪子、白井黑子、芙兰达、泡浮、湾内等），统一常盘台/栅川制服模板。"
+    },
+    "tall_woman": {
+      "label": "高挑/成熟女性素体",
+      "default_height_m": 1.69,
+      "vroid_sliders": {
+        "height_ratio": 0.22,
+        "head_size": -0.10,
+        "chest_size": 0.45,
+        "hip_width": 0.15
+      },
+      "notes": "适合食蜂操祈、麦野沉利、结标淡希、黄泉川爱穗、固法美伟等曲线鲜明或高挑成年女性。"
+    },
+    "teen_boy": {
+      "label": "标准少年/青年素体",
+      "default_height_m": 1.70,
+      "vroid_sliders": {
+        "height_ratio": 0.15,
+        "shoulder_width": -0.05,
+        "muscle_tone": 0.10
+      },
+      "notes": "适合上条当麻、一方通行、滨面仕上、垣根帝督、土御门元春、马场芳郎等少年/青年角色。"
+    },
+    "adult_male": {
+      "label": "成年/壮硕男性素体",
+      "default_height_m": 1.84,
+      "vroid_sliders": {
+        "height_ratio": 0.40,
+        "shoulder_width": 0.30,
+        "muscle_tone": 0.35
+      },
+      "notes": "适合久世律、木原数多、木原幻生、冥土追魂、削板军霸、佐久辰彦等成年男性与长者。"
+    }
+  },
+  "uniform_sets": {
+    "tokiwadai_summer": "常盘台夏装（米白/浅灰针织无袖马甲 + 白短袖衬衫 + 灰百褶裙 + 深红/藏青领结与校徽）",
+    "sakugawa_sailor": "栅川水手服（白色短袖水手服 + 藏青色披肩白双线领 + 红/蓝领巾 + 藏青百褶裙）",
+    "judgment_blazer": "风纪委员/高年级常服（白色/浅米西装短外套或夏季校服 + 左臂绿白斜纹「JUDGMENT」风纪臂章）",
+    "highschool_boy": "学园都市男生校服（暗灰/藏青立领或开襟衬衫 + 白T恤内搭 + 深色长裤）",
+    "item_casual": "ITEM 夜间便装（各自风格的私服外套、短裙/长裤或皮鞋，统一偏冷夜色系材质）",
+    "dark_side_coat": "暗部/夜战私服（高领长风衣、夹克、紧身战术内搭或帽衫）",
+    "scavenger_casual": "食尸部队/潜伏校服与私服（各有特色的不对称夹克、护目镜/口罩/披风配饰）",
+    "anti_skill_vest": "警备员战术背心（深藏青衬衫 + 灰黑凯夫拉战术背心 + 反光徽章与腰带）",
+    "doctor_coat": "研究员/医师白大褂（白大褂 + 衬衫领带/实验记录卡）",
+    "maika_maid": "缭乱家政研修女仆服（深红或藏青古典连衣裙 + 白色荷叶边围裙与头饰）",
+    "index_habit": "「移动教会」修女服（白色长袍修女服 + 显眼金色刺绣滚边与大袖口 + 银别针）"
+  },
+  "characters": {
+    "kuse_ritsu": {
+      "name": "久世律",
+      "wave": 1,
+      "body_type": "adult_male",
+      "height_m": 1.87,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#2f3542",
+      "eye_hex": "#546e7a",
+      "accessories": "夜间版可另配深青高领风衣"
+    },
+    "misaka_mikoto": {
+      "name": "御坂美琴",
+      "wave": 1,
+      "body_type": "school_girl",
+      "height_m": 1.61,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#7e533c",
+      "eye_hex": "#6d452c",
+      "accessories": "右侧蛙太小发夹 + 白色泡泡袜 + 安全短裤",
+      "source_doc": "docs/lore/science_dark_side_dossier.md"
+    },
+    "shirai_kuroko": {
+      "name": "白井黑子",
+      "wave": 1,
+      "body_type": "school_girl",
+      "height_m": 1.52,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#a85d52",
+      "eye_hex": "#72433d",
+      "accessories": "高双马尾扎发 + 大腿枪袋绑带（4支金属箭矢）+ 风纪臂章"
+    },
+    "shokuhou_misaki": {
+      "name": "食蜂操祈",
+      "wave": 1,
+      "body_type": "tall_woman",
+      "height_m": 1.68,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#edd382",
+      "eye_hex": "#c8963e",
+      "accessories": "瞳孔四角星形高光 + 白色半透明蕾丝长手套 + 十字星形遥控器 + 长波浪金发"
+    },
+    "saten_ruiko": {
+      "name": "佐天泪子",
+      "wave": 1,
+      "body_type": "school_girl",
+      "height_m": 1.59,
+      "uniform_set": "sakugawa_sailor",
+      "hair_hex": "#282b33",
+      "eye_hex": "#355d6e",
+      "accessories": "左侧五瓣白色梅花发饰 + 乌黑直长发"
+    },
+    "uiharu_kazari": {
+      "name": "初春饰利",
+      "wave": 1,
+      "body_type": "petite_girl",
+      "height_m": 1.46,
+      "uniform_set": "sakugawa_sailor",
+      "hair_hex": "#3d2f2b",
+      "eye_hex": "#58443e",
+      "accessories": "头顶标志性彩色大花环发箍 + 绿色风纪177臂章"
+    },
+    "kamijou_touma": {
+      "name": "上条当麻",
+      "wave": 1,
+      "body_type": "teen_boy",
+      "height_m": 1.68,
+      "uniform_set": "highschool_boy",
+      "hair_hex": "#212630",
+      "eye_hex": "#4a5a6e",
+      "accessories": "标志性放射状刺猬头 + 红边白条校服外搭 + 脸颊小创可贴"
+    },
+    "accelerator": {
+      "name": "一方通行",
+      "wave": 1,
+      "body_type": "teen_boy",
+      "height_m": 1.68,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#e7ebf2",
+      "eye_hex": "#ba3c43",
+      "accessories": "黑白几何折线短袖/长袖内搭 + 颈部项圈式白色电极装置"
+    },
+    "mugino_shizuri": {
+      "name": "麦野沉利",
+      "wave": 1,
+      "body_type": "tall_woman",
+      "height_m": 1.73,
+      "uniform_set": "item_casual",
+      "hair_hex": "#6a3a30",
+      "eye_hex": "#9b7a38",
+      "accessories": "长卷棕色长发 + 黑西装风外套/米色丝质吊带 + 长靴"
+    },
+    "shiramine_shiori": {
+      "name": "白峰栞",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.61,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#6b615d",
+      "eye_hex": "#5a4942",
+      "accessories": "灰褐色齐肩发 + 理科展板夹"
+    },
+    "tsuchimikado_maika": {
+      "name": "土御门舞夏",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.54,
+      "uniform_set": "maika_maid",
+      "hair_hex": "#8c6958",
+      "eye_hex": "#6a5042",
+      "accessories": "女仆蕾丝头饰 + 双侧小发团 + 扫地机道具"
+    },
+    "aihara": {
+      "name": "相原",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.58,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#4a5360",
+      "eye_hex": "#566a7a",
+      "accessories": "单马尾 + 实验记录夹与轻便白大褂"
+    },
+    "fukiyose_seiri": {
+      "name": "吹寄制理",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.63,
+      "uniform_set": "judgment_blazer",
+      "hair_hex": "#2b2f3b",
+      "eye_hex": "#4c5666",
+      "accessories": "额头标志性高竖黑长直刘海 + 运行委员腕章"
+    },
+    "index_librorum": {
+      "name": "茵蒂克丝",
+      "wave": 2,
+      "body_type": "petite_girl",
+      "height_m": 1.48,
+      "uniform_set": "index_habit",
+      "hair_hex": "#d5dcf0",
+      "eye_hex": "#2fa67a",
+      "accessories": "银白齐腰直发 + 白色金边修女袍与金色安全别针"
+    },
+    "kongou_mitsuko": {
+      "name": "婚后光子",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.63,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#8d4935",
+      "eye_hex": "#567054",
+      "accessories": "高螺旋长卷发 + 大小姐折叠扇"
+    },
+    "sogiita_gunha": {
+      "name": "削板军霸",
+      "wave": 2,
+      "body_type": "adult_male",
+      "height_m": 1.76,
+      "uniform_set": "highschool_boy",
+      "hair_hex": "#2a2829",
+      "eye_hex": "#3d4652",
+      "accessories": "白头巾绕额 + 旭日图样红白短外套（披肩穿法）+ 木屐"
+    },
+    "yomikawa_aiho": {
+      "name": "黄泉川爱穗",
+      "wave": 2,
+      "body_type": "tall_woman",
+      "height_m": 1.74,
+      "uniform_set": "anti_skill_vest",
+      "hair_hex": "#3b2c2a",
+      "eye_hex": "#5a443e",
+      "accessories": "绿色运动外套外穿警备背心 + 黑框眼镜"
+    },
+    "konori_mii": {
+      "name": "固法美伟",
+      "wave": 2,
+      "body_type": "tall_woman",
+      "height_m": 1.66,
+      "uniform_set": "judgment_blazer",
+      "hair_hex": "#925243",
+      "eye_hex": "#6a4740",
+      "accessories": "红褐色斜马尾 + 红色椭圆眼镜 + 风纪臂章"
+    },
+    "tessou_tsuzuri": {
+      "name": "铁装缀里",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.62,
+      "uniform_set": "anti_skill_vest",
+      "hair_hex": "#584a40",
+      "eye_hex": "#607060",
+      "accessories": "方框黑眼镜 + 浅粉内衫外搭警备背心"
+    },
+    "tsukuyomi_komoe": {
+      "name": "月咏小萌",
+      "wave": 2,
+      "body_type": "petite_girl",
+      "height_m": 1.35,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#e8a5af",
+      "eye_hex": "#d16c7f",
+      "accessories": "粉色齐肩微卷短发 + 宽松白大褂 + 粉色条纹毛衣"
+    },
+    "hokaze_junko": {
+      "name": "帆风润子",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.64,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#c886a3",
+      "eye_hex": "#7f5b82",
+      "accessories": "紫粉色双纵卷长发 + 星形发卡"
+    },
+    "wannai_kinuho": {
+      "name": "湾内绢保",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.60,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#453732",
+      "eye_hex": "#574842",
+      "accessories": "单侧麻花长辫垂肩 + 红蝴蝶发绳"
+    },
+    "awatsuki_maaya": {
+      "name": "泡浮万彬",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.59,
+      "uniform_set": "tokiwadai_summer",
+      "hair_hex": "#9b7b56",
+      "eye_hex": "#5c7c66",
+      "accessories": "蓬松金茶色短卷发 + 白色发带"
+    },
+    "kinuhata_saiai": {
+      "name": "绢旗最爱",
+      "wave": 2,
+      "body_type": "petite_girl",
+      "height_m": 1.49,
+      "uniform_set": "item_casual",
+      "hair_hex": "#c9a675",
+      "eye_hex": "#5f7a58",
+      "accessories": "亚麻长发 + 米色大号贝雷帽 + 短披风外套"
+    },
+    "takitsubo_rikou": {
+      "name": "泷壶理后",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.55,
+      "uniform_set": "item_casual",
+      "hair_hex": "#533d38",
+      "eye_hex": "#5e4a44",
+      "accessories": "粉色超大运动卫衣（过袖）+ 灰色长百褶裙"
+    },
+    "frenda_seivelun": {
+      "name": "芙兰达·塞维伦",
+      "wave": 2,
+      "body_type": "school_girl",
+      "height_m": 1.56,
+      "uniform_set": "item_casual",
+      "hair_hex": "#e4c472",
+      "eye_hex": "#50a888",
+      "accessories": "白色贝雷帽黑蝴蝶结 + 橙蝴蝶结白连衣裙 + 白手套"
+    },
+    "hamazura_shiage": {
+      "name": "滨面仕上",
+      "wave": 2,
+      "body_type": "teen_boy",
+      "height_m": 1.71,
+      "uniform_set": "item_casual",
+      "hair_hex": "#30333a",
+      "eye_hex": "#525c68",
+      "accessories": "灰色印花帽衫 + 黑牛仔裤 + 运动鞋"
+    },
+    "last_order": {
+      "name": "最后之作",
+      "wave": 2,
+      "body_type": "petite_girl",
+      "height_m": 1.24,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#9a6c50",
+      "eye_hex": "#765134",
+      "accessories": "标志性长翘呆毛 + 蓝底白波点连衣裙 + 宽松白衬衫外披"
+    },
+    "kakine_teitoku": {
+      "name": "垣根帝督",
+      "wave": 2,
+      "body_type": "teen_boy",
+      "height_m": 1.74,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#c9a559",
+      "eye_hex": "#856a38",
+      "accessories": "金色刺猬碎发 + 白长风衣 + 黑衬衫"
+    },
+    "hanano_choubi": {
+      "name": "华野超美",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.57,
+      "uniform_set": "item_casual",
+      "hair_hex": "#2a303c",
+      "eye_hex": "#7ca648",
+      "accessories": "深蓝灰长直发 + 浅青绿针织马甲与白色发夹"
+    },
+    "measure_heart": {
+      "name": "心理定规",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.58,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#56443d",
+      "eye_hex": "#6a554c",
+      "accessories": "双侧发束红发圈 + 深色立领校服夹克与格子裙"
+    },
+    "yumiya_rakko": {
+      "name": "弓箭猎虎",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.60,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#45332b",
+      "eye_hex": "#784838",
+      "accessories": "深红褐色马尾 + 黑色战术瞄准风衣 + 折叠步枪包"
+    },
+    "yobou_banka": {
+      "name": "誉望万化",
+      "wave": 3,
+      "body_type": "teen_boy",
+      "height_m": 1.72,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#b09a72",
+      "eye_hex": "#6e6556",
+      "accessories": "中长凌乱金褐发 + 黑色连帽卫衣与墨镜/大衣"
+    },
+    "heaven_canceller": {
+      "name": "冥土追魂",
+      "wave": 3,
+      "body_type": "adult_male",
+      "height_m": 1.73,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#b8bfc8",
+      "eye_hex": "#58606a",
+      "accessories": "灰白中分短发 + 标志性青蛙脸神态 + 听诊器与白大褂"
+    },
+    "tsuchimikado_motoharu": {
+      "name": "土御门元春",
+      "wave": 3,
+      "body_type": "teen_boy",
+      "height_m": 1.74,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#d9b95b",
+      "eye_hex": "#444c58",
+      "accessories": "金发平头 + 黑色圆墨镜 + 夏威夷花衬衫外搭校服裤"
+    },
+    "musujime_awaki": {
+      "name": "结标淡希",
+      "wave": 3,
+      "body_type": "tall_woman",
+      "height_m": 1.66,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#925243",
+      "eye_hex": "#544743",
+      "accessories": "红褐色侧马尾 + 无袖黑高领 + 手电筒型坐标移动锚点包带"
+    },
+    "iizumi_rita": {
+      "name": "饭栖丽塔",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.56,
+      "uniform_set": "scavenger_casual",
+      "hair_hex": "#a83842",
+      "eye_hex": "#96343e",
+      "accessories": "白色医用口罩 + 深色披风/连帽校服夹克"
+    },
+    "seike_taroumaru": {
+      "name": "清ヶ太郎丸",
+      "wave": 3,
+      "body_type": "petite_girl",
+      "height_m": 1.44,
+      "uniform_set": "scavenger_casual",
+      "hair_hex": "#d8aa58",
+      "eye_hex": "#58805a",
+      "accessories": "亮金色波波头 + 头顶军用护目镜 + 宽松连帽斗篷"
+    },
+    "yakumaru_itsuki": {
+      "name": "药丸医月",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.61,
+      "uniform_set": "scavenger_casual",
+      "hair_hex": "#303340",
+      "eye_hex": "#6a5878",
+      "accessories": "防毒半面罩 + 药剂腰包 + 深蓝短发"
+    },
+    "sakuragi_naruha": {
+      "name": "作乐木鸣羽",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.58,
+      "uniform_set": "scavenger_casual",
+      "hair_hex": "#626a78",
+      "eye_hex": "#5a6878",
+      "accessories": "灰蓝短发 + 标志性条形纸人札符带"
+    },
+    "kihara_amata": {
+      "name": "木原数多",
+      "wave": 3,
+      "body_type": "adult_male",
+      "height_m": 1.84,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#ccb468",
+      "eye_hex": "#725e48",
+      "accessories": "左侧面颊黑色几何纹身 + 右耳机械耳麦 + 白/暗红色战术上衣"
+    },
+    "kihara_gensei": {
+      "name": "木原幻生",
+      "wave": 3,
+      "body_type": "adult_male",
+      "height_m": 1.72,
+      "uniform_set": "doctor_coat",
+      "hair_hex": "#9aa0a8",
+      "eye_hex": "#4a525c",
+      "accessories": "灰白后梳短发 + 额角旧疤 + 长实验白大褂"
+    },
+    "kouzaku_mitori": {
+      "name": "警策看取",
+      "wave": 3,
+      "body_type": "school_girl",
+      "height_m": 1.55,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#364654",
+      "eye_hex": "#48748a",
+      "accessories": "蓝色挑染斜马尾 + 黑红连帽夹克"
+    },
+    "professor_member": {
+      "name": "博士",
+      "wave": 3,
+      "body_type": "adult_male",
+      "height_m": 1.80,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#8c7a62",
+      "eye_hex": "#505050",
+      "accessories": "老式圆框护目镜 + 褐色长风衣"
+    },
+    "baba_yoshio": {
+      "name": "马场芳郎",
+      "wave": 3,
+      "body_type": "teen_boy",
+      "height_m": 1.65,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#3a3532",
+      "eye_hex": "#4c4642",
+      "accessories": "微胖身形滑块 + 眼镜 + 灰色格子连帽外套"
+    },
+    "saku_tatsuhiko": {
+      "name": "佐久辰彦",
+      "wave": 3,
+      "body_type": "adult_male",
+      "height_m": 1.82,
+      "uniform_set": "dark_side_coat",
+      "hair_hex": "#282b30",
+      "eye_hex": "#424a52",
+      "accessories": "板寸黑发 + 暗色高领外套与战术手袋"
+    }
+  }
+}

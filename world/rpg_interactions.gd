@@ -7,6 +7,7 @@ const TradePanel := preload("res://world/trade_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
 const People := preload("res://world/street_population.gd")
 const RefinedCast := preload("res://refined_cast.gd")
+const CastAvatarLoader := preload("res://world/cast_avatar_loader.gd")
 
 signal ambush_requested(character_id: String, opener: String)
 
@@ -58,11 +59,12 @@ func _spawn_catalog(district: int, people: Dictionary, default_schedule: String,
 		var tint := Color("b7e9ff") if schedule == "any" else default_tint
 		var figure: Node3D = null
 		if not bool(profile.get("reuse_actor", false)):
-			if id == "shiramine_shiori":
+			figure = CastAvatarLoader.instantiate_avatar(id, &"Idle")
+			if figure == null and id == "shiramine_shiori":
 				var cast := RefinedCast.new()
 				cast.captain = false
 				figure = cast
-			else:
+			elif figure == null:
 				var role := str(profile.get("role", CONTACT_ROLES.get(id, "student_female")))
 				figure = People.make_cast(role, &"Idle")
 			figure.position = at

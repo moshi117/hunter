@@ -91,6 +91,9 @@ func _run() -> void:
 		"res://district.gd",
 		"res://world/open_district_base.gd",
 		"res://game.gd",
+		"res://world/cast_avatar_loader.gd",
+		"res://character_viewer.gd",
+		"res://world/rpg_interactions.gd",
 	]:
 		var res := load(path)
 		_check(res != null, "failed to load " + path)
@@ -100,8 +103,32 @@ func _run() -> void:
 			if obj is Node:
 				(obj as Node).free()
 
+	# 6. VRM pipeline specs & CastAvatarLoader verification
+	var vrm_json: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://docs/VRM_CHARACTER_SPECS.json"))
+	_check(vrm_json is Dictionary and vrm_json.get("characters", {}) is Dictionary, "VRM_CHARACTER_SPECS.json parse failed")
+	if vrm_json is Dictionary:
+		var chars: Dictionary = vrm_json["characters"]
+		_check(chars.has("kuse_ritsu"), "missing kuse_ritsu in VRM_CHARACTER_SPECS.json")
+		for cid: String in all_chars:
+			_check(chars.has(cid), "missing character in VRM_CHARACTER_SPECS.json: " + cid)
+	var loader_script := load("res://world/cast_avatar_loader.gd") as GDScript
+	_check(loader_script != null, "cast_avatar_loader load failed")
+	if loader_script != null:
+		_check(loader_script.call("instantiate_avatar", "__nonexistent_id__") == null, "nonexistent avatar should return null")
+		var test_glb := OS.get_environment("HUNTER_TEST_VRM_GLB")
+		if not test_glb.is_empty():
+			var ext_scene: Node3D = loader_script.call("load_external_gltf_scene", test_glb)
+			_check(ext_scene != null, "load_external_gltf_scene failed on " + test_glb)
+			if ext_scene != null:
+				var anim_player := ext_scene.find_child("AnimationPlayer", true, false) as AnimationPlayer
+				_check(anim_player != null, "converted glb missing AnimationPlayer")
+				if anim_player != null:
+					for clip in [&"Idle", &"Walk", &"Talk", &"Punch1", &"Stagger"]:
+						_check(anim_player.has_animation(clip), "converted glb missing clip: " + String(clip))
+				ext_scene.free()
+
 	if failures.is_empty():
-		print("NEW_RPG_FEATURES PASS (5 suites)")
+		print("NEW_RPG_FEATURES PASS (6 suites)")
 		quit(0)
 	else:
 		for f in failures:

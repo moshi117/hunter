@@ -9,3 +9,6 @@ logs/
 tools/art/refs/
 # Local external custom BGM playlist (personal user audio files)
 custom_bgm/
+# Local VRoid/VRM source files and runtime hot-drop avatar folder
+art/vrm_source/
+custom_vrm/

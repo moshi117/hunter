@@ -2,6 +2,8 @@ extends Node3D
 
 const Character = preload("res://kuse_character.gd")
 const RefinedCast = preload("res://refined_cast.gd")
+const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
+const VRM_SPECS_PATH := "res://docs/VRM_CHARACTER_SPECS.json"
 const DISTRICT = "res://district.tscn"
 const MOTIONS := ["Idle", "Walk", "Run"]
 const TITLES := ["久世律", "久世律", "白峰栞", "黑崎"]
@@ -34,9 +36,31 @@ var pose := 0
 var angle := -0.23
 var distance := 2.45
 var framing := 0.95
+var cast_titles: Array[String] = []
+var cast_costumes: Array[String] = []
+var cast_statures: Array[float] = []
+var cast_vrm_ids: Array[String] = []
+
+func _build_model_catalog() -> void:
+	cast_titles.assign(TITLES)
+	cast_costumes.assign(COSTUMES)
+	cast_statures.assign(STATURES)
+	cast_vrm_ids = ["", "", "", ""]
+	var vrm_specs := {}
+	if FileAccess.file_exists(VRM_SPECS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VRM_SPECS_PATH))
+		if parsed is Dictionary:
+			vrm_specs = parsed.get("characters", {})
+	for cid in CastAvatarLoader.list_available_cast_ids():
+		var spec: Dictionary = vrm_specs.get(cid, {})
+		cast_titles.append(str(spec.get("name", cid)))
+		cast_costumes.append("VRM / VRoid 角色模组")
+		cast_statures.append(float(spec.get("height_m", 1.61)))
+		cast_vrm_ids.append(cid)
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_build_model_catalog()
 	_spawn_model(0)
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -68,7 +92,8 @@ func light(tilt: Vector3, hue: Color, energy: float) -> void:
 	add_child(source)
 
 func set_framing(close: bool) -> void:
-	framing = STATURES[model_index] * (0.885 if close else 0.51)
+	var h := cast_statures[model_index] if model_index < cast_statures.size() else 1.61
+	framing = h * (0.885 if close else 0.51)
 	distance = 0.52 if close else 2.22
 	place_camera()
 
@@ -88,15 +113,15 @@ func make_interface() -> void:
 	layer.add_child(ui)
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	caption("H U N T E R", Rect2(49, 56, 275, 32), 20, Color("a9cbbd"))
-	model_title = caption(TITLES[model_index], Rect2(48, 106, 318, 61), 44)
-	model_subtitle = caption(COSTUMES[model_index], Rect2(51, 190, 318, 32), 17, Color("c0d2c8"))
+	model_title = caption(cast_titles[model_index], Rect2(48, 106, 318, 61), 44)
+	model_subtitle = caption(cast_costumes[model_index], Rect2(51, 190, 318, 32), 17, Color("c0d2c8"))
 	model_picker = OptionButton.new()
 	model_picker.position = Vector2(50, 237)
 	model_picker.size = Vector2(285, 42)
 	model_picker.add_theme_font_override("font", font)
 	model_picker.get_popup().add_theme_font_override("font", font)
-	for index in COSTUMES.size():
-		model_picker.add_item(TITLES[index] + " · " + COSTUMES[index])
+	for index in cast_costumes.size():
+		model_picker.add_item(cast_titles[index] + " · " + cast_costumes[index])
 	model_picker.item_selected.connect(choose_model)
 	ui.add_child(model_picker)
 	status = caption("待机", Rect2(51, 299, 299, 27), 15, Color("b2c8bf"))
@@ -154,9 +179,12 @@ func _spawn_model(index: int) -> void:
 		hero.dark_outfit = index == 1
 		add_child(hero)
 		staff = hero.attach_staff()
-	else:
+	elif index < 4:
 		hero = RefinedCast.new()
 		hero.captain = index == 3
+		add_child(hero)
+	else:
+		hero = CastAvatarLoader.instantiate_avatar(cast_vrm_ids[index], &"Idle")
 		add_child(hero)
 	hero.position.x = 0.37
 	hero.rotation.y = angle
@@ -165,8 +193,8 @@ func choose_model(index: int) -> void:
 	var close := distance <= 1.2
 	_spawn_model(index)
 	set_framing(close)
-	model_title.text = TITLES[index]
-	model_subtitle.text = COSTUMES[index]
+	model_title.text = cast_titles[index]
+	model_subtitle.text = cast_costumes[index]
 	model_picker.select(index)
 	_fill_actions()
 	replay()
@@ -174,7 +202,7 @@ func choose_model(index: int) -> void:
 func select_pose(index: int) -> void:
 	pose = index
 	var clip: String = MOTIONS[index]
-	if not hero.animations.has_animation(clip):
+	if hero.animations == null or not hero.animations.has_animation(clip):
 		return
 	for i in range(action_picker.item_count):
 		if action_picker.get_item_metadata(i) == clip:
@@ -200,21 +228,26 @@ func _fill_actions() -> void:
 	for group in MoveBook.SPECIAL:
 		for entry in group.values():
 			labels[entry["clip"]] = entry["label"]
-	for id in labels:
-		if hero.animations.has_animation(id):
-			var slot := action_picker.item_count
-			action_picker.add_item(labels[id])
-			action_picker.set_item_metadata(slot, id)
+	if hero.animations != null:
+		for id in labels:
+			if hero.animations.has_animation(id):
+				var slot := action_picker.item_count
+				action_picker.add_item(labels[id])
+				action_picker.set_item_metadata(slot, id)
+	if action_picker.item_count == 0:
+		action_picker.add_item("默认呼吸待机")
+		action_picker.set_item_metadata(0, "")
 	action_picker.select(0)
 
 func replay() -> void:
 	var index := action_picker.selected
-	var clip: String = action_picker.get_item_metadata(index)
+	var clip: String = str(action_picker.get_item_metadata(index))
 	if is_instance_valid(staff):
 		staff.visible = clip.contains("Staff") or clip == "LowSweep"
-	hero.play_motion(clip, 1.0, 0.09)
-	hero.animations.play(clip)
-	hero.animations.seek(0.0, true)
+	if not clip.is_empty() and hero.animations != null:
+		hero.play_motion(clip, 1.0, 0.09)
+		hero.animations.play(clip)
+		hero.animations.seek(0.0, true)
 	status.text = action_picker.get_item_text(index)
 
 func toggle_framing() -> void:
@@ -237,7 +270,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed else Input.MOUSE_MODE_VISIBLE
 		elif event.pressed and event.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
 			distance = clampf(distance * (0.85 if event.button_index == MOUSE_BUTTON_WHEEL_UP else 1.18), 0.40, 3.0)
-			framing = STATURES[model_index] * lerpf(0.885, 0.51, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
+			var h := cast_statures[model_index] if model_index < cast_statures.size() else 1.61
+			framing = h * lerpf(0.885, 0.51, clampf((distance - 0.52) / 1.7, 0.0, 1.0))
 			place_camera()
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		angle += event.relative.x * 0.012
