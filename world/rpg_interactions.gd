@@ -172,8 +172,15 @@ func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) ->
 				focused_edit.release_focus()
 				return true
 			return false
-		if shortcut or event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			if is_instance_valid(panel) and panel.has_method("handle_cancel") and panel.handle_cancel():
+				return true
 			close()
+			return true
+		if shortcut:
+			if not (is_instance_valid(panel) and panel.has_method("has_sub_modal") and panel.has_sub_modal()):
+				close()
+			return true
 		return true
 	if shortcut and can_open:
 		open_bonds(player)

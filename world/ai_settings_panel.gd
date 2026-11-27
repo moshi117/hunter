@@ -20,6 +20,7 @@ static func open_in(parent: Control, on_close: Callable) -> Control:
 	return panel
 
 func _ready() -> void:
+	z_index = 40
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	if theme == null:
@@ -35,9 +36,18 @@ func _ready() -> void:
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	var card := UI.glass(self, Rect2(260, 128, 760, 464), true, 18)
+	var card := UI.glass(self, Rect2(0, 0, 760, 476), true, 18)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.porcelain_label(card, "大肥鱼 / OpenAI 兼容接口配置", Rect2(28, 20, 560, 38), 25)
+	card.anchor_left = 0.5
+	card.anchor_right = 0.5
+	card.anchor_top = 0.5
+	card.anchor_bottom = 0.5
+	card.offset_left = -380
+	card.offset_right = 380
+	card.offset_top = -238
+	card.offset_bottom = 238
+
+	UI.porcelain_label(card, "AI 对话接口配置（OpenAI 兼容）", Rect2(28, 20, 560, 38), 24)
 	UI.porcelain_label(card, "配置仅保存在本地 user://ai_api_config.json，不进入版本库", Rect2(28, 58, 560, 22), 13, UI.SOFT_INK)
 	UI.glass_button(card, "返回  Esc", Rect2(616, 24, 114, 34), close)
 
@@ -46,17 +56,19 @@ func _ready() -> void:
 	key_edit = _field(card, "API Key", str(cfg["api_key"]), 174.0, true)
 	model_edit = _field(card, "模型名称", str(cfg["model"]), 244.0, false)
 
-	var toggle_key := UI.glass_button(card, "显/隐", Rect2(648, 178, 82, 36), func() -> void:
+	var toggle_key := UI.glass_button(card, "显/隐", Rect2(648, 174, 84, 42), func() -> void:
 		key_edit.secret = not key_edit.secret
 	)
-	toggle_key.add_theme_font_size_override("font_size", 12)
+	toggle_key.add_theme_font_size_override("font_size", 13)
 
-	status_label = UI.porcelain_label(card, "默认兼容 DeepSeek 官方及各类 OpenAI /v1/chat/completions 中转接口。", Rect2(28, 314, 704, 46), 14, UI.SOFT_INK)
+	status_label = UI.porcelain_label(card, "默认兼容 DeepSeek 官方及各类 OpenAI /v1/chat/completions 中转接口。", Rect2(28, 308, 704, 68), 14, UI.SOFT_INK)
+	status_label.clip_text = false
 	status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	status_label.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
-	UI.glass_button(card, "保存配置", Rect2(28, 384, 190, 42), _save_now, true)
-	test_btn = UI.glass_button(card, "测试连接", Rect2(236, 384, 190, 42), _test_connection)
-	UI.glass_button(card, "关闭", Rect2(540, 384, 190, 42), close)
+	UI.glass_button(card, "保存配置", Rect2(28, 398, 184, 44), _save_now, true)
+	test_btn = UI.glass_button(card, "测试连接", Rect2(228, 398, 184, 44), _test_connection)
+	UI.glass_button(card, "关闭", Rect2(548, 398, 184, 44), close)
 
 	test_req = HTTPRequest.new()
 	test_req.timeout = 18.0
@@ -65,17 +77,27 @@ func _ready() -> void:
 	UI.pop_in(card)
 
 func _field(parent: Control, title: String, initial: String, y: float, secret_text: bool) -> LineEdit:
-	UI.porcelain_label(parent, title, Rect2(28, y + 6, 112, 30), 15)
+	UI.porcelain_label(parent, title, Rect2(28, y + 6, 110, 30), 15)
 	var edit := LineEdit.new()
-	edit.position = Vector2(146, y)
-	edit.size = Vector2(492, 42) if secret_text else Vector2(584, 42)
+	edit.position = Vector2(144, y)
+	edit.size = Vector2(494, 42) if secret_text else Vector2(588, 42)
 	edit.text = initial
 	edit.secret = secret_text
 	edit.placeholder_text = title
-	edit.add_theme_stylebox_override("normal", UI.style(Color("ffffffeb"), Color("9cc4c4"), 10, 1, 0.0))
-	edit.add_theme_stylebox_override("focus", UI.style(Color.WHITE, Color("4b9a87"), 10, 2, 0.0))
+	var normal_style := UI.style(Color("fffffffa"), Color("8fb8ba"), 10, 1, 0.0)
+	normal_style.content_margin_left = 12
+	normal_style.content_margin_right = 12
+	var focus_style := UI.style(Color.WHITE, Color("4b9a87"), 10, 2, 0.0)
+	focus_style.content_margin_left = 12
+	focus_style.content_margin_right = 12
+	edit.add_theme_stylebox_override("normal", normal_style)
+	edit.add_theme_stylebox_override("focus", focus_style)
+	edit.add_theme_font_size_override("font_size", 15)
 	edit.add_theme_color_override("font_color", UI.INK)
+	edit.add_theme_color_override("font_placeholder_color", Color("7b949d"))
 	edit.add_theme_color_override("caret_color", UI.INK)
+	edit.add_theme_color_override("selection_color", Color("7fe8cf66"))
+	edit.add_theme_color_override("font_selected_color", UI.INK)
 	parent.add_child(edit)
 	return edit
 

@@ -85,6 +85,7 @@ func _draw(focus_left: bool = false) -> void:
 			focused = option
 
 	var person := Bonds.person(selected)
+	var persona_info: Dictionary = AiChatClient.persona(selected)
 	var pic := UI.glass(body, Rect2(249, 87, 260, 467), false, 16)
 	_add_portrait(pic, person, selected)
 	if selected == contact:
@@ -93,17 +94,18 @@ func _draw(focus_left: bool = false) -> void:
 	else:
 		UI.glass_button(body, "AI 自由对话", Rect2(274, 507, 210, 33), _open_ai_chat, true)
 
-	var level := GameSession.bonds.level(selected)
 	var tiers: Array = Bonds.catalog_for(selected)["levels"]
 	var points: int = GameSession.bonds.points.get(selected, 0)
-	var faction := str(person.get("faction", ""))
+	var faction := str(person.get("faction", persona_info.get("faction", "")))
 	var heading := "%s   ·   %s" % [person["name"], faction] if not faction.is_empty() else str(person["name"])
-	UI.porcelain_label(body, heading, Rect2(537, 81, 520, 39), 26)
-	var rel_text := "%s   /   好感 %d" % [GameSession.bonds.relation_label(selected), points]
+	UI.porcelain_label(body, heading, Rect2(537, 78, 548, 38), 25)
+	var tier_label := _combat_tier_label(str(persona_info.get("combat_tier", "")))
+	var tier_suffix := ("  ·  " + tier_label) if not tier_label.is_empty() else ""
+	var rel_text := "%s   /   好感 %d%s" % [GameSession.bonds.relation_label(selected), points, tier_suffix]
 	var rel_color := Color("d45b5b") if points < 0 else UI.INK
-	UI.porcelain_label(body, rel_text, Rect2(538, 124, 495, 28), 16, rel_color)
+	UI.porcelain_label(body, rel_text, Rect2(538, 118, 548, 26), 15, rel_color)
 	var bar := ProgressBar.new()
-	bar.position = Vector2(539, 158)
+	bar.position = Vector2(539, 148)
 	bar.size = Vector2(546, 7)
 	bar.max_value = float(tiers.back()["min"])
 	bar.value = maxf(0.0, float(points))
@@ -111,32 +113,129 @@ func _draw(focus_left: bool = false) -> void:
 	bar.add_theme_stylebox_override("background", UI.style(Color("c1d5d7"), Color.TRANSPARENT, 5, 0, 0))
 	bar.add_theme_stylebox_override("fill", UI.style(Color("79c8aa"), Color.TRANSPARENT, 5, 0, 0))
 	body.add_child(bar)
+
+	var dossier_scroll := ScrollContainer.new()
+	dossier_scroll.position = Vector2(534, 162)
+	dossier_scroll.size = Vector2(558, 304 if selected == contact else 392)
+	dossier_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	body.add_child(dossier_scroll)
+
+	var dossier_box := VBoxContainer.new()
+	dossier_box.custom_minimum_size = Vector2(540, 0)
+	dossier_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	dossier_box.add_theme_constant_override("separation", 10)
+	dossier_scroll.add_child(dossier_box)
+
+	var bio_text := str(persona_info.get("persona", person.get("hint", "")))
+	if not bio_text.is_empty():
+		_add_dossier_section(dossier_box, "角色简介 · 人设", bio_text, UI.INK)
+
+	var speech_text := str(persona_info.get("speech_style", ""))
+	if not speech_text.is_empty():
+		_add_dossier_section(dossier_box, "性格与语风", speech_text, Color("2b6e68"))
+
 	var tags: Array[String] = []
-	for tag: String in person["likes"]:
+	for tag: String in person.get("likes", []):
 		tags.append(Trade.catalog()["tags"][tag])
-	UI.porcelain_label(body, "偏好线索   " + " · ".join(tags), Rect2(537, 188, 548, 22), 15)
-	var clue := UI.porcelain_label(body, person["hint"], Rect2(538, 215, 547, 42), 14, UI.SOFT_INK)
-	clue.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	UI.porcelain_label(body, "羁绊故事", Rect2(537, 267, 520, 22), 16)
+	var detail_likes: Array[String] = []
+	for lk in persona_info.get("likes", []):
+		detail_likes.append(str(lk))
+	var like_lines: PackedStringArray = PackedStringArray()
+	if not detail_likes.is_empty():
+		like_lines.append("日常喜好：" + " · ".join(detail_likes))
+	if not tags.is_empty():
+		like_lines.append("赠礼加成：" + " · ".join(tags))
+	var hint_line := str(person.get("hint", ""))
+	if not hint_line.is_empty():
+		like_lines.append(hint_line)
+	if not like_lines.is_empty():
+		_add_dossier_section(dossier_box, "喜好与偏好线索", "\n".join(like_lines), UI.INK)
+
+	var triggers: Array[String] = []
+	for trig in persona_info.get("anger_triggers", []):
+		triggers.append(str(trig))
+	if not triggers.is_empty():
+		_add_dossier_section(dossier_box, "忌讳 / 雷点", " · ".join(triggers), Color("a84444"))
+
+	if selected != contact:
+		var district := Registry.get_district(int(person["district"]))
+		var default_hint := "第 %d 日可在%s见面" % [person["day"], district["short"]] if not GameSession.bonds.contact_available(selected, day) else "前往%s见面，可以当面交谈与送礼。" % district["short"]
+		var loc_hint := str(person.get("location_hint", ""))
+		var full_loc := ("%s · %s" % [district["short"], loc_hint]) if not loc_hint.is_empty() else default_hint
+		_add_dossier_section(dossier_box, "常驻地点", full_loc, Color("2b6e68"))
+
+	var story_header := Label.new()
+	story_header.text = "羁绊故事"
+	story_header.add_theme_font_size_override("font_size", 16)
+	story_header.add_theme_color_override("font_color", UI.INK)
+	dossier_box.add_child(story_header)
+
+	var story_grid := GridContainer.new()
+	story_grid.columns = 2
+	story_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	story_grid.add_theme_constant_override("h_separation", 12)
+	story_grid.add_theme_constant_override("v_separation", 8)
+	dossier_box.add_child(story_grid)
 	for i in range(tiers.size()):
 		var entry := GameSession.bonds.story_entry(selected, i + 1, day)
 		var title := "Lv.%d  %s" % [i + 1, entry.get("title", tiers[i]["name"])]
-		var story := UI.glass_button(body, title, Rect2(538 + (i % 2) * 280, 295 + floorf(i / 2.0) * 43, 267, 35), _open_story.bind(i + 1, false))
-		story.disabled = entry.is_empty()
+		var story_btn := UI.glass_button(story_grid, title, Rect2(0, 0, 260, 36), _open_story.bind(i + 1, false))
+		story_btn.custom_minimum_size = Vector2(260, 36)
+		story_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		story_btn.disabled = entry.is_empty()
+
 	if selected == contact:
 		_gift_controls()
-	else:
-		var district := Registry.get_district(int(person["district"]))
-		var default_hint := "第 %d 日可在%s见面" % [person["day"], district["short"]] if not GameSession.bonds.contact_available(selected, day) else "前往%s见面，可以当面交谈与送礼。" % district["short"]
-		var hint := str(person.get("location_hint", ""))
-		if not hint.is_empty():
-			hint = "%s · %s" % [district["short"], hint]
-		else:
-			hint = default_hint
-		UI.porcelain_label(body, hint, Rect2(537, 419, 548, 28), 14, UI.SOFT_INK)
 	if focus_left and is_instance_valid(focused):
 		focused.grab_focus()
 		scroll.ensure_control_visible.call_deferred(focused)
+
+static func _combat_tier_label(tier: String) -> String:
+	match tier:
+		"civilian":
+			return "学园日常"
+		"enforcer":
+			return "秩序协勤"
+		"esper_sanction":
+			return "高危能力者"
+		"underworld_assassin":
+			return "夜间高危"
+	return ""
+
+func _add_dossier_section(parent: VBoxContainer, title: String, content: String, title_color: Color) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.add_theme_stylebox_override("panel", UI.style(Color("f7fbfceb"), Color("cde2e0"), 11, 1, 0.0))
+	parent.add_child(card)
+
+	var margin := MarginContainer.new()
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	card.add_child(margin)
+
+	var col := VBoxContainer.new()
+	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	col.add_theme_constant_override("separation", 4)
+	margin.add_child(col)
+
+	var cap := Label.new()
+	cap.text = title
+	cap.add_theme_font_size_override("font_size", 14)
+	cap.add_theme_color_override("font_color", title_color)
+	col.add_child(cap)
+
+	var txt := Label.new()
+	txt.text = content
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.clip_text = false
+	txt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	txt.add_theme_font_size_override("font_size", 13)
+	txt.add_theme_color_override("font_color", UI.SOFT_INK)
+	col.add_child(txt)
 
 func _switch_tab(tab_name: String) -> void:
 	if active_tab == tab_name:
@@ -186,9 +285,9 @@ func _portrait_rect(parent: Control, area: Rect2) -> TextureRect:
 	return pic
 
 func _gift_controls() -> void:
-	UI.porcelain_label(body, "当面赠礼", Rect2(538, 399, 540, 26), 16)
+	UI.porcelain_label(body, "当面赠礼", Rect2(538, 474, 540, 24), 16)
 	var picker := OptionButton.new()
-	picker.position = Vector2(538, 432)
+	picker.position = Vector2(538, 504)
 	picker.size = Vector2(410, 41)
 	picker.add_theme_stylebox_override("normal", UI.style(UI.PORCELAIN, UI.GLASS_EDGE))
 	picker.add_theme_color_override("font_color", UI.INK)
@@ -201,7 +300,7 @@ func _gift_controls() -> void:
 		picker.add_item("背包里还没有礼物")
 		picker.disabled = true
 	picker.select(0)
-	var gift := UI.glass_button(body, "送出", Rect2(960, 433, 125, 40), func() -> void:
+	var gift := UI.glass_button(body, "送出", Rect2(960, 504, 125, 41), func() -> void:
 		var id: String = picker.get_selected_metadata()
 		if GameSession.give_bond_gift(selected, id):
 			gift_reaction = true
@@ -264,11 +363,33 @@ func _exit_tree() -> void:
 func _open_ai_settings() -> void:
 	if is_instance_valid(ai_modal):
 		return
-	ai_modal = AiSettingsPanel.open_in(self, func() -> void:
+	var host: Control = get_parent() as Control
+	if not is_instance_valid(host):
+		host = self
+	ai_modal = AiSettingsPanel.open_in(host, func() -> void:
 		ai_modal = null
 		if is_instance_valid(chat_status):
-			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击右上角「AI 接口」填入 API Key。"
+			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击右上角「接口设置」填入 API Key。"
 	)
+
+func has_sub_modal() -> bool:
+	return is_instance_valid(ai_modal) or is_instance_valid(chat_box) or is_instance_valid(reader)
+
+func handle_cancel() -> bool:
+	if is_instance_valid(ai_modal):
+		ai_modal.close()
+		ai_modal = null
+		return true
+	if is_instance_valid(chat_box):
+		_close_ai_chat()
+		return true
+	if is_instance_valid(reader):
+		remove_child(reader)
+		reader.queue_free()
+		reader = null
+		_draw(true)
+		return true
+	return false
 
 func _open_ai_chat() -> void:
 	if is_instance_valid(chat_box):
