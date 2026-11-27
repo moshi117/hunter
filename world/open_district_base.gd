@@ -407,6 +407,10 @@ func _make_interface() -> void:
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(panels)
 
+	UI.glass_button(panels, "百科 B", Rect2(998, 24, 80, 32), func() -> void:
+		if is_instance_valid(hub) and not combat_active and not hub.is_modal_open():
+			hub.rpg.open_bonds(puppet)
+	)
 	UI.glass_button(panels, "地图 M", Rect2(1086, 24, 80, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active:
 			hub.open_map(puppet)
@@ -415,8 +419,8 @@ func _make_interface() -> void:
 		open_district_menu()
 	)
 
-	footer_plate = UI.glass(panels, Rect2(26, 658, 650, 32), false, 16)
-	footer_hint = UI.label(footer_plate, "", Rect2(13, 0, 624, 32), 12)
+	footer_plate = UI.glass(panels, Rect2(26, 658, 690, 32), false, 16)
+	footer_hint = UI.label(footer_plate, "", Rect2(13, 0, 664, 32), 12)
 	prompt_panel = UI.interaction_prompt(panels)
 	prompt_label = UI.porcelain_label(prompt_panel, "", Rect2(13, 0, 414, 42), 15)
 	prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -442,7 +446,7 @@ func refresh_hints() -> void:
 			ic.get_style_hint(),
 		]
 	else:
-		footer_hint.text = "%s 移动　%s 奔跑 / 空中爆发　%s 跳跃　%s 地图/电车　右键转镜头　%s 菜单" % [
+		footer_hint.text = "%s 移动　%s 奔跑 / 空中爆发　%s 跳跃　B 百科　%s 地图/电车　右键转镜头　%s 菜单" % [
 			ic.get_move_hint(),
 			ic.get_action_hint("dash", "", true),
 			ic.get_action_hint("jump", "", true),
@@ -723,7 +727,7 @@ func open_district_menu() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
-	var card := UI.panel(menu_layer, Rect2(420, 128, 440, 464))
+	var card := UI.panel(menu_layer, Rect2(420, 100, 440, 520))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.label(card, "开放学区菜单", Rect2(28, 22, 384, 42), 28)
 	var resume_btn := UI.button(card, "继续探索", Rect2(28, 82, 384, 46), close_district_menu, true)
@@ -734,21 +738,26 @@ func open_district_menu() -> void:
 					resume_btn.grab_focus()
 			)
 	)
-	var map_btn := UI.button(card, "地图与跨区电车 (M)", Rect2(28, 198, 384, 46), func() -> void:
+	var encyc_m := UI.button(card, "学园人物百科 (B)", Rect2(28, 198, 384, 46), func() -> void:
+		close_district_menu()
+		if is_instance_valid(hub) and not combat_active:
+			hub.rpg.open_bonds(puppet)
+	)
+	var map_btn := UI.button(card, "地图与跨区电车 (M)", Rect2(28, 256, 384, 46), func() -> void:
 		close_district_menu()
 		if is_instance_valid(hub) and not combat_active:
 			hub.open_map(puppet)
 	)
-	var model_m := UI.button(card, "角色图鉴", Rect2(28, 256, 384, 46), func() -> void:
+	var model_m := UI.button(card, "角色图鉴", Rect2(28, 314, 384, 46), func() -> void:
 		close_district_menu()
 		GameSession.open_model_viewer(scene_file_path)
 	)
-	var sys_m := UI.button(card, "系统设置", Rect2(28, 314, 384, 46), open_settings_sub_menu)
-	var main_m := UI.button(card, "返回主菜单", Rect2(28, 372, 384, 46), func() -> void:
+	var sys_m := UI.button(card, "系统设置", Rect2(28, 372, 384, 46), open_settings_sub_menu)
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 430, 384, 46), func() -> void:
 		close_district_menu()
 		GameSession.change(GameSession.SHELL)
 	)
-	var items := [resume_btn, save_m, map_btn, model_m, sys_m, main_m]
+	var items := [resume_btn, save_m, encyc_m, map_btn, model_m, sys_m, main_m]
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])

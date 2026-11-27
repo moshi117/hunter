@@ -252,6 +252,44 @@ func _run() -> void:
 			cafe.queue_free()
 			await process_frame
 
+		# 9. Decoupled face-to-face ContactDialogue (E) vs standalone Encyclopedia (B / BondPanel)
+		var contact_dlg_script := load("res://world/contact_dialogue.gd") as GDScript
+		_check(contact_dlg_script != null, "failed to load world/contact_dialogue.gd")
+		var d7_packed := load("res://district.tscn") as PackedScene
+		_check(d7_packed != null, "failed to load district.tscn")
+		if d7_packed != null:
+			var d7 := d7_packed.instantiate()
+			root.add_child(d7)
+			d7.override_control = true
+			for _i in range(4):
+				await physics_frame
+			d7.puppet.position = Vector3(7.6, 0.05, -11.6)
+			d7.interact()
+			_check(d7.hub.rpg.is_open(), "E near Misaka should open rpg interaction")
+			_check(is_instance_valid(d7.hub.rpg.contact_dialogue), "E near Misaka should open ContactDialogue, not null")
+			_check(not is_instance_valid(d7.hub.rpg.panel), "E near Misaka must NOT open encyclopedia BondPanel")
+			if is_instance_valid(d7.hub.rpg.contact_dialogue):
+				var cdlg: Control = d7.hub.rpg.contact_dialogue
+				cdlg._set_mode("gift")
+				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
+				cdlg._set_mode("ai_chat")
+				_check(cdlg.mode == "ai_chat", "ContactDialogue ai_chat mode failed")
+				cdlg._set_mode("episodes")
+				_check(cdlg.mode == "episodes", "ContactDialogue episodes mode failed")
+				cdlg._set_mode("hub")
+				_check(cdlg.mode == "hub", "ContactDialogue hub mode failed")
+				cdlg.close()
+			await process_frame
+			_check(not d7.hub.rpg.is_open(), "ContactDialogue.close should close cleanly")
+			var key_b := InputEventKey.new()
+			key_b.physical_keycode = KEY_B
+			key_b.pressed = true
+			d7._unhandled_input(key_b)
+			_check(d7.hub.rpg.is_open() and is_instance_valid(d7.hub.rpg.panel) and not is_instance_valid(d7.hub.rpg.contact_dialogue), "B shortcut should open standalone encyclopedia BondPanel")
+			d7.hub.rpg.close()
+			d7.queue_free()
+			await process_frame
+
 		gs.trade.restore(prev_trade_snap)
 		gs.bonds.restore(prev_bonds_snap)
 		gs.exploration_points = prev_points
@@ -262,7 +300,7 @@ func _run() -> void:
 		gs.save_manager.reset_save_path()
 
 	if failures.is_empty():
-		print("NEW_RPG_FEATURES PASS (8 suites)")
+		print("NEW_RPG_FEATURES PASS (9 suites)")
 		quit(0)
 	else:
 		for f in failures:

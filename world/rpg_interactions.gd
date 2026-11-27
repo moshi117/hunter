@@ -5,6 +5,7 @@ const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const TradePanel := preload("res://world/trade_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
+const ContactDialogue := preload("res://world/contact_dialogue.gd")
 const People := preload("res://world/street_population.gd")
 const RefinedCast := preload("res://refined_cast.gd")
 const CastAvatarLoader := preload("res://world/cast_avatar_loader.gd")
@@ -31,6 +32,7 @@ var active_time_slot := "day"
 var contacts: Array[Dictionary] = []
 var pins: Array[Dictionary] = []
 var panel: Panel
+var contact_dialogue: Control
 
 func setup(district: int, hud_root: Control) -> void:
 	district_id = district
@@ -157,13 +159,15 @@ func interact(player: CharacterBody3D, time_id: String, weather_id: String) -> b
 	var id := nearby_contact(at)
 	if id.is_empty():
 		return false
-	open_bonds(player, id)
+	open_contact_dialogue(player, id)
 	return true
 
 func is_open() -> bool:
-	return is_instance_valid(layer)
+	return is_instance_valid(layer) or is_instance_valid(contact_dialogue)
 
 func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) -> bool:
+	if is_instance_valid(contact_dialogue):
+		return contact_dialogue.handle_input(event)
 	var shortcut: bool = event is InputEventKey and event.physical_keycode == KEY_B and event.pressed and not event.echo
 	if is_open():
 		var focused_edit := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
@@ -186,6 +190,30 @@ func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) ->
 		open_bonds(player)
 		return true
 	return false
+
+func open_contact_dialogue(player: CharacterBody3D, id: String) -> void:
+	if is_open():
+		return
+	for entry in contacts:
+		if str(entry.get("id", "")) == id:
+			var fig: Node3D = entry.get("figure")
+			if is_instance_valid(fig):
+				var facing := player.global_position - fig.global_position
+				if Vector2(facing.x, facing.z).length_squared() > 0.04:
+					fig.rotation.y = atan2(facing.x, facing.z)
+			break
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	var dlg := ContactDialogue.new()
+	contact_dialogue = dlg
+	dlg.closed.connect(_on_contact_dialogue_closed)
+	dlg.ambush_requested.connect(func(char_id: String, opener: String) -> void:
+		close()
+		ambush_requested.emit(char_id, opener)
+	)
+	dlg.setup(hud, id, close)
+
+func _on_contact_dialogue_closed() -> void:
+	contact_dialogue = null
 
 func open_bonds(player: CharacterBody3D, id: String = "") -> void:
 	if is_open():
@@ -218,6 +246,10 @@ func _mount(page: Panel, area: Rect2) -> void:
 	UI.pop_in(page)
 
 func close() -> void:
+	if is_instance_valid(contact_dialogue):
+		var dlg := contact_dialogue
+		contact_dialogue = null
+		dlg.close()
 	if is_open():
 		layer.hide()
 		layer.queue_free()

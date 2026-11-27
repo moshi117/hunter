@@ -1,0 +1,565 @@
+extends Control
+
+const UI := preload("res://interface.gd")
+const Stage := preload("res://dialogue_stage.gd")
+const Art := preload("res://art_library.gd")
+const Bonds := preload("res://world/bond_manager.gd")
+const Trade := preload("res://world/trade_manager.gd")
+const Registry := preload("res://world/world_registry.gd")
+const AiConfig := preload("res://world/ai_config.gd")
+const AiChatClient := preload("res://world/ai_chat_client.gd")
+const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
+
+signal closed
+signal ambush_requested(character_id: String, opener: String)
+
+var char_id := ""
+var mode := "hub"
+var reaction_line := ""
+var confirm_break := false
+var close_cb: Callable
+
+var stage: Stage
+var card: Panel
+var header_box: Control
+var content_box: Control
+var ai_modal: Control
+
+var story_lines: Array = []
+var story_index := 0
+var story_daily := false
+var story_speaker: Label
+var story_text: Label
+var story_next_btn: Button
+
+var chat_client: Node
+var chat_log: RichTextLabel
+var chat_status: Label
+var chat_input: LineEdit
+var chat_send_btn: Button
+var chat_emotion := "neutral"
+
+func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -> void:
+	char_id = p_char_id
+	close_cb = p_close_cb
+	parent.add_child(self)
+	if parent is Control and (parent as Control).theme != null:
+		theme = (parent as Control).theme
+	else:
+		var body_font := SystemFont.new()
+		body_font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
+		var fallback := Theme.new()
+		fallback.default_font = body_font
+		theme = fallback
+	z_index = 12
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+
+	stage = Stage.new()
+	var backdrop: Texture2D = null if GameSession.display_settings.live_dialogue else Art.get_scene_backdrop("city")
+	stage.setup(self, backdrop)
+	_show_idle_portraits()
+
+	card = UI.glass(self, Rect2(148, 446, 984, 242), true, 18)
+	card.z_index = 1
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	card.add_theme_stylebox_override("panel", UI.style(Color("eef7f5f4"), UI.GLASS_EDGE, 18, 1, 0.14))
+
+	header_box = Control.new()
+	header_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	header_box.size = Vector2(984, 50)
+	card.add_child(header_box)
+
+	content_box = Control.new()
+	content_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_box.position = Vector2(0, 50)
+	content_box.size = Vector2(984, 192)
+	card.add_child(content_box)
+
+	_rebuild_header()
+	_set_mode("hub")
+
+func _exit_tree() -> void:
+	if is_instance_valid(chat_client):
+		chat_client.cancel()
+
+func _person() -> Dictionary:
+	return Bonds.person(char_id)
+
+func _default_emotion() -> String:
+	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
+	if pts <= -20:
+		return "angry"
+	if pts >= 32:
+		return "smile"
+	return "neutral"
+
+func _show_idle_portraits(npc_emotion: String = "") -> void:
+	if not is_instance_valid(stage):
+		return
+	var person := _person()
+	var cname := str(person.get("name", char_id))
+	var emo := npc_emotion if not npc_emotion.is_empty() else _default_emotion()
+	var player_tex := Art.get_portrait_for_line("久世律", "", Bonds.is_night_contact(char_id), "", "", "kuse_ritsu", "neutral")
+	var npc_tex := Art.get_portrait_for_line(cname, "", Bonds.is_night_contact(char_id), "", "", char_id, emo, str(person.get("portrait", "")))
+	stage.present(0, player_tex, 0.78)
+	stage.show_speaker(cname, npc_tex, emo, char_id, 1)
+
+func _clear_children(container: Node) -> void:
+	if not is_instance_valid(container):
+		return
+	for ch in container.get_children():
+		container.remove_child(ch)
+		ch.queue_free()
+
+func _rebuild_header() -> void:
+	_clear_children(header_box)
+	var person := _person()
+	var cname := str(person.get("name", char_id))
+	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
+	var rel_prof := Bonds.relation_profile(char_id)
+	var faction_info := Bonds.faction_of(char_id)
+
+	var epithet := str(rel_prof.get("title", ""))
+	var title_text := "%s  ·  %s" % [cname, epithet] if not epithet.is_empty() else cname
+	UI.porcelain_label(header_box, title_text, Rect2(26, 12, 310, 32), 20)
+
+	var badge_bg := Color("d6f5e8f0") if pts >= 32 else (Color("f8d9d9f0") if pts <= -20 else Color("dfecefEE"))
+	var badge_ink := Color("1f7559") if pts >= 32 else (Color("a83232") if pts <= -20 else UI.INK)
+	UI.pill(header_box, GameSession.bonds.relation_label(char_id), Rect2(344, 14, 184, 26), badge_bg, badge_ink)
+
+	var fname := str(faction_info.get("name", person.get("faction", "")))
+	var f_lbl := UI.porcelain_label(header_box, fname, Rect2(540, 14, 290, 26), 13, UI.SOFT_INK)
+	f_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+
+	UI.glass_button(header_box, "结束交谈  Esc", Rect2(844, 12, 114, 32), close)
+
+func _greeting_text() -> String:
+	if not reaction_line.is_empty():
+		return reaction_line
+	var person := _person()
+	var cname := str(person.get("name", char_id))
+	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
+	if pts <= -20:
+		return "%s正冷眼打量着你。此刻双方气氛紧张，适合先递交赔礼缓和关系，或保持距离。" % cname
+	if pts >= 32:
+		return "%s看到你走近，神情自然缓和下来。「正好有空，有什么想聊的，还是打算边走边说？」" % cname
+	var hint := str(person.get("hint", "")).strip_edges()
+	if not hint.is_empty():
+		return "与%s面对面站定在街边。%s" % [cname, hint]
+	return "与%s打了个照面，可以日常交谈、自由对话或送出一份合适的小礼物。" % cname
+
+func _set_mode(next_mode: String) -> void:
+	mode = next_mode
+	_clear_children(content_box)
+	chat_log = null
+	chat_status = null
+	chat_input = null
+	chat_send_btn = null
+	story_speaker = null
+	story_text = null
+	story_next_btn = null
+
+	match mode:
+		"hub":
+			_build_hub()
+		"story":
+			_render_story_ui()
+		"ai_chat":
+			_build_ai_chat()
+		"gift":
+			_build_gift()
+		"episodes":
+			_build_episodes()
+
+func _build_hub() -> void:
+	var msg := UI.porcelain_label(content_box, _greeting_text(), Rect2(26, 6, 932, 98), 18, UI.INK)
+	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	msg.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	var talk_btn := UI.glass_button(content_box, "日常交谈", Rect2(26, 134, 146, 40), _start_story.bind(1, true), true)
+	UI.glass_button(content_box, "AI 自由对话", Rect2(184, 134, 152, 40), func() -> void:
+		confirm_break = false
+		_set_mode("ai_chat")
+	)
+	UI.glass_button(content_box, "赠送礼物", Rect2(348, 134, 132, 40), func() -> void:
+		confirm_break = false
+		_set_mode("gift")
+	)
+	UI.glass_button(content_box, "羁绊剧情", Rect2(492, 134, 132, 40), func() -> void:
+		confirm_break = false
+		_set_mode("episodes")
+	)
+
+	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
+	if pts <= -20:
+		var peace_btn := UI.glass_button(content_box, "递交赔礼和解 (¥200)", Rect2(636, 134, 200, 40), func() -> void:
+			var res: Dictionary = GameSession.broker_peace(char_id, 200)
+			reaction_line = str(res.get("message", ""))
+			_rebuild_header()
+			_show_idle_portraits()
+			_set_mode("hub")
+		)
+		peace_btn.disabled = GameSession.trade.credits < 200
+	elif confirm_break:
+		UI.glass_button(content_box, "确认决裂", Rect2(636, 134, 114, 40), func() -> void:
+			confirm_break = false
+			var res: Dictionary = GameSession.declare_estrangement(char_id)
+			reaction_line = str(res.get("message", ""))
+			_rebuild_header()
+			_show_idle_portraits("angry")
+			_set_mode("hub")
+		)
+		UI.glass_button(content_box, "取消", Rect2(760, 134, 80, 40), func() -> void:
+			confirm_break = false
+			_set_mode("hub")
+		)
+	else:
+		UI.glass_button(content_box, "决裂", Rect2(636, 134, 96, 40), func() -> void:
+			confirm_break = true
+			_set_mode("hub")
+		)
+
+	talk_btn.grab_focus()
+
+func _start_story(tier: int, is_daily: bool) -> void:
+	var entry := GameSession.bonds.story_entry(char_id, tier, GameSession.public_story_day(), true)
+	if entry.is_empty():
+		reaction_line = "这一段交谈目前尚未解锁。"
+		_set_mode("hub")
+		return
+	story_lines = entry.get("lines", [])
+	if story_lines.is_empty():
+		_set_mode("hub")
+		return
+	story_index = 0
+	story_daily = is_daily
+	_set_mode("story")
+
+func _render_story_ui() -> void:
+	story_speaker = UI.porcelain_label(content_box, "", Rect2(26, 2, 520, 26), 16, UI.SOFT_INK)
+	story_text = UI.porcelain_label(content_box, "", Rect2(26, 32, 932, 88), 19, UI.INK)
+	story_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	story_text.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	UI.glass_button(content_box, "返回", Rect2(692, 134, 114, 40), func() -> void:
+		_show_idle_portraits()
+		_set_mode("hub")
+	)
+	story_next_btn = UI.glass_button(content_box, "", Rect2(818, 134, 140, 40), _next_story_line, true)
+	_render_story_line()
+	story_next_btn.grab_focus()
+
+func _render_story_line() -> void:
+	var line: Dictionary = story_lines[story_index]
+	var speaker := str(line.get("speaker", ""))
+	var text := str(line.get("text", ""))
+	var cid := str(line.get("character_id", ""))
+	var emo := Art.line_emotion(line)
+	story_speaker.text = speaker
+	story_text.text = text
+
+	var fallback_file := str(_person().get("portrait", "")) if cid == char_id else ""
+	var texture := Art.portrait_for_entry(line, "", fallback_file)
+	var side := 0 if cid == "kuse_ritsu" or speaker == "久世律" else 1
+	stage.show_speaker(speaker, texture, emo, cid, side)
+	story_next_btn.text = "完成" if story_index + 1 >= story_lines.size() else "继续  E"
+
+func _next_story_line() -> void:
+	story_index += 1
+	if story_index < story_lines.size():
+		_render_story_line()
+		return
+	if story_daily:
+		if Bonds.is_night_contact(char_id):
+			GameSession.record_classified_conversation(story_lines, GameSession.public_story_day())
+		else:
+			GameSession.record_public_conversation(story_lines, GameSession.public_story_day())
+	reaction_line = "和%s聊完刚才的话题。" % str(_person().get("name", char_id))
+	_rebuild_header()
+	_show_idle_portraits()
+	_set_mode("hub")
+
+func _build_gift() -> void:
+	var person := _person()
+	var cname := str(person.get("name", char_id))
+	var hint := str(person.get("hint", "挑选一件随身物品送给对方。"))
+	var hint_lbl := UI.porcelain_label(content_box, "偏好线索：%s" % hint, Rect2(26, 4, 932, 56), 16, UI.INK)
+	hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+
+	var status_lbl := UI.porcelain_label(content_box, "", Rect2(26, 70, 932, 28), 14, Color("2d8f6f"))
+
+	var picker := OptionButton.new()
+	picker.position = Vector2(26, 132)
+	picker.size = Vector2(560, 42)
+	picker.add_theme_font_size_override("font_size", 14)
+	for item_id: String in GameSession.trade.inventory:
+		var gain := GameSession.bonds.gift_value(char_id, item_id)
+		picker.add_item("%s  ×%d  ·  好感 +%d" % [Trade.item(item_id)["name"], GameSession.trade.quantity(item_id), gain])
+		picker.set_item_metadata(picker.item_count - 1, item_id)
+	content_box.add_child(picker)
+	if picker.item_count == 0:
+		picker.add_item("背包里还没有可赠送的商品")
+		picker.disabled = true
+	picker.select(0)
+
+	var send_btn := UI.glass_button(content_box, "送出礼物", Rect2(602, 132, 136, 42), func() -> void:
+		var item_id := str(picker.get_selected_metadata())
+		if GameSession.give_bond_gift(char_id, item_id):
+			var liked := GameSession.bonds.gift_value(char_id, item_id) >= int(Bonds.catalog_for(char_id)["gains"]["favorite"])
+			reaction_line = "%s收下了%s，神情明显愉快了许多。" % [cname, Trade.item(item_id)["name"]]
+			_rebuild_header()
+			_show_idle_portraits("laugh" if liked else "smile")
+			_set_mode("gift")
+		else:
+			status_lbl.text = "当前无法送出这件礼物。"
+	, true)
+	send_btn.disabled = picker.disabled or int(GameSession.bonds.points.get(char_id, 0)) >= Bonds.MAX_POINTS
+	UI.glass_button(content_box, "返回", Rect2(848, 132, 110, 42), func() -> void:
+		_show_idle_portraits()
+		_set_mode("hub")
+	)
+
+func _build_episodes() -> void:
+	var person := _person()
+	var tiers: Array = Bonds.catalog_for(char_id)["levels"]
+	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
+	var day: int = GameSession.public_story_day()
+
+	UI.porcelain_label(content_box, "选择要查看的羁绊剧情（当前好感 %+d）：" % pts, Rect2(26, 6, 700, 28), 15, UI.SOFT_INK)
+	var first_enabled: Button = null
+	for i in range(tiers.size()):
+		var tier_min := int(tiers[i]["min"])
+		var tier_name := str(tiers[i]["name"])
+		var entry := GameSession.bonds.story_entry(char_id, i + 1, day, true)
+		var label_txt := "Lv.%d %s" % [i + 1, tier_name]
+		if not entry.is_empty():
+			label_txt += "\n" + str(entry.get("title", ""))
+		elif pts < tier_min:
+			label_txt += "\n(好感 ≥ %d 解锁)" % tier_min
+		else:
+			label_txt += "\n(后续日程解锁)"
+		var btn := UI.glass_button(content_box, label_txt, Rect2(26 + i * 234, 44, 222, 66), _start_story.bind(i + 1, i == 0), i == 0)
+		btn.disabled = entry.is_empty()
+		if not btn.disabled and first_enabled == null:
+			first_enabled = btn
+
+	var back_btn := UI.glass_button(content_box, "返回", Rect2(848, 134, 110, 40), func() -> void:
+		_set_mode("hub")
+	)
+	if is_instance_valid(first_enabled):
+		first_enabled.grab_focus()
+	else:
+		back_btn.grab_focus()
+
+func _build_ai_chat() -> void:
+	if not is_instance_valid(chat_client):
+		chat_client = AiChatClient.new()
+		chat_client.replied.connect(_on_ai_replied)
+		chat_client.failed.connect(_on_ai_failed)
+		add_child(chat_client)
+
+	var cname := str(_person().get("name", char_id))
+	var log_frame := UI.glass(content_box, Rect2(26, 2, 932, 102), false, 12)
+	chat_log = RichTextLabel.new()
+	chat_log.bbcode_enabled = true
+	chat_log.scroll_following = true
+	chat_log.selection_enabled = true
+	chat_log.position = Vector2(12, 6)
+	chat_log.size = Vector2(908, 90)
+	chat_log.add_theme_color_override("default_color", UI.INK)
+	chat_log.add_theme_font_size_override("normal_font_size", 14)
+	log_frame.add_child(chat_log)
+
+	chat_status = UI.porcelain_label(content_box, "", Rect2(26, 108, 932, 22), 12, UI.SOFT_INK)
+	if not AiConfig.is_configured():
+		chat_status.text = "尚未配置 API Key，请先点击右下角「接口设置」填入密钥与接口地址。"
+	else:
+		chat_status.text = "当前模型：%s · 对话将结合人设与关系网实时影响好感度" % str(AiConfig.load_config().get("model", ""))
+
+	chat_input = LineEdit.new()
+	chat_input.position = Vector2(26, 134)
+	chat_input.size = Vector2(580, 40)
+	chat_input.placeholder_text = "输入想对%s说的话（回车发送）…" % cname
+	var s_norm := UI.style(Color("fffffffa"), Color("8fb8ba"), 9, 1, 0.0)
+	s_norm.content_margin_left = 10
+	s_norm.content_margin_right = 10
+	var s_focus := UI.style(Color.WHITE, Color("4b9a87"), 9, 2, 0.0)
+	s_focus.content_margin_left = 10
+	s_focus.content_margin_right = 10
+	chat_input.add_theme_stylebox_override("normal", s_norm)
+	chat_input.add_theme_stylebox_override("focus", s_focus)
+	chat_input.add_theme_color_override("font_color", UI.INK)
+	chat_input.add_theme_color_override("font_placeholder_color", Color("7b949d"))
+	chat_input.add_theme_color_override("caret_color", UI.INK)
+	chat_input.add_theme_font_size_override("font_size", 14)
+	chat_input.text_submitted.connect(func(_t: String) -> void: _send_ai_chat())
+	content_box.add_child(chat_input)
+
+	chat_send_btn = UI.glass_button(content_box, "发送", Rect2(616, 134, 98, 40), _send_ai_chat, true)
+	UI.glass_button(content_box, "接口设置", Rect2(724, 134, 114, 40), _open_ai_settings)
+	UI.glass_button(content_box, "返回", Rect2(848, 134, 110, 40), _close_ai_chat)
+
+	_populate_chat_log(cname)
+	chat_input.grab_focus()
+
+func _close_ai_chat() -> void:
+	if is_instance_valid(chat_client):
+		chat_client.cancel()
+	_show_idle_portraits()
+	_set_mode("hub")
+
+func _populate_chat_log(cname: String) -> void:
+	if not is_instance_valid(chat_log):
+		return
+	chat_log.clear()
+	var history := GameSession.bonds.get_chat(char_id)
+	if history.is_empty():
+		var persona_info := AiChatClient.persona(char_id)
+		var speech := str(persona_info.get("speech_style", ""))
+		chat_log.append_text("[color=#55707a]（自由对话已准备 · %s：%s）[/color]\n" % [cname, speech if not speech.is_empty() else "可直接输入想聊的话题。"])
+		return
+	for turn in history:
+		if not (turn is Dictionary):
+			continue
+		var role := str(turn.get("role", "user"))
+		var txt := str(turn.get("content", ""))
+		if role == "user":
+			chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % txt)
+		else:
+			chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, txt])
+
+func _open_ai_settings() -> void:
+	if is_instance_valid(ai_modal):
+		return
+	ai_modal = AiSettingsPanel.open_in(self, func() -> void:
+		ai_modal = null
+		if is_instance_valid(chat_status):
+			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击「接口设置」填入 API Key。"
+	)
+
+func _send_ai_chat() -> void:
+	if not is_instance_valid(chat_input) or not is_instance_valid(chat_send_btn):
+		return
+	var text := chat_input.text.strip_edges()
+	if text.is_empty():
+		return
+	if not AiConfig.is_configured():
+		chat_status.text = "尚未填写 API Key，请先点击「接口设置」。"
+		_open_ai_settings()
+		return
+	var cname := str(_person().get("name", char_id))
+	var history := GameSession.bonds.get_chat(char_id)
+	var ctx := {
+		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
+		"time_label": "深夜" if Bonds.is_night_contact(char_id) else "学园时段",
+		"weather_label": "清朗",
+		"relation": GameSession.bonds.relation_label(char_id),
+		"points": GameSession.bonds.points.get(char_id, 0),
+		"social_context": GameSession.bonds.build_ai_social_context(char_id),
+	}
+	chat_input.set_meta("pending_user_text", text)
+	chat_input.text = ""
+	chat_input.editable = false
+	chat_send_btn.disabled = true
+	chat_status.text = "正在等待 %s 回应…" % cname
+	chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % text)
+	var err: Error = chat_client.send_message(char_id, text, ctx, history)
+	if err != OK:
+		_on_ai_failed("请求发送失败 (%s)" % error_string(err))
+
+func _on_ai_replied(result: Dictionary) -> void:
+	if mode != "ai_chat" or not is_instance_valid(chat_log):
+		return
+	var cname := str(_person().get("name", char_id))
+	var user_text := str(chat_input.get_meta("pending_user_text", "")) if is_instance_valid(chat_input) else ""
+	var reply := str(result.get("reply", "……"))
+	var emo := str(result.get("emotion", "neutral"))
+	var delta := int(result.get("affection_delta", 0))
+	var intent := str(result.get("intent", "normal"))
+	var reason := str(result.get("reason", ""))
+
+	if not user_text.is_empty():
+		GameSession.bonds.append_chat(char_id, "user", user_text)
+	GameSession.bonds.append_chat(char_id, "assistant", reply)
+	if delta != 0:
+		GameSession.adjust_bond_points(char_id, delta, reason)
+
+	chat_emotion = emo
+	_rebuild_header()
+	_show_idle_portraits(emo)
+
+	chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, reply])
+	if delta > 0:
+		chat_log.append_text("[color=#2d8f6f]  ▲ 好感 +%d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "交谈顺利"])
+	elif delta < 0:
+		chat_log.append_text("[color=#c94a4a]  ▼ 好感 %d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "触及忌讳"])
+
+	var hostile_ambush: bool = (intent == "ambush") or (delta < 0 and GameSession.bonds.is_hostile(char_id) and GameSession.bonds.is_ambush_ready(char_id))
+	if hostile_ambush:
+		chat_status.text = "⚠ 对方杀意已起，准备迎战！"
+		var target_id := char_id
+		await get_tree().create_timer(0.85).timeout
+		if is_instance_valid(self) and is_inside_tree():
+			ambush_requested.emit(target_id, reply)
+		return
+
+	chat_status.text = "情绪：%s · 好感 %+d" % [emo, int(GameSession.bonds.points.get(char_id, 0))]
+	if is_instance_valid(chat_input):
+		chat_input.editable = true
+		chat_input.grab_focus()
+	if is_instance_valid(chat_send_btn):
+		chat_send_btn.disabled = false
+
+func _on_ai_failed(message: String) -> void:
+	if mode != "ai_chat" or not is_instance_valid(chat_log):
+		return
+	chat_status.text = "连接异常：" + message
+	chat_log.append_text("[color=#c94a4a]（通讯中断：%s）[/color]\n" % message)
+	if is_instance_valid(chat_input):
+		chat_input.editable = true
+	if is_instance_valid(chat_send_btn):
+		chat_send_btn.disabled = false
+
+func handle_input(event: InputEvent) -> bool:
+	if is_instance_valid(ai_modal):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			ai_modal.close()
+			ai_modal = null
+			return true
+		return true
+
+	var focused_edit := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	if focused_edit is LineEdit:
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			focused_edit.release_focus()
+			return true
+		return false
+
+	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+		if mode == "ai_chat":
+			_close_ai_chat()
+		elif mode != "hub":
+			_show_idle_portraits()
+			_set_mode("hub")
+		else:
+			close()
+		return true
+
+	if event.is_action_pressed("interact"):
+		if mode == "story" and is_instance_valid(story_next_btn):
+			_next_story_line()
+			return true
+		elif mode == "hub":
+			var focus_btn := get_viewport().gui_get_focus_owner() as Button if get_viewport() != null else null
+			if is_instance_valid(focus_btn) and focus_btn.is_inside_tree() and not focus_btn.disabled:
+				focus_btn.pressed.emit()
+				return true
+	return true
+
+func close() -> void:
+	if not is_inside_tree() and not visible:
+		return
+	hide()
+	queue_free()
+	closed.emit()

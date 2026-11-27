@@ -940,7 +940,7 @@ func open_map(player: CharacterBody3D) -> void:
 		close_map()
 		open_map(player)
 	)
-	UI.glass_button(card, "羁绊档案  B", Rect2(788, 21, 136, 35), func() -> void:
+	UI.glass_button(card, "人物百科  B", Rect2(788, 21, 136, 35), func() -> void:
 		close_map()
 		rpg.open_bonds(player)
 	)

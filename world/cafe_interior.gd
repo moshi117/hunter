@@ -352,11 +352,11 @@ func _build_hud() -> void:
 	balance_label = UI.porcelain_label(card, "", Rect2(15, 56, 234, 19), 12, UI.SOFT_INK)
 
 	UI.glass_button(hud, "返回街区", Rect2(972, 24, 96, 32), GameSession.exit_cafe_interior)
-	UI.glass_button(hud, "羁绊 B", Rect2(1076, 24, 88, 32), _open_bonds)
+	UI.glass_button(hud, "百科 B", Rect2(1076, 24, 88, 32), _open_bonds)
 	UI.glass_button(hud, "菜单 Esc", Rect2(1172, 24, 82, 32), _open_pause_menu)
 
 	var footer_plate := UI.glass(hud, Rect2(26, 658, 592, 32), false, 16)
-	footer_hint = UI.label(footer_plate, "WASD 移动   E 交互   B 羁绊档案   右键转镜头   Esc 菜单", Rect2(14, 0, 564, 32), 12)
+	footer_hint = UI.label(footer_plate, "WASD 移动   E 交互   B 百科   右键转镜头   Esc 菜单", Rect2(14, 0, 564, 32), 12)
 
 	preview = UI.interaction_prompt(hud)
 	action_label = UI.porcelain_label(preview, "", Rect2(14, 0, 412, 42), 15)
