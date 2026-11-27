@@ -171,7 +171,9 @@ func _run_all() -> void:
 	await scene_changed
 	await tick(2)
 	var shell := current_scene
-	if not expect(is_instance_valid(shell.rebind_btn) and is_instance_valid(shell.controls_btn), "shell exposes controls and rebind buttons"):
+	shell.system_menu_btn.pressed.emit()
+	await tick(2)
+	if not expect(is_instance_valid(shell.rebind_btn) and is_instance_valid(shell.controls_btn), "shell system settings exposes controls and rebind buttons"):
 		return
 	shell.show_controls(shell.root)
 	await tick(1)
@@ -335,7 +337,7 @@ func _run_all() -> void:
 	if not expect(arena.outcome and is_instance_valid(arena.hud.modal), "gamepad interact finishes training and opens completion modal"):
 		return
 
-	# 6. Quick verification in district.tscn & main.tscn with gamepad
+	# 6. Quick verification in district.tscn with gamepad
 	change_scene_to_file("res://district.tscn")
 	await scene_changed
 	await tick(2)
@@ -356,24 +358,17 @@ func _run_all() -> void:
 	await tick(2)
 	if not expect(not district.reading, "gamepad A closes district dialogue"):
 		return
-
-	change_scene_to_file("res://main.tscn")
-	await scene_changed
-	await tick(2)
-	var game := current_scene
-	if not expect(game.controls_hint.text.contains("左摇杆") and game.controls_hint.text.contains("Back"), "chapter HUD footer shows gamepad hints"):
-		return
 	await _send_joy_btn(JOY_BUTTON_BACK)
 	await tick(2)
-	if not expect(is_instance_valid(game.overlay) and game.map_buttons.size() == 23, "gamepad Back opens 23-district transit map"):
+	if not expect(is_instance_valid(district.hub) and district.hub.is_map_open(), "gamepad Back opens district open-world map"):
 		return
 	await _send_joy_btn(JOY_BUTTON_B)
 	await tick(2)
-	if not expect(not is_instance_valid(game.overlay), "gamepad B closes transit map"):
+	if not expect(not district.hub.is_map_open(), "gamepad B closes district open-world map"):
 		return
 
 	_restore_user_save()
-	print("INPUT_CHECK_OK: 21 actions + ui_* dual-device bindings, save/load/swap/reset, RebindPanel, device_changed, gamepad arena combat/extraction, district & chapter navigation")
+	print("INPUT_CHECK_OK: 21 actions + ui_* dual-device bindings, save/load/swap/reset, RebindPanel, device_changed, gamepad arena combat/extraction, 3D district navigation")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	await tick(2)

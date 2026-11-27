@@ -132,7 +132,7 @@ func make_interface() -> void:
 	make_action_picker()
 	bind_button("重播", Rect2(260, 391, 79, 38), replay)
 	bind_button("F  全身 / 近景", Rect2(50, 449, 133, 38), toggle_framing)
-	bind_button("返回街区", Rect2(196, 449, 143, 38), leave)
+	bind_button("返回", Rect2(196, 449, 143, 38), leave)
 	caption("拖动右键旋转　滚轮缩放", Rect2(51, 640, 310, 27), 14, Color("b8cdc6"))
 
 func caption(title: String, area: Rect2, size: int, color: Color = INK) -> Label:
@@ -255,7 +255,8 @@ func toggle_framing() -> void:
 
 func leave() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file(DISTRICT)
+	var target: String = GameSession.viewer_return_scene if not GameSession.viewer_return_scene.is_empty() else GameSession.SHELL
+	get_tree().change_scene_to_file(target)
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:

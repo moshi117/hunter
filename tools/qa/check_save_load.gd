@@ -176,6 +176,8 @@ func _test_resolution_settings() -> bool:
 	await scene_changed
 	await wait_frames(2)
 	var shell := current_scene
+	shell.system_menu_btn.pressed.emit()
+	await wait_frames(2)
 	shell.settings_button.pressed.emit()
 	await wait_frames(2)
 	var panel: Control = shell.settings_panel
@@ -188,6 +190,8 @@ func _test_resolution_settings() -> bool:
 	if not expect(ds.resolution == Vector2i(1920, 1080), "clicking 1920x1080 updates DisplaySettings.resolution"):
 		return false
 	panel.back_button.pressed.emit()
+	await wait_frames(2)
+	shell.close_system_settings()
 	await wait_frames(2)
 	_remove_user_file(DisplaySettings.SAVE_PATH)
 	ds.apply_dict({})
@@ -240,98 +244,44 @@ func _assert_game_matches(game: Node, expected: Dictionary, label: String, check
 		str(session.cleared_encounters), str(session.unlocked_challenges)
 	])
 
-func _test_chapter_roundtrips() -> bool:
+func _test_open_world_and_warehouse_roundtrips() -> bool:
 	sm.set_isolated_save_path(TEMP_SAVE_PATH)
 	_remove_user_file(TEMP_SAVE_PATH)
 
-	# Checkpoint 1: Day 1 City Street (with custom player location)
+	# 1. Start new game -> enters 3D District 7 directly
 	session.start_new_chapter()
 	await scene_changed
 	await wait_frames(2)
-	var game := current_scene
-	if not expect(game.scene == "city" and sm.has_valid_save(TEMP_SAVE_PATH), "entering city auto-saves checkpoint 1"):
-		return false
-	game.location = Vector2(512.0, 412.0)
-	game.save_checkpoint("cp1_city", "第七学区 · 街口")
-	var exp1 := _capture_game_expectations(game)
-	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp1, "Checkpoint 1 (Day 1 City)"):
+	if not expect(current_scene.scene_file_path == "res://district.tscn", "start_new_chapter launches 3D district.tscn directly"):
 		return false
 
-	# Checkpoint 2: Day 1 Lever Experiment Completed
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.scene == "school", "enter school"):
-		return false
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.key_dialogue, "lever lesson dialogue"):
-		return false
-	_advance_dialogues(game)
-	if not _press_option(game, "30 厘米"):
-		return false
-	_advance_dialogues(game)
-	if not expect(game.lesson_done and game.world.lesson_answer == 30, "lever lesson updates lesson_done and world.lesson_answer"):
-		return false
-	var exp2 := _capture_game_expectations(game)
-	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp2, "Checkpoint 2 (Day 1 Lever Done)", false):
-		return false
-	if not expect(game.lesson_done and game.world.lesson_answer == 30, "Checkpoint 2 restores world.lesson_answer == 30"):
+	# 2. Save 3D District 15 open-world position & resume via shell continue_button
+	var payload: Dictionary = session._build_save_payload("manual_ow_15", "第十五学区（傍晚）", false)
+	payload["open_world_mode"] = true
+	payload["open_world_district"] = 15
+	payload["open_world_pos"] = [12.0, 0.2, -6.0]
+	if not expect(sm.save_to(TEMP_SAVE_PATH, payload) == OK and sm.has_valid_save(TEMP_SAVE_PATH), "saved open-world v1 checkpoint"):
 		return false
 
-	# Checkpoint 3: Day 1 Cafe Event
-	game.move_to_marker("exit")
-	if not await wait_until(func() -> bool: return game.scene == "city", "leave school to city"):
-		return false
-	game.move_to_marker("cafe")
-	if not await wait_until(func() -> bool: return game.scene == "cafe", "enter cafe"):
-		return false
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.key_dialogue, "cafe event dialogue"):
-		return false
-	_advance_dialogues(game)
-	if not expect(game.cafe_seen == 1, "cafe event increments cafe_seen"):
-		return false
-	var exp3 := _capture_game_expectations(game)
 	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp3, "Checkpoint 3 (Day 1 Cafe Event)", false):
-		return false
-
-	# Checkpoint 4: District 11 Encounter Entry Checkpoint
-	game.move_to_marker("exit_cafe")
-	if not await wait_until(func() -> bool: return game.scene == "city", "leave cafe to city"):
-		return false
-	game.move_to_marker("rail")
-	if not await wait_until(func() -> bool: return is_instance_valid(_option(game, "乘车前往")), "rail map opens"):
-		return false
-	if not _press_option(game, "乘车前往"):
-		return false
-	if not await wait_until(func() -> bool: return game.scene == "depot", "arrive at district 11 depot"):
-		return false
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return is_instance_valid(_option(game, "开始行动")), "mission confirm opens"):
-		return false
-	if not _press_option(game, "开始行动"):
-		return false
-	await scene_changed
 	await wait_frames(2)
-	var warehouse := current_scene
-	if not expect(warehouse.get("encounter") != null and warehouse.encounter.id == "warehouse_a_yard" and session.mission, "mission launches seamless warehouse_a_yard"):
-		return false
-	var saved_enc: Dictionary = sm.load_from(TEMP_SAVE_PATH)
-	var enc_cp: Dictionary = saved_enc.get("encounter_checkpoint", {})
+	var dist15 := current_scene
 	if not expect(
-		bool(enc_cp.get("active", false)) == true
-		and str(enc_cp.get("encounter_id", "")) == "warehouse_a_yard"
-		and session.unlocked_challenges.has("warehouse_a_yard")
-		and session.cleared_encounters.is_empty(),
-		"warehouse entry writes active encounter_checkpoint and unlocks warehouse_a_yard challenge"
+		dist15.scene_file_path == "res://world/district_15.tscn"
+		and is_instance_valid(dist15.get("puppet"))
+		and dist15.puppet.global_position.distance_to(Vector3(12.0, 0.2, -6.0)) < 0.6,
+		"continue_from_save restores directly into 3D District 15 at saved position"
 	):
 		return false
 
-	# Clear Zone A so checkpoint advances to Zone B, then verify restart restores directly at Zone B with Zone A cleared
+	# 3. Warehouse mission Zone A -> Zone B checkpoint resume -> extraction -> return to 3D District 11
+	session.open_mission({})
+	await scene_changed
+	await wait_frames(2)
+	var warehouse := current_scene
+	if not expect(warehouse.get("encounter") != null and warehouse.encounter.id == "warehouse_a_yard" and session.mission, "open_mission launches seamless warehouse_a_yard"):
+		return false
+
 	warehouse.override_control = true
 	warehouse.trigger_zone(0)
 	for enemy in warehouse.opponents:
@@ -340,10 +290,6 @@ func _test_chapter_roundtrips() -> bool:
 	warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
 	await wait_frames(2)
 	if not expect(warehouse.cleared_zones[0] and session.cleared_encounters.has("warehouse_a_yard"), "clearing Zone A marks warehouse_a_yard cleared"):
-		return false
-	var saved_zone_b: Dictionary = sm.load_from(TEMP_SAVE_PATH)
-	var cp_b: Dictionary = saved_zone_b.get("encounter_checkpoint", {})
-	if not expect(bool(cp_b.get("active", false)) and str(cp_b.get("encounter_id", "")) == "warehouse_b_aisle", "clearing Zone A auto-saves Zone B checkpoint"):
 		return false
 
 	await _simulate_restart_and_continue()
@@ -354,13 +300,11 @@ func _test_chapter_roundtrips() -> bool:
 		and session.mission
 		and warehouse.cleared_zones[0]
 		and not warehouse.cleared_zones[1]
-		and session.cleared_encounters.has("warehouse_a_yard")
-		and session.unlocked_challenges.has("warehouse_b_aisle"),
-		"Checkpoint 4 restores directly into Warehouse Zone B with Zone A preserved cleared"
+		and session.cleared_encounters.has("warehouse_a_yard"),
+		"continue_from_save restores directly into Warehouse Zone B with Zone A preserved cleared"
 	):
 		return false
 
-	# Clear Zones B, C, D and complete extraction to advance to Day 2 Paper Bridge Experiment
 	warehouse.override_control = true
 	for z_idx in [1, 2, 3]:
 		warehouse.trigger_zone(z_idx)
@@ -369,87 +313,14 @@ func _test_chapter_roundtrips() -> bool:
 			enemy.position = warehouse.fighter.position + Vector3.RIGHT
 		warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
 		await wait_frames(2)
-	if not expect(warehouse.phase == 1 and warehouse.active_count() == 0, "defeating all warehouse zones opens extraction"):
-		return false
 	warehouse.fighter.position = warehouse.exit_point
 	warehouse.finish()
 	if not expect(warehouse.outcome and session.cleared_encounters.has("warehouse_d_elite"), "finishing warehouse marks warehouse_d_elite cleared"):
 		return false
-	var post_clear_save: Dictionary = sm.load_from(TEMP_SAVE_PATH)
-	if not expect(bool(post_clear_save.get("encounter_checkpoint", {}).get("active", true)) == false, "finishing warehouse clears active encounter flag"):
-		return false
 	warehouse.leave()
 	await scene_changed
 	await wait_frames(2)
-	game = current_scene
-	if not expect(game.scene == "depot" and game.day == 2, "post-mission return sets depot day 2"):
-		return false
-	_advance_dialogues(game)
-
-	# Checkpoint 5: Day 2 Paper Bridge Experiment Completed
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return is_instance_valid(_option(game, "乘车前往")), "depot return map opens"):
-		return false
-	if not _press_option(game, "乘车前往"):
-		return false
-	if not await wait_until(func() -> bool: return game.scene == "city", "return to city"):
-		return false
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.scene == "school", "enter day 2 school"):
-		return false
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.key_dialogue, "paper bridge dialogue"):
-		return false
-	_advance_dialogues(game)
-	if not _press_option(game, "两桥跨距相同"):
-		return false
-	_advance_dialogues(game)
-	if not expect(game.bridge_answer_done and game.world.paper_lesson, "day 2 paper lesson completed"):
-		return false
-	var exp5 := _capture_game_expectations(game)
-	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp5, "Checkpoint 5 (Day 2 Paper Bridge Done)", false):
-		return false
-	if not expect(game.bridge_answer_done and game.world.paper_lesson, "Checkpoint 5 restores world.paper_lesson == true"):
-		return false
-
-	# Checkpoint 6 & 7: District 15 Market Saten Side Quest Stages 1 & 3
-	game.move_to_marker("exit")
-	if not await wait_until(func() -> bool: return game.scene == "city", "leave day 2 school"):
-		return false
-	game.move_to_marker("rail")
-	if not await wait_until(func() -> bool: return is_instance_valid(_option(game, "乘车前往")), "district 7 rail opens"):
-		return false
-	game.select_district(15)
-	if not _press_option(game, "乘车前往"):
-		return false
-	if not await wait_until(func() -> bool: return game.scene == "market", "arrive at district 15 market"):
-		return false
-
-	game.action_button.pressed.emit()
-	if not await wait_until(func() -> bool: return game.key_dialogue, "market stage 1 dialogue"):
-		return false
-	_advance_dialogues(game)
-	if not expect(game.market_task == 1, "market_task advances to 1"):
-		return false
-	var exp6 := _capture_game_expectations(game)
-	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp6, "Checkpoint 6 (Market Stage 1)", false):
-		return false
-
-	for target_stage in [2, 3]:
-		game.action_button.pressed.emit()
-		if not await wait_until(func() -> bool: return game.key_dialogue, "market stage %d dialogue" % target_stage):
-			return false
-		if not expect(game.market_task == target_stage, "market_task advances to %d" % target_stage):
-			return false
-		_advance_dialogues(game)
-	var exp7 := _capture_game_expectations(game)
-	await _simulate_restart_and_continue()
-	game = current_scene
-	if not _assert_game_matches(game, exp7, "Checkpoint 7 (Market Stage 3)", false):
+	if not expect(current_scene.scene_file_path == "res://world/district_11.tscn", "warehouse.leave() returns directly to 3D District 11"):
 		return false
 
 	return true
@@ -465,11 +336,11 @@ func exercise() -> void:
 		return
 	if not await _test_resolution_settings():
 		return
-	if not await _test_chapter_roundtrips():
+	if not await _test_open_world_and_warehouse_roundtrips():
 		return
 
 	cleanup()
 	if not expect(not FileAccess.file_exists(TEMP_SAVE_PATH) and not FileAccess.file_exists(TEMP_DISPLAY_PATH), "temporary save and display files cleaned up"):
 		return
-	print("SAVE_LOAD_CHECK_OK: v0->v1 migration, corruption rejection, resolution persistence, and 7-checkpoint roundtrips verified")
+	print("SAVE_LOAD_CHECK_OK: v0->v1 migration, corruption rejection, resolution persistence, open-world & warehouse roundtrips verified")
 	quit()

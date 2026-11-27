@@ -11,7 +11,6 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const DISTRICT := "res://district.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
-const CHAPTER := "res://main.tscn"
 const SHELL := "res://shell.tscn"
 const ACT := "res://act/arena.tscn"
 const WAREHOUSE_MISSION := "res://act/warehouse_mission.tscn"
@@ -33,7 +32,7 @@ var mission_complete := false
 var chapter_state := {}
 var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
-var pending_chapter_scene := ""
+var viewer_return_scene := SHELL
 var pending_open_world_pos := Vector3.INF
 var pending_hospital_recovery := false
 var hospital_recovery_lost := 0
@@ -104,9 +103,14 @@ func open_mission(state: Dictionary) -> void:
 	pending_warehouse_zone = ""
 	change(WAREHOUSE_MISSION)
 
+func open_model_viewer(return_scene: String = SHELL) -> void:
+	viewer_return_scene = return_scene if not return_scene.is_empty() else SHELL
+	change(MODEL)
+
 func start_new_chapter(enter_scene: bool = true) -> void:
 	_story_day = 1
 	pending_load_save = {}
+	pending_open_world_pos = Vector3.INF
 	pending_warehouse_zone = ""
 	last_mission_stats = {}
 	chapter_state = {}
@@ -115,8 +119,18 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	encounter_path = ""
 	cleared_encounters.clear()
 	unlocked_challenges.clear()
+	current_open_district = 7
 	if enter_scene:
-		change(CHAPTER)
+		open_district(7)
+
+func _legacy_scene_to_district(scene_name: String) -> int:
+	match scene_name:
+		"depot":
+			return 11
+		"market":
+			return 15
+		_:
+			return 7
 
 func continue_from_save(path: String = "") -> bool:
 	if not is_instance_valid(save_manager):
@@ -138,6 +152,7 @@ func continue_from_save(path: String = "") -> bool:
 	}
 	if bool(enc_cp.get("active", false)) and not str(enc_cp.get("encounter_path", "")).is_empty():
 		mission_complete = false
+		pending_open_world_pos = Vector3.INF
 		var cp_id := str(enc_cp.get("encounter_id", ""))
 		var cp_path := str(enc_cp.get("encounter_path", ""))
 		if cp_id.begins_with("warehouse_") or cp_path.contains("warehouse_"):
@@ -152,7 +167,15 @@ func continue_from_save(path: String = "") -> bool:
 		mission_complete = false
 		encounter_path = ""
 		pending_warehouse_zone = ""
-		change(CHAPTER)
+		var raw_pos: Variant = loaded.get("open_world_pos", [])
+		if raw_pos is Array and raw_pos.size() >= 3:
+			pending_open_world_pos = Vector3(float(raw_pos[0]), float(raw_pos[1]), float(raw_pos[2]))
+		else:
+			pending_open_world_pos = Vector3.INF
+		var target_district := int(loaded.get("open_world_district", 0))
+		if target_district <= 0:
+			target_district = _legacy_scene_to_district(str(loaded.get("scene", "city")))
+		open_district(target_district)
 	return true
 
 func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_active: bool, enc_path: String = "", enc_id: String = "") -> Dictionary:
@@ -279,7 +302,7 @@ func return_from_act(completed: bool) -> void:
 	if mission:
 		mission_complete = completed
 		mission = false
-		change(CHAPTER)
+		open_district(11)
 	else:
 		change(SHELL)
 
@@ -370,16 +393,13 @@ func apply_ambush_defeat_penalty(attacker_id: String) -> int:
 	trade_updated.emit()
 	return lost
 
-func save_to_slot(slot: int, open_world_mode: bool = false, district_id: int = -1, player_pos: Vector3 = Vector3.INF, label_override: String = "") -> Error:
+func save_to_slot(slot: int, open_world_mode: bool = true, district_id: int = -1, player_pos: Vector3 = Vector3.INF, label_override: String = "") -> Error:
 	if not is_instance_valid(save_manager):
 		return ERR_UNAVAILABLE
 	var target_district := district_id if district_id > 0 else current_open_district
 	var label_text := label_override
 	if label_text.is_empty():
-		if open_world_mode:
-			label_text = str(WorldRegistry.get_district(target_district).get("short", "开放学区"))
-		else:
-			label_text = str(chapter_state.get("checkpoint_label", "序章进度"))
+		label_text = str(WorldRegistry.get_district(target_district).get("short", "开放学区"))
 	var payload := _build_save_payload("manual_slot_%d" % slot, label_text, false)
 	payload["open_world_mode"] = open_world_mode
 	payload["open_world_district"] = target_district
@@ -499,6 +519,8 @@ func _save_exploration() -> void:
 	var payload: Dictionary = save_manager.load_from()
 	if payload.is_empty():
 		payload = _build_save_payload("open_world_entry", "开放漫游 · 探索记录", false)
+	payload["open_world_mode"] = true
+	payload["open_world_district"] = current_open_district
 	payload["unlocked_anchors"] = unlocked_anchors.duplicate()
 	payload["collected_world_nodes"] = collected_world_nodes.duplicate()
 	payload["completed_trials"] = completed_trials.duplicate(true)

@@ -90,7 +90,7 @@ func _run() -> void:
 		"res://world/open_world_hub.gd",
 		"res://district.gd",
 		"res://world/open_district_base.gd",
-		"res://game.gd",
+		"res://shell.gd",
 		"res://world/cast_avatar_loader.gd",
 		"res://character_viewer.gd",
 		"res://world/rpg_interactions.gd",

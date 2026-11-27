@@ -91,23 +91,22 @@ func exercise() -> void:
 	if not is_headless and not expect(DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_WINDOWED, "DisplayServer returned to windowed"):
 		return
 
-	# 3. Verify SubViewport scaling integration in game.gd (main.tscn).
-	change_scene_to_file("res://main.tscn")
+	# 3. Verify root viewport 3D scaling integration in district.tscn.
+	change_scene_to_file("res://district.tscn")
 	await scene_changed
-	var game_scene := current_scene
-	if not expect(is_instance_valid(game_scene) and is_instance_valid(game_scene.scene_view), "main.tscn creates SubViewport scene_view"):
+	var dist_scene := current_scene
+	if not expect(is_instance_valid(dist_scene), "district.tscn loads cleanly"):
 		return
 	ds.set_render_scale(0.75)
-	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 0.75), "SubViewport scaling_3d_scale updates live to 0.75"):
+	if not expect(is_equal_approx(get_root().scaling_3d_scale, 0.75), "district.tscn scaling_3d_scale updates live to 0.75"):
 		return
 	ds.set_render_scale(1.25)
-	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 1.25), "SubViewport scaling_3d_scale updates live to 1.25"):
+	if not expect(is_equal_approx(get_root().scaling_3d_scale, 1.25), "district.tscn scaling_3d_scale updates live to 1.25"):
 		return
 	ds.set_render_scale(0.85)
-	change_scene_to_file("res://main.tscn")
+	change_scene_to_file("res://district.tscn")
 	await scene_changed
-	game_scene = current_scene
-	if not expect(is_equal_approx(game_scene.scene_view.scaling_3d_scale, 0.85), "new main.tscn SubViewport applies active 0.85 scale on _ready"):
+	if not expect(is_equal_approx(get_root().scaling_3d_scale, 0.85), "reloaded district.tscn preserves active 0.85 scale"):
 		return
 
 	# 4. Verify JSON persistence, reload, and invalid value sanitization.
@@ -136,22 +135,19 @@ func exercise() -> void:
 	if not expect(ds.vsync_mode == 1 and ds.fps_limit == 0 and is_equal_approx(ds.render_scale, 1.0) and ds.fullscreen == false, "invalid settings sanitize to safe defaults"):
 		return
 
-	# 5. Verify Shell main menu UI integration & layout/focus preservation.
+	# 5. Verify Shell main menu UI integration & streamlined system settings modal.
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	await wait_frames(2)
 	var shell: Node = current_scene
-	if not expect(is_instance_valid(shell.settings_button) and shell.settings_button.text == "画面设置", "shell.gd exposes 画面设置 button"):
+	var has_primary_focus: bool = (is_instance_valid(shell.continue_button) and shell.continue_button.has_focus()) or (is_instance_valid(shell.chapter_button) and shell.chapter_button.has_focus())
+	if not expect(has_primary_focus and is_instance_valid(shell.system_menu_btn), "shell.gd focuses primary start/continue button and exposes system_menu_btn"):
+		return
+	shell.system_menu_btn.pressed.emit()
+	await wait_frames(2)
+	if not expect(is_instance_valid(shell.system_layer) and is_instance_valid(shell.settings_button) and shell.settings_button.text == "画面设置", "shell.gd system settings opens and exposes 画面设置 button"):
 		return
 	var shell_btn: Button = shell.settings_button
-	var shell_root: Node = shell_btn.get_parent()
-	var training_btn: Button = null
-	for child in shell_root.get_children():
-		if child is Button and child.text == "动作训练":
-			training_btn = child
-			break
-	if not expect(training_btn != null and training_btn.position == Vector2(70, 284) and training_btn.size == Vector2(398, 58) and training_btn.has_focus(), "shell.gd keeps original button position and focus on 动作训练"):
-		return
 	shell_btn.pressed.emit()
 	await wait_frames(2)
 	if not expect(is_instance_valid(shell.settings_panel), "clicking 画面设置 in shell opens DisplaySettingsPanel"):
@@ -175,6 +171,10 @@ func exercise() -> void:
 	panel.back_button.pressed.emit()
 	await wait_frames(2)
 	if not expect(not is_instance_valid(shell.settings_panel) and shell.settings_button.has_focus(), "closing shell settings panel restores focus"):
+		return
+	shell.close_system_settings()
+	await wait_frames(2)
+	if not expect(not is_instance_valid(shell.system_layer) and shell.system_menu_btn.has_focus(), "closing system settings restores focus to system_menu_btn"):
 		return
 	ds.apply_dict({})
 	if not expect(ds.load_settings() and ds.quality_tier == 2 and is_equal_approx(ds.audio_levels["Master"], 0.62) and ds.audio_levels["Music"] == 0.0 and is_equal_approx(ds.audio_levels["SFX"], 0.43), "quality and audio settings persist, including mute"):

@@ -155,7 +155,7 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 	var quest_board_path := data_root.path_join("quest_board.json")
 	var quest_board_data: Variant = runtime._read_json(quest_board_path) if FileAccess.file_exists(quest_board_path) else {}
 	var script_hud := {
-		"game.gd": extract_gd_hud_strings("res://game.gd"),
+		"open_district_base.gd": extract_gd_hud_strings("res://world/open_district_base.gd"),
 		"district.gd": extract_gd_hud_strings("res://district.gd"),
 		"bond_panel.gd": extract_gd_hud_strings("res://world/bond_panel.gd"),
 		"trade_panel.gd": extract_gd_hud_strings("res://world/trade_panel.gd")

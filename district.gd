@@ -15,6 +15,7 @@ const MoveBook = preload("res://act/moves.gd")
 const StyleBook = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const UI = preload("res://interface.gd")
+const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
@@ -24,14 +25,13 @@ const DialogueStage = preload("res://dialogue_stage.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
+const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
-const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PANORAMA = "res://art/street-sky.png"
 const BOOKSHOP = "res://art/shop-interior.png"
 const TINT = Color("dff5e7")
-const SCENE_GAME = "res://main.tscn"
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
@@ -52,12 +52,12 @@ var detail: Label
 var action: Label
 var footer_hint: Label
 var footer_plate: Panel
-var story_button: Button
-var viewer_button: Button
 var dialogue: Panel
 var conversation_layer: Control
 var dialogue_button: Button
 var menu_layer: Control
+var settings_sub_layer: Control
+var settings_panel: Control
 var rebind_panel: Control
 var ai_settings_panel: Control
 var preview: Panel
@@ -133,12 +133,7 @@ func _ready() -> void:
 	GameSession.current_open_district = 7
 	var args := OS.get_cmdline_user_args()
 	if "--character-preview" in args:
-		get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
-		set_process(false)
-		set_physics_process(false)
-		return
-	if "--smoke" in args or "--benchmark" in args:
-		get_tree().change_scene_to_file.call_deferred(SCENE_GAME)
+		GameSession.open_model_viewer(scene_file_path)
 		set_process(false)
 		set_physics_process(false)
 		return
@@ -165,8 +160,53 @@ func _ready() -> void:
 	build_open_world_expansion()
 	_apply_pending_spawn()
 	City.flush(art)
-	if "--district-benchmark" in args or not capture_dir.is_empty():
+	if "--smoke" in args:
+		_run_open_world_smoke()
+	elif "--district-benchmark" in args or not capture_dir.is_empty():
 		benchmark()
+
+func _run_open_world_smoke() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var fail := func(msg: String) -> void:
+		printerr("SMOKE_FAILED: " + msg)
+		get_tree().quit(1)
+	if not is_instance_valid(puppet) or not is_instance_valid(camera) or not is_instance_valid(hub) or not is_instance_valid(hub.rpg):
+		fail.call("district core nodes missing")
+		return
+	if hub.rpg.contacts.is_empty():
+		fail.call("no RPG contacts spawned in District 7")
+		return
+	var cast_ids: Array[String] = CastAvatarLoader.list_available_cast_ids()
+	if cast_ids.size() < 45:
+		fail.call("expected >= 45 cast glbs, got %d" % cast_ids.size())
+		return
+	hub.open_map(puppet)
+	await get_tree().process_frame
+	if not hub.is_map_open():
+		fail.call("hub map failed to open")
+		return
+	hub.close_map()
+	await get_tree().process_frame
+	if hub.is_map_open():
+		fail.call("hub map failed to close")
+		return
+	open_district_menu()
+	await get_tree().process_frame
+	if not is_instance_valid(menu_layer):
+		fail.call("district pause menu failed to open")
+		return
+	close_district_menu()
+	var playable := WorldRegistry.get_playable_districts()
+	if playable.size() < 5:
+		fail.call("expected 5 playable open-world districts")
+		return
+	for d in playable:
+		if not ResourceLoader.exists(str(d.get("scene", ""))):
+			fail.call("missing playable district scene: " + str(d))
+			return
+	print("SMOKE_OK: 3D open-world district, cast avatars (%d), hub map, pause menu, and %d playable districts verified" % [cast_ids.size(), playable.size()])
+	get_tree().quit(0)
 
 func _apply_pending_spawn() -> void:
 	if GameSession.pending_hospital_recovery:
@@ -1166,11 +1206,13 @@ func make_interface() -> void:
 	district_hud.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panels.add_child(district_hud)
 	district_hud.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	story_button = UI.glass_button(district_hud, "剧情", Rect2(982, 24, 74, 32), enter_story)
-	viewer_button = UI.glass_button(district_hud, "模型查看", Rect2(1064, 24, 102, 32), open_character_viewer)
-	UI.glass_button(district_hud, "导航 M", Rect2(1174, 24, 80, 32), func() -> void:
+	UI.glass_button(district_hud, "地图 M", Rect2(1086, 24, 80, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active and not reading:
 			hub.open_map(puppet)
+	)
+	UI.glass_button(district_hud, "菜单 Esc", Rect2(1174, 24, 80, 32), func() -> void:
+		if not reading:
+			open_district_menu()
 	)
 	footer_plate = UI.glass(district_hud, Rect2(26, 658, 642, 32), false, 16)
 	footer_hint = UI.label(footer_plate, "", Rect2(13, 0, 616, 32), 12)
@@ -1194,11 +1236,6 @@ func _interact_prompt_key() -> String:
 
 func refresh_hints() -> void:
 	var ic: Node = GameSession.input
-	if is_instance_valid(story_button):
-		story_button.text = "剧情" if ic.is_gamepad() else "剧情  ↵"
-	if is_instance_valid(viewer_button):
-		var mv: String = ic.get_action_hint("open_model_viewer", "", true)
-		viewer_button.text = "模型查看" if mv == "未绑定" else ("模型查看　" + mv)
 	if is_instance_valid(footer_hint):
 		if combat_active:
 			footer_hint.text = "%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避　%s 跳跃　%s 流派" % [
@@ -1230,16 +1267,7 @@ func refresh_hints() -> void:
 
 func open_character_viewer() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file.call_deferred(CHARACTER_VIEWER)
-
-func enter_story(target_scene: String = "") -> void:
-	if stopping:
-		return
-	stopping = true
-	GameSession.pending_chapter_scene = target_scene
-	if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
-	get_tree().change_scene_to_file.call_deferred(SCENE_GAME)
+	GameSession.open_model_viewer(scene_file_path)
 
 func close_conversation() -> void:
 	if is_instance_valid(conversation_layer):
@@ -1264,56 +1292,85 @@ func open_district_menu() -> void:
 				g.set_physics_process(false)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
-	var card := UI.panel(menu_layer, Rect2(420, 76, 440, 568))
+	var card := UI.panel(menu_layer, Rect2(420, 128, 440, 464))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "街区菜单", Rect2(28, 22, 384, 42), 28)
-	var resume_btn := UI.button(card, "继续漫游", Rect2(28, 82, 384, 44), close_district_menu, true)
-	var save_m := UI.button(card, "存档 / 读档", Rect2(28, 136, 384, 42), func() -> void:
+	UI.label(card, "学区菜单", Rect2(28, 22, 384, 42), 28)
+	var resume_btn := UI.button(card, "继续漫游", Rect2(28, 82, 384, 46), close_district_menu, true)
+	var save_m := UI.button(card, "存档 / 读档", Rect2(28, 140, 384, 46), func() -> void:
 		if is_instance_valid(hub):
 			hub.open_save_panel(puppet, func() -> void:
 				if is_instance_valid(menu_layer) and is_instance_valid(resume_btn):
 					resume_btn.grab_focus()
 			)
 	)
-	var story_m := UI.button(card, "进入序章", Rect2(28, 188, 384, 42), func() -> void:
+	var map_m := UI.button(card, "地图与跨区电车 (M)", Rect2(28, 198, 384, 46), func() -> void:
 		close_district_menu()
-		enter_story()
+		if is_instance_valid(hub) and not combat_active:
+			hub.open_map(puppet)
 	)
-	var model_m := UI.button(card, "模型查看", Rect2(28, 240, 384, 42), func() -> void:
+	var model_m := UI.button(card, "角色图鉴", Rect2(28, 256, 384, 46), func() -> void:
 		close_district_menu()
 		open_character_viewer()
 	)
-	var ai_m := UI.button(card, "AI 接口设置", Rect2(28, 292, 384, 42), func() -> void:
-		if not is_instance_valid(ai_settings_panel):
-			ai_settings_panel = AiSettingsPanel.open_in(panels, func() -> void:
-				ai_settings_panel = null
-				if is_instance_valid(menu_layer):
-					resume_btn.grab_focus()
-			)
-	)
-	var rebind_m := UI.button(card, "按键设置", Rect2(28, 344, 384, 42), func() -> void:
-		if not is_instance_valid(rebind_panel):
-			rebind_panel = RebindPanel.open_in(panels, func() -> void:
-				rebind_panel = null
-				if is_instance_valid(menu_layer):
-					resume_btn.grab_focus()
-			)
-	)
-	var full_m := UI.button(card, "切换全屏", Rect2(28, 396, 384, 42), GameSession.toggle_fullscreen)
-	var settings := GameSession.display_settings
-	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 448, 384, 42), settings.toggle_dialogue_presentation)
-	mode_m.pressed.connect(func() -> void: mode_m.text = settings.dialogue_mode_label())
-	var main_m := UI.button(card, "返回主菜单", Rect2(28, 500, 384, 42), func() -> void:
+	var sys_m := UI.button(card, "系统设置", Rect2(28, 314, 384, 46), open_settings_sub_menu)
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 372, 384, 46), func() -> void:
 		close_district_menu()
 		GameSession.change(GameSession.SHELL)
 	)
-	var items := [resume_btn, save_m, story_m, model_m, ai_m, rebind_m, full_m, mode_m, main_m]
+	var items := [resume_btn, save_m, map_m, model_m, sys_m, main_m]
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
 	resume_btn.grab_focus()
 
+func open_settings_sub_menu() -> void:
+	if is_instance_valid(settings_sub_layer):
+		return
+	settings_sub_layer = UI.curtain(panels)
+	var card := UI.panel(settings_sub_layer, Rect2(410, 148, 460, 424))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UI.label(card, "系统设置", Rect2(28, 20, 404, 42), 28)
+	var disp_m := UI.button(card, "画面与音频设置", Rect2(28, 82, 404, 44), func() -> void:
+		if not is_instance_valid(settings_panel):
+			settings_panel = DisplaySettingsPanel.new()
+			settings_panel.closed.connect(func() -> void:
+				settings_panel = null
+			)
+			panels.add_child(settings_panel)
+	, true)
+	var rebind_m := UI.button(card, "按键设置", Rect2(28, 136, 404, 44), func() -> void:
+		if not is_instance_valid(rebind_panel):
+			rebind_panel = RebindPanel.open_in(panels, func() -> void:
+				rebind_panel = null
+			)
+	)
+	var ai_m := UI.button(card, "AI 接口设置", Rect2(28, 190, 404, 44), func() -> void:
+		if not is_instance_valid(ai_settings_panel):
+			ai_settings_panel = AiSettingsPanel.open_in(panels, func() -> void:
+				ai_settings_panel = null
+			)
+	)
+	var full_m := UI.button(card, "切换全屏", Rect2(28, 244, 404, 44), GameSession.toggle_fullscreen)
+	var settings := GameSession.display_settings
+	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 298, 404, 44), settings.toggle_dialogue_presentation)
+	mode_m.pressed.connect(func() -> void: mode_m.text = settings.dialogue_mode_label())
+	var back_m := UI.button(card, "返回", Rect2(28, 356, 404, 44), close_settings_sub_menu)
+	var items := [disp_m, rebind_m, ai_m, full_m, mode_m, back_m]
+	for i in range(items.size()):
+		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
+		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
+	disp_m.grab_focus()
+
+func close_settings_sub_menu() -> void:
+	if is_instance_valid(settings_sub_layer):
+		settings_sub_layer.queue_free()
+		settings_sub_layer = null
+
 func close_district_menu() -> void:
+	close_settings_sub_menu()
+	if is_instance_valid(settings_panel):
+		settings_panel.close()
+		settings_panel = null
 	if is_instance_valid(menu_layer):
 		menu_layer.queue_free()
 		menu_layer = null
@@ -1336,12 +1393,17 @@ func interact() -> void:
 				trial_node.start_trial()
 				return
 		if near_cafe_portal():
-			enter_story("cafe")
+			if is_instance_valid(hub):
+				var cafe_entry := story.pick_and_trigger_pool("cafe")
+				var cafe_msg := "家庭餐厅飘来现磨咖啡与松饼香气，窗边几位学生正热络地聊着大霸星祭。"
+				if not cafe_entry.is_empty():
+					var lines: Array = cafe_entry.get("lines", [])
+					if not lines.is_empty() and lines[0] is Dictionary:
+						cafe_msg = "%s：%s" % [str(lines[0].get("speaker", "店员")), str(lines[0].get("text", cafe_msg))]
+				hub.show_toast(cafe_msg, 4.4)
 		elif near_station_portal():
 			if is_instance_valid(hub):
 				hub.open_map(puppet)
-			else:
-				enter_story("city")
 		elif is_instance_valid(hub):
 			hub.interact_street(puppet)
 		return
@@ -1393,6 +1455,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel) or (is_instance_valid(hub) and is_instance_valid(hub.save_panel)):
+		return
+	if is_instance_valid(settings_panel):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			settings_panel.close()
+			settings_panel = null
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(settings_sub_layer):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			close_settings_sub_menu()
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED if event.pressed and not reading and not is_instance_valid(menu_layer) else Input.MOUSE_MODE_VISIBLE
@@ -1477,9 +1550,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 		else:
 			open_district_menu()
-		get_viewport().set_input_as_handled()
-	elif not combat_active and event is InputEventKey and event.pressed and not event.echo and (event.keycode == KEY_ENTER or event.keycode == KEY_KP_ENTER):
-		enter_story()
 		get_viewport().set_input_as_handled()
 
 func near_notice() -> bool:
@@ -1958,7 +2028,7 @@ func _process(delta: float) -> void:
 		elif near_assistant():
 			prompt_label = "和相原聊聊"
 		elif near_cafe_portal():
-			prompt_label = "进入家庭餐厅"
+			prompt_label = "逛逛家庭餐厅"
 		elif near_station_portal():
 			prompt_label = "二日站 · 电车与锚点"
 		else:

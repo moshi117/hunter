@@ -17,6 +17,7 @@ const SCENE_MUSIC := {
 	"res://district.tscn": "day",
 	"res://world/district_03.tscn": "day",
 	"res://world/district_15.tscn": "evening",
+	"res://world/district_18.tscn": "evening",
 	"res://world/district_11.tscn": "night",
 	"res://act/arena.tscn": "battle",
 	"res://act/warehouse_mission.tscn": "battle",
@@ -152,7 +153,7 @@ func _scene_changed() -> void:
 		base_track = _open_world_track
 	elif scene.scene_file_path in SCENE_MUSIC:
 		base_track = SCENE_MUSIC[scene.scene_file_path]
-	elif scene.scene_file_path != "res://main.tscn":
+	else:
 		base_track = "menu"
 	_request_music("battle" if is_instance_valid(_combat_scene) else base_track)
 	_crossfade_weather(_weather_id if _weather_scene == scene else "")

@@ -86,7 +86,7 @@ func _run_all() -> void:
 	if not expect(arena.outcome and arena.last_rank == "S" and gs.challenge_records.get("dock_training", {}).get("rank", "") == "S", "clean fast clear awards S rank and saves challenge record"):
 		return
 
-	# 3. Verify D1 dialogue camera activation in district.tscn and main.tscn (live_world.gd)
+	# 3. Verify D1 dialogue camera activation in district.tscn
 	change_scene_to_file("res://district.tscn")
 	await scene_changed
 	await tick(3)
@@ -105,26 +105,7 @@ func _run_all() -> void:
 	if not expect(not dist.reading and dist.dialogue_cam_blend < 0.25, "district returns smoothly from dialogue camera when closed"):
 		return
 
-	gs.start_new_chapter(false)
-	gs.pending_chapter_scene = "cafe"
-	change_scene_to_file("res://main.tscn")
-	await scene_changed
-	await tick(2)
-	var game := current_scene
-	if not expect(game.scene == "cafe", "pending_chapter_scene drops player directly into cafe"):
-		return
-	var base_size: float = game.world.camera.size
-	game.open_cafe()
-	for _i in range(18):
-		await process_frame
-	if not expect(game.world.dialogue_camera_active and game.world.camera.size < base_size - 1.0, "live_world zooms smoothly into D1 dialogue framing during cafe dialogue"):
-		return
-	while game.key_dialogue:
-		game.next_dialogue()
-	if not expect(not game.world.dialogue_camera_active, "live_world restores overview framing after dialogue"):
-		return
-
-	print("COMBAT_DEPTH_CHECK_OK: kickable crate impact, challenge style_lock/no_damage/S-rank, D1 dialogue camera in district & live_world")
+	print("COMBAT_DEPTH_CHECK_OK: kickable crate impact, challenge style_lock/no_damage/S-rank, D1 dialogue camera in district")
 	gs.active_challenge_rules = {}
 	gs.start_new_chapter(false)
 	change_scene_to_file("res://shell.tscn")

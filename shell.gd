@@ -6,6 +6,7 @@ const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const SaveLoadPanel = preload("res://save_load_panel.gd")
 const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
+const WorldRegistry = preload("res://world/world_registry.gd")
 
 var root: Control
 var controls_layer: Control
@@ -20,11 +21,15 @@ var save_panel: Control
 var save_menu_btn: Button
 var ai_panel: Control
 var ai_menu_btn: Button
+var fullscreen_btn: Button
+var system_layer: Control
+var system_menu_btn: Button
 var challenges_layer: Control
 var challenges_button: Button
 var challenge_rule_mode := 0
 var continue_button: Button
 var chapter_button: Button
+var model_btn: Button
 var save_hint_label: Label
 
 func _ready() -> void:
@@ -69,52 +74,52 @@ func _ready() -> void:
 	accent_line.size = Vector2(2, 720)
 	accent_line.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(accent_line)
+
 	UI.label(root, "学园都市 · 科学侧外传", Rect2(69, 64, 463, 32), 16, UI.MINT)
 	UI.label(root, "HUNTER", Rect2(64, 98, 566, 93), 76)
-	UI.label(root, "大霸星祭筹备期", Rect2(69, 202, 536, 30), 18, UI.MUTED)
-	var training := UI.button(root, "动作训练", Rect2(70, 284, 398, 58), GameSession.open_training, true)
-	challenges_button = UI.button(root, "挑战列表", Rect2(478, 284, 132, 58), show_challenges.bind(root))
+	UI.label(root, "大霸星祭筹备期 · 3D 开放学区", Rect2(69, 202, 536, 30), 18, UI.MUTED)
+
 	var save_preview: Dictionary = GameSession.save_manager.load_from() if is_instance_valid(GameSession.save_manager) else {}
 	var has_save := not save_preview.is_empty()
-	var chapter_row: Array = []
+	var row1: Array = []
+	var primary_focus_btn: Button
 	if has_save:
-		save_hint_label = UI.label(root, _format_save_hint(save_preview), Rect2(69, 246, 520, 26), 14, UI.MINT)
-		continue_button = UI.button(root, "继续游戏", Rect2(70, 353, 194, 53), GameSession.continue_from_save)
-		chapter_button = UI.button(root, "进入序章", Rect2(274, 353, 194, 53), GameSession.start_new_chapter)
-		chapter_row = [continue_button, chapter_button]
+		save_hint_label = UI.label(root, _format_save_hint(save_preview), Rect2(69, 244, 524, 26), 14, UI.MINT)
+		continue_button = UI.button(root, "继续游戏", Rect2(70, 282, 256, 56), GameSession.continue_from_save, true)
+		chapter_button = UI.button(root, "新游戏", Rect2(338, 282, 256, 56), GameSession.start_new_chapter)
+		row1 = [continue_button, chapter_button]
+		primary_focus_btn = continue_button
 	else:
 		save_hint_label = null
 		continue_button = null
-		chapter_button = UI.button(root, "进入序章", Rect2(70, 353, 398, 53), GameSession.start_new_chapter)
-		chapter_row = [chapter_button]
-	save_menu_btn = UI.button(root, "存档 / 读档", Rect2(478, 353, 132, 53), show_save_panel.bind(root))
-	chapter_row.append(save_menu_btn)
-	var district_btn := UI.button(root, "街区漫游", Rect2(70, 417, 194, 50), GameSession.change.bind(GameSession.DISTRICT))
-	var model_btn := UI.button(root, "角色查看", Rect2(274, 417, 194, 50), GameSession.change.bind(GameSession.MODEL))
-	ai_menu_btn = UI.button(root, "AI 接口", Rect2(478, 417, 132, 50), show_ai_settings.bind(root))
-	controls_btn = UI.button(root, "操作说明", Rect2(70, 480, 194, 44), show_controls.bind(root))
-	rebind_btn = UI.button(root, "按键设置", Rect2(274, 480, 194, 44), open_rebind.bind(root))
-	settings_button = UI.button(root, "画面设置", Rect2(70, 534, 194, 44), show_display_settings.bind(root))
-	var fullscreen_btn := UI.button(root, "切换全屏", Rect2(274, 534, 194, 44), GameSession.toggle_fullscreen)
-	var quit_btn := UI.button(root, "退出游戏", Rect2(70, 588, 398, 44), get_tree().quit)
+		chapter_button = UI.button(root, "开始游戏", Rect2(70, 282, 524, 56), GameSession.start_new_chapter, true)
+		row1 = [chapter_button]
+		primary_focus_btn = chapter_button
+
+	save_menu_btn = UI.button(root, "读取存档", Rect2(70, 352, 256, 48), show_save_panel.bind(root))
+	challenges_button = UI.button(root, "战斗挑战", Rect2(338, 352, 256, 48), show_challenges.bind(root))
+	model_btn = UI.button(root, "角色图鉴", Rect2(70, 414, 256, 48), GameSession.open_model_viewer.bind(GameSession.SHELL))
+	system_menu_btn = UI.button(root, "系统设置", Rect2(338, 414, 256, 48), show_system_settings.bind(root))
+	var quit_btn := UI.button(root, "退出游戏", Rect2(70, 476, 524, 46), get_tree().quit)
 	UI.label(root, "久世律", Rect2(1000, 645, 225, 33), 21)
 
 	_wire_menu_focus([
-		[training, challenges_button],
-		chapter_row,
-		[district_btn, model_btn, ai_menu_btn],
-		[controls_btn, rebind_btn],
-		[settings_button, fullscreen_btn],
+		row1,
+		[save_menu_btn, challenges_button],
+		[model_btn, system_menu_btn],
 		[quit_btn],
 	])
-	training.grab_focus()
+	primary_focus_btn.grab_focus()
 	GameSession.input.bindings_changed.connect(_refresh_controls_text)
 
 func _format_save_hint(save_data: Dictionary) -> String:
-	var label := str(save_data.get("checkpoint_label", save_data.get("scene", "")))
+	var dist_id := int(save_data.get("open_world_district", 0))
+	var label := str(WorldRegistry.get_district(dist_id).get("short", "")) if dist_id > 0 else ""
+	if label.is_empty():
+		label = str(save_data.get("checkpoint_label", save_data.get("scene", "第七学区")))
 	var flags: Variant = save_data.get("flags", {})
 	var day_num := int(flags.get("day", 1)) if flags is Dictionary else 1
-	return "存档：%s  ·  第 %d 日（进入序章将开始新周目）" % [label, day_num]
+	return "存档：%s  ·  第 %d 日" % [label, day_num]
 
 func _wire_menu_focus(rows: Array[Array]) -> void:
 	for r in range(rows.size()):
@@ -134,6 +139,41 @@ func _wire_menu_focus(rows: Array[Array]) -> void:
 			btn.focus_neighbor_top = btn.get_path_to(up_target)
 			btn.focus_neighbor_bottom = btn.get_path_to(down_target)
 
+func show_system_settings(target_root: Control) -> void:
+	if is_instance_valid(system_layer) or is_instance_valid(challenges_layer) or is_instance_valid(save_panel):
+		return
+	system_layer = UI.curtain(target_root)
+	var card := UI.panel(system_layer, Rect2(400, 140, 480, 440))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UI.label(card, "系统设置", Rect2(28, 20, 424, 42), 28)
+	settings_button = UI.button(card, "画面设置", Rect2(28, 82, 424, 46), show_display_settings.bind(target_root), true)
+	rebind_btn = UI.button(card, "按键设置", Rect2(28, 138, 424, 46), open_rebind.bind(target_root))
+	controls_btn = UI.button(card, "操作说明", Rect2(28, 194, 424, 46), show_controls.bind(target_root))
+	ai_menu_btn = UI.button(card, "AI 接口设置", Rect2(28, 250, 424, 46), show_ai_settings.bind(target_root))
+	fullscreen_btn = UI.button(card, "切换全屏", Rect2(28, 306, 424, 46), GameSession.toggle_fullscreen)
+	var back_btn := UI.button(card, "返回", Rect2(28, 366, 424, 46), close_system_settings)
+	_wire_menu_focus([
+		[settings_button],
+		[rebind_btn],
+		[controls_btn],
+		[ai_menu_btn],
+		[fullscreen_btn],
+		[back_btn],
+	])
+	settings_button.grab_focus()
+
+func close_system_settings() -> void:
+	if is_instance_valid(system_layer):
+		system_layer.queue_free()
+		system_layer = null
+		settings_button = null
+		rebind_btn = null
+		controls_btn = null
+		ai_menu_btn = null
+		fullscreen_btn = null
+		if is_instance_valid(system_menu_btn):
+			system_menu_btn.grab_focus()
+
 func open_rebind(target_root: Control) -> void:
 	if is_instance_valid(rebind_panel):
 		return
@@ -143,6 +183,8 @@ func open_rebind(target_root: Control) -> void:
 			controls_back_btn.grab_focus()
 		elif is_instance_valid(rebind_btn):
 			rebind_btn.grab_focus()
+		elif is_instance_valid(system_menu_btn):
+			system_menu_btn.grab_focus()
 	)
 
 func show_controls(target_root: Control) -> void:
@@ -203,8 +245,10 @@ func close_controls() -> void:
 		controls_back_btn = null
 		if is_instance_valid(controls_btn):
 			controls_btn.grab_focus()
+		elif is_instance_valid(system_menu_btn):
+			system_menu_btn.grab_focus()
 
-func show_display_settings(root: Control) -> void:
+func show_display_settings(target_root: Control) -> void:
 	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
 		return
 	settings_panel = DisplaySettingsPanel.new()
@@ -212,8 +256,10 @@ func show_display_settings(root: Control) -> void:
 		settings_panel = null
 		if is_instance_valid(settings_button):
 			settings_button.grab_focus()
+		elif is_instance_valid(system_menu_btn):
+			system_menu_btn.grab_focus()
 	)
-	root.add_child(settings_panel)
+	target_root.add_child(settings_panel)
 
 func close_display_settings() -> void:
 	if is_instance_valid(settings_panel):
@@ -232,20 +278,22 @@ func _challenge_rule_label() -> String:
 		_: return "规则：标准模式（点击切换）"
 
 func show_challenges(target_root: Control) -> void:
-	if is_instance_valid(challenges_layer) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
+	if is_instance_valid(challenges_layer) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(system_layer):
 		return
 	challenges_layer = UI.curtain(target_root)
-	var card := UI.panel(challenges_layer, Rect2(250, 86, 780, 548))
+	var card := UI.panel(challenges_layer, Rect2(230, 56, 820, 608))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "训练挑战列表", Rect2(28, 18, 420, 40), 28)
-	var rule_btn := UI.button(card, _challenge_rule_label(), Rect2(448, 18, 304, 40), func() -> void:
+	UI.label(card, "战斗训练与挑战", Rect2(28, 18, 420, 38), 28)
+	var rule_btn := UI.button(card, _challenge_rule_label(), Rect2(488, 18, 304, 38), func() -> void:
 		challenge_rule_mode = (challenge_rule_mode + 1) % 3
 		close_challenges()
 		show_challenges(target_root)
 	)
-	UI.label(card, "序章中遭遇过的战区会自动解锁，可按标准/限棍/无伤规则重打并记录 S/A/B 评级。", Rect2(28, 64, 724, 24), 14, UI.MUTED)
+	UI.label(card, "可直接进入自由训练或仓库突袭，也可按标准 / 限棍 / 无伤规则重打各战区并记录评级。", Rect2(28, 62, 764, 24), 14, UI.MUTED)
+	var training_btn := UI.button(card, "自由动作训练场", Rect2(28, 96, 374, 46), GameSession.open_training, true)
+	var warehouse_btn := UI.button(card, "7号仓库突袭（A–D 四区）", Rect2(418, 96, 374, 46), GameSession.open_mission.bind({}))
 	var unlocked: Array[String] = GameSession.get_unlocked_challenge_ids()
-	var rows: Array[Array] = [[rule_btn]]
+	var rows: Array[Array] = [[rule_btn], [training_btn, warehouse_btn]]
 	for idx in range(GameSession.CHALLENGE_CATALOG.size()):
 		var item: Dictionary = GameSession.CHALLENGE_CATALOG[idx]
 		var cid := str(item["id"])
@@ -253,16 +301,16 @@ func show_challenges(target_root: Control) -> void:
 		var rec: Dictionary = GameSession.challenge_records.get(cid, {})
 		var rec_suffix := ("  [%s · %.1fs]" % [str(rec["rank"]), float(rec["best_sec"])]) if not rec.is_empty() else ""
 		var label_text := (str(item["title"]) + rec_suffix) if is_open else ("%s（未解锁）" % str(item["title"]))
-		var btn := UI.button(card, label_text, Rect2(28, 102 + idx * 56, 724, 46), func() -> void:
+		var btn := UI.button(card, label_text, Rect2(28, 156 + idx * 54, 764, 44), func() -> void:
 			GameSession.open_training_challenge(str(item["path"]), _selected_challenge_rules())
-		, idx == 0)
+		)
 		btn.disabled = not is_open
 		if is_open:
 			rows.append([btn])
-	var back_btn := UI.button(card, "返回", Rect2(576, 480, 176, 44), close_challenges)
+	var back_btn := UI.button(card, "返回", Rect2(616, 542, 176, 44), close_challenges)
 	rows.append([back_btn])
 	_wire_menu_focus(rows)
-	rows[1][0].grab_focus() if rows.size() > 1 else rule_btn.grab_focus()
+	training_btn.grab_focus()
 
 func show_save_panel(target_root: Control) -> void:
 	if is_instance_valid(save_panel) or is_instance_valid(ai_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
@@ -280,6 +328,8 @@ func show_ai_settings(target_root: Control) -> void:
 		ai_panel = null
 		if is_instance_valid(ai_menu_btn):
 			ai_menu_btn.grab_focus()
+		elif is_instance_valid(system_menu_btn):
+			system_menu_btn.grab_focus()
 	)
 
 func close_challenges() -> void:
@@ -301,6 +351,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 		elif is_instance_valid(controls_layer):
 			close_controls()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(ai_panel):
+			ai_panel.queue_free()
+			ai_panel = null
+			if is_instance_valid(ai_menu_btn):
+				ai_menu_btn.grab_focus()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(save_panel):
+			save_panel.queue_free()
+			save_panel = null
+			if is_instance_valid(save_menu_btn):
+				save_menu_btn.grab_focus()
+			get_viewport().set_input_as_handled()
+		elif is_instance_valid(system_layer):
+			close_system_settings()
 			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("toggle_fullscreen"):
 		GameSession.toggle_fullscreen()

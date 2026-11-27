@@ -10,6 +10,7 @@ const Fx = preload("res://act/impact_fx.gd")
 const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const StyleBook = preload("res://act/moves.gd")
 const UI = preload("res://interface.gd")
+const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
@@ -44,6 +45,8 @@ var footer_plate: Panel
 var prompt_panel: Panel
 var prompt_label: Label
 var menu_layer: Control
+var settings_sub_layer: Control
+var settings_panel: Control
 var rebind_panel: Control
 var ai_settings_panel: Control
 
@@ -404,12 +407,12 @@ func _make_interface() -> void:
 	panels.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	layer.add_child(panels)
 
-	UI.glass_button(panels, "导航 M", Rect2(1174, 24, 80, 32), func() -> void:
+	UI.glass_button(panels, "地图 M", Rect2(1086, 24, 80, 32), func() -> void:
 		if is_instance_valid(hub) and not combat_active:
 			hub.open_map(puppet)
-	, true)
-	UI.glass_button(panels, "剧情", Rect2(1092, 24, 74, 32), func() -> void:
-		GameSession.change(GameSession.CHAPTER)
+	)
+	UI.glass_button(panels, "菜单 Esc", Rect2(1174, 24, 80, 32), func() -> void:
+		open_district_menu()
 	)
 
 	footer_plate = UI.glass(panels, Rect2(26, 658, 650, 32), false, 16)
@@ -720,54 +723,85 @@ func open_district_menu() -> void:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	menu_layer = UI.curtain(panels)
-	var card := UI.panel(menu_layer, Rect2(420, 96, 440, 528))
+	var card := UI.panel(menu_layer, Rect2(420, 128, 440, 464))
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.label(card, "开放学区菜单", Rect2(28, 22, 384, 42), 28)
-	var resume_btn := UI.button(card, "继续探索", Rect2(28, 82, 384, 44), close_district_menu, true)
-	var save_m := UI.button(card, "存档 / 读档", Rect2(28, 136, 384, 42), func() -> void:
+	var resume_btn := UI.button(card, "继续探索", Rect2(28, 82, 384, 46), close_district_menu, true)
+	var save_m := UI.button(card, "存档 / 读档", Rect2(28, 140, 384, 46), func() -> void:
 		if is_instance_valid(hub):
 			hub.open_save_panel(puppet, func() -> void:
 				if is_instance_valid(menu_layer) and is_instance_valid(resume_btn):
 					resume_btn.grab_focus()
 			)
 	)
-	var map_btn := UI.button(card, "锚点传送 / 跨区电车 (M)", Rect2(28, 188, 384, 42), func() -> void:
+	var map_btn := UI.button(card, "地图与跨区电车 (M)", Rect2(28, 198, 384, 46), func() -> void:
 		close_district_menu()
 		if is_instance_valid(hub) and not combat_active:
 			hub.open_map(puppet)
 	)
-	var story_m := UI.button(card, "进入序章故事", Rect2(28, 240, 384, 42), func() -> void:
+	var model_m := UI.button(card, "角色图鉴", Rect2(28, 256, 384, 46), func() -> void:
 		close_district_menu()
-		GameSession.change(GameSession.CHAPTER)
+		GameSession.open_model_viewer(scene_file_path)
 	)
-	var ai_m := UI.button(card, "AI 接口设置", Rect2(28, 292, 384, 42), func() -> void:
-		if not is_instance_valid(ai_settings_panel):
-			ai_settings_panel = AiSettingsPanel.open_in(panels, func() -> void:
-				ai_settings_panel = null
-				if is_instance_valid(menu_layer):
-					resume_btn.grab_focus()
-			)
-	)
-	var rebind_m := UI.button(card, "按键设置", Rect2(28, 344, 384, 42), func() -> void:
-		if not is_instance_valid(rebind_panel):
-			rebind_panel = RebindPanel.open_in(panels, func() -> void:
-				rebind_panel = null
-				if is_instance_valid(menu_layer):
-					resume_btn.grab_focus()
-			)
-	)
-	var full_m := UI.button(card, "切换全屏", Rect2(28, 396, 384, 42), GameSession.toggle_fullscreen)
-	var main_m := UI.button(card, "返回主菜单", Rect2(28, 448, 384, 42), func() -> void:
+	var sys_m := UI.button(card, "系统设置", Rect2(28, 314, 384, 46), open_settings_sub_menu)
+	var main_m := UI.button(card, "返回主菜单", Rect2(28, 372, 384, 46), func() -> void:
 		close_district_menu()
 		GameSession.change(GameSession.SHELL)
 	)
-	var items := [resume_btn, save_m, map_btn, story_m, ai_m, rebind_m, full_m, main_m]
+	var items := [resume_btn, save_m, map_btn, model_m, sys_m, main_m]
 	for i in range(items.size()):
 		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
 		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
 	resume_btn.grab_focus()
 
+func open_settings_sub_menu() -> void:
+	if is_instance_valid(settings_sub_layer):
+		return
+	settings_sub_layer = UI.curtain(panels)
+	var card := UI.panel(settings_sub_layer, Rect2(410, 148, 460, 424))
+	card.mouse_filter = Control.MOUSE_FILTER_STOP
+	UI.label(card, "系统设置", Rect2(28, 20, 404, 42), 28)
+	var disp_m := UI.button(card, "画面与音频设置", Rect2(28, 82, 404, 44), func() -> void:
+		if not is_instance_valid(settings_panel):
+			settings_panel = DisplaySettingsPanel.new()
+			settings_panel.closed.connect(func() -> void:
+				settings_panel = null
+			)
+			panels.add_child(settings_panel)
+	, true)
+	var rebind_m := UI.button(card, "按键设置", Rect2(28, 136, 404, 44), func() -> void:
+		if not is_instance_valid(rebind_panel):
+			rebind_panel = RebindPanel.open_in(panels, func() -> void:
+				rebind_panel = null
+			)
+	)
+	var ai_m := UI.button(card, "AI 接口设置", Rect2(28, 190, 404, 44), func() -> void:
+		if not is_instance_valid(ai_settings_panel):
+			ai_settings_panel = AiSettingsPanel.open_in(panels, func() -> void:
+				ai_settings_panel = null
+			)
+	)
+	var full_m := UI.button(card, "切换全屏", Rect2(28, 244, 404, 44), GameSession.toggle_fullscreen)
+	var settings := GameSession.display_settings
+	var mode_m := UI.button(card, settings.dialogue_mode_label(), Rect2(28, 298, 404, 44), settings.toggle_dialogue_presentation)
+	mode_m.pressed.connect(func() -> void: mode_m.text = settings.dialogue_mode_label())
+	var back_m := UI.button(card, "返回", Rect2(28, 356, 404, 44), close_settings_sub_menu)
+	var items := [disp_m, rebind_m, ai_m, full_m, mode_m, back_m]
+	for i in range(items.size()):
+		items[i].focus_neighbor_top = items[i].get_path_to(items[(i - 1 + items.size()) % items.size()])
+		items[i].focus_neighbor_bottom = items[i].get_path_to(items[(i + 1) % items.size()])
+	disp_m.grab_focus()
+
+func close_settings_sub_menu() -> void:
+	if is_instance_valid(settings_sub_layer):
+		settings_sub_layer.queue_free()
+		settings_sub_layer = null
+
 func close_district_menu() -> void:
+	close_settings_sub_menu()
+	if is_instance_valid(settings_panel):
+		settings_panel.close()
+		settings_panel = null
 	if is_instance_valid(menu_layer):
 		menu_layer.queue_free()
 		menu_layer = null
@@ -794,6 +828,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			return
 	if is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel) or (is_instance_valid(hub) and is_instance_valid(hub.save_panel)):
+		return
+	if is_instance_valid(settings_panel):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			settings_panel.close()
+			settings_panel = null
+			get_viewport().set_input_as_handled()
+		return
+	if is_instance_valid(settings_sub_layer):
+		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
+			close_settings_sub_menu()
+			get_viewport().set_input_as_handled()
 		return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_RIGHT:
 		var blocked_ui: bool = is_instance_valid(menu_layer) or (is_instance_valid(hub) and bool(hub.is_modal_open()))
@@ -869,6 +914,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			hub.open_map(puppet)
 		elif is_instance_valid(hub):
 			hub.interact_street(puppet)
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("open_model_viewer"):
+		GameSession.open_model_viewer(scene_file_path)
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("pause"):
 		if Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
