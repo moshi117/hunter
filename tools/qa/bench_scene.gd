@@ -64,12 +64,16 @@ func _bench_district() -> Dictionary:
 	var start := Time.get_ticks_usec()
 	var prev := start
 	var limit_us := int(duration_sec * 1000000.0)
+	var outer := false
 	while prev - start < limit_us:
 		await process_frame
 		var now := Time.get_ticks_usec()
 		frames.append((now - prev) / 1000.0)
 		prev = now
 		var t := (now - start) / 1000000.0
+		if not outer and now - start >= limit_us / 2:
+			dist.puppet.recover_platform(Vector3(122.5, 0.05, 59.0))
+			outer = true
 		dist.puppet.desire = Vector3(sin(t * 0.7) * 0.4, 0.0, -cos(t * 0.45))
 		dist.yaw = sin(t * 0.35) * 0.45
 	dist.puppet.desire = Vector3.ZERO
@@ -85,6 +89,8 @@ func _bench_open_district(scene_path: String, label_name: String) -> Dictionary:
 	if label_name == "district03":
 		dist.hub.street_events.rng.seed = 303
 		dist.hub.street_events.seconds_until_event = 0.0
+	elif label_name == "district18":
+		dist.puppet.recover_platform(Vector3(13.0, 3.66, 23.0))
 	await create_timer(1.2).timeout
 	await RenderingServer.frame_post_draw
 	var res := root.get_texture().get_image().get_size()
@@ -93,12 +99,22 @@ func _bench_open_district(scene_path: String, label_name: String) -> Dictionary:
 	var start := Time.get_ticks_usec()
 	var prev := start
 	var limit_us := int(duration_sec * 1000000.0)
+	var outer := false
+	var viewpoint: Vector3 = {
+		"district15": Vector3(28.0, 2.70, 96.0),
+		"district11": Vector3(-65.0, 2.77, -103.0),
+		"district03": Vector3(-94.0, 1.09, -1.0),
+		"district18": Vector3(-6.0, 7.60, -41.5),
+	}[label_name]
 	while prev - start < limit_us:
 		await process_frame
 		var now := Time.get_ticks_usec()
 		frames.append((now - prev) / 1000.0)
 		prev = now
 		var t := (now - start) / 1000000.0
+		if not outer and now - start >= limit_us / 2:
+			dist.puppet.recover_platform(viewpoint)
+			outer = true
 		dist.puppet.desire = Vector3(sin(t * 0.65) * 0.5, 0.0, -cos(t * 0.45))
 		dist.yaw = sin(t * 0.35) * 0.55
 	dist.puppet.desire = Vector3.ZERO
@@ -180,7 +196,7 @@ func _bench_warehouse_elite() -> Dictionary:
 func _run() -> void:
 	var list: Array[String] = []
 	if target_scene == "all":
-		list = ["district", "district15", "district11", "district03", "cafe", "warehouse_elite"]
+		list = ["district", "district15", "district11", "district03", "district18", "cafe", "warehouse_elite"]
 	else:
 		list = [target_scene]
 
@@ -196,6 +212,8 @@ func _run() -> void:
 				result = await _bench_open_district("res://world/district_11.tscn", "district11")
 			"district03":
 				result = await _bench_open_district("res://world/district_03.tscn", "district03")
+			"district18":
+				result = await _bench_open_district("res://world/district_18.tscn", "district18")
 			"cafe":
 				result = await _bench_cafe()
 			"warehouse_elite":

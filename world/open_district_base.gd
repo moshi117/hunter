@@ -13,6 +13,8 @@ const UI = preload("res://interface.gd")
 const RebindPanel = preload("res://rebind_panel.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
+const RegistryBase := preload("res://world/world_registry.gd")
+const CityProps := preload("res://world/city_props.gd")
 
 var district_id := 15
 var district_name := "第十五学区 · 钻石商业广场"
@@ -79,6 +81,7 @@ var combat_follow_label: Label
 
 func _ready() -> void:
 	_configure_district()
+	world_half_extent = float(RegistryBase.get_district(district_id)["half_extent"])
 	GameSession.current_open_district = district_id
 	font = SystemFont.new()
 	font.font_names = PackedStringArray(["Microsoft YaHei UI", "Microsoft YaHei", "DengXian", "Noto Sans CJK SC"])
@@ -97,6 +100,7 @@ func _ready() -> void:
 	_make_interface()
 	_populate_open_world()
 	_batch_static_meshes()
+	CityProps.flush(art)
 
 func _exit_tree() -> void:
 	if perfect_dodge_active:
@@ -235,15 +239,10 @@ func add_wind_turbine(pos: Vector3, tower_h: float = 34.0, speed: float = 0.72) 
 
 func add_rail_station_kiosk(pos: Vector3, station_title: String) -> void:
 	station_point = pos
-	var frame := material("3b5f6c", 0.50, 0.32)
-	var canopy := material("d6e4e6", 0.65, 0.12)
-	var neon := material("76e8ff", 0.3, 0.0, 0.95)
-	solid_box(pos + Vector3(0.0, 0.12, 0.0), Vector3(6.4, 0.24, 4.4), material("5b7380"), false)
-	for sx in [-2.7, 2.7]:
-		solid_box(pos + Vector3(sx, 1.8, -1.5), Vector3(0.32, 3.4, 0.32), frame)
-	solid_box(pos + Vector3(0.0, 3.55, -0.2), Vector3(6.8, 0.28, 4.6), canopy, false)
-	solid_box(pos + Vector3(0.0, 3.35, 2.05), Vector3(6.4, 0.12, 0.14), neon, false)
-	add_word(art, "电车站 · " + station_title, pos + Vector3(0.0, 3.85, 2.15), 0.34, "dbf8ff")
+	CityProps.place(art, "station_shelter", pos)
+	CityProps.collider(colliders, pos + Vector3(0, 3.26, 0), Vector3(6.12, 0.22, 3.12))
+	CityProps.collider(colliders, pos + Vector3(0, 1.45, -1.22), Vector3(5.64, 2.40, 0.15))
+	add_word(art, station_title, pos + Vector3(0, 3.77, 1.1), 0.28, "ddf7ef")
 	if is_instance_valid(hub):
 		hub.add_static_poi(pos, "station", station_title)
 

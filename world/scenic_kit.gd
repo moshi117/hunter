@@ -5,6 +5,8 @@ const CurtainShader = preload("res://shaders/anime_curtain_wall.gdshader")
 const FoliageShader = preload("res://shaders/anime_foliage.gdshader")
 const CC0 = preload("res://world/cc0_materials.gd")
 const LandmarkMesh = preload("res://world/landmark_mesh.gd")
+const City := preload("res://world/city_props.gd")
+const Surfaces := preload("res://world/city_surfaces.gd")
 
 static var _meshes := {}
 static var _mats := {}
@@ -78,6 +80,7 @@ static func make_water_material(shallow_hex: String = "4cd4e0", deep_hex: String
 	sm.shader = WaterShader
 	sm.set_shader_parameter("shallow_color", Color(shallow_hex, 0.90))
 	sm.set_shader_parameter("deep_color", Color(deep_hex, 0.96))
+	sm.set_shader_parameter("ripple_normal", Surfaces.texture("water_normal"))
 	_mats[key] = sm
 	return sm
 
@@ -93,10 +96,10 @@ static func make_curtain_wall(glass_hex: String = "5aa2bc", frame_hex: String = 
 	sm.set_shader_parameter("frame_color", Color(frame_hex))
 	sm.set_shader_parameter("room_glow", Color(glow_hex))
 	sm.set_shader_parameter("night_glow", night_glow)
-	var cw_path := "res://art/textures/anime_tower_curtainwall.png"
-	if ResourceLoader.exists(cw_path):
-		sm.set_shader_parameter("facade_tex", load(cw_path))
-		sm.set_shader_parameter("use_facade_tex", true)
+	sm.set_shader_parameter("facade_tex", Surfaces.texture("curtain_base"))
+	sm.set_shader_parameter("facade_normal", Surfaces.texture("curtain_normal"))
+	sm.set_shader_parameter("facade_roughness", Surfaces.texture("curtain_rough"))
+	sm.set_shader_parameter("use_facade_tex", true)
 	_mats[key] = sm
 	_curtain_mats.append(sm)
 	return sm
@@ -500,63 +503,18 @@ static func ScenicKit_add_fountain_details(art: Node3D, pos: Vector3, radius: fl
 		_add_part(art, Vector3(lx, 0.48, lz), Vector3(0.22, 0.96, 0.22), stone, "cyl", false, 125.0)
 		_add_part(art, Vector3(lx, 0.98, lz), Vector3(0.20, 0.18, 0.20), glow_aqua, "sphere", false, 130.0)
 
-static func add_plaza_cafe_cluster(art: Node3D, pos: Vector3, umbrella_hex: String = "e8f4f2") -> void:
-	var wood := CC0.make_pbr_material("wood", Color("cfa882"), Vector3.ONE * 0.45, 0.72)
-	var metal := _plain_mat("48636d", 0.45, 0.45)
-	var canopy := _plain_mat(umbrella_hex, 0.72)
-	var planter := _plain_mat("dcd6c8", 0.84)
-	var shrub := make_foliage_material("emerald")
-	var flower := make_foliage_material("sakura")
-	# Round cafe table + 2 seats + sun parasol
-	_add_part(art, pos + Vector3(0.0, 0.76, 0.0), Vector3(1.15, 0.08, 1.15), wood, "cyl", false, 115.0)
-	_add_part(art, pos + Vector3(0.0, 1.25, 0.0), Vector3(0.08, 2.5, 0.08), metal, "cyl", false, 115.0)
-	_add_part(art, pos + Vector3(0.0, 2.52, 0.0), Vector3(2.75, 0.28, 2.75), canopy, "oct", false, 130.0)
-	for side: float in [-0.95, 0.95]:
-		_add_part(art, pos + Vector3(side, 0.44, 0.0), Vector3(0.48, 0.10, 0.48), wood, "box", false, 105.0)
-		_add_part(art, pos + Vector3(side, 0.22, 0.0), Vector3(0.40, 0.42, 0.40), metal, "box", false, 105.0)
-	# Adjacent flowering planter box
-	_add_part(art, pos + Vector3(0.0, 0.26, -1.75), Vector3(2.4, 0.52, 0.88), planter, "box", false, 120.0)
-	_add_part(art, pos + Vector3(-0.5, 0.64, -1.75), Vector3(0.9, 0.52, 0.72), shrub, "sphere", false, 115.0)
-	_add_part(art, pos + Vector3(0.45, 0.68, -1.75), Vector3(0.85, 0.52, 0.68), flower, "sphere", false, 115.0)
+static func add_plaza_cafe_cluster(art: Node3D, pos: Vector3, _umbrella_hex: String = "e8f4f2") -> void:
+	City.place(art, "cafe_set", pos)
+	City.place(art, "flowerbed", pos + Vector3(0, 0, -1.8))
 
 static func add_flowerbed_island(art: Node3D, pos: Vector3, length_x: float = 5.2) -> void:
-	var stone := _plain_mat("dfd8ca", 0.84)
-	var shrub := make_foliage_material("emerald")
-	var blossom := make_foliage_material("sakura")
-	var gold := make_foliage_material("autumn")
-	_add_part(art, pos + Vector3(0.0, 0.24, 0.0), Vector3(length_x, 0.48, 1.65), stone, "box", false, 130.0)
-	var count := maxi(3, int(length_x / 1.2))
-	for i in range(count):
-		var x := -length_x * 0.38 + float(i) * (length_x * 0.76 / float(maxi(1, count - 1)))
-		var mat := blossom if i % 3 == 0 else (gold if i % 3 == 1 else shrub)
-		_add_part(art, pos + Vector3(x, 0.64, 0.0), Vector3(1.15, 0.65, 1.15), mat, "sphere", false, 120.0)
+	var count := maxi(1, roundi(length_x / 2.4))
+	var step := length_x / count
+	for i in count:
+		City.place(art, "flowerbed", pos + Vector3((i + 0.5) * step - length_x * 0.5, 0, 0), 0.0, Vector3(step / 2.4, 1.0, 1.45))
 
-static func add_glass_skybridge_canopy(art: Node3D, center: Vector3, span_x: float, width_z: float, base_y: float, accent_hex: String = "7ce8cc") -> void:
-	var steel := CC0.make_pbr_material("metal", Color("c4d6de"), Vector3.ONE * 0.40, 0.36, 0.52)
-	var glass := _plain_mat("9edbf0", 0.12, 0.18, 0.08, 0.34)
-	var rail_glass := _plain_mat("a8e2f2", 0.14, 0.16, 0.06, 0.42)
-	var strip := _plain_mat(accent_hex, 0.3, 0.0, 0.95)
-	var banner_mat := _plain_mat("4f8c86", 0.72)
-
-	# Sleek translucent glass safety railings on both sides
-	for sz: float in [-1.0, 1.0]:
-		var rz := center.z + sz * (width_z * 0.5 - 0.12)
-		_add_part(art, Vector3(center.x, base_y + 0.56, rz), Vector3(span_x, 0.95, 0.08), rail_glass, "box", false, 160.0)
-		_add_part(art, Vector3(center.x, base_y + 1.06, rz), Vector3(span_x, 0.09, 0.14), steel, "box", false, 175.0)
-		_add_part(art, Vector3(center.x, base_y - 0.16, rz), Vector3(span_x, 0.10, 0.12), strip, "box", false, 190.0)
-
-	# Ribbed architectural steel arch frames + arched translucent glass roof
-	var rib_count := maxi(3, int(span_x / 5.5))
-	for i in range(rib_count + 1):
-		var rx := center.x - span_x * 0.5 + float(i) * (span_x / float(rib_count))
-		for sz: float in [-1.0, 1.0]:
-			_add_part(art, Vector3(rx, base_y + 1.85, center.z + sz * (width_z * 0.5 - 0.14)), Vector3(0.22, 3.7, 0.22), steel, "box", false, 185.0)
-		_add_part(art, Vector3(rx, base_y + 3.72, center.z), Vector3(0.24, 0.22, width_z + 0.4), steel, "box", false, 185.0)
-		if i % 2 == 1 and i < rib_count:
-			_add_part(art, Vector3(rx, base_y + 2.85, center.z + width_z * 0.5 + 0.18), Vector3(0.72, 1.15, 0.04), banner_mat, "box", false, 140.0)
-
-	# Continuous translucent skylight roof
-	_add_part(art, Vector3(center.x, base_y + 3.88, center.z), Vector3(span_x + 0.4, 0.10, width_z + 0.65), glass, "box", false, 200.0)
+static func add_glass_skybridge_canopy(art: Node3D, center: Vector3, span_x: float, width_z: float, base_y: float, yaw: float = 0.0) -> void:
+	City.span(art, "bridge_truss", Vector3(center.x, base_y, center.z), span_x, yaw, width_z / 4.56)
 
 static func add_ambient_particles(parent: Node3D, center: Vector3, box_extents: Vector3, amount: int = 90, tint_hex: String = "ffdbe8") -> GPUParticles3D:
 	var p := GPUParticles3D.new()
@@ -601,72 +559,9 @@ static func add_ambient_particles(parent: Node3D, center: Vector3, box_extents: 
 	return p
 
 static func add_vending_and_kiosk(art: Node3D, colliders: Node3D, pos: Vector3, rot_y: float = 0.0) -> void:
-	var unit := Node3D.new()
-	unit.position = pos
-	unit.rotation.y = rot_y
-	art.add_child(unit)
-
-	var body_mat := _plain_mat("dce8ef", 0.42, 0.18)
-	var mint_mat := _plain_mat("9edbd0", 0.45, 0.16)
-	# Beverage Vending Machine chassis
-	_add_part(unit, Vector3(-0.68, 1.02, 0.0), Vector3(1.22, 2.04, 0.78), body_mat, "box", false, 125.0)
-	# Electronic Info Kiosk chassis
-	_add_part(unit, Vector3(0.68, 0.98, 0.0), Vector3(0.68, 1.96, 0.26), mint_mat, "box", false, 125.0)
-
-	var vk_path := "res://art/textures/anime_vending_kiosk.png"
-	if ResourceLoader.exists(vk_path):
-		var tex := load(vk_path) as Texture2D
-		if tex != null:
-			# Front quad for Vending Machine (left crop U: 0.04..0.64)
-			var vm_mat := StandardMaterial3D.new()
-			vm_mat.albedo_texture = tex
-			vm_mat.uv1_scale = Vector3(0.60, 0.94, 1.0)
-			vm_mat.uv1_offset = Vector3(0.04, 0.03, 0.0)
-			vm_mat.emission_enabled = true
-			vm_mat.emission_texture = tex
-			vm_mat.emission_energy_multiplier = 0.24
-			vm_mat.roughness = 0.35
-			var q1 := MeshInstance3D.new()
-			var qm1 := QuadMesh.new()
-			qm1.size = Vector2(1.18, 1.98)
-			q1.mesh = qm1
-			q1.position = Vector3(-0.68, 1.02, 0.40)
-			q1.material_override = vm_mat
-			q1.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			q1.visibility_range_end = 120.0
-			unit.add_child(q1)
-
-			# Front quad for Electronic Info Kiosk (right crop U: 0.69..0.97)
-			var ki_mat := StandardMaterial3D.new()
-			ki_mat.albedo_texture = tex
-			ki_mat.uv1_scale = Vector3(0.28, 0.86, 1.0)
-			ki_mat.uv1_offset = Vector3(0.69, 0.09, 0.0)
-			ki_mat.emission_enabled = true
-			ki_mat.emission_texture = tex
-			ki_mat.emission_energy_multiplier = 0.38
-			ki_mat.roughness = 0.28
-			var q2 := MeshInstance3D.new()
-			var qm2 := QuadMesh.new()
-			qm2.size = Vector2(0.64, 1.88)
-			q2.mesh = qm2
-			q2.position = Vector3(0.68, 0.98, 0.145)
-			q2.material_override = ki_mat
-			q2.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			q2.visibility_range_end = 120.0
-			unit.add_child(q2)
-
+	City.place(art, "vending", pos, rot_y)
 	if is_instance_valid(colliders):
-		var body := StaticBody3D.new()
-		body.collision_layer = 1
-		body.collision_mask = 0
-		body.position = pos + Vector3(0.0, 1.0, 0.0)
-		body.rotation.y = rot_y
-		var cs := CollisionShape3D.new()
-		var box := BoxShape3D.new()
-		box.size = Vector3(2.4, 2.0, 0.86)
-		cs.shape = box
-		body.add_child(cs)
-		colliders.add_child(body)
+		City.collider(colliders, pos + Vector3.UP, Vector3(2.4, 2.0, 0.86), rot_y)
 
 static func add_anime_shopfront_panel(art: Node3D, pos: Vector3, width: float, height: float, rot_y: float = 0.0) -> void:
 	var sf_path := "res://art/textures/anime_shopfront_day.png"
@@ -689,21 +584,47 @@ static func add_anime_shopfront_panel(art: Node3D, pos: Vector3, width: float, h
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.visibility_range_end = 160.0
 	art.add_child(mi)
+	City.span(art, "shop_awning", pos - Vector3.UP * (height * 0.5) + Vector3(0, 0, 0.10).rotated(Vector3.UP, rot_y), width - 0.4, rot_y)
 
-static func add_horizon_skyline(art: Node3D, ring_radius: float, count: int, glass_mat: Material, wall_mat: Material, accent_hex: String = "7ce8cc") -> void:
+static func add_horizon_skyline(art: Node3D, ring_radius: float, count: int, glass_mat: Material, wall_mat: Material, accent_hex: String = "7ce8cc", height_scale: float = 1.0) -> void:
+	if not art.has_meta(&"skyline_foundation"):
+		art.set_meta(&"skyline_foundation", true)
+		var breadth := ring_radius * 4.5
+		_add_part(art, Vector3(0, -1.05, 0), Vector3(breadth, 0.36, breadth), _plain_mat("aabec7"), "box")
+
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(ring_radius) * 97 + count
-	var accent_glow := _plain_mat(accent_hex, 0.35, 0.0, 0.72)
-	for i in range(count):
-		var angle := float(i) * TAU / float(count) + rng.randf_range(-0.04, 0.04)
-		var dist := ring_radius + rng.randf_range(0.0, 38.0)
-		var pos := Vector3(cos(angle) * dist, 0.0, sin(angle) * dist)
-		var w := rng.randf_range(12.0, 24.0)
-		var d := rng.randf_range(12.0, 22.0)
-		var h := rng.randf_range(26.0, 68.0)
-		var use_glass := i % 3 != 0
-		_add_part(art, pos + Vector3(0.0, h * 0.5, 0.0), Vector3(w, h, d), glass_mat if use_glass else wall_mat, "box", false)
+	var pale := _plain_mat(accent_hex, 0.35, 0.0, 0.66)
+	var shells: Array[Array] = [[], [], []]
+	for i in count:
+		var bearing := float(i) * TAU / float(count) + rng.randf_range(-0.040, 0.040)
+		var dist := ring_radius + rng.randf_range(0.0, 30.0)
+		var pos := Vector3(cos(bearing) * dist, 0, sin(bearing) * dist)
+		var w := rng.randf_range(13.0, 28.0)
+		var d := rng.randf_range(11.0, 24.0)
+		var h := rng.randf_range(34.0, 93.0) * height_scale
+		var angle := Basis(Vector3.UP, (i % 3) * 0.19)
+		shells[0 if i % 3 != 0 else 1].append(Transform3D(angle.scaled_local(Vector3(w, h, d)), pos + Vector3.UP * h * 0.5))
 		if i % 2 == 0:
-			_add_part(art, pos + Vector3(0.0, h + 3.2, 0.0), Vector3(w * 0.55, 6.4, d * 0.55), wall_mat, "box", false)
+			shells[1].append(Transform3D(angle.scaled_local(Vector3(w * 0.58, 6.4, d * 0.58)), pos + Vector3.UP * (h + 3.2)))
 		if i % 4 == 0:
-			_add_part(art, pos + Vector3(0.0, h - 1.2, 0.0), Vector3(w + 0.5, 0.55, d + 0.5), accent_glow, "box", false)
+			shells[2].append(Transform3D(angle.scaled_local(Vector3(w + 0.25, 0.37, d + 0.25)), pos + Vector3.UP * (h - 0.90)))
+	var mats := [glass_mat, wall_mat, pale]
+	for i in shells.size():
+		var segments: Array = shells[i]
+		if segments.is_empty():
+			continue
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = _mesh("box")
+		mm.instance_count = segments.size()
+		for j in segments.size():
+			mm.set_instance_transform(j, segments[j])
+		var horizon := MultiMeshInstance3D.new()
+		horizon.name = "Skyline%d_%d" % [int(ring_radius), i]
+		horizon.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		horizon.multimesh = mm
+		horizon.material_override = mats[i]
+		horizon.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		horizon.visibility_range_end = ring_radius + 248.0
+		art.add_child(horizon)

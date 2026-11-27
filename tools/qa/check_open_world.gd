@@ -5,6 +5,8 @@ const Trade := preload("res://world/trade_manager.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
 const Population := preload("res://world/street_population.gd")
 const Linter := preload("res://tools/qa/lint_story.gd")
+const City := preload("res://world/city_props.gd")
+const CitySurfaces := preload("res://world/city_surfaces.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_all")
@@ -122,6 +124,85 @@ func open_event(scene: Node, origin: Vector3, id: String) -> bool:
 	interact(scene)
 	return expect(is_instance_valid(hub.street_dialogue) and hub.street_dialogue.stage.portraits[1].texture != null and hub.street_dialogue.stage.portraits[0].texture != null, "both portraits load for " + id)
 
+func exercise_campus(scene: Node, gs: Node) -> bool:
+	var hub: Node = scene.hub
+	if not expect(scene.district_id == 18 and scene.world_half_extent == 124.0 and scene.puppet.is_on_floor(), "rail arrives at the district 18 station on walkable ground"):
+		return false
+	if not expect(hub.anchors.size() == 3 and hub.collectibles.size() == 4 and hub.jump_pads.size() == 2 and hub.trials.size() == 1 and scene.combat_zones.size() == 1, "campus registers anchors, intel, wind fields, time trial and sparring"):
+		return false
+	if not expect(hub.street_population.routes.size() == 5 and hub.street_events.district_events.size() >= 7, "campus warms local cast and events"):
+		return false
+	var batches := 0
+	for item in scene.art.find_children("City_*", "MultiMeshInstance3D", false, false):
+		batches += 1
+		if not expect(item.physics_interpolation_mode == Node.PHYSICS_INTERPOLATION_MODE_OFF and item.visibility_range_end > 0.0 and item.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_OFF, "campus props batch by range without decorative shadow or interpolation"):
+			return false
+	if not expect(batches >= 15, "campus street modules use instanced render batches"):
+		return false
+
+	hub.set_time_of_day("day", false)
+	var price := Trade.quote(18, "ceramic_lens", "day", hub.weather.current)
+	var balance: int = gs.trade.credits
+	var count: int = gs.trade.quantity("ceramic_lens")
+	scene.puppet.recover_platform(hub.rpg.shop_position + Vector3.UP * 0.06)
+	interact(scene)
+	if not expect(hub.rpg.is_open() and hub.rpg.panel.district_id == 18, "campus workshop shop works via normal interaction"):
+		return false
+	hub.rpg.panel._exchange("ceramic_lens")
+	if not expect(gs.trade.credits == balance - int(price["buy"]) and gs.trade.quantity("ceramic_lens") == count + 1, "campus specialty is added to the persistent trade inventory"):
+		return false
+	hub.rpg.close()
+
+	scene.puppet.recover_platform(Vector3(13, 1.92, 41))
+	await tick(18)
+	if not expect(scene.puppet.is_on_floor() and scene.puppet.position.y > 1.3 and scene.puppet.position.y < 2.15, "accessible slope joins the station level to the raised clock court"):
+		return false
+	scene.puppet.recover_platform(Vector3(-8, 7.62, -41.5))
+	await tick(18)
+	if not expect(scene.puppet.is_on_floor() and absf(scene.puppet.position.y - 7.55) < 0.13 and gs.is_anchor_unlocked("d18_bridge"), "usable bridge supports the player and unlocks its anchor"):
+		return false
+	scene.puppet.recover_platform(Vector3(13, 7.62, -41.5))
+	await tick(5)
+	if not expect(gs.is_world_node_collected("d18_c3"), "bridge inspection intel is collected through proximity"):
+		return false
+	if not expect(hub.fast_travel_to("d18_station", scene.puppet), "campus anchor can fast travel to the transit forecourt"):
+		return false
+
+	var course: Node = hub.trials[0]
+	scene.puppet.recover_platform(course.start_pos + Vector3.UP * 0.06)
+	interact(scene)
+	if not expect(course.active, "campus course starts using the normal interaction"):
+		return false
+	for ring: Vector3 in course.ring_points:
+		course.tick_trial(0.2, ring)
+	if not expect(not course.active and gs.completed_trials.has("d18_clock_course"), "all campus course checkpoints record completion"):
+		return false
+
+	scene.puppet.recover_platform(Vector3(13, 3.65, 16))
+	await tick(5)
+	if not expect(scene.puppet.velocity.y > 4.0, "campus wind field launches the player"):
+		return false
+	scene.puppet.recover_platform(Vector3(63, 0.06, 17))
+	await tick(8)
+	if not expect(scene.combat_active and scene.combat_opponents.size() == 2, "east court enters real sparring"):
+		return false
+	for opponent: CharacterBody3D in scene.combat_opponents.duplicate():
+		opponent.apply_takedown(250, Vector3.RIGHT)
+	if not expect(not scene.combat_active, "east court spar returns to roaming"):
+		return false
+
+	var origin := Vector3(0, 0.06, 70)
+	hub.set_weather("clear", false)
+	await tick(2)
+	if not expect(not hub.street_events.spawn_near(origin, "campus_after_rain"), "campus encounter respects clear weather gate"):
+		return false
+	hub.set_weather("rain", false)
+	if not await open_event(scene, origin, "campus_after_rain"):
+		return false
+	hub.street_dialogue.select(0)
+	hub.street_dialogue.close()
+	return expect(hub.street_events.current.is_empty() and gs.trade.quantity("clock_bookmark") > 0, "campus weather event resolves and grants its specialty reward")
+
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
 	var Moves: GDScript = load("res://act/moves.gd")
@@ -138,8 +219,16 @@ func _run_all() -> void:
 	gs.district_weather.clear()
 	var prev_points: int = gs.exploration_points
 
-	if not expect(WorldRegistry.get_playable_districts().size() == 4 and WorldRegistry.get_all_districts().size() >= 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads four playable districts, expansion slots, and three time slots"):
+	if not expect(WorldRegistry.get_playable_districts().size() == 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads five playable districts and three time slots"):
 		return
+	for id: String in City.RANGES:
+		var prop: Mesh = City.mesh_for(id)
+		if not expect(prop != null and prop.get_surface_count() >= 1 and prop.get_surface_count() <= 2, "city GLB loads within material budget: " + id):
+			return
+	for surface in ["paver", "asphalt", "concrete", "wood", "curtain"]:
+		var base_size := 2048 if surface == "paver" else 1024
+		if not expect(CitySurfaces.texture(surface + "_base").get_size() == Vector2(base_size, base_size) and CitySurfaces.texture(surface + "_normal").get_size() == Vector2(1024, 1024) and CitySurfaces.texture(surface + "_rough").get_size() == Vector2(1024, 1024), "city PBR map sizes: " + surface):
+			return
 
 	# 0. Verify all 21 runtime 2D anime portraits, backdrops, and seamless tile textures resolve cleanly
 	for p_name in [
@@ -186,7 +275,7 @@ func _run_all() -> void:
 	d7.override_control = true
 	if not expect(is_instance_valid(d7.hub) and is_instance_valid(d7.hub.minimap) and is_instance_valid(d7.hub.compass), "District 7 initializes OpenWorldHub, MinimapWidget, and CompassBar"):
 		return
-	if not expect(d7.hub.anchors.size() == 4 and d7.hub.collectibles.size() == 6 and d7.hub.rotors.size() == 5 and d7.hub.jump_pads.size() >= 2 and d7.hub.trials.size() >= 1, "District 7 registers 4 anchors, 6 collectibles, 5 wind turbines, jump pads, and time trial"):
+	if not expect(d7.hub.half_extent == 160.0 and d7.hub.anchors.size() == 6 and d7.hub.collectibles.size() == 8 and d7.hub.rotors.size() == 5 and d7.hub.jump_pads.size() >= 2 and d7.hub.trials.size() >= 1, "District 7 expands to 320 m and preserves its original activities alongside two outer routes"):
 		return
 	if not expect(is_instance_valid(d7.hub.ambient_life) and d7.hub.ambient_life.drones.size() >= 3 and d7.hub.ambient_life.bots.size() >= 3, "District 7 spawns ambient patrol drones and cleaning robots"):
 		return
@@ -292,7 +381,7 @@ func _run_all() -> void:
 	if not expect(not d7.hub.is_map_open(), "Open-world map closes cleanly"):
 		return
 
-	# 2. Railcar cross-district switching: District 7 -> District 15 -> District 11 -> District 03 -> District 7
+	# Rail loop follows the five playable stations in order.
 	if not expect(d7.hub.travel_to_district(15, true), "Railcar travel to District 15 starts"):
 		return
 	await scene_changed
@@ -300,7 +389,7 @@ func _run_all() -> void:
 	var d15 := current_scene
 	if not expect(d15.hub.weather.current == "clear" and not d15.hub.weather.manual, "weather selection is scoped to its district"):
 		return
-	if not expect(d15.district_id == 15 and d15.hub.anchors.size() == 3 and d15.hub.collectibles.size() == 4, "District 15 loads with 3 anchors and 4 collectibles"):
+	if not expect(d15.district_id == 15 and d15.world_half_extent == 120.0 and d15.hub.anchors.size() == 4 and d15.hub.collectibles.size() == 5, "District 15 loads the enlarged plaza and terrace"):
 		return
 	if not expect(d15.puppet.is_on_floor() and d15.puppet.global_position.y > -0.2, "District 15 player stands solidly on ground (floor=%s y=%.2f)" % [d15.puppet.is_on_floor(), d15.puppet.global_position.y]):
 		return
@@ -328,7 +417,7 @@ func _run_all() -> void:
 	await scene_changed
 	await tick(14)
 	var d11 := current_scene
-	if not expect(d11.district_id == 11 and d11.hub.anchors.size() == 3 and d11.hub.collectibles.size() == 4 and d11.portals.size() >= 1, "District 11 loads with 3 anchors, 4 collectibles, and Warehouse portal"):
+	if not expect(d11.district_id == 11 and d11.world_half_extent == 120.0 and d11.hub.anchors.size() == 4 and d11.hub.collectibles.size() == 5 and d11.portals.size() >= 1, "District 11 loads the outer berth and keeps the Warehouse portal"):
 		return
 	if not expect(d11.puppet.is_on_floor() and d11.puppet.global_position.y > -0.2, "District 11 player stands solidly on ground (floor=%s y=%.2f)" % [d11.puppet.is_on_floor(), d11.puppet.global_position.y]):
 		return
@@ -368,9 +457,9 @@ func _run_all() -> void:
 	await tick(14)
 	var d03 := current_scene
 	d03.override_control = true
-	if not expect(d03.district_id == 3 and gs.current_open_district == 3 and d03.world_half_extent == 95.0, "rail route loads district 03 with 190 m playable extent"):
+	if not expect(d03.district_id == 3 and gs.current_open_district == 3 and d03.world_half_extent == 124.0, "rail route loads district 03 with 248 m playable extent"):
 		return
-	if not expect(d03.hub.anchors.size() == 3 and d03.hub.collectibles.size() == 4 and d03.hub.jump_pads.size() == 2 and d03.hub.trials.size() == 1 and d03.combat_zones.size() == 1, "district 03 registers the complete exploration route"):
+	if not expect(d03.hub.anchors.size() == 4 and d03.hub.collectibles.size() == 5 and d03.hub.jump_pads.size() == 2 and d03.hub.trials.size() == 1 and d03.combat_zones.size() == 1, "district 03 registers the expanded waterfront route"):
 		return
 	if not expect(d03.puppet.is_on_floor(), "district 03 arrival stands on the station plaza"):
 		return
@@ -423,7 +512,22 @@ func _run_all() -> void:
 
 	if not await exercise_street_events(d03, gs, origin):
 		return
-	if not expect(d03.hub.travel_to_district(7, true), "Railcar return travel to District 7 starts"):
+	d03.hub.open_map(d03.puppet)
+	var campus_button: Button
+	for button: Button in d03.hub.map_layer.find_children("*", "Button", true, false):
+		if button.text.begins_with("18区"):
+			campus_button = button
+			break
+	if not expect(is_instance_valid(campus_button) and not campus_button.disabled, "district 18 is selectable on the rail map"):
+		return
+	campus_button.pressed.emit()
+	await scene_changed
+	await tick(14)
+	var campus := current_scene
+	campus.override_control = true
+	if not await exercise_campus(campus, gs):
+		return
+	if not expect(campus.hub.travel_to_district(7, true), "railcar finishes the loop from District 18 to District 7"):
 		return
 	await scene_changed
 	await tick(4)

@@ -1,8 +1,8 @@
 # HUNTER per-scene 2560x1440 performance sampler (T14 / A6).
 # Usage:
-#   powershell -ExecutionPolicy Bypass -File tools\bench_scenes.ps1 [-Scene all|district|district15|district11|district03|cafe|warehouse_elite] [-Duration 60]
+#   powershell -ExecutionPolicy Bypass -File tools\bench_scenes.ps1 [-Scene all|district|district15|district11|district03|district18|cafe|warehouse_elite] [-Duration 60]
 param(
-    [ValidateSet('all', 'district', 'district15', 'district11', 'district03', 'cafe', 'warehouse_elite')]
+    [ValidateSet('all', 'district', 'district15', 'district11', 'district03', 'district18', 'cafe', 'warehouse_elite')]
     [string]$Scene = 'all',
     [ValidateSet('clear', 'cloudy', 'rain', 'sakura_breeze')]
     [string]$Weather = 'clear',
@@ -33,7 +33,8 @@ $argsList = @(
     "--max-p99=$MaxP99"
 )
 
-$timeoutSec = [math]::Max(45, ($Duration * 6) + 45)
+$expected = if ($Scene -eq 'all') { 7 } else { 1 }
+$timeoutSec = [math]::Max(45, ($Duration * $expected) + 45)
 $proc = Start-Process -FilePath $Runner -ArgumentList $argsList -NoNewWindow -PassThru `
     -RedirectStandardOutput $out -RedirectStandardError $err
 $null = $proc.Handle
@@ -68,7 +69,7 @@ $rows | Format-Table -AutoSize
 $rows | ConvertTo-Json -Depth 4 | Set-Content -Encoding utf8 (Join-Path $LogDir 'summary.json')
 Write-Host "logs: $LogDir"
 
-if ($exitCode -ne 0 -or $text -notmatch 'SCENE_BENCHMARK_OK') {
+if ($exitCode -ne 0 -or $text -notmatch 'SCENE_BENCHMARK_OK' -or $rows.Count -ne $expected -or ($rows | Where-Object { -not $_.Pass }) -or (Get-Item $err).Length -gt 0) {
     Write-Host 'SCENE BENCHMARK FAILED'
     exit 1
 }

@@ -3,6 +3,8 @@ extends "res://world/open_district_base.gd"
 const ArtLib = preload("res://art_library.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
+const City := preload("res://world/city_props.gd")
+const Surfaces := preload("res://world/city_surfaces.gd")
 
 func _configure_district() -> void:
 	district_id = 11
@@ -10,7 +12,6 @@ func _configure_district() -> void:
 	district_short = "第十一学区（夜）"
 	district_subtitle = "货运调度与夜间巡航  ·  开放漫游"
 	spawn_point = Vector3(0.0, 0.04, 24.0)
-	world_half_extent = 92.0
 	rng.seed = 11011
 
 func _build_environment() -> void:
@@ -65,8 +66,9 @@ func _build_world_geometry() -> void:
 	var lamp_sodium := material("ffd385", 0.35, 0.0, 1.15)
 	var beacon_mint := material("76f0c8", 0.32, 0.0, 1.05)
 
-	# 184m x 184m Logistics Port apron
-	solid_box(Vector3(0.0, -0.35, 0.0), Vector3(184.0, 0.70, 184.0), asphalt, false)
+	# Ground berth extends beyond the original logistics apron.
+	var width := world_half_extent * 2.0
+	solid_box(Vector3(0.0, -0.35, 0.0), Vector3(width, 0.70, width), asphalt, false)
 	part(art, 0.0, 0.01, -12.0, 128.0, 0.02, 118.0, concrete, false)
 
 	# Warehouse Complex Exterior Landmark (North-East sector, leading to Warehouse A-D mission!)
@@ -108,7 +110,7 @@ func _build_world_geometry() -> void:
 		solid_box(Vector3(cx, 0.65, 14.0), Vector3(2.2, 1.3, 1.8), container_amber, false)
 		solid_box(Vector3(cx + (2.4 if cx > 0.0 else -2.4), 0.45, 14.2), Vector3(1.6, 0.9, 1.6), container_teal, false)
 	var night_water := ScenicKit.make_water_material("2d7f9e", "0d2f4a")
-	part(art, 0.0, -0.22, -118.0, 260.0, 0.14, 52.0, night_water, false)
+	part(art, 0.0, -0.22, -153.0, 290.0, 0.14, 66.0, night_water, false)
 	ScenicKit.add_mooring_quay(art, Vector3(0.0, 0.04, -89.5), steel_dark, beacon_mint)
 	for tx: float in [-32.0, -16.0, 16.0, 32.0]:
 		ScenicKit.add_scenic_tree(art, Vector3(tx, 0.0, 54.0), "emerald", 1.05)
@@ -116,12 +118,31 @@ func _build_world_geometry() -> void:
 	var night_glass := ScenicKit.make_curtain_wall("2b5a75", "526c7c", "ffe29c", 1.25)
 	var night_wall := CC0.make_pbr_material("arch_panel", Color("506575"), Vector3.ONE * 0.24, 0.78)
 	ScenicKit.add_ambient_particles(art, Vector3(0.0, 6.5, 0.0), Vector3(52.0, 5.5, 52.0), 44, "a8e8ff")
-	ScenicKit.add_horizon_skyline(art, 146.0, 28, night_glass, night_wall, "76f0c8")
+	ScenicKit.add_horizon_skyline(art, 167.0, 29, night_glass, night_wall, "76f0c8")
+	_build_outer_berth(concrete, steel_dark, lamp_sodium)
+
+func _build_outer_berth(concrete: Material, metal: Material, beacon: Material) -> void:
+	var timber := Surfaces.pbr("wood", Color("c8cec3"), 0.31)
+	solid_box(Vector3(-63, 2.48, -103), Vector3(32, 0.48, 9.2), timber, true)
+	add_ramp(Vector3(-41, 0, -88), Vector3(-47, 2.72, -101), 5.5, metal)
+	City.railing(art, colliders, Vector3(-63, 2.72, -107.6), 32)
+	City.railing(art, colliders, Vector3(-79, 2.72, -103), 9.2, PI * 0.5)
+	solid_box(Vector3(-64, 1.15, -103), Vector3(2.8, 2.30, 4.0), concrete, false)
+	for x: float in [-73, -59, -49]:
+		City.place(art, "lamp", Vector3(x, 2.72, -106.3), PI)
+		part(art, x, 3.04, -107.4, 0.68, 0.15, 0.16, beacon, false)
+	for x: float in [-22, 0, 22, 44]:
+		City.place(art, "sheltered_bench", Vector3(x, 0, -110.0), PI)
+		City.place(art, "signal", Vector3(x + 6, 0, -98.0), PI)
+	City.railing(art, colliders, Vector3(0, 0, -117.1), 82)
+	add_word(art, "北泊位观测台", Vector3(-60, 4.18, -103), 0.33, "ffe0af")
 
 func _populate_open_world() -> void:
 	add_rail_station_kiosk(Vector3(0.0, 0.0, 38.0), "物流港站")
 	add_wind_turbine(Vector3(-76.0, 0.0, -72.0), 42.0, 0.52)
 	add_wind_turbine(Vector3(76.0, 0.0, -70.0), 38.0, 0.64)
+	hub.add_anchor("d11_outer_berth", "北泊位观测台", Vector3(-64, 2.72, -103))
+	hub.add_collectible("d11_c5", "泊位潮汐换班记录", Vector3(-73, 2.72, -104))
 
 	# Teleport Anchors
 	hub.add_anchor("d11_port", "物流港电车站前", Vector3(-6.8, 0.0, 30.0), true)

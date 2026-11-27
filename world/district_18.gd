@@ -1,0 +1,164 @@
+extends "res://world/open_district_base.gd"
+
+const Registry := preload("res://world/world_registry.gd")
+const Scenic := preload("res://world/scenic_kit.gd")
+const City := preload("res://world/city_props.gd")
+const Surfaces := preload("res://world/city_surfaces.gd")
+
+const COURT := 3.60
+const BRIDGE := 7.55
+
+func _configure_district() -> void:
+	district_id = 18
+	district_name = "第十八学区 · 综合实验校舍群"
+	district_short = "第十八学区（实验校舍）"
+	district_subtitle = "钟楼中庭 · 玻璃实验连廊"
+	spawn_point = Vector3(0, 0.06, 70)
+	rng.seed = 18018
+
+func _build_environment() -> void:
+	world_env_node = WorldEnvironment.new()
+	world_env_node.environment = Environment.new()
+	add_child(world_env_node)
+	sun_light = DirectionalLight3D.new()
+	sun_light.shadow_enabled = true
+	add_child(sun_light)
+	Registry.apply_time_atmosphere(world_env_node, sun_light, "day", CC0)
+
+func _build_world_geometry() -> void:
+	var paving := Surfaces.pbr("paver", Color("fff4e4"), 0.31)
+	var porcelain := Surfaces.pbr("concrete", Color("eae7dd"), 0.23)
+	var stone := material("e5d4bc", 0.83)
+	var brick := material("ad7267", 0.87)
+	var roof := material("476d74", 0.63, 0.12)
+	var grass := CC0.make_pbr_material("grass", Color("8cb698"), Vector3.ONE * 0.24, 0.88)
+	var glass := Scenic.make_curtain_wall("6398b3", "e8e6df", "f2d498", 0.16)
+	var side := world_half_extent * 2.0
+	solid_box(Vector3(0, -0.33, 0), Vector3(side, 0.66, side), paving, false)
+	for x: float in [-63, 63]:
+		part(art, x, 0.018, 4, 38, 0.036, 120, grass, false)
+	for x: float in [-22, 22]:
+		part(art, x, 0.017, 78, 26, 0.032, 26, grass, false)
+
+	# Campus slope from the station promenade into the raised clock court.
+	solid_box(Vector3(0, (COURT - 0.10) * 0.5, -9), Vector3(80, COURT + 0.10, 72), porcelain)
+	for x: float in [-13, 13]:
+		add_ramp(Vector3(x, 0, 55), Vector3(x, COURT, 27), 8.0, paving)
+		City.place(art, "arcade_arch", Vector3(x, COURT, 21), 0.0, Vector3(1.40, 1, 1))
+		for z: float in [38, 59, 72]:
+			City.place(art, "lamp", Vector3(x * 1.43, 0, z))
+	for x: float in [-29, 29]:
+		City.railing(art, colliders, Vector3(x, COURT, 27.03), 17.8)
+		for z: float in [-26, 0, 18]:
+			City.place(art, "flowerbed", Vector3(x, COURT, z), PI * 0.5, Vector3(2.0, 1, 1.05))
+	for z: float in [-33, -13, 8]:
+		City.railing(art, colliders, Vector3(-40.04, COURT, z), 17.6, PI * 0.5)
+		City.railing(art, colliders, Vector3(40.04, COURT, z), 17.6, PI * 0.5)
+	for x: float in [-20, 20]:
+		Scenic.add_scenic_tree(art, Vector3(x, COURT, 17), "sakura", 1.10)
+		Scenic.add_scenic_tree(art, Vector3(x, COURT, -15), "emerald", 1.17)
+	part(art, 0, COURT + 0.011, 3.8, 12.0, 0.022, 42.0, paving, false)
+	var timber := Surfaces.pbr("wood", Color("f0d3b1"), 0.31)
+	for x: float in [-23.5, 23.5]:
+		part(art, x, COURT + 0.013, 2.9, 17.0, 0.026, 22.0, timber, false)
+		Scenic.add_plaza_cafe_cluster(art, Vector3(x - 4.0, COURT + 0.024, 2.6))
+		Scenic.add_plaza_cafe_cluster(art, Vector3(x + 4.0, COURT + 0.024, 7.8))
+		City.place(art, "hedge", Vector3(x, COURT + 0.024, 13.8), 0, Vector3(3.4, 1, 1))
+	City.span(art, "arcade_arch", Vector3(0, COURT, -26), 23.0)
+	Scenic.add_scenic_fountain(art, colliders, Vector3(0, COURT, 9), 4.5)
+
+	for sign_x: float in [-1, 1]:
+		var x := sign_x * 41.0
+		_teaching_wing(Vector3(x, 0, -66), 25, 17, brick, porcelain, roof)
+		_teaching_wing(Vector3(sign_x * 70, 0, -20), 24, 18, brick, porcelain, roof)
+		_teaching_wing(Vector3(sign_x * 71, 0, 48), 28, 16, brick, porcelain, roof)
+		add_ramp(Vector3(sign_x * 32, COURT, 3), Vector3(sign_x * 32, BRIDGE, -29), 6.2, paving)
+		solid_box(Vector3(sign_x * 32, BRIDGE - 0.18, -36), Vector3(6.2, 0.36, 14), porcelain)
+		City.railing(art, colliders, Vector3(sign_x * 35.1, BRIDGE, -36), 14, PI * 0.5)
+		for z: float in [49, 66]:
+			Scenic.add_scenic_tree(art, Vector3(sign_x * 29, 0, z), "sakura", 1.16)
+			City.place(art, "sheltered_bench", Vector3(sign_x * 24, 0, z), PI * 0.5 * sign_x)
+		City.place(art, "bike_rack", Vector3(sign_x * 7.8, 0, 85.0))
+		City.place(art, "hedge", Vector3(sign_x * 18.0, 0.0, 88), 0.0, Vector3(2.2,1,1))
+		var water := Scenic.make_water_material("7da9ad", "3c777f")
+		part(art, sign_x * 21.5, COURT + 0.018, -4.5, 8.0, 0.036, 2.9, water, false)
+		for z: float in [-6.08, -2.92]:
+			part(art, sign_x * 21.5, COURT + 0.13, z, 8.2, 0.26, 0.22, stone, false)
+
+	# Usable bridge deck and an independent ground-level passage below.
+	solid_box(Vector3(0, BRIDGE - 0.18, -41.5), Vector3(70, 0.36, 5.1), porcelain)
+	City.span(art, "bridge_truss", Vector3(0, BRIDGE, -41.5), 70.0, 0.0, 1.10)
+	City.collider(colliders, Vector3(0, BRIDGE + 3.32, -41.5), Vector3(70, 0.22, 5.1))
+	for z: float in [-44.02, -38.98]:
+		City.collider(colliders, Vector3(0, BRIDGE + 0.56, z), Vector3(70, 1.12, 0.13))
+	for x: float in [-25, 25]:
+		solid_box(Vector3(x, COURT + 1.91, -43.1), Vector3(0.73, 3.82, 0.85), stone)
+	_clock_tower(brick, porcelain, roof)
+	var glass_tint := material("5d8792")
+	for x: float in [-95, 95]:
+		Scenic.add_anime_tower(art, colliders, Vector3(x, 0, -74), 19, 19, 31, glass, porcelain)
+		Scenic.add_anime_tower(art, colliders, Vector3(x, 0, 9), 18, 20, 18, glass, glass_tint)
+	Scenic.add_horizon_skyline(art, 184, 24, glass, porcelain, "9fcbd4", 0.74)
+
+func _teaching_wing(at: Vector3, width: float, depth: float, brick: Material, porcelain: Material, roof: Material) -> void:
+	solid_box(at + Vector3(0, 4.18, 0), Vector3(width, 8.36, depth), brick, true)
+	for floor_index in 2:
+		var y := 0.10 + floor_index * 4.16
+		City.span(art, "campus_bay", at + Vector3(0, y, depth * 0.5 + 0.11), width)
+		City.span(art, "campus_bay", at + Vector3(0, y, -depth * 0.5 - 0.11), width, PI)
+		for lhs: float in [-1,1]:
+			City.span(art, "campus_bay", at + Vector3(lhs * (width * 0.5 + 0.11), y, 0), depth, lhs * PI * 0.5)
+	part(art, at.x, 8.46, at.z, width + 0.83, 0.28, depth + 0.86, porcelain, false)
+	part(art, at.x, 8.76, at.z, width - 0.42, 0.38, depth - 0.42, roof, false)
+	for x: float in [-1, 1]:
+		part(art, at.x + x * (width * 0.5 - 0.48), 9.01, at.z, 0.25, 0.46, depth - 0.7, porcelain, false)
+
+func _clock_tower(brick: Material, stone: Material, roof: Material) -> void:
+	var xz := Vector3(0, 0, -55)
+	solid_box(xz + Vector3.UP * 7.8, Vector3(9.0, 15.6, 8.0), brick)
+	for h: float in [4.18, 8.37, 12.56]:
+		for yaw: float in [0, PI*0.5, PI, -PI*0.5]:
+			var face := Vector3(0, h, 4.66 if absf(sin(yaw)) > 0.5 else 4.11).rotated(Vector3.UP, yaw)
+			City.span(art, "campus_bay", xz + face, 8.1, yaw)
+	part(art, 0, 15.73, -55, 9.65, 0.37, 8.7, stone, false)
+	for yaw: float in [0, PI*0.5, PI, -PI*0.5]:
+		var face := Vector3(0, 14.1, 4.95 if absf(sin(yaw)) > 0.5 else 4.4).rotated(Vector3.UP, yaw)
+		City.place(art, "clockface", xz + face, yaw)
+	var crown := CylinderMesh.new()
+	crown.top_radius = 0.65
+	crown.bottom_radius = 5.50
+	crown.height = 5.4
+	crown.radial_segments = 8
+	var spire := MeshInstance3D.new()
+	spire.mesh = crown
+	spire.material_override = roof
+	spire.position = xz + Vector3.UP * 18.55
+	spire.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	art.add_child(spire)
+	part(art, 0, 22.2, -55, 0.18, 2.1, 0.18, stone, false)
+	add_word(art, "综合实验校舍群", Vector3(0, 5.04, -50.59), 0.39, "fff1da")
+
+func _populate_open_world() -> void:
+	add_rail_station_kiosk(Vector3(0, 0, 84), "十八区东站")
+	hub.add_anchor("d18_station", "东站前庭", Vector3(-5.0, 0, 73), true)
+	hub.add_anchor("d18_clock", "钟楼中庭", Vector3(0, COURT, -19))
+	hub.add_anchor("d18_bridge", "高空实验廊桥", Vector3(-8, BRIDGE, -41.5))
+	hub.add_collectible("d18_c1", "校舍开放日导览", Vector3(7, 0, 68))
+	hub.add_collectible("d18_c2", "中庭钟楼测绘记录", Vector3(17, COURT, -19))
+	hub.add_collectible("d18_c3", "廊桥风载巡检单", Vector3(13, BRIDGE, -41.5))
+	hub.add_collectible("d18_c4", "东翼实验器材目录", Vector3(56, 0, 42))
+	hub.add_jump_pad(Vector3(13, COURT, 16), Vector3(0, 10.9, -0.4), "中庭气浪风场")
+	hub.add_jump_pad(Vector3(-32, COURT + 0.06, 2.3), Vector3(0.0, 11.7, -2.2), "西翼坡道风场")
+	var rings: Array[Vector3] = [
+		Vector3(-13, 2.13, 45), Vector3(-13, 4.23, 28), Vector3(-25, 4.48, 17),
+		Vector3(-32, 4.45, 3), Vector3(-32, 6.43, -13), Vector3(-32, 8.44, -30),
+		Vector3(-26, 8.44, -41.5), Vector3(0, 8.44, -41.5), Vector3(26, 8.44, -41.5)
+	]
+	hub.add_time_trial("d18_clock_course", "坡道钟楼巡回", Vector3(-13, 0, 58), rings, 54.0)
+	add_combat_zone("d18_east_spar", "东翼交流练习场", Vector3(63, 1.1, 17), Vector3(6, 2.2, 6),
+		Rect2(48, 6, 30, 25), [
+			{"pos": Vector3(61, 0.05, 12), "behavior": Opponent.STRIKER, "heading": Vector3.BACK},
+			{"pos": Vector3(67, 0.05, 15), "behavior": Opponent.GUARD, "heading": Vector3.BACK}])
+	hub.add_patrol_drone(Vector3(-20, 0, -32), 23, 15, 13, 0.36, 0.4)
+	hub.add_patrol_drone(Vector3(23, 0, 47), 24, 16, 12, 0.29, 2.0)
+	hub.add_cleaning_bot(Vector3(-12, 0, 65), Vector3(12, 0, 65), 1.34, 0.4)

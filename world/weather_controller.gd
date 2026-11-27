@@ -5,7 +5,7 @@ const SkyShader := preload("res://world/weather_sky.gdshader")
 const PETAL := preload("res://art/textures/anime_sakura_petal_sprite.png")
 const AUTO_SECONDS := 240.0
 const FADE_SECONDS := 0.85
-const ROAD_TEXTURES := ["anime_road_asphalt.png", "asphalt_diff.jpg", "street_pavement_clean.png", "warehouse_floor_concrete.png"]
+const ROAD_TEXTURES := ["anime_road_asphalt.png", "asphalt_diff.jpg", "street_pavement_clean.png", "warehouse_floor_concrete.png", "paver_base.png", "asphalt_base.png"]
 
 signal changed(weather_id: String)
 

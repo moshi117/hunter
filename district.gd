@@ -23,6 +23,8 @@ const DialogueStage = preload("res://dialogue_stage.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
+const City := preload("res://world/city_props.gd")
+const Surfaces := preload("res://world/city_surfaces.gd")
 const CHARACTER_VIEWER = "res://character_viewer.tscn"
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PANORAMA = "res://art/street-sky.png"
@@ -153,12 +155,13 @@ func _ready() -> void:
 	art.name = "DistrictMeshes"
 	add_child(art)
 	make_light()
-	build_street()
 	build_street_collisions()
+	build_street()
 	build_practice_trigger()
 	make_player()
 	make_interface()
 	build_open_world_expansion()
+	City.flush(art)
 	if "--district-benchmark" in args or not capture_dir.is_empty():
 		benchmark()
 
@@ -308,7 +311,7 @@ func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String
 	parent.add_child(text)
 
 func build_street() -> void:
-	var stone := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f4efe4"), Vector3.ONE * 0.34, 0.82)
+	var stone := Surfaces.pbr("paver", Color("f4efe4"), 0.34)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("96a6b0"), Vector3.ONE * 0.28, 0.86)
 	var ivory := CC0.make_pbr_material("plaster", Color("f5ede0"), Vector3.ONE * 0.28, 0.82)
 	var glazed := surface(Vector2i(1, 1), "a8bfae", Vector3.ONE * 0.59)
@@ -326,6 +329,7 @@ func build_street() -> void:
 		for i in range(12):
 			part(art, -8.14 + i * 0.742, -0.18, crossing, 0.43, 0.009, 2.85, stripes, false)
 		for x in [-9.18, 1.32]:
+			City.place(art, "signal", Vector3(x, 0, crossing + (1.76 if x < 0 else -1.76)), PI if x < 0 else 0.0)
 			part(art, x, 0.017, crossing, 0.32, 0.028, 3.0, material("d2ae65"), false)
 			for i in range(12):
 				for line in range(2):
@@ -357,8 +361,7 @@ func build_street() -> void:
 	sign_station(Vector3(4.0, 0.0, -16.75))
 	bench(Vector3(4.1, 0.0, -3.6), PI * 0.5)
 	bench(Vector3(5.25, 0.0, -23.8), -PI * 0.5)
-	bicycle(Vector3(7.9, 0.0, 6.8), -0.17, "567f82")
-	bicycle(Vector3(7.9, 0.0, 5.6), 0.13, "a86752")
+	City.place(art, "bike_rack", Vector3(7.9, 0.0, 6.2), PI * 0.5)
 	notice_board(NOTICE_POINT)
 	station_canopy(Vector3(5.60, 0.0, -17.85))
 	bridge()
@@ -414,10 +417,7 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 	part(unit, 0, 3.07, 0.22, width - 0.24, 0.06, 0.35, material("fce6b5", 0.63, 0, 0.45), false)
 	word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
 	if variant != 2:
-		for stripe in range(19):
-			var strip := part(unit, (stripe - 9) * width / 21.0, 2.74, 0.82, width / 20.96, 0.067, 1.36, ivory if stripe % 3 == 0 else accent, false)
-			strip.rotation.x = 0.20
-			part(unit, (stripe - 9) * width / 21.0, 2.55, 1.49, width / 20.96, 0.24, 0.068, ivory if stripe % 3 == 0 else accent, false)
+		City.span(art, "shop_awning", art.to_local(unit.to_global(Vector3(0, 0.23, 0.29))), width - 0.58, unit.rotation.y)
 	for x in [-width / 2.0 + 0.36, width / 2.0 - 0.36]:
 		part(unit, x, height * 0.5, 0.17, 0.11, height - 0.26, 0.13, ivory, false)
 	part(unit, -width * 0.31, height + 0.54, -2.77, 2.0, 0.72, 1.21, material("7c9296"))
@@ -472,18 +472,10 @@ func science_pavilion(unit: Node3D) -> void:
 	piece(unit, Vector3(3.1, 7.58, -0.22), Vector3(0.58, 0.58, 0.58), material("8ec2c5", 0.28, 0.2, 0.19), "sphere")
 
 func lamp(x: float, z: float, banner: bool) -> void:
-	var unit := node_at(art, Vector3(x, 0, z))
-	var dark := material("405e65", 0.55, 0.4)
-	piece(unit, Vector3(0, 2.2, 0), Vector3(0.14, 4.4, 0.14), dark, "column")
-	piece(unit, Vector3(0, 0.22, 0), Vector3(0.28, 0.44, 0.28), dark, "column")
-	var arm := part(unit, -0.55, 4.27, 0, 1.24, 0.095, 0.12, dark)
-	arm.rotation.z = -0.10
-	part(unit, -1.18, 4.2, 0, 0.46, 0.13, 0.26, dark)
-	part(unit, -1.18, 4.12, 0, 0.39, 0.035, 0.20, material("faedb9", 0.42, 0, 0.8), false)
+	City.place(art, "lamp", Vector3(x, 0, z), -PI * 0.5)
 	if banner:
-		part(unit, 0, 3.62, 0.39, 0.1, 0.066, 0.77, dark)
-		var flag := node_at(unit, Vector3(0, 3.19, 0.42), PI * 0.5)
-		part(flag, 0, 0, 0, 0.61, 0.80, 0.025, material("507d79"))
+		var flag := node_at(art, Vector3(x, 3.15, z + 0.42), PI * 0.5)
+		part(flag, 0, 0, 0, 0.61, 0.80, 0.025, material("507d79"), false)
 		word(flag, "大霸星祭", Vector3(0, 0.12, 0.021), 0.11, "e4eee2")
 		word(flag, "07", Vector3(0, -0.15, 0.022), 0.24, "f6e6b8")
 
@@ -501,23 +493,12 @@ func notice_board(point: Vector3) -> void:
 		part(unit, -0.06, 1.15 - 0.054 * i, 0.080, 0.68 - 0.10 * (i % 3), 0.012, 0.007, material("8f9e88"), false)
 
 func station_canopy(point: Vector3) -> void:
-	var unit := node_at(art, point)
-	var white := material("c8d0c3")
-	var dark := material("507a7b", 0.52, 0.31)
-	var floor_mat := material("a5b5ac")
-	part(unit, 1.72, 0.067, -1.84, 4.58, 0.134, 4.02, floor_mat)
-	for x in [-0.28, 3.7]:
-		part(unit, x, 1.29, -1.78, 0.22, 2.58, 0.19, dark)
-		part(unit, x, 0.46, -2.35, 0.17, 0.94, 1.23, white)
-	for i in range(8):
-		var angle := -0.72 + i * 0.19
-		var canopy := part(unit, 1.72 + sin(angle) * 2.88, 1.08 + cos(angle) * 2.5, -1.86, 0.61, 0.10, 4.25, dark if i % 2 else white)
-		canopy.rotation.z = -angle
-		_add_box_collider(unit, canopy.position, Vector3(0.61, 0.10, 4.25), -angle)
-	part(unit, 1.72, 2.78, 0.18, 4.42, 0.31, 0.13, dark)
-	_add_box_collider(unit, Vector3(1.72, 2.78, 0.18), Vector3(4.42, 0.31, 0.13))
-	word(unit, "二日站  /  入口", Vector3(1.72, 2.79, 0.262), 0.22, "e6f4dd")
-	part(unit, 3.89, 0.47, -0.01, 0.52, 0.96, 0.42, dark)
+	var center := point + Vector3(1.55, 0, -1.86)
+	City.place(art, "station_shelter", center, 0.0, Vector3(0.8, 0.91, 1.23))
+	# Keep the chase camera outside the canopy and rear glazing.
+	City.collider(colliders_root, center + Vector3.UP * 3.01, Vector3(4.86, 0.20, 4.20))
+	City.collider(colliders_root, center + Vector3(0, 1.26, -1.49), Vector3(4.58, 2.25, 0.14))
+	word(art, "二日站  /  入口", center + Vector3(0, 2.76, 1.77), 0.19, "e6f4dd")
 
 func gather_batches(node: Node3D, batches: Dictionary) -> void:
 	for child in node.get_children():
@@ -602,15 +583,7 @@ func tree(point: Vector3) -> void:
 	unit.add_child(foliage)
 
 func draw_planter(point: Vector3, width: float) -> void:
-	var unit := node_at(art, point)
-	part(unit, 0, 0.2, 0, width, 0.40, 0.97, material("c7c8b7"))
-	part(unit, 0, 0.42, 0, width + 0.04, 0.085, 1.01, material("e3daca"))
-	part(unit, 0, 0.465, 0, width - 0.16, 0.04, 0.83, material("77856c"))
-	for i in range(14):
-		var x := rng.randf_range(-0.48, 0.48) * width
-		var z := rng.randf_range(-0.4, 0.4)
-		piece(unit, Vector3(x, rng.randf_range(0.52, 0.70), z), Vector3(0.29, 0.37, 0.24), material(["628b5d", "739367", "8b9f69"][i % 3]), "sphere", false)
-		piece(unit, Vector3(x, rng.randf_range(0.69, 0.85), z), Vector3(0.093, 0.067, 0.093), material(["d9a19c", "eee2b8", "e5b880"][i % 3]), "sphere", false)
+	City.place(art, "flowerbed", point, 0.0, Vector3(width / 2.4, 1, 1.03))
 
 func sign_station(point: Vector3) -> void:
 	var unit := node_at(art, point, -0.11)
@@ -625,51 +598,11 @@ func sign_station(point: Vector3) -> void:
 		part(unit, 0, 1.17 - index * 0.13, 0.181, 0.56 - index * 0.04, 0.034, 0.015, material("8da89f"), false)
 
 func bench(point: Vector3, angle: float) -> void:
-	var unit := node_at(art, point, angle)
-	var wood := material("a57c57")
-	var leg := material("57777a", 0.63, 0.2)
-	for side in [-0.76, 0.76]:
-		part(unit, side, 0.23, 0, 0.085, 0.46, 0.43, leg)
-		part(unit, side, 0.55, -0.19, 0.068, 0.64, 0.085, leg)
-	for strip in range(5):
-		part(unit, 0, 0.45, (strip - 2) * 0.09, 2.03, 0.045, 0.082, wood)
-	for strip in range(4):
-		part(unit, 0, 0.61 + strip * 0.077, -0.23, 2.03, 0.063, 0.052, wood)
+	City.place(art, "bench", point, angle)
 
-func cable(parent: Node3D, a: Vector3, b: Vector3, width: float, mat: Material) -> void:
-	var delta := b - a
-	var cylinder := piece(parent, (a + b) / 2, Vector3(width, delta.length(), width), mat, "column", false)
-	var axis := Vector3.UP.cross(delta.normalized())
-	if axis.length_squared() > 0.001:
-		cylinder.quaternion = Quaternion(axis.normalized(), Vector3.UP.angle_to(delta))
 
-func bicycle(point: Vector3, angle: float, hex: String) -> void:
-	var unit := node_at(art, point, angle)
-	var dark := material("394e51")
-	var trim := material(hex)
-	var centers := [Vector3(0, 0.31, -0.51), Vector3(0, 0.31, 0.57)]
-	for center in centers:
-		var wheel := TorusMesh.new()
-		wheel.inner_radius = 0.265
-		wheel.outer_radius = 0.304
-		wheel.rings = 18
-		wheel.ring_segments = 8
-		var tire := MeshInstance3D.new()
-		tire.mesh = wheel
-		tire.material_override = dark
-		tire.position = center
-		tire.rotation.z = PI / 2
-		unit.add_child(tire)
-		for spoke in range(6):
-			var phase := spoke * PI / 3
-			cable(unit, center, center + Vector3(0, cos(phase) * 0.27, sin(phase) * 0.27), 0.008, material("adada2"))
-	var middle := Vector3(0, 0.33, 0.04)
-	var saddle := Vector3(0, 0.85, -0.22)
-	var steer := Vector3(0, 0.92, 0.43)
-	for link in [[centers[0],saddle], [centers[0],middle], [middle,saddle], [middle,steer], [saddle,steer], [centers[1],steer]]:
-		cable(unit, link[0], link[1], 0.029, trim)
-	part(unit, 0, 0.875, -0.23, 0.13, 0.05, 0.26, dark)
-	part(unit, 0, 0.94, 0.43, 0.37, 0.035, 0.041, dark)
+
+
 
 func bus(point: Vector3) -> void:
 	var unit := node_at(art, point, PI)
@@ -851,9 +784,9 @@ func is_grass_at(feet: Vector3) -> bool:
 	return Rect2(-65, 44, 38, 24).has_point(map_point) or Rect2(-82, -59, 56, 50).has_point(map_point)
 
 func build_open_world_expansion() -> void:
-	var pavers := ArtLib.make_tiled_material("street_pavement_clean.png", Color("f0eadd"), Vector3.ONE * 0.28, 0.82)
+	var pavers := Surfaces.pbr("paver", Color("f0eadd"), 0.28)
 	var asphalt := CC0.make_pbr_material("asphalt", Color("7a8b96"), Vector3.ONE * 0.22, 0.86)
-	var concrete := CC0.make_pbr_material("arch_panel", Color("dce3e6"), Vector3.ONE * 0.24, 0.74)
+	var concrete := Surfaces.pbr("concrete", Color("dce3e6"), 0.24)
 	var plaster := CC0.make_pbr_material("plaster", Color("f4eee4"), Vector3.ONE * 0.24, 0.78)
 	var grass := CC0.make_pbr_material("grass", Color("92c786"), Vector3.ONE * 0.24, 0.90)
 	var mint_glow := material("7ce8cc", 0.35, 0.0, 0.85)
@@ -861,25 +794,24 @@ func build_open_world_expansion() -> void:
 	var glass_teal := ScenicKit.make_curtain_wall("49969e", "dbe8e8", "d6f5ff", 0.14)
 	var trim_teal := CC0.make_pbr_material("metal", Color("6c9aa2"), Vector3.ONE * 0.34, 0.42, 0.44)
 
-	# 236m x 232m Open-World Ground Slabs arranged cleanly AROUND the original central street strip!
-	# (Original street slabs span x:-16..12.7, z:-96.5..40.5 — non-overlapping bounds eliminate all Z-fighting!)
-	_ow_solid(Vector3(-67.0, -0.35, 0.0), Vector3(102.0, 0.70, 232.0), pavers, false)
-	_ow_solid(Vector3(65.35, -0.35, 0.0), Vector3(105.3, 0.70, 232.0), pavers, false)
-	_ow_solid(Vector3(-1.65, -0.35, 78.25), Vector3(28.7, 0.70, 75.5), asphalt, false)
-	_ow_solid(Vector3(-1.65, -0.35, -106.25), Vector3(28.7, 0.70, 19.5), asphalt, false)
+	# Preserve the original street's collision height and connect the four outer slabs.
+	var e: float = hub.half_extent
+	_ow_solid(Vector3((-e - 16.0) * 0.5, -0.35, 0.0), Vector3(e - 16.0, 0.70, e * 2.0), pavers, false)
+	_ow_solid(Vector3((e + 12.7) * 0.5, -0.35, 0.0), Vector3(e - 12.7, 0.70, e * 2.0), pavers, false)
+	_ow_solid(Vector3(-1.65, -0.35, (40.5 + e) * 0.5), Vector3(28.7, 0.70, e - 40.5), asphalt, false)
+	_ow_solid(Vector3(-1.65, -0.35, (-96.5 - e) * 0.5), Vector3(28.7, 0.70, e - 96.5), asphalt, false)
 
-	# Outer 236m x 232m world perimeter walls
 	for spec in [
-		[Vector3(0.0, 3.0, 116.5), Vector3(238.0, 7.0, 1.5)],
-		[Vector3(0.0, 3.0, -116.5), Vector3(238.0, 7.0, 1.5)],
-		[Vector3(-118.5, 3.0, 0.0), Vector3(1.5, 7.0, 234.0)],
-		[Vector3(118.5, 3.0, 0.0), Vector3(1.5, 7.0, 234.0)],
+		[Vector3(0.0, 4.0, e + 0.8), Vector3(e * 2.0 + 2.0, 10.0, 1.6)],
+		[Vector3(0.0, 4.0, -e - 0.8), Vector3(e * 2.0 + 2.0, 10.0, 1.6)],
+		[Vector3(-e - 0.8, 4.0, 0.0), Vector3(1.6, 10.0, e * 2.0 + 2.0)],
+		[Vector3(e + 0.8, 4.0, 0.0), Vector3(1.6, 10.0, e * 2.0 + 2.0)],
 	]:
 		_add_box_collider(colliders_root, spec[0], spec[1])
 
 	# --- Landmark 1: Elevated Glass-Roof Pedestrian Skybridge & Rooftop Air-Burst Course (z = 24.5, y = 4.2m) ---
 	_ow_solid(Vector3(0.0, 4.05, 24.5), Vector3(52.0, 0.32, 5.4), concrete)
-	ScenicKit.add_glass_skybridge_canopy(art, Vector3(0.0, 4.2, 24.5), 50.0, 5.4, 4.2, "7ce8cc")
+	ScenicKit.add_glass_skybridge_canopy(art, Vector3(0.0, 4.2, 24.5), 50.0, 5.4, 4.2)
 	for px in [-24.0, -11.0, 11.0, 24.0]:
 		_ow_solid(Vector3(px, 2.0, 24.5), Vector3(0.85, 4.0, 0.85), trim_teal)
 	_ow_ramp(Vector3(-26.0, 0.0, 39.0), Vector3(-26.0, 4.2, 27.0), 4.6, concrete)
@@ -954,7 +886,8 @@ func build_open_world_expansion() -> void:
 	ScenicKit.add_anime_shopfront_panel(art, Vector3(64.8, 2.2, 8.0), 16.0, 4.2, -PI * 0.5)
 	ScenicKit.add_anime_shopfront_panel(art, Vector3(64.8, 2.2, 36.0), 16.0, 4.2, -PI * 0.5)
 	ScenicKit.add_ambient_particles(art, Vector3(-24.0, 7.5, 10.0), Vector3(68.0, 6.0, 68.0), 96, "ffdce8")
-	ScenicKit.add_horizon_skyline(art, 162.0, 32, glass_sky, concrete, "7ce8cc")
+	ScenicKit.add_horizon_skyline(art, 188.0, 36, glass_sky, concrete, "7ce8cc")
+	ScenicKit.add_horizon_skyline(art, 272.0, 32, glass_teal, plaster, "c7e2e7")
 
 	# --- 5 Iconic Rotating Academy City Wind Turbines ---
 	_ow_wind_turbine(Vector3(-66.0, 0.0, -46.0), 38.0, 0.72)
@@ -1042,6 +975,89 @@ func build_open_world_expansion() -> void:
 		hub.add_cleaning_bot(Vector3(-32.0, 0.0, 56.0), Vector3(-60.0, 0.0, 56.0), 1.55, 0.0)
 		hub.add_cleaning_bot(Vector3(-34.0, 0.0, -16.0), Vector3(-70.0, 0.0, -16.0), 1.70, 0.5)
 		hub.add_cleaning_bot(Vector3(32.0, 0.0, -28.0), Vector3(32.0, 0.0, 12.0), 1.60, 1.1)
+	_build_outer_neighborhood(pavers, concrete, glass_sky, grass)
+
+func _build_outer_neighborhood(pavers: Material, porcelain: Material, glass: Material, grass: Material) -> void:
+	var wood := Surfaces.pbr("wood", Color("f1d9b8"), 0.31)
+	var clay := material("bb9583", 0.86)
+	var shade := material("658c8c", 0.66)
+	var lanes := Surfaces.marked_road(12.0)
+	var road := PlaneMesh.new()
+	road.size = Vector2(7.8, 88.0)
+	var surface_mesh := MeshInstance3D.new()
+	surface_mesh.mesh = road
+	surface_mesh.position = Vector3(103, 0.014, 39)
+	surface_mesh.material_override = lanes
+	surface_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	art.add_child(surface_mesh)
+
+	# East shopping avenue with a two-sided shaded pedestrian arcade.
+	for side: float in [-1.0, 1.0]:
+		var x := 122.5 + side * 8.0
+		City.span(art, "arcade_arch", Vector3(x, 0, 34), 60.0, PI * 0.5)
+		City.collider(colliders_root, Vector3(x, 4.7, 34), Vector3(3.8, 0.21, 59.6))
+		part(art, x, 4.70, 34, 3.8, 0.20, 59.6, porcelain, false)
+		for pier in range(13):
+			City.collider(colliders_root, Vector3(x, 1.35, 4.0 + pier * 5.0), Vector3(0.66, 2.70, 0.55))
+		for z: float in [9, 33, 57]:
+			City.place(art, "lamp", Vector3(x - side * 1.64, 0, z), side * PI * 0.5)
+			City.place(art, "flowerbed", Vector3(x + side * 2.35, 0, z + 5), PI * 0.5)
+			City.place(art, "bench", Vector3(x + side * 2.3, 0, z - 3), -side * PI * 0.5)
+	for z: float in [10, 31, 52]:
+		_ow_solid(Vector3(143.0, 4.4, z), Vector3(12.2, 8.8, 17.4), clay, false)
+		for h: float in [0.05, 4.24]:
+			City.span(art, "campus_bay", Vector3(136.77, h, z), 17, -PI * 0.5)
+		ScenicKit.add_anime_shopfront_panel(art, Vector3(136.51, 1.52, z), 16, 2.8, -PI * 0.5)
+		part(art, 142.4, 9.0, z, 13.1, 0.31, 18.2, porcelain, false)
+	for z: float in [1, 69]:
+		City.place(art, "signal", Vector3(108.4, 0, z), -PI * 0.5)
+	ScenicKit.add_plaza_cafe_cluster(art, Vector3(127.2, 0, 53.5))
+	ScenicKit.add_plaza_cafe_cluster(art, Vector3(127.2, 0, 40.6))
+	ScenicKit.add_scenic_tree(art, Vector3(135.0, 0, 66.6), "sakura", 1.10)
+	part(art, 130.2, 2.89, 65.2, 4.1, 0.32, 0.16, shade, false)
+	word(art, "东街商业拱廊", Vector3(130.2, 2.89, 65.32), 0.22, "e9fff4")
+
+	# A terrace behind the garden walls. Two low ramps continue the woodland footpath.
+	part(art, -113.0, 0.019, 81, 50, 0.035, 56, grass, false)
+	_ow_solid(Vector3(-121.5, 0.39, 82.0), Vector3(24.0, 0.78, 24.0), wood)
+	_ow_ramp(Vector3(-96, 0, 82), Vector3(-109.5, 0.78, 82), 7.5, pavers)
+	for z: float in [73, 82, 91]:
+		ScenicKit.add_plaza_cafe_cluster(art, Vector3(-121, 0.78, z), "e8e1d0")
+		City.place(art, "flowerbed", Vector3(-129, 0.78, z), PI * 0.5, Vector3(2.3, 1, 1))
+		ScenicKit.add_scenic_tree(art, Vector3(-137, 0.0, z), "emerald", 1.24)
+	for x: float in [-133, -112, -93]:
+		ScenicKit.add_scenic_tree(art, Vector3(x, 0, 109), "sakura", 1.16)
+	City.place(art, "sheltered_bench", Vector3(-105, 0, 66), PI * 0.5)
+	word(art, "林荫咖啡露台", Vector3(-117.5, 2.85, 95), 0.27, "f6f1df")
+
+	# North overlook above the second skyline tier, reached from both sides.
+	_ow_solid(Vector3(-22, 5.69, -131), Vector3(38, 0.42, 16), wood)
+	for x: float in [-42, -24, -3]:
+		_ow_solid(Vector3(x, 2.72, -135), Vector3(1.05, 5.45, 0.95), shade, false)
+	_ow_ramp(Vector3(-47, 0, -107), Vector3(-39, 5.90, -125), 6.8, porcelain)
+	_ow_ramp(Vector3(6, 0, -106), Vector3(-5, 5.90, -125), 6.8, porcelain)
+	City.railing(art, colliders_root, Vector3(-22, 5.90, -139), 38)
+	City.railing(art, colliders_root, Vector3(-41, 5.90, -132), 13, PI * 0.5)
+	City.railing(art, colliders_root, Vector3(-3, 5.90, -132), 13, PI * 0.5)
+	for x: float in [-29, -15]:
+		City.place(art, "sheltered_bench", Vector3(x, 5.90, -135))
+		City.place(art, "flowerbed", Vector3(x, 5.90, -125), 0.0, Vector3(1.75, 1, 1))
+
+	# Futsuka station east block, with a separate pedestrian link behind the original street.
+	_ow_solid(Vector3(24.0, 0.08, -18.5), Vector3(18, 0.16, 21.5), pavers, false)
+	City.place(art, "station_shelter", Vector3(23.5, 0.16, -26.8), PI * 0.5)
+	City.place(art, "bike_rack", Vector3(26.5, 0.16, -18.0))
+	City.place(art, "vending", Vector3(25, 0.16, -10.65))
+	for x: float in [17, 31]:
+		City.place(art, "hedge", Vector3(x, 0.16, -29), 0.0, Vector3(2.4, 1, 1))
+		City.place(art, "lamp", Vector3(x, 0.16, -19))
+	ScenicKit.add_anime_tower(art, colliders_root, Vector3(38, 0, -23), 12, 15, 16, glass, porcelain)
+	word(art, "二日站 · 东口联络庭", Vector3(23.5, 4.2, -25), 0.31, "e6f9f1")
+	hub.add_static_poi(Vector3(122.5, 0, 34), "poi", "东街商业拱廊")
+	hub.add_anchor("d7_overlook", "北街高架观景台", Vector3(-22, 5.9, -131))
+	hub.add_anchor("d7_woodland", "林荫咖啡露台", Vector3(-114, 0.78, 82))
+	hub.add_collectible("d7_c7", "东街拱廊导览", Vector3(122.5, 0, 57))
+	hub.add_collectible("d7_c8", "北街天际线观测点", Vector3(-19, 5.9, -134))
 
 func make_player() -> void:
 	puppet = PlayerScene.instantiate() as CharacterBody3D

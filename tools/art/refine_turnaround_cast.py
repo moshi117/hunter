@@ -2,6 +2,8 @@
 
 blender -b -t 4 --python tools/art/refine_turnaround_cast.py -- Kuse-Ritsu-Expanded.blend art/kuse-ritsu.glb shiramine_shiori.glb enemy_captain.glb art/characters
 The three inputs are the existing rig sources. No action or rest bone is rebuilt.
+For animation-preserving close-up adjustments applied to the existing refined pair:
+blender -b --python tools/art/refine_turnaround_cast.py -- --closeup-pair baseline/art/characters output/art/characters
 """
 
 import argparse
@@ -13,7 +15,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 
 def lerp(a, b, t):
@@ -412,12 +414,194 @@ def export(rig, path):
     print(f'Wrote {path.name}: {len(rig.data.bones)} bones, {len(rig.animation_data.nla_tracks)} animation tracks')
 
 
+def closeup_ritsu_hair(p):
+    forehead = (1.0 - ease(-.050, -.017, p.y)) * (1.0 - ease(.055, .096, abs(p.x)))
+    fringe = ease(1.707, 1.755, p.z) * (1.0 - ease(1.812, 1.87, p.z))
+    p.z -= (.016 + .010 * ease(-.042, .046, p.x)) * forehead * fringe
+    p.y -= .006 * forehead * fringe
+    p.x += .005 * forehead * fringe
+    return p
+
+
+def closeup_shiori_hair(p):
+    forehead = (1 - ease(-.045, -.018, p.y)) * (1 - ease(.049, .094, abs(p.x)))
+    fringe = ease(1.473, 1.512, p.z) * (1 - ease(1.557, 1.607, p.z))
+    p.z -= (.012 + .007 * ease(-.052, .055, p.x)) * forehead * fringe
+    p.y -= .004 * forehead * fringe
+    return p
+
+
+def closeup_coat(p):
+    shoulder = ease(.075, .185, abs(p.x)) * ease(1.398, 1.509, p.z)
+    shoulder *= 1 - ease(.211, .305, abs(p.x))
+    # Continue the existing sleeve slope with a shallow rounded crown.
+    front_back = 1 - ease(.048, .151, abs(p.y))
+    p.z -= .008 * shoulder * front_back
+    p.x *= 1 + .009 * shoulder
+    p.y += .004 * shoulder * ease(-.078, .100, p.y)
+    return p
+
+
+def closeup_ritsu_face(p):
+    lip = (1 - ease(.020, .053, abs(p.x))) * (1 - ease(1.609, 1.644, p.z))
+    chin = ease(1.578, 1.606, p.z) * (1 - ease(1.615, 1.632, p.z))
+    front = 1 - ease(-.044, -.022, p.y)
+    p.x *= 1 + .060 * lip
+    p.y += .0035 * chin * front
+    cheek = ease(.033, .066, abs(p.x)) * ease(1.638, 1.672, p.z)
+    p.y -= .003 * cheek * (1 - ease(1.682, 1.722, p.z)) * front
+    return p
+
+
+def closeup_shiori_face(p):
+    cheeks = ease(.030, .061, abs(p.x)) * ease(1.387, 1.431, p.z)
+    cheeks *= 1 - ease(1.449, 1.478, p.z)
+    p.x *= 1 + .016 * cheeks
+    p.y -= .0018 * cheeks * (1 - ease(-.041, -.017, p.y))
+    return p
+
+
+def closeup_ritsu_eyes(p):
+    lid = 1 - ease(1.710, 1.716, p.z)
+    p.z = 1.699 + (p.z - 1.699) * (1 - .23 * lid)
+    return p
+
+
+def closeup_ritsu_lips(p):
+    p.x *= .89
+    p.z = 1.627 + (p.z - 1.627) * .62
+    return p
+
+
+def closeup_shiori_iris(p):
+    pivot = -.034 if p.x < 0 else .034
+    p.x = pivot + (p.x - pivot) * 1.08
+    p.z = 1.464 + (p.z - 1.464) * 1.04
+    return p
+
+
+def read_glb(path):
+    with path.open('rb') as stream:
+        magic, version, total = struct.unpack('<4sII', stream.read(12))
+        if (magic, version) != (b'glTF', 2):
+            raise ValueError(f'Invalid glTF: {path}')
+        size, kind = struct.unpack('<I4s', stream.read(8))
+        if kind != b'JSON':
+            raise ValueError(f'Missing metadata: {path}')
+        document = json.loads(stream.read(size))
+        size, kind = struct.unpack('<I4s', stream.read(8))
+        if kind != b'BIN\0':
+            raise ValueError(f'Missing binary data: {path}')
+        payload = bytearray(stream.read(size))
+        if stream.tell() != total:
+            raise ValueError(f'Unexpected chunks: {path}')
+        return document, payload
+
+
+def write_glb(path, doc, payload):
+    metadata = json.dumps(doc, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    metadata += b' ' * (-len(metadata) % 4)
+    with path.open('wb') as stream:
+        stream.write(struct.pack('<4sIII4s', b'glTF', 2, 28+len(metadata)+len(payload), len(metadata), b'JSON'))
+        stream.write(metadata)
+        stream.write(struct.pack('<I4s', len(payload), b'BIN\0'))
+        stream.write(payload)
+
+
+def vector_buffer(doc, accessor):
+    entry = doc['accessors'][accessor]
+    if entry['type'] != 'VEC3' or entry['componentType'] != 5126 or 'sparse' in entry:
+        raise ValueError(f'Close-up sculpt expects packed float VEC3: accessor {accessor}')
+    view = doc['bufferViews'][entry['bufferView']]
+    start = view.get('byteOffset', 0) + entry.get('byteOffset', 0)
+    return start, view.get('byteStride', 12), entry['count']
+
+
+def to_sculpt(co):
+    x, y, z = co
+    return Vector((x, -z, y))
+
+
+def to_gltf(p):
+    return (p.x, p.z, -p.y)
+
+
+def deform_surface(doc, blob, position, normal, sculpt):
+    vstart, vstride, count = vector_buffer(doc, position)
+    nstart, nstride, normals = vector_buffer(doc, normal)
+    if normals != count:
+        raise ValueError('Close-up sculpt has mismatched normal count')
+    delta = 0.00014
+    basis = [Vector((delta,0,0)), Vector((0,delta,0)), Vector((0,0,delta))]
+    bounds = [[], [], []]
+    for i in range(count):
+        vptr = vstart + i * vstride
+        nptr = nstart + i * nstride
+        rest = to_sculpt(struct.unpack_from('<3f', blob, vptr))
+        changed = sculpt(rest.copy())
+        if (changed - rest).length_squared > 1.0e-15:
+            normal_at = to_sculpt(struct.unpack_from('<3f', blob, nptr))
+            gradient = Matrix(tuple((sculpt(rest + step) - sculpt(rest - step)) / (2.0 * delta) for step in basis)).transposed()
+            normal_at = (gradient.inverted_safe().transposed() @ normal_at).normalized()
+            struct.pack_into('<3f', blob, nptr, *to_gltf(normal_at))
+            struct.pack_into('<3f', blob, vptr, *to_gltf(changed))
+        for axis, number in enumerate(to_gltf(changed)):
+            bounds[axis].append(number)
+    doc['accessors'][position]['min'] = [min(v) for v in bounds]
+    doc['accessors'][position]['max'] = [max(v) for v in bounds]
+
+
+def apply_closeup(source, destination, surfaces):
+    # Sculpt only positions and normals. Index, UV, weight, inverse bind and action
+    # buffers are retained from the rigged original, along with exact key times.
+    doc, payload = read_glb(source)
+    edited = set()
+    for node in doc['nodes']:
+        sculpt = surfaces.get(node['name'])
+        if sculpt is None or 'mesh' not in node:
+            continue
+        for primitive in doc['meshes'][node['mesh']]['primitives']:
+            vertex = primitive['attributes']
+            pair = vertex['POSITION'], vertex['NORMAL']
+            if pair not in edited:
+                deform_surface(doc, payload, *pair, sculpt)
+                edited.add(pair)
+    if len(edited) == 0:
+        raise ValueError(f'No target surfaces in {source}')
+    write_glb(destination, doc, payload)
+    print(f'CLOSEUP_CAST {destination.name}: {len(edited)} sculpted surfaces, {len(doc["animations"])} action clips preserved')
+
+
+def closeup_pair(folder, destination):
+    destination.mkdir(parents=True, exist_ok=True)
+    ritsu_surfaces = {name: closeup_ritsu_hair for name in ['Hair foundation', 'Hair locks', 'Fine hair strands']}
+    ritsu_surfaces['Face'] = closeup_ritsu_face
+    ritsu_surfaces.update({'Eyes': closeup_ritsu_eyes, 'Eyebrows and lashes': closeup_ritsu_eyes,
+                           'Lips': closeup_ritsu_lips})
+    for side in ['Left', 'Right']:
+        for part in ['Lab coat', 'Lab coat lining', 'Sleeve']:
+            ritsu_surfaces[f'Day_{part} - {side}'] = closeup_coat
+    ritsu_surfaces['Day_Hem and collar piping'] = closeup_coat
+    shiori_surfaces = {'Hair_foundation': closeup_shiori_hair, 'Fringe pencil lines': closeup_shiori_hair,
+                       'Face': closeup_shiori_face, 'Iris': closeup_shiori_iris, 'Catchlights': closeup_shiori_iris}
+    for name, surfaces in [('kuse_ritsu_refined.glb', ritsu_surfaces), ('shiramine_shiori_refined.glb', shiori_surfaces)]:
+        apply_closeup(folder / name, destination / name, surfaces)
+
+
 def main():
+    cli = sys.argv[sys.argv.index('--') + 1:]
+    if cli[:1] == ['--closeup-pair']:
+        args = argparse.ArgumentParser(description='Sculpt the two existing GLBs and preserve all animation buffers.')
+        args.add_argument('baseline', type=Path)
+        args.add_argument('destination', type=Path)
+        closeup = args.parse_args(cli[1:])
+        closeup_pair(closeup.baseline, closeup.destination)
+        return
     parser = argparse.ArgumentParser(description=__doc__)
     for key in ['ritsu', 'palette', 'shiori', 'captain', 'destination']:
         parser.add_argument(key, type=Path)
     parser.add_argument('--ritsu-only', action='store_true')
-    args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:])
+    args = parser.parse_args(cli)
     args.destination.mkdir(parents=True, exist_ok=True)
     ritsu = make_ritsu(args.ritsu, args.palette)
     export(ritsu, args.destination / 'kuse_ritsu_refined.glb')

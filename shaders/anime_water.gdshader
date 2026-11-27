@@ -7,6 +7,7 @@ uniform vec4 foam_color : source_color = vec4(0.88, 0.98, 1.0, 1.0);
 uniform float wave_speed = 0.85;
 uniform float wave_scale = 2.6;
 uniform float sparkle_strength = 0.45;
+uniform sampler2D ripple_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 
 varying vec3 world_pos;
 
@@ -31,6 +32,8 @@ void fragment() {
 	col = mix(col, foam_color.rgb, sparkle + fresnel * 0.35);
 
 	ALBEDO = col;
+	NORMAL_MAP = texture(ripple_normal, world_pos.xz * 0.084 + TIME * vec2(0.016, -0.009) * wave_speed).rgb;
+	NORMAL_MAP_DEPTH = 0.29;
 	ROUGHNESS = 0.09;
 	METALLIC = 0.14;
 	SPECULAR = 0.85;

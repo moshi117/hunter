@@ -3,6 +3,8 @@ extends "res://world/open_district_base.gd"
 const ArtLib := preload("res://art_library.gd")
 const ScenicKit := preload("res://world/scenic_kit.gd")
 const Registry := preload("res://world/world_registry.gd")
+const City := preload("res://world/city_props.gd")
+const Surfaces := preload("res://world/city_surfaces.gd")
 
 var exhibit: Node3D
 var recovery_wash: ColorRect
@@ -14,7 +16,7 @@ func _physics_process(delta: float) -> void:
 
 func _recover_from_canal() -> void:
 	var start := puppet.global_position
-	var shore := Vector3(clampf(start.x, -90.0, 90.0), 0.055, -4.4 if start.z >= -18.0 else -31.7)
+	var shore := Vector3(clampf(start.x, -world_half_extent + 3.0, world_half_extent - 3.0), 0.055, -4.4 if start.z >= -18.0 else -31.7)
 	var boardwalk := Vector3(-31, 0.24, clampf(start.z, -30.0, -6.0))
 	var landing := boardwalk if start.distance_squared_to(boardwalk) < start.distance_squared_to(shore) else shore
 	puppet.recover_platform(landing)
@@ -29,7 +31,6 @@ func _configure_district() -> void:
 	district_short = "第三学区（科研会展）"
 	district_subtitle = "水岸会展区  ·  开放漫游"
 	spawn_point = Vector3(0.0, 0.06, 54.0)
-	world_half_extent = 95.0
 	rng.seed = 30333
 
 func _build_environment() -> void:
@@ -44,25 +45,26 @@ func _build_environment() -> void:
 	Registry.apply_time_atmosphere(world_env_node, sun_light, "day", CC0)
 
 func _build_world_geometry() -> void:
-	var stone := ArtLib.make_tiled_material("street_pavement_clean.png", Color("e9e7dc"), Vector3.ONE * 0.30)
-	var timber := ArtLib.make_tiled_material("anime_wood_deck.png", Color("e2c39b"), Vector3.ONE * 0.28)
-	var shell := ArtLib.make_tiled_material("anime_plaster_facade.png", Color("e3edf2"), Vector3.ONE * 0.36)
+	var stone := Surfaces.pbr("paver", Color("e9e7dc"), 0.30)
+	var timber := Surfaces.pbr("wood", Color("e2c39b"), 0.28)
+	var shell := Surfaces.pbr("concrete", Color("e3edf2"), 0.36)
 	var frame := material("577683", 0.52, 0.22)
 	var cyan := material("75efed", 0.29, 0.12, 1.0)
 	var glass := ScenicKit.make_curtain_wall("4f90ad", "dcebf0", "ffdfad", 0.16)
 
 	# Independent walkable banks and shallow canal bed. Three bridges cross the water.
-	solid_box(Vector3(0, -0.27, 44.5), Vector3(190, 0.54, 101), stone, false)
-	solid_box(Vector3(0, -0.27, -62.5), Vector3(190, 0.54, 65), stone, false)
-	solid_box(Vector3(0, -1.36, -18), Vector3(190, 0.24, 24), stone, false)
+	var edge := world_half_extent
+	solid_box(Vector3(0, -0.27, (edge - 6.0) * 0.5), Vector3(edge * 2.0, 0.54, edge + 6.0), stone, false)
+	solid_box(Vector3(0, -0.27, (-edge - 30.0) * 0.5), Vector3(edge * 2.0, 0.54, edge - 30.0), stone, false)
+	solid_box(Vector3(0, -1.36, -18), Vector3(edge * 2.0, 0.24, 24), stone, false)
 	var water := ScenicKit.make_water_material("80c6cf", "397c9b").duplicate() as ShaderMaterial
 	water.set_shader_parameter("wave_scale", 0.95)
 	water.set_shader_parameter("sparkle_strength", 0.15)
 	water.set_shader_parameter("foam_color", Color("d3ebef"))
-	part(art, 0, -0.40, -18, 190, 0.06, 24, water, false)
+	part(art, 0, -0.40, -18, edge * 2.0, 0.06, 24, water, false)
 	for z: float in [-31.1, -4.9]:
-		part(art, 0, 0.03, z, 188, 0.05, 2.1, frame, false)
-		part(art, 0, 0.077, z, 188, 0.03, 0.10, cyan, false)
+		part(art, 0, 0.03, z, edge * 2.0 - 2.0, 0.05, 2.1, frame, false)
+		part(art, 0, 0.077, z, edge * 2.0 - 2.0, 0.03, 0.10, cyan, false)
 
 	solid_box(Vector3(-31, 0.06, -18), Vector3(8, 0.28, 32), timber)
 	for x: float in [-35.1, -26.9]:
@@ -74,11 +76,7 @@ func _build_world_geometry() -> void:
 		solid_box(Vector3(x, 3.83, -18), Vector3(6, 0.34, 29), shell)
 		add_ramp(Vector3(x, 0, 14.5), Vector3(x, 4, -3.5), 6, stone)
 		add_ramp(Vector3(x, 0, -50.5), Vector3(x, 4, -32.5), 6, stone)
-		var span := Node3D.new()
-		span.position = Vector3(x, 0, -18)
-		span.rotation.y = PI * 0.5
-		art.add_child(span)
-		ScenicKit.add_glass_skybridge_canopy(span, Vector3(0, 4.0, 0), 28.0, 6.0, 4.0, "76e5ef" if x < 0 else "aed6ff")
+		ScenicKit.add_glass_skybridge_canopy(art, Vector3(x, 4.0, -18), 28.0, 6.0, 4.0, PI * 0.5)
 		for z: float in [-30, -6]:
 			part(art, x + 2.6, 1.74, z, 0.52, 3.5, 0.64, frame, false)
 
@@ -113,7 +111,26 @@ func _build_world_geometry() -> void:
 		ScenicKit.add_anime_tower(art, colliders, Vector3(x, 0, 15), 15, 19, 16, glass, shell, "76e5ef")
 	for pos: Vector3 in [Vector3(-58, 0, 30), Vector3(-51, 0, 18), Vector3(52, 0, -4), Vector3(32, 0, -46), Vector3(-51, 0, -54)]:
 		ScenicKit.add_scenic_tree(art, pos, "emerald", 1.12)
-	ScenicKit.add_horizon_skyline(art, 148, 16, glass, shell, "a6dfed")
+	ScenicKit.add_horizon_skyline(art, 172, 22, glass, shell, "a6dfed")
+	_build_west_terrace(timber, stone, shell)
+
+func _build_west_terrace(wood: Material, paving: Material, shell: Material) -> void:
+	solid_box(Vector3(-96, 0.52, -2), Vector3(31, 1.04, 10), wood, false)
+	add_ramp(Vector3(-72, 0, 3), Vector3(-80.5, 1.04, 1.8), 4.7, paving)
+	City.railing(art, colliders, Vector3(-96, 1.04, -7.0), 31)
+	for x: float in [-106.0, -96.0, -84.0]:
+		City.place(art, "lamp", Vector3(x, 1.04, -3.8))
+		City.place(art, "flowerbed", Vector3(x, 1.04, 1.9), 0, Vector3(1.38, 1, 1))
+		City.place(art, "bench", Vector3(x + 2.7, 1.04, -3.2))
+		ScenicKit.add_scenic_tree(art, Vector3(x, 0, 14), "emerald", 1.14)
+	solid_box(Vector3(84, 0.20, -18), Vector3(6.5, 0.40, 31.8), wood, false)
+	add_ramp(Vector3(84, 0, -38), Vector3(84, 0.40, -33.9), 6.5, paving)
+	add_ramp(Vector3(84, 0, 2), Vector3(84, 0.40, -2.1), 6.5, paving)
+	for x: float in [80.75, 87.25]:
+		City.railing(art, colliders, Vector3(x, 0.40, -18), 30, PI * 0.5)
+	for x: float in [64.0, 97.0]:
+		solid_box(Vector3(x, 0.31, -40), Vector3(13.5, 0.62, 6.6), shell, false)
+		City.place(art, "sheltered_bench", Vector3(x, 0.62, -40.8))
 
 func _build_exhibit(cyan: Material) -> void:
 	exhibit = Node3D.new()
@@ -149,10 +166,12 @@ func _populate_open_world() -> void:
 	hub.add_anchor("d03_station", "国际展馆站前", Vector3(-6, 0, 56), true)
 	hub.add_anchor("d03_boardwalk", "水上步廊", Vector3(-31, 0.20, -16))
 	hub.add_anchor("d03_hall", "科研展厅入口", Vector3(0, 0, -47))
+	hub.add_anchor("d03_hydro_terrace", "西岸水文露台", Vector3(-93, 1.04, -1.8))
 	hub.add_collectible("d03_c1", "展馆接待频段", Vector3(13, 0, 45))
 	hub.add_collectible("d03_c2", "水岸流速记录", Vector3(-29.1, 0.20, -25))
 	hub.add_collectible("d03_c3", "连桥结构巡检单", Vector3(16, 4.0, -25))
 	hub.add_collectible("d03_c4", "全息风场校准档", Vector3(-13, 0.18, -67))
+	hub.add_collectible("d03_c5", "西岸观测数据", Vector3(-104, 1.04, -4.6))
 	hub.add_jump_pad(Vector3(8, 0, 5), Vector3(4, 12.4, -2.4), "东桥气浪风场")
 	hub.add_jump_pad(Vector3(-16, 0, -40), Vector3(4, 12.8, 2.2), "西桥气浪风场")
 	var route: Array[Vector3] = [

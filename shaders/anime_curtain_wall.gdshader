@@ -7,6 +7,8 @@ uniform vec4 room_glow : source_color = vec4(1.0, 0.86, 0.62, 1.0);
 uniform float night_glow : hint_range(0.0, 2.0) = 0.18;
 uniform vec2 grid_scale = vec2(0.45, 0.32);
 uniform sampler2D facade_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D facade_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D facade_roughness : filter_linear_mipmap, repeat_enable;
 uniform bool use_facade_tex = false;
 
 varying vec3 wpos;
@@ -46,10 +48,18 @@ void fragment() {
 	if (use_facade_tex) {
 		vec2 tex_uv = vec2(horiz * 0.095, -wpos.y * 0.085);
 		vec3 tex_col = texture(facade_tex, tex_uv).rgb;
-		vec3 tinted_tex = mix(tex_col, tex_col * mix(vec3(1.0), vec3(0.48, 0.56, 0.74), clamp(night_glow * 0.65, 0.0, 0.85)), 0.85);
+		vec3 tint = mix(vec3(0.95, 0.99, 1.0), glass_tint.rgb * vec3(1.02, 1.07, 1.05), clamp(night_glow * 0.49, 0.06, 0.69));
+		vec3 tinted_tex = tex_col * tint;
 		col = mix(tinted_tex, sky_refl, fresnel * 0.22);
 		ALBEDO = col;
-		ROUGHNESS = 0.18;
+		ROUGHNESS = 0.22;
+		vec3 eye_delta = wpos - CAMERA_POSITION_WORLD;
+		float local_detail = 1.0 - smoothstep(4096.0, 8100.0, dot(eye_delta, eye_delta));
+		if (local_detail > 0.0) {
+			NORMAL_MAP = texture(facade_normal, tex_uv).rgb;
+			NORMAL_MAP_DEPTH = local_detail * 0.23;
+			ROUGHNESS = mix(0.22, mix(0.15, 0.41, texture(facade_roughness, tex_uv).r), local_detail);
+		}
 		METALLIC = 0.22;
 		SPECULAR = 0.78;
 		EMISSION = room_glow.rgb * lit_room * night_glow * 0.85;

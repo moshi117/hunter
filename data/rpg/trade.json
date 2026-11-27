@@ -19,13 +19,16 @@
     "salvage_roll": {"name":"外环清仓耗材","price":240,"tags":["bulk","tool"],"description":"纸箱有磨痕，内里的纸胶带和替换接头都封得好好的。"},
     "optical_film": {"name":"光学传感片","price":310,"tags":["tool","research"],"description":"成对校准的薄膜感光片，适合做小型观测台。"},
     "weather_module": {"name":"气象观测微模组","price":355,"tags":["tool","research"],"description":"可记录温湿度的小模组，包装内附空白观测单。"},
-    "expo_album": {"name":"科研展限定纪念册","price":215,"tags":["souvenir","stationery"],"description":"收录会展手绘导览和展板草图，可以在页边做记录。"}
+    "expo_album": {"name":"科研展限定纪念册","price":215,"tags":["souvenir","stationery"],"description":"收录会展手绘导览和展板草图，可以在页边做记录。"},
+    "ceramic_lens": {"name":"白瓷托座标定镜","price":290,"tags":["tool","research"],"description":"校舍工坊制作的小镜座，三个定位点可复现同一束反射。"},
+    "clock_bookmark": {"name":"钟楼蚀刻书签","price":165,"tags":["stationery","souvenir"],"description":"书签上刻着钟楼和连廊的立面线稿，背面留了纪念章的位置。"}
   },
   "shops": {
     "7": {"name":"二日站街角取货站","area":"南大道 · 站前联营档口","position":[17.25,0,18.05],"fixture":[16.68,1.74,17.6],"stock":["scale_notebook","milk_roll","metric_kit"],"demand":{"rain_gear":1.22,"hot_drink":1.18}},
     "15": {"name":"钻石广场季节商铺","area":"商业广场 · 东侧连廊","position":[12.22,0,31.87],"fixture":[13.5,1.74,31.68],"stock":["citrus_tart","relay_badge","folding_umbrella","woven_clip"],"demand":{"bulk":1.62,"hot_drink":1.25}},
     "11": {"name":"夜港集采售货站","area":"物流港 · 电车站前","position":[13.78,0,35.55],"fixture":[13.68,1.74,34.0],"stock":["precision_parts","ginger_tea","salvage_roll"],"demand":{"rain_gear":1.10}},
-    "3": {"name":"会展科研补给台","area":"国际科研展馆 · 南部站前","position":[11.78,0,54.55],"fixture":[11.68,1.74,53.0],"stock":["optical_film","weather_module","expo_album"],"demand":{"bulk":1.85,"stationery":1.13}}
+    "3": {"name":"会展科研补给台","area":"国际科研展馆 · 南部站前","position":[11.78,0,54.55],"fixture":[11.68,1.74,53.0],"stock":["optical_film","weather_module","expo_album"],"demand":{"bulk":1.85,"stationery":1.13}},
+    "18": {"name":"实验校舍工坊售货台","area":"十八区东站 · 校舍南坡","position":[13.78,0,82.55],"fixture":[13.68,1.74,81.0],"stock":["ceramic_lens","clock_bookmark","scale_notebook"],"demand":{"research":1.41,"bulk":1.36,"tea":1.14}}
   },
   "modifiers": [
     {"districts":[7,15],"tags":["rain_gear","hot_drink"],"weather":"rain","buy":1.08,"sell":1.32},
