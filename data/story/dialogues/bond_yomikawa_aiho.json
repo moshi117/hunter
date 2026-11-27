@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_yomikawa_aiho_1",
+      "title": "例行街区巡逻",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哟，这不是常盘台那边外聘的老师吗。今天也是步行核对路线？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "嗯，黄泉川老师这边巡逻辛苦了。临近开幕街上人流多了不少。"
+        },
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "可不是嘛。咱们当大人的多盯着点路口，好让那群小鬼头专心玩比赛。"
+        }
+      ]
+    },
+    {
+      "id": "bond_yomikawa_aiho_2",
+      "title": "少加点班行不行",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "前阵子支部忙得脚不沾地，铁装那家伙把排班表写成了三班倒。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "大霸星祭期间还会有外部游客进区，现在先把轮换留足反而是好事。"
+        },
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "说得对。不过我自己也得抽空去买包茶叶，光灌黑咖啡胃可受不了。"
+        }
+      ]
+    },
+    {
+      "id": "bond_yomikawa_aiho_3",
+      "title": "老朋友的近况",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "刚去医院那边探望完老熟人，听蛙脸大夫说最近恢复得还不错，心里总算踏实点。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "有黄泉川老师这么惦记着，等月底出院大家就能安心了。"
+        },
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哈哈，家里空出的房间我都已经提前收拾好啦，就等大家顺顺利利过来呢！"
+        }
+      ]
+    },
+    {
+      "id": "bond_yomikawa_aiho_4",
+      "title": "大人们的默契",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "话说回来，老师你最近在街上帮了不少忙吧？连支部小姑娘都在夸你稳重呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "只是分内小事。有异常动静的话，我会第一时间通知警备员。"
+        },
+        {
+          "character_id": "yomikawa_aiho",
+          "speaker": "黄泉川爱穗",
+          "location_id": "loc_d7_antiskill_73",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯！有你这句话在，守这条街就更有底气了。"
+        }
+      ]
+    }
+  ]
+}

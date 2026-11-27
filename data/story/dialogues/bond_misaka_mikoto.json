@@ -19,6 +19,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "试跑摊位换位置了？我刚经过原来那一排，连桌子都撤了。"
         },
         {
@@ -26,6 +27,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "移到二日站另一侧了，路口有块新牌子。"
         },
         {
@@ -33,6 +35,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "shy",
           "text": "知道了。我是去看招贴怎么画的，车站那边正好顺路。"
         }
       ]
@@ -56,6 +59,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "think",
           "text": "今天摊位把徽章背面留空，让大家自己写。你觉得写队名还是日期？"
         },
         {
@@ -63,6 +67,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "写日期吧。过阵子再翻出来，至少还记得是哪一天。"
         },
         {
@@ -70,6 +75,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "日期就日期。得找支不容易蹭花的笔。"
         }
       ]
@@ -93,6 +99,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "serious",
           "text": "试跑时间都出来了，可起点和终点用的是两只表。相差两秒的话，还能怎么排？"
         },
         {
@@ -100,6 +107,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "think",
           "text": "先对表再跑一遍，把这次结果单列出来。"
         },
         {
@@ -107,6 +115,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "serious",
           "text": "我去找负责人。大家认真跑一趟，总得有个能信的成绩。"
         }
       ]
@@ -130,6 +139,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "成绩单重新印好了。你的那份，我跟之前的徽章一起放进袋子了。"
         },
         {
@@ -137,6 +147,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "你还替我留了一枚？"
         },
         {
@@ -144,6 +155,7 @@
           "speaker": "御坂美琴",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "shy",
           "text": "摊主找零拿错了两个，我顺手留下一个。回去记得把日期写全。"
         }
       ]

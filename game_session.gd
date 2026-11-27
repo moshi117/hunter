@@ -371,9 +371,15 @@ func reward_street_event(reward: Dictionary) -> String:
 	return "  ·  ".join(changes)
 
 func record_public_conversation(lines: Array, day: int) -> void:
+	_record_conversation(lines, day, "public")
+
+func record_classified_conversation(lines: Array, day: int) -> void:
+	_record_conversation(lines, day, "classified")
+
+func _record_conversation(lines: Array, day: int, expected_visibility: String) -> void:
 	var gains := {}
 	for line in lines:
-		if not line is Dictionary or line.get("visibility", "public") != "public":
+		if not line is Dictionary or line.get("visibility", "public") != expected_visibility:
 			continue
 		var id := str(line.get("character_id", ""))
 		var gained := bonds.record_talk(id, day)

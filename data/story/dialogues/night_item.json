@@ -1,0 +1,868 @@
+{
+  "events": [
+    {
+      "id": "night_mugino_shizuri_1",
+      "title": "第十五区的暗影红茶",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "呵……半夜晃进这一带的，通常要么是迷路的蠢货，要么就是拿着统括直属清单的外包清道夫吧。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只是确认第十五学区南口的货道通不通畅。ITEM 这边没有封锁计划就好。"
+        },
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "少挡我们的路就行。谁要是敢把脏活扯到我头上，我可没兴趣听什么解释。"
+        }
+      ]
+    },
+    {
+      "id": "night_mugino_shizuri_2",
+      "title": "深夜的咖啡因",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "大霸星祭前夕街上亮得跟白昼似的，连商业大厦背街都多了几个不识趣的巡查。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "警备员排班紧是表象，真正的变动都在十一点以后的港湾货场。"
+        },
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哦？算你消息还算灵通。看在这句提醒的份上，今晚这片通道就借你走一回。"
+        }
+      ]
+    },
+    {
+      "id": "night_mugino_shizuri_3",
+      "title": "四张面孔的分工",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "芙兰达去端口踩点，绢旗盯着西侧入口，泷壶刚读到一阵不寻常的残留信号。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "ITEM 的协同效率一直都很稳定。"
+        },
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "废话。在这座都市里干脏活，不靠团队的契约和实力怎么吃这碗饭？"
+        }
+      ]
+    },
+    {
+      "id": "night_mugino_shizuri_4",
+      "title": "高塔阴影里的试探",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "你和那群穿西装发指令的家伙走得有点近吧？可别忘了上面那些人翻脸的速度。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "彼此各取所需，各自留下退路就行。"
+        },
+        {
+          "character_id": "mugino_shizuri",
+          "speaker": "麦野沉利",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵，那下次港湾见着麻烦家伙时，希望你手里的筹码真能派上用场。"
+        }
+      ]
+    },
+    {
+      "id": "night_kinuhata_saiai_1",
+      "title": "B级片与氮气壁",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "喂，这个点还在广场阴影里走动，胆子超肥的嘛。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "路过拿完备件就走，不会碰你们这边的布防点。"
+        },
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那倒超懂规矩的嘛。顺带一提，街角那台自动贩卖机今天玉米浓汤超好喝。"
+        }
+      ]
+    },
+    {
+      "id": "night_kinuhata_saiai_2",
+      "title": "超冷门影碟情报",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "今天为了蹲点连夜间电影店闭门时间都错过了，超亏的！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "南街二楼那家旧租碟屋通宵营业到两点，门牌藏在灯箱后面。"
+        },
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "真假！？连那种超隐蔽的C级怪兽片库房你都知道啊！"
+        }
+      ]
+    },
+    {
+      "id": "night_kinuhata_saiai_3",
+      "title": "五月的旧账",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "我最烦满嘴研究数据和大脑参数的那帮白大褂，幸好你没露出那种让人超火大的表情。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "我只管现场数据和普通工具，不碰那套实验方案。"
+        },
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "算你识相。以后遇到那帮狂人，我直接一拳用氮气装甲给你拍扁。"
+        }
+      ]
+    },
+    {
+      "id": "night_kinuhata_saiai_4",
+      "title": "并肩吃夜宵的日子",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "芙兰达最近老买一堆华而不实的零食摆茶几……不过每次收工回去倒也超热闹。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "能守住这顿夜宵，也挺不错的。"
+        },
+        {
+          "character_id": "kinuhata_saiai",
+          "speaker": "绢旗最爱",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那是！谁敢打扰 ITEM 休班，统统都是死路一条啦。"
+        }
+      ]
+    },
+    {
+      "id": "night_takitsubo_rikou_1",
+      "title": "夜风里的波长",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "……嗯。你的气息很干脆，不像附近那些故意藏起波动的跟踪者。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "第十五学区深夜风凉，站久了早点回室内休整。"
+        },
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢谢……麦野叫我收尾完这轮定位就回去喝热可可。"
+        }
+      ]
+    },
+    {
+      "id": "night_takitsubo_rikou_2",
+      "title": "噪点与安静",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "大霸星祭前城里的能力波动比平时杂乱很多，偶尔会听得太阳穴发胀……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "靠在低频屏蔽棚后面坐几分钟，能隔掉大半广场广播站的白噪声。"
+        },
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……确实安静了很多。你比看起来还要懂这些门道。"
+        }
+      ]
+    },
+    {
+      "id": "night_takitsubo_rikou_3",
+      "title": "四个人的重量",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "要是有一天我们的步调散开了……麦野、绢旗还有芙兰达，都会很难过吧。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "既然还站在同一个队里，就趁现在把眼前的事一起扛稳。"
+        },
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……嗯。我也想一直和她们一起走下去。"
+        }
+      ]
+    },
+    {
+      "id": "night_takitsubo_rikou_4",
+      "title": "温和的热饮",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "给，这罐热麦茶还没拆封。在外面走夜路的话，握在手里会暖一点。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢了，泷壶。"
+        },
+        {
+          "character_id": "takitsubo_rikou",
+          "speaker": "泷壶理后",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "下次换滨面跑腿过来时，也可以分他一罐。"
+        }
+      ]
+    },
+    {
+      "id": "night_frenda_seivelun_1",
+      "title": "货箱上的线痕",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "喂喂，脚下那条银色胶带看清楚了再踩好不好！要是弄散了我的布雷记号可要赔的啊！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "知道，绕开三号货柜转角，只走主通道。"
+        },
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嘿嘿，眼神还蛮尖的嘛！顺便说一句，我摆在这里的人偶只是演习用空壳哦。"
+        }
+      ]
+    },
+    {
+      "id": "night_frenda_seivelun_2",
+      "title": "港湾的青花鱼秘闻",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嘘！你知道第十一学区冷链仓库附近哪家商店的青花鱼罐头打七折吗？超级划算！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "站口便利店八点后临期柜偶尔有，不过记得先看保质期。"
+        },
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "哇，改天也带新认识的佐天去扫货好了……不对不对，这事可别告诉麦野！"
+        }
+      ]
+    },
+    {
+      "id": "night_frenda_seivelun_3",
+      "title": "别把后背亮给人看",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "最近晚上港湾那边总有些外围来的奇怪家伙在探路，听说连 SCHOOL 和其他组都掺进来了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "不管外面怎么传，遇到逼问底细的人别落单，也别轻易离开大部队视野。"
+        },
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "安啦安啦，我跑路速度可是 ITEM 里第一名呢！"
+        }
+      ]
+    },
+    {
+      "id": "night_frenda_seivelun_4",
+      "title": "小糖果与雷管包",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呐，请你的水果硬糖！放心，左边兜里才放道具，右边全是我自己买的糖！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "希望下次拆包裹时别把两个口袋弄混就行。"
+        },
+        {
+          "character_id": "frenda_seivelun",
+          "speaker": "芙兰达·塞维伦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "怎么可能弄混！人家可是专业工兵好不好～"
+        }
+      ]
+    },
+    {
+      "id": "night_hamazura_shiage_1",
+      "title": "夜班货车的引擎",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "喂喂，兄弟！那辆厢式货车我刚擦完车牌呢，你不会是来查夜间通行证的吧？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "路过检查信号箱而已。你右前轮胎压有点低，上高架前打足气。"
+        },
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "啊？谢啦！ITEM 那帮大小姐脾气一个个吓死人，难得遇到说话还算人话的哥们！"
+        }
+      ]
+    },
+    {
+      "id": "night_hamazura_shiage_2",
+      "title": "无能力者的街头规则",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "在这边跑外围差事跟在 Skill-Out 街区混完全两码事啊，一步走错脑袋就搬家。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "记住每条货运岔道的逃生口和断电开关，关键时刻比拳头管用。"
+        },
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "收到！反正我们这些没能力的人，靠的就是这股死也不肯认栽的脚力嘛！"
+        }
+      ]
+    },
+    {
+      "id": "night_hamazura_shiage_3",
+      "title": "帮不上忙但能开车",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "不过话又说回来，泷壶那姑娘身体好像总在硬撑，看得人挺不是滋味的。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "有机会多帮她把跑腿和体力活揽过来一点吧。"
+        },
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那是当然！就算再被麦野骂我照样先把后备箱腾出来让她能安稳坐车！"
+        }
+      ]
+    },
+    {
+      "id": "night_hamazura_shiage_4",
+      "title": "夜班司机的退路",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哎呀，今天多亏你留的地图草图，甩开两个尾巴只用了三分钟！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "第十一学区的路你现在应该已经比我都熟了。"
+        },
+        {
+          "character_id": "hamazura_shiage",
+          "speaker": "滨面仕上",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "妥妥的！以后半夜要顺风车尽管招呼一声，兄弟我包接送！"
+        }
+      ]
+    },
+    {
+      "id": "night_hanano_choubi_1",
+      "title": "阴影里的第五抹影子",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "那个……请问刚才经过这里的人，是来核对去年夏天留存档号的对吗？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "你的声音和说话节奏刚才换了两次。不用那么紧张，我只查眼下港口的货单。"
+        },
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "呜……对不起，习惯性模仿刚才路过工人的脚步和口音了，真是失礼……"
+        }
+      ]
+    },
+    {
+      "id": "night_hanano_choubi_2",
+      "title": "电话彼端的中介线",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "去年七月那些被当成传言翻过去的委托单，其实每隔几个月还会有人重新拨通旧号码呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "旧号码早已转入自动转接箱，现在真正接手的人也早就不是当初那批。"
+        },
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呼……那就好。知道 ITEM 的大家现在还好好待在一起，比什么消息都令人安心。"
+        }
+      ]
+    },
+    {
+      "id": "night_hanano_choubi_3",
+      "title": "不合时宜的湿淋淋",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "不管把步态和声线演得多像当地人，偏偏每次出门都会被码头喷灌淋成落汤鸡……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "正点后五分钟喷淋才会停，记得绕开五号冷库墙边就行。"
+        },
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "太感谢了！每次和您说话时，总觉得终于可以用自己的样子喘口气呢。"
+        }
+      ]
+    },
+    {
+      "id": "night_hanano_choubi_4",
+      "title": "留白的名册",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "这份重新整理过的港湾空白号段，就交给您收好吧，大霸星祭前应该会用上。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "谢谢，这部分不会记在任何公开联表里。"
+        },
+        {
+          "character_id": "hanano_choubi",
+          "speaker": "华野超美",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嗯。如果以后还需要悄无声息的视线替您看路，记得还在这里等我。"
+        }
+      ]
+    }
+  ]
+}

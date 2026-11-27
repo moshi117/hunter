@@ -1,9 +1,11 @@
 extends RefCounted
 
 const DATA := "res://data/rpg/bonds.json"
+const NIGHT_DATA := "res://data/rpg/night_contacts.json"
 const Runtime := preload("res://story_runtime.gd")
 const Trade := preload("res://world/trade_manager.gd")
 static var _catalog: Dictionary = {}
+static var _night_catalog: Dictionary = {}
 
 var points: Dictionary = {}
 var last_talk_day: Dictionary = {}
@@ -19,8 +21,34 @@ static func catalog() -> Dictionary:
 			push_error("Invalid bond data: " + DATA)
 	return _catalog
 
+static func night_catalog() -> Dictionary:
+	if _night_catalog.is_empty():
+		if FileAccess.file_exists(NIGHT_DATA):
+			var data: Variant = JSON.parse_string(FileAccess.get_file_as_string(NIGHT_DATA))
+			if data is Dictionary:
+				_night_catalog = data
+		if _night_catalog.is_empty():
+			_night_catalog = {"levels": catalog().get("levels", []), "gains": catalog().get("gains", {}), "people": {}}
+	return _night_catalog
+
+static func all_people() -> Dictionary:
+	var combined: Dictionary = catalog()["people"].duplicate()
+	var night_people: Dictionary = night_catalog().get("people", {})
+	for id in night_people:
+		combined[id] = night_people[id]
+	return combined
+
+static func is_night_contact(id: String) -> bool:
+	return night_catalog().get("people", {}).has(id)
+
+static func catalog_for(id: String) -> Dictionary:
+	return night_catalog() if is_night_contact(id) else catalog()
+
 static func person(id: String) -> Dictionary:
-	return catalog()["people"].get(id, {})
+	var pub: Dictionary = catalog()["people"]
+	if pub.has(id):
+		return pub[id]
+	return night_catalog().get("people", {}).get(id, {})
 
 static func _cap() -> int:
 	return int(catalog()["levels"].back()["min"])
@@ -28,7 +56,7 @@ static func _cap() -> int:
 static func sanitize(raw: Variant) -> Dictionary:
 	var data: Dictionary = raw if raw is Dictionary else {}
 	var clean := {"points": {}, "last_talk_day": {}, "rewarded_quests": []}
-	var people: Dictionary = catalog()["people"]
+	var people: Dictionary = all_people()
 	for key in ["points", "last_talk_day"]:
 		var saved: Variant = data.get(key)
 		if not saved is Dictionary:

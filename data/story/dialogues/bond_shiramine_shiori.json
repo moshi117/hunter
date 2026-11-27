@@ -19,6 +19,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "think",
           "text": "老师，我把展板的誊写稿带来了。误差那栏还是空着，补上之前我想再量一次。"
         },
         {
@@ -26,6 +27,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "好。把第一次的读数也留下，看看两次差在哪里。"
         },
         {
@@ -33,6 +35,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "那我就不用把那页重写了。等连廊风小一点，我们去复测。"
         }
       ]
@@ -56,6 +59,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "同一根标尺，在正面看和从连廊侧面看差了一格。我原先以为是架子在晃。"
         },
         {
@@ -63,6 +67,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "think",
           "text": "把观察位置也写进记录，后来的人就能照着你的方法核对。"
         },
         {
@@ -70,6 +75,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "我画个小图。比写三行‘请站正’容易明白。"
         }
       ]
@@ -93,6 +99,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "shy",
           "text": "我把第一次画反的箭头贴在展板背面了。有人问怎么读刻度，我就翻给他看。"
         },
         {
@@ -100,6 +107,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "有人照着那张错图找到问题，这张图就有用了。"
         },
         {
@@ -107,6 +115,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "嗯。今天来了两个低年级学生，用的就是我们那张表。"
         }
       ]
@@ -130,6 +139,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "这本记录的后半册还空着。我想请您写一道题，下次轮到我做。"
         },
         {
@@ -137,6 +147,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "我写题，你选观测点。先把谁负责哪一项写清楚。"
         },
         {
@@ -144,6 +155,7 @@
           "speaker": "白峰栞",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "那就从雨停以后开始。我这回想测屋檐滴水的间隔。"
         }
       ]

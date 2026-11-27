@@ -584,16 +584,19 @@ func draw_dialogue() -> void:
 	var line_text := ""
 	var line_vis := "public"
 	var character_id := ""
-	var portrait_id := ""
+	var emotion := "neutral"
+	var portrait: Texture2D
 	if entry is Dictionary:
 		speaker_text = str(entry.get("speaker", ""))
 		line_text = str(entry.get("text", ""))
 		line_vis = str(entry.get("visibility", "public"))
 		character_id = str(entry.get("character_id", ""))
-		portrait_id = str(entry.get("portrait_id", ""))
+		emotion = ArtLib.line_emotion(entry)
+		portrait = ArtLib.portrait_for_entry(entry, scene)
 	elif entry is Array and entry.size() >= 2:
 		speaker_text = str(entry[0])
 		line_text = str(entry[1])
+		portrait = ArtLib.get_portrait_for_line(speaker_text, line_text, false, scene)
 	update_hud_identity(line_vis == "classified")
 	var focus := location
 	if use_live and not character_id.is_empty():
@@ -602,7 +605,7 @@ func draw_dialogue() -> void:
 				focus = location.lerp(person["p"], 0.65)
 				break
 	world.set_dialogue_focus(use_live, focus)
-	dialogue_stage.show_speaker(speaker_text, ArtLib.get_portrait_for_line(speaker_text, line_text, line_vis == "classified", scene, portrait_id))
+	dialogue_stage.show_speaker(speaker_text, portrait, emotion, character_id)
 	dialogue_speaker.text = speaker_text
 	dialogue_line.text = line_text
 	refresh_hints()

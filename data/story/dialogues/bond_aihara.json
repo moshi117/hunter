@@ -19,6 +19,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "久世老师，实验夹具送到了。右边这一袋是备用接头，我已经分开。"
         },
         {
@@ -26,6 +27,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "think",
           "text": "让学生也能看懂标签，每种规格写一个实际用途。"
         },
         {
@@ -33,6 +35,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "我来写。下次交接前直接照着标签检查。"
         }
       ]
@@ -56,6 +59,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "think",
           "text": "港区的箱角有两张编号，有人拿较大的那张抄进课件表了。"
         },
         {
@@ -63,6 +67,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "对照一下签收联，把旧号留在备注里。"
         },
         {
@@ -70,6 +75,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "我会留着。下次同一个箱子绕回来，也能追出它的路线。"
         }
       ]
@@ -93,6 +99,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "试装没问题。我另外做了一套夹具给外聘课，尺寸比实验室的轻一点。"
         },
         {
@@ -100,6 +107,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "serious",
           "text": "先做一轮耐久试验。磨损快的位置，把记录一起给我。"
         },
         {
@@ -107,6 +115,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "好。您之前留下的表我还在用，这次我单独加了磨损项。"
         }
       ]
@@ -130,6 +139,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "今天的教具说明写好了。我在设计栏留了您的名字，您看看还有没有漏的地方。"
         },
         {
@@ -137,6 +147,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "smile",
           "text": "把你的名字也加进去。装配和复测都写清楚。"
         },
         {
@@ -144,6 +155,7 @@
           "speaker": "相原",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
+          "emotion": "shy",
           "text": "行。那我把做坏的第一版也存档，省得下一个人再走那段弯路。"
         }
       ]

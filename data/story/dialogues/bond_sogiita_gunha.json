@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_sogiita_gunha_1",
+      "title": "清晨的热血热身",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哦哦！白大褂的老师！今天公园的风吹起来超有干劲对吧！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "削板同学，开幕式宣誓词背得怎么样了？"
+        },
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "背词算什么！只要拿出百倍骨气大喊出来，观众肯定一下就能明白！"
+        }
+      ]
+    },
+    {
+      "id": "bond_sogiita_gunha_2",
+      "title": "宣誓搭档的小烦恼",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "奇怪，常盘台那位电击女中学生怎么一见到我讨论宣誓台本就叹气呢？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "因为标准流程讲究前后半句对仗，你可以试着按原稿念一遍给她听。"
+        },
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "原来问题出在这儿吗！那我马上再加练五十遍原稿！"
+        }
+      ]
+    },
+    {
+      "id": "bond_sogiita_gunha_3",
+      "title": "厉害骨气论",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "老师看着是个讲究理论的人，其实跑起来下盘比想象中还要稳很多啊！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "平时经常在各学区之间来回跑，体力总得跟上。"
+        },
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哈哈哈哈！有骨气！等大霸星祭结束一定要好好掰一次手腕！"
+        }
+      ]
+    },
+    {
+      "id": "bond_sogiita_gunha_4",
+      "title": "风车下的约定",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "这枚试跑纪念章送你一枚！摊位老板多塞给我的！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "谢了。开幕式那天别忘了在台下看表别念太快。"
+        },
+        {
+          "character_id": "sogiita_gunha",
+          "speaker": "削板军霸",
+          "location_id": "loc_orig_d7_windmill_park",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "交给我吧！一定会把全场气氛带到顶点！"
+        }
+      ]
+    }
+  ]
+}

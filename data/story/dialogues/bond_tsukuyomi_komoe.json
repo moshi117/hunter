@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_tsukuyomi_komoe_1",
+      "title": "展馆外的老朋友",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哎呀呀～这不是绵边老师提到过的久世先生吗？第三学区展馆这边的理科器材真齐全呢～"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "月咏老师也是来替高一课程收集教具参考的？"
+        },
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "是啊，尤其得给某位总把补习当儿戏的学生准备一套最直观的课堂小实验才行呢。"
+        }
+      ]
+    },
+    {
+      "id": "bond_tsukuyomi_komoe_2",
+      "title": "让补习变有趣的诀窍",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "教研笔记写了满三大页，可一遇上精力过剩的男孩子还是容易听着听着就走神呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "把定理变成能现场动手掰一掰、秤一秤的小模型，注意力通常能多留半节课。"
+        },
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "哇！久世先生讲的纸桥实验原来是这么带学生的呀，老师我马上抄进教案！"
+        }
+      ]
+    },
+    {
+      "id": "bond_tsukuyomi_komoe_3",
+      "title": "教职员间的茶会",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "大霸星祭一来，不光学生兴奋，连我们当老师的也得在场上照看各个角落哦。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "第七学区与第三学区的讲台衔接已经顺过一遍，开幕日不会出岔子。"
+        },
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "太让人安心了～等赛程顺利开幕，老师我再约绵边姐姐一起请您喝正宗大麦茶呢！"
+        }
+      ]
+    },
+    {
+      "id": "bond_tsukuyomi_komoe_4",
+      "title": "写满批注的讲义本",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "看您这本备课手册翻得比学生课本还旧，真的是一位非常认真负起责任的老师呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "在讲台上站稳了，学生也才愿意把问题留给你。"
+        },
+        {
+          "character_id": "tsukuyomi_komoe",
+          "speaker": "月咏小萌",
+          "location_id": "district_03",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯嗯！无论学园都市多大，好老师的讲台永远是最温暖的地方呀～"
+        }
+      ]
+    }
+  ]
+}

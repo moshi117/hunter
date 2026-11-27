@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_kamijou_touma_1",
+      "title": "借绳捆纸箱",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "啊，正好碰上！这摞摊位折叠桌刚捆到一半绳子就断了，真是从一大早起就不幸啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "实验器材箱里多了一卷尼龙绳，先拿去固定桌腿吧。"
+        },
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "救大命了！等会儿回校再让小萌老师记一笔勤工表现……大概能抵半张补习单吧。"
+        }
+      ]
+    },
+    {
+      "id": "bond_kamijou_touma_2",
+      "title": "自动贩卖机前",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "奇怪，明明按的是热红茶，掉下来的怎么又是一罐冰得发烫的奇怪玉米汤……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那台机器的出货拨片经常卡位，不过味道应该不差。"
+        },
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "算了，只要没把硬币吞掉就已经是今天最大胜利了！"
+        }
+      ]
+    },
+    {
+      "id": "bond_kamijou_touma_3",
+      "title": "大霸星祭采购单",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "吹寄那家伙列的物资表也太长了，从石灰粉到帐篷地钉全写上去了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "把重件留在早班电车前一站自提，可以少走三百米斜坡。"
+        },
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "有道理！这样省下来的力气正好留着下午搬饮料箱。"
+        }
+      ]
+    },
+    {
+      "id": "bond_kamijou_touma_4",
+      "title": "平静的晚风",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "说起来，这几天二日站挂满彩色旗子以后，整条街都比平时热闹不少啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "确实。难得大霸星祭前夕能看见大家这么安心地准备比赛。"
+        },
+        {
+          "character_id": "kamijou_touma",
+          "speaker": "上条当麻",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯，不管后面还会忙成什么样，至少眼下这份热闹挺值得守住的。"
+        }
+      ]
+    }
+  ]
+}

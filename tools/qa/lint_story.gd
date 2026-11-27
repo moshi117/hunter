@@ -309,6 +309,15 @@ static func _lint_rpg(bundle: Dictionary, errors: Array[String]) -> void:
 				errors.append("bonds.json: missing or invalid dated story " + story_id)
 			else:
 				_scan_rpg_text(dialogue.get("title", ""), story_id + ".title", errors)
+	var night_people: Dictionary = Bonds.night_catalog().get("people", {})
+	for id in night_people:
+		var profile: Dictionary = night_people[id]
+		if not bundle["characters"].has(id) or profile["stories"].size() != tiers.size() or profile["likes"].any(func(tag: Variant) -> bool: return not tags.has(tag)):
+			errors.append("night_contacts.json: unknown character or invalid story and gift configuration for " + id)
+		for story_id in profile["stories"]:
+			var dialogue := runtime.get_dialogue_by_id(story_id)
+			if dialogue.is_empty() or dialogue.get("pool") != "night_bond" or dialogue.get("visibility") != "classified" or dialogue.get("chapter_date") not in ["09-16", "09-18"]:
+				errors.append("night_contacts.json: missing or invalid classified dated story " + story_id)
 
 static func _check_maika_constraints(text: String, errors: Array[String], context: String) -> void:
 	for bad in FORBIDDEN_MAIKA_PATTERNS:

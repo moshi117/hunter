@@ -144,8 +144,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	rpg = RpgInteractions.new()
 	world_root.add_child(rpg)
 	rpg.setup(district_id, ui_parent)
-	for pin in rpg.pins:
-		add_static_poi(pin["pos"], pin["kind"], pin["label"])
+	rpg.apply_time_slot(current_time_slot)
 	GameSession.bond_feedback.connect(show_toast)
 	GameSession.trade_updated.connect(_refresh_points)
 
@@ -348,6 +347,8 @@ func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
 	_rebase_weather()
 	_refresh_atmosphere_label()
+	if is_instance_valid(rpg):
+		rpg.apply_time_slot(time_id)
 	GameSession.audio.set_open_world_time(world_root, time_id)
 	time_of_day_changed.emit(time_id)
 	if show_notice:
@@ -705,6 +706,9 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			tracked_pin_pos = event_pin["pos"]
 	for sp in static_pois:
 		pois.append(sp)
+	if is_instance_valid(rpg):
+		for pin in rpg.active_pins():
+			pois.append(pin)
 
 	for a in anchors:
 		var aid := str(a["id"])
@@ -851,6 +855,9 @@ func _build_map_pins() -> Array[Dictionary]:
 		pins.append(event_pin)
 	for sp in static_pois:
 		pins.append(sp)
+	if is_instance_valid(rpg):
+		for pin in rpg.active_pins():
+			pins.append(pin)
 	for a in anchors:
 		var aid := str(a["id"])
 		pins.append({

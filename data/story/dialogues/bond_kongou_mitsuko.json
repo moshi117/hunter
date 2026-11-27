@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_kongou_mitsuko_1",
+      "title": "名门的大小姐",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "贵安，久世老师！今天您也亲自出面核对理科教学的器材单吗？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "嗯，顺便看看街区的筹备陈设。婚后同学也在准备大霸星祭？"
+        },
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "那当然！既然要代表常盘台出赛，无论是气度还是装备都必须做到十全十美！"
+        }
+      ]
+    },
+    {
+      "id": "bond_kongou_mitsuko_2",
+      "title": "折扇的风度",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "虽说竞技场讲究机动性，不过赛后退场时没有一把配得上制服的折扇可不行呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "折扇骨选用轻竹的话，揣在口袋里也不容易碍事。"
+        },
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哦呵呵！果然懂得鉴赏门道，改天也请老师看看我新订的那柄纹样。"
+        }
+      ]
+    },
+    {
+      "id": "bond_kongou_mitsuko_3",
+      "title": "同伴的约定",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "湾内和泡浮两个孩子虽然嘴上说紧张，其实天天都在认真练配合呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "有你在前面替她们撑腰，临场发挥只会更稳。"
+        },
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "哼、那是自然！毕竟她们可是我亲自认可的珍贵挚友啊。"
+        }
+      ]
+    },
+    {
+      "id": "bond_kongou_mitsuko_4",
+      "title": "并肩的礼节",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "今天竟然连实验栋外的普通市民都这么支持常盘台！看来事前礼仪没有白做。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "你的认真大家都看在眼里。正赛加油。"
+        },
+        {
+          "character_id": "kongou_mitsuko",
+          "speaker": "婚后光子",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "请您拭目以待吧，久世老师！定不会辜负这份声援。"
+        }
+      ]
+    }
+  ]
+}

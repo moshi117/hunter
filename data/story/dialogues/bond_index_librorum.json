@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_index_librorum_1",
+      "title": "路口飘来的香气",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "当麻出门搬东西去了！那边的试吃面包摊刚才烤出了奶油卷，好香啊！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "站口那家店今天在做大霸星祭试烤，趁热买一个也来得及。"
+        },
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "真的可以吗！太好了，我要拿回去分当麻一半……还是自己先尝一口确认甜度吧！"
+        }
+      ]
+    },
+    {
+      "id": "bond_index_librorum_2",
+      "title": "大霸星祭小吃攻略",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "据说开幕那天整条商业拱廊都会摆满炒面摊、章鱼烧摊还有可丽饼摊对吧？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "上午十点前摊位才刚出锅，人少也不用排长队。"
+        },
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那我就把十点钟记在笔记本第一页！这可是非常重要的行程呢。"
+        }
+      ]
+    },
+    {
+      "id": "bond_index_librorum_3",
+      "title": "迷路的小黑猫",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "刚才有一只毛茸茸的小猫从站前长椅钻进纸箱里，我差点把它当成当麻掉的小袋子！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "它大概只是借箱子躲躲风，别靠近吓着它就行。"
+        },
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "嗯……不过小斯芬克斯要是看见别的猫气味，回去又会咬我袖口了。"
+        }
+      ]
+    },
+    {
+      "id": "bond_index_librorum_4",
+      "title": "晚饭前的约定",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "今天夕阳的颜色真漂亮，街道亮灯以后看起来就像在过节一样。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "等大会开始那天，整座第七学区都会比今晚更热闹。"
+        },
+        {
+          "character_id": "index_librorum",
+          "speaker": "茵蒂克丝",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那说好了！到时候我们一起逛遍每一排小吃摊哦！"
+        }
+      ]
+    }
+  ]
+}

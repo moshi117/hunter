@@ -1,0 +1,580 @@
+{
+  "events": [
+    {
+      "id": "night_iizumi_rita_1",
+      "title": "休整中的队长令旗",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "喂！站住！谁准你未经准许摸进第十一学区食尸部队外围待命区的！？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "我这边今天没有针对亡本专列调令的委托，只是绕路对货箱封条。"
+        },
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "哼……没上面加急唤醒令我们才懒得多动手呢。少在附近晃悠免得惹麻烦。"
+        }
+      ]
+    },
+    {
+      "id": "night_iizumi_rita_2",
+      "title": "绝不提起的医院白发",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "什……谁问你第七学区医院那边怎么样了！！那种不讲道理的怪物才没有给本队长留什么心理阴影呢！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "我只是想问你们待命的货柜区要不要多留一排防风照明灯。"
+        },
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "哼、不需要多此一举！有我的『鸟瞰把握』方圆数公里都在掌控中呢！"
+        }
+      ]
+    },
+    {
+      "id": "night_iizumi_rita_3",
+      "title": "队长的面子问题",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "最近清ヶ又偷偷溜去买新奇COS布料，药丸和奈留倒是还算安分……当队长真够操心的。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "只要每次集合所有人都能齐齐整整走出去，当队长的就算称职了。"
+        },
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "废话！当然一个都不能少！"
+        }
+      ]
+    },
+    {
+      "id": "night_iizumi_rita_4",
+      "title": "偷偷收下的蛋糕卷",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "咳、看在今天港湾风大又没出任务的分上，这盒甜点本队长就替队员们先试毒验收了！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "盒子里面一共有四份，正好一人一块。"
+        },
+        {
+          "character_id": "iizumi_rita",
+          "speaker": "饭栖丽塔",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼……算你考虑得周到。下回在外面碰上可别先翻脸啊。"
+        }
+      ]
+    },
+    {
+      "id": "night_seike_taroumaru_1",
+      "title": "无摩擦的货箱通道",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哎呀，看你穿着白大褂走夜路步子倒挺稳的嘛，我还以为踩到我的摩擦增减区会滑一跤呢～"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "光从水洼反光就能看出哪块地面阻力异常，用不着试探。"
+        },
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "哇，观察力超毒辣的呢！其实我平时在学校最尊重细心的老师了～"
+        }
+      ]
+    },
+    {
+      "id": "night_seike_taroumaru_2",
+      "title": "夜间穿搭心得",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "大霸星祭商业街那边新进了整排假发跟丝带配饰，可惜食尸部队这几天待命时间卡太紧了……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "第十五学区南门那间杂货铺晚十点才收摊，抽空顺路带一件不耽误事。"
+        },
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "真的吗！？难怪队长老叮嘱我少在外面聊闲天，跟先生说话根本停不下来呀！"
+        }
+      ]
+    },
+    {
+      "id": "night_seike_taroumaru_3",
+      "title": "对老师不设防",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "队长跟药丸对大人和教师恨得牙痒痒的，其实我倒觉得像老师这样守底线的大人也不算坏嘛。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "别因为对我放松就把背后的暗线都讲出去。这片地方讲规矩最保命。"
+        },
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "知道啦～就是觉得老师意外很会替别人着想而已嘛。"
+        }
+      ]
+    },
+    {
+      "id": "night_seike_taroumaru_4",
+      "title": "空气墙后的约定",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "下次要是再有人在港湾设埋伏，我就把走廊摩擦力调成零，请他们顺着坡道一路滑回海湾里去～"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "记得提前避开我脚下的位置。"
+        },
+        {
+          "character_id": "seike_taroumaru",
+          "speaker": "清ヶ太郎丸",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那是当然啦！朋友专属落脚区绝对保留最高摩擦力！"
+        }
+      ]
+    },
+    {
+      "id": "night_yakumaru_itsuki_1",
+      "title": "溶剂瓶的比例尺",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "别凑太近看我的试剂箱哦。液体一旦分出比重层，普通人沾到可比外伤难洗多啦。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "放心，我也带了玻璃密封件和防漏垫圈，顺手丢在那边架子上。"
+        },
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哦呀？懂得把强酸溶剂和密封圈分开拿的先生倒蛮少见的嘛。"
+        }
+      ]
+    },
+    {
+      "id": "night_yakumaru_itsuki_2",
+      "title": "港口仓库的湿气",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "海边夜里水汽重得要命，害得我调配好的备用瓶老是容易起冷凝水。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "纸箱内侧垫两层硅胶干燥袋就行，实验课那批我多留了几包。"
+        },
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢谢～这样哪怕休眠仓外的药箱也不用隔三差五重新配了。"
+        }
+      ]
+    },
+    {
+      "id": "night_yakumaru_itsuki_3",
+      "title": "冷酷与分寸",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只要上头的命令没落在你头上，我们其实完全犯不着互相折腾对吧？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "是这样。你们留着保命的工具，我护好白天的课堂，各走各的。"
+        },
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "咯咯，真干脆。我就喜欢这么讲规矩的大人呢。"
+        }
+      ]
+    },
+    {
+      "id": "night_yakumaru_itsuki_4",
+      "title": "备用解毒糖浆",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "给，这瓶橙味浓缩维生素糖浆真的没放乱七八糟的东西哦！纯粹当成你平时帮忙带小工具的回礼。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢了，成分表我看得出没问题，收下了。"
+        },
+        {
+          "character_id": "yakumaru_itsuki",
+          "speaker": "药丸医月",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嘿嘿，居然一眼就辨出来啦，真是个有意思的研究员先生呢。"
+        }
+      ]
+    },
+    {
+      "id": "night_sakuragi_naruha_1",
+      "title": "比合金更硬的纸页",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "喂！踩到那叠裁好的硬卡纸可是会直接被我的折纸兔耳拍飞出去哦！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "我绕着走。今天纸桥课刚好多下几包重磅卡纸，顺路留在柱子旁。"
+        },
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哇！？这种纤维密度的卡纸拿来折机械装甲超带劲的！算你这大叔够上道啦！"
+        }
+      ]
+    },
+    {
+      "id": "night_sakuragi_naruha_2",
+      "title": "折纸护手的设计稿",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "普通的三角折痕遇到钝器连续猛砸还是容易脱层啊……好烦啊！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "把受力面改成交错蜂窝波纹，能把单点冲击散到旁边四道折边上。"
+        },
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哦哦！真的变硬了超多！你们搞物理结构的人脑瓜里到底装了多少奇招呀！"
+        }
+      ]
+    },
+    {
+      "id": "night_sakuragi_naruha_3",
+      "title": "货场尽头的夜风",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "其实大霸星祭白天人那么多，热闹得让人嫉妒对吧？我们连出门都只能等天黑。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只要你们自己别先失控动手，谁说以后没机会堂堂正正走去商业街逛逛。"
+        },
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼……要是到时候队伍还能照常拿到报酬又不挨冷枪，我就去买一只超大棉花兔玩偶！"
+        }
+      ]
+    },
+    {
+      "id": "night_sakuragi_naruha_4",
+      "title": "一枚纸折书签",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "接着！用你上次送的那批硬卡纸叠的小兔子书签，夹在讲义本里绝对扯不断！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢了，手感比金属书签还要顺手。"
+        },
+        {
+          "character_id": "sakuragi_naruha",
+          "speaker": "作乐木鸣羽",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那是当然！毕竟可是本小姐亲自用念动力压过折线的作品呢！"
+        }
+      ]
+    }
+  ]
+}

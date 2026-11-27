@@ -11,6 +11,7 @@ const STREET_PORTRAITS := {
 	"volunteer": "npc_volunteer.png",
 	"port_engineer": "npc_port_engineer.png",
 }
+const EMOTIONS := ["neutral", "smile", "surprise", "serious", "shy", "think"]
 
 const BACKDROPS := {
 	"city": "market_evening_backdrop.png",
@@ -30,6 +31,43 @@ const OPTIONAL_PORTRAITS := {
 	"婚后": "kongou_mitsuko_neutral.png",
 	"相原": "aihara_neutral.png",
 	"吹寄": "fukiyose_seiri_neutral.png",
+	"上条": "kamijou_touma_neutral.png",
+	"茵蒂克丝": "index_neutral.png",
+	"食蜂": "shokuhou_misaki_neutral.png",
+	"军霸": "sogiita_gunha_neutral.png",
+	"黄泉川": "yomikawa_aiho_neutral.png",
+	"固法": "konori_mii_neutral.png",
+	"铁装": "tessou_tsuzuri_neutral.png",
+	"小萌": "tsukuyomi_komoe_neutral.png",
+	"帆风": "hokaze_junko_neutral.png",
+	"湾内": "wannai_kinuho_neutral.png",
+	"泡浮": "awatsuki_maaya_neutral.png",
+	"麦野": "mugino_shizuri_neutral.png",
+	"绢旗": "kinuhata_saiai_neutral.png",
+	"芙兰达": "frenda_seivelun_neutral.png",
+	"泷壶": "takitsubo_rikou_neutral.png",
+	"滨面": "hamazura_shiage_neutral.png",
+	"华野": "hanano_choubi_neutral.png",
+	"垣根": "kakine_teitoku_neutral.png",
+	"心理定规": "measure_heart_neutral.png",
+	"猎虎": "yumiya_rakko_neutral.png",
+	"誉望": "yobou_banka_neutral.png",
+	"一方通行": "accelerator_neutral.png",
+	"最后之作": "last_order_neutral.png",
+	"黑子": "shirai_kuroko_neutral.png",
+	"冥土追魂": "heaven_canceller_neutral.png",
+	"元春": "tsuchimikado_motoharu_neutral.png",
+	"结标": "musujime_awaki_neutral.png",
+	"丽塔": "iizumi_rita_neutral.png",
+	"太郎丸": "seike_taroumaru_neutral.png",
+	"药丸": "yakumaru_itsuki_neutral.png",
+	"鸣羽": "sakuragi_naruha_neutral.png",
+	"数多": "kihara_amata_neutral.png",
+	"幻生": "kihara_gensei_neutral.png",
+	"警策": "kouzaku_mitori_neutral.png",
+	"博士": "professor_member_neutral.png",
+	"马场": "baba_yoshio_neutral.png",
+	"佐久": "saku_tatsuhiko_neutral.png",
 }
 
 static var _tex_cache := {}
@@ -47,12 +85,55 @@ static func load_tex(path: String) -> Texture2D:
 static func get_portrait_by_name(filename: String) -> Texture2D:
 	return load_tex(PORTRAIT_DIR + filename)
 
+static func infer_emotion(text: String) -> String:
+	if text.contains("？！") or text.contains("居然") or text.contains("糟") or text.contains("什"):
+		return "surprise"
+	if text.contains("？") or text.contains("觉得") or text.contains("莫非") or text.contains("记录"):
+		return "think"
+	if text.contains("脸红") or text.contains("别乱") or text.contains("那个……"):
+		return "shy"
+	if text.contains("小心") or text.contains("别") or text.contains("必须") or text.contains("站住"):
+		return "serious"
+	if text.contains("谢") or text.contains("哈哈") or text.contains("太好了") or text.contains("不错"):
+		return "smile"
+	return "neutral"
+
+static func line_emotion(line: Dictionary) -> String:
+	var emotion := str(line.get("emotion", ""))
+	if emotion in EMOTIONS:
+		return emotion
+	return infer_emotion(str(line.get("text", "")))
+
+static func portrait_for_entry(line: Dictionary, scene_id: String = "", fallback_file: String = "") -> Texture2D:
+	return get_portrait_for_line(str(line.get("speaker", "")), str(line.get("text", "")),
+		line.get("visibility") == "classified", scene_id, str(line.get("portrait_id", "")),
+		str(line.get("character_id", "")), line_emotion(line), fallback_file)
+
 static func get_scene_backdrop(scene_id: String) -> Texture2D:
 	if not BACKDROPS.has(scene_id):
 		return null
 	return load_tex(TEX_DIR + str(BACKDROPS[scene_id]))
 
-static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "", portrait_id: String = "") -> Texture2D:
+static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "", portrait_id: String = "", character_id: String = "", emotion: String = "neutral", fallback_file: String = "") -> Texture2D:
+	if character_id.is_valid_identifier():
+		var key := "index" if character_id == "index_librorum" else character_id
+		if character_id == "kuse_ritsu":
+			key += "_night" if classified or scene_id in ["depot", "warehouse"] else "_casual"
+		var exact: Texture2D
+		if emotion in EMOTIONS and (emotion != "neutral" or not fallback_file.is_empty() or character_id != "kuse_ritsu"):
+			exact = get_portrait_by_name(key + "_" + emotion + ".png")
+		if exact == null and not fallback_file.is_empty():
+			exact = get_portrait_by_name(fallback_file)
+		if exact == null and emotion != "neutral":
+			var neutral := "alert" if key == "kuse_ritsu_night" else "neutral"
+			exact = get_portrait_by_name(key + "_" + neutral + ".png")
+		if exact == null and character_id != "kuse_ritsu":
+			exact = get_portrait_by_name(key + "_neutral.png")
+		if exact != null:
+			return exact
+		# An explicit identity must not pick up another person's portrait through a shared surname.
+		if character_id not in ["kuse_ritsu", "aihara", "uiharu_kazari", "saten_ruiko", "test_technician", "kurosaki_captain"] and not STREET_PORTRAITS.has(portrait_id.trim_prefix("npc_")):
+			return null
 	var role := portrait_id.trim_prefix("npc_")
 	if STREET_PORTRAITS.has(role):
 		return get_portrait_by_name(STREET_PORTRAITS[role])
@@ -82,8 +163,8 @@ static func get_portrait_for_line(speaker: String, text: String = "", classified
 			return get_portrait_by_name(OPTIONAL_PORTRAITS[name])
 	return null
 
-static func is_left_speaker(speaker: String) -> bool:
-	return speaker.contains("久世")
+static func is_left_speaker(speaker: String, character_id: String = "") -> bool:
+	return character_id == "kuse_ritsu" or (character_id.is_empty() and speaker.contains("久世"))
 
 static func make_tiled_material(tex_file: String, tint: Color = Color.WHITE, uv_scale: Vector3 = Vector3(0.30, 0.30, 0.30), roughness: float = 0.80, metallic: float = 0.0, emission_energy: float = 0.0) -> StandardMaterial3D:
 	var key := "%s:%s:%s:%s:%s:%s" % [tex_file, tint.to_html(false), uv_scale, roughness, metallic, emission_energy]

@@ -1,0 +1,868 @@
+{
+  "events": [
+    {
+      "id": "night_kihara_amata_1",
+      "title": "猎犬鼻尖的火药味",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "啧啧……半夜逛科研展馆的白大褂，看来你还没被那群整天算公式的老古董驯服嘛。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "木原队长带猎犬部队夜间绕这一片，不是为了普通器械吧。"
+        },
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "别管太多闲事。只要哪天实验品发狂冲出围栏，老子这边随时能带队把他们摁死在街头。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_amata_2",
+      "title": "没有规则的实战派",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "老头子和研究员们总以为拿几张演算纸就能套住野兽。可真上场揍人的时候，靠的是比对方慢半拍收回拳头的冷血劲儿。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "过度迷信单一弱点的人，一旦对手换套路往往最先失手。"
+        },
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哈哈哈哈！有胆当面顶嘴的家伙我倒不讨厌。下次动真格的时候再碰碰看吧！"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_amata_3",
+      "title": "九月下旬前的待命",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "大霸星祭这几天上面命令全队待在阴沟里别惹尘埃，真是闲得骨头发痒啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "正好趁现在检查装备和防弹垫，省得真出动时掉链子。"
+        },
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嗯哼，也对。等到九月底风向一变，猎犬们就有得跑喽。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_amata_4",
+      "title": "留给猎犬的苦茶",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "哟，还真敢大摇大摆给老子拎罐冰茶跟机械扳手过来？不怕回头被上面扣上乱交情报的帽子？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只是外勤互换基础消耗品，不算越线。"
+        },
+        {
+          "character_id": "kihara_amata",
+          "speaker": "木原数多",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "行，你这家伙比那些只知道拿鼻孔看人的混蛋顺眼多了。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_gensei_1",
+      "title": "展馆阴面老研究员的礼貌",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵呵……久世老师也是位踏实钻研实验步骤的年轻教员呀，如此敬业真令人欣慰。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "第三学区的夜间通道一般只有调运脑波监控备件的研究员才会走。"
+        },
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "老夫只是想在开幕前散步看看往昔设施罢了，年轻人的锐利眼神还是别总盯着老头子呀。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_gensei_2",
+      "title": "所谓纯粹的探索欲",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "你看这整座都市，人人都享受着精密仪器带来的安宁，可真到了突破上限的门前，却又急着叫停脚步。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "因为每一项越线的实验，最后埋单的都是教室里那些普通学生。"
+        },
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵呵呵……真是个仁慈到天真的结论呀，希望大霸星祭以后您依然能这么觉得。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_gensei_3",
+      "title": "借来的仪器铭牌",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "有些陈旧的中继装置呀，只要换个合法借调章便能一路畅通地摆到大型活动周边去呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "只要敢摆到常盘台或者学生赛区周边，风纪和警备员就会顺藤摸瓜拆出来。"
+        },
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那老夫可得更加小心行事喽，多谢年轻教师的一句忠告呀。"
+        }
+      ]
+    },
+    {
+      "id": "night_kihara_gensei_4",
+      "title": "微笑与冰点",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "这杯焙茶火候刚刚好。你我虽道不同，能在暴风雨前喝上一口暖茶也算难得缘分。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "如果真有失控的那天，我也会站在挡住学生的那一侧。"
+        },
+        {
+          "character_id": "kihara_gensei",
+          "speaker": "木原幻生",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "那就到时候见真章吧，年轻的研究员君。"
+        }
+      ]
+    },
+    {
+      "id": "night_kouzaku_mitori_1",
+      "title": "运河影子里的话筒声",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "……脚步声挺稳的。别再往水岸栏杆那头照灯了，我只是在听风里有没有多余的电波。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "我关掉强光手电。这一段凌晨水声太大，别站在湿滑栏杆边上。"
+        },
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "哼……没被我吓到反而先管别人踩没踩滑，你这人倒挺怪的。"
+        }
+      ]
+    },
+    {
+      "id": "night_kouzaku_mitori_2",
+      "title": "多年前未曾实现的约定",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "大霸星祭把满城人照得这么亮，却总有人被彻底抹掉痕迹，假装从来没有来过一样……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "哪怕记录被抹去，记在活着的人心里的东西也没那么容易消失。"
+        },
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "……话是这么说。可光靠记得，换不回我曾经等的那张笑脸。"
+        }
+      ]
+    },
+    {
+      "id": "night_kouzaku_mitori_3",
+      "title": "液化人影的警戒圈",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "等等，你明明能看见我藏在黑铁液面里的视线，为什么假装没认出那是傀儡线？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "因为你还没对学生或者路人出手。只要还没越线，我就只谈路过看到的风声。"
+        },
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "……愚蠢的好心呢。记住这句话，千万别在最关键的那天手软。"
+        }
+      ]
+    },
+    {
+      "id": "night_kouzaku_mitori_4",
+      "title": "夜风中递来的柑橘糖",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "没想到你还记得上次我随口说嫌这里苦咖啡难喝……那这颗糖我就收下了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "甜一点的东西总比一直在阴冷地方吹风好受。"
+        },
+        {
+          "character_id": "kouzaku_mitori",
+          "speaker": "警策看取",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……嗯。看在你的份上，至少这一晚第三学区的灯火不会被人乱动。"
+        }
+      ]
+    },
+    {
+      "id": "night_professor_member_1",
+      "title": "纯白西装与公差精度",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "步幅误差零点零四米，着装还算干爽整洁——你是统括线那边的外派事务员吧，对吧？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只负责核实外围设备安全阀，和 MEMBER 的监视清单互不重叠。"
+        },
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "很好。数字精确且懂得守边界的合作方最让人省心。"
+        }
+      ]
+    },
+    {
+      "id": "night_professor_member_2",
+      "title": "零容忍的公差标准",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "马场那家伙最近总在第十一学区私自借出微型单元，手脚粗糙得简直不堪入目！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "第十一学区的货运单上确实多了几箱未标注去向的伺服配件。"
+        },
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "哼，等祭典结束我一定会亲自校对这笔失格的账目。对吧？"
+        }
+      ]
+    },
+    {
+      "id": "night_professor_member_3",
+      "title": "光学隐蔽的死角",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "真是神奇。每次我把光折射箔片支起来，你总能凭脚下投影边缘找准我站的角度。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "水汽反射在地面铺不开全反射角，反而留出一圈极淡的亮边。"
+        },
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "漂亮的现场物理勘误！我要把这个湿度补偿系数添进下一套涂层规范里！"
+        }
+      ]
+    },
+    {
+      "id": "night_professor_member_4",
+      "title": "体面的同盟标签",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "你送来的精细螺丝规与直尺确实符合我的标准。作为回礼，这是外环几处静默监听站的盲点坐标。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "很有用。至少走夜路时不必挨无谓盘查。"
+        },
+        {
+          "character_id": "professor_member",
+          "speaker": "博士",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "彼此在夜间维持秩序罢了，对吧？下次见。"
+        }
+      ]
+    },
+    {
+      "id": "night_baba_yoshio_1",
+      "title": "货箱角里的便携终端",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "切……大晚上别突然贴着集装箱后面冒出来啊！吓得我差点把微电机摔地上！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "港口的遥控频段和校园无人机频段不能混着扫，刚才那段杂波是你放出去的？"
+        },
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "少管闲事！我这是在调试私接的测试模型，没干扰你那边就少废话！"
+        }
+      ]
+    },
+    {
+      "id": "night_baba_yoshio_2",
+      "title": "遥控兽笼的低频噪声",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "哼，博士那老东西一天到晚就知道挑刺，也不看看我造的机器群执行精度有多高。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "微型伺服一旦进水盐蚀就容易失步。真用到大场面之前还是别在露水里裸露太久。"
+        },
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……算你小子还会点正经机械常识！哼，回头我自己加一层防水漆就是了。"
+        }
+      ]
+    },
+    {
+      "id": "night_baba_yoshio_3",
+      "title": "常盘台外围的风声",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "喂，听说你白天也在学舍之园外围那一片转悠吧？那群大小姐真像传闻里那么娇气吗？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "她们正经打起架来可比地下黑市那些杂鱼狠多了，劝你别去惹那边的学生。"
+        },
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "哼，就算再厉害，遇上全方位的陷阱和暗算照样得吃瘪吧！"
+        }
+      ]
+    },
+    {
+      "id": "night_baba_yoshio_4",
+      "title": "夜班零食与备份芯片",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢啦，这袋零嘴跟螺丝起子挺顶饿的。拿去，这张闲置的港湾信号中继卡归你了，省得每次扫码。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "多谢。在大霸星祭开幕前收敛一点，对你自己只有好处。"
+        },
+        {
+          "character_id": "baba_yoshio",
+          "speaker": "马场芳郎",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "啰嗦！我有自己的算盘！"
+        }
+      ]
+    },
+    {
+      "id": "night_saku_tatsuhiko_1",
+      "title": "十一区物流线的死结",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "南通道三号灯昨晚停了四十分钟，你们夜班走货的人倒是还按点过来了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "有两箱实验辅材错发到了这里，确认一下没有多余外包装就走。"
+        },
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "行，清单我这边对过没出入。不过提醒一句，最近港区闸口查得比平时严，夜里别乱钻不该进的集装箱列。"
+        }
+      ]
+    },
+    {
+      "id": "night_saku_tatsuhiko_2",
+      "title": "安保体制的裂缝",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "上面的调令一张接一张地往下压，却从来不肯把风险明明白白写进交班单里，迟早会压断几根弦吧。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "无论上面怎么排兵布阵，拉外人垫背的做法总是不可持续的。"
+        },
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "哼，听起来你倒是个看清格局、却偏偏还肯留在桌面上周旋的人。"
+        }
+      ]
+    },
+    {
+      "id": "night_saku_tatsuhiko_3",
+      "title": "夜间货车调度表",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "BLOCK 这边有手盐在警备系统里压着巡逻漏洞，至少到九月下旬前第十一学区夜路还算畅通。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "别动到普通电车运行线就好。白天还是祭典筹备的动脉。"
+        },
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "自然分得清轻重。地下和地面各自顾好各自的阵地吧。"
+        }
+      ]
+    },
+    {
+      "id": "night_saku_tatsuhiko_4",
+      "title": "货场尽头的握手",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "带过来的工具箱用着很顺手。如果日后你在港口真被不明势力拦路，报上这个货箱代号能替你争取十分钟喘息。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "记下了，这份人情很实用。"
+        },
+        {
+          "character_id": "saku_tatsuhiko",
+          "speaker": "佐久辰彦",
+          "location_id": "loc_d11_warehouse_zone",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "在这个都市的夜里，能多保住一个清醒的对话对象总不是坏事。"
+        }
+      ]
+    }
+  ]
+}

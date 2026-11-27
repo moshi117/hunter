@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_hokaze_junko_1",
+      "title": "十八区的钟楼下",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "日安，久世老师。没想到会在第十八学区综合校舍群见到常盘台的外聘讲师呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "来帮几个跨校联络点对一下大霸星祭场馆分布。帆风同学今天也代表学校奔走？"
+        },
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "是的，代为传达联合仪式的站位顺序，免得赛前当天发生误解。"
+        }
+      ]
+    },
+    {
+      "id": "bond_hokaze_junko_2",
+      "title": "端庄之后的少女心",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "啊……那家店推出的小羊形状纪念点心，难道第十八学区也有贩售吗？！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "西侧售货柜傍晚会上架限定款，趁校舍刚下课过去正好有货。"
+        },
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "咳、谢谢老师相告！作为三年级前辈总不太好在低年级同学面前太兴奋呢……"
+        }
+      ]
+    },
+    {
+      "id": "bond_hokaze_junko_3",
+      "title": "守护女王的背影",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "今年的大霸星祭似乎格外受各方关注，校内外杂务一多，食蜂大人休息的时间更少了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "外围日常琐事能分掉多少算多少，总好过全部堆在筹备最后两天。"
+        },
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "老师说得极是。能稳稳守好分内岗位，便是对伙伴最大的支援。"
+        }
+      ]
+    },
+    {
+      "id": "bond_hokaze_junko_4",
+      "title": "开幕前夕的邀约",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "如果大霸星祭闭幕后大家都还空闲，请一定尝尝我带去的热红茶与点心。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "记下了。到时我也替你把这几天的行程留个备忘。"
+        },
+        {
+          "character_id": "hokaze_junko",
+          "speaker": "帆风润子",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那就这么约定好喽，久世老师。祝您在讲台与大霸星祭都一切顺遂！"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_konori_mii_1",
+      "title": "风纪支部的排班表",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "久世老师，今天也顺路来第十五学区核对动线？初春前阵子还多亏您帮忙看电车时刻。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "只是举手之劳。固法学姐最近支部的人手还周转得开吗？"
+        },
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "老实说紧了些，所以更得盯紧初春别让她连轴加班到忘记休息。"
+        }
+      ]
+    },
+    {
+      "id": "bond_konori_mii_2",
+      "title": "遗失物核对法",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "商业广场试跑摊位多了以后，学生落下的徽章与寄存牌每天都在翻倍。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "按摊位号和颜色分格，失主过来两分钟就能对出原主。"
+        },
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯，我这就让值班队员按这个分类标签整理招领箱。"
+        }
+      ]
+    },
+    {
+      "id": "bond_konori_mii_3",
+      "title": "后辈的牵挂",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "黑子住院那几天，初春虽然表面笑着照常值勤，夜里却把值班表全揽过去呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "大家都在互相分担，她才能早点放心下班。"
+        },
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "呵呵，能有像您这样细心的大人偶尔在街区照应，我们支部也轻松许多。"
+        }
+      ]
+    },
+    {
+      "id": "bond_konori_mii_4",
+      "title": "夕阳下的茶水间",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "今天终于把最后一批巡查报告交上去了！待会儿要不要一起去喝一杯热茶？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "好。正好也想听听你们支部的开幕日安保动线。"
+        },
+        {
+          "character_id": "konori_mii",
+          "speaker": "固法美伟",
+          "location_id": "loc_d15_commercial_core",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "没问题，边喝茶边跟您慢慢聊，不用再绷着赶时间啦。"
+        }
+      ]
+    }
+  ]
+}

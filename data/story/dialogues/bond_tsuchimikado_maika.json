@@ -19,6 +19,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "我是缭乱来研修协勤的舞夏。箱子可以放交接台，收据得夹在盖子上。"
         },
         {
@@ -26,6 +27,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "think",
           "text": "我看见台上有两种颜色的夹子，今天用哪一种？"
         },
         {
@@ -33,6 +35,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "青色，运回来的才用白色。您要是口头说一遍，门岗就少找一张单子。"
         }
       ]
@@ -56,6 +59,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "serious",
           "text": "门岗外面风一大，清单就往地上跑。我把备用本夹进内侧了。"
         },
         {
@@ -63,6 +67,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "把签收顺序写在封面，其他协勤也能照着用。"
         },
         {
@@ -70,6 +75,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "这主意好。下次缭乱研修交班，我就把这本留在原处。"
         }
       ]
@@ -93,6 +99,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "有只盒子怎么也盖不上。清点表倒是一项没少，我又把箱里的东西全摊开了。"
         },
         {
@@ -100,6 +107,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "think",
           "text": "这根支杆换个方向，沿着箱角放。你再试一遍。"
         },
         {
@@ -107,6 +115,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "咔哒。盖上啦。这种小细节我也写到研修记录里。"
         }
       ]
@@ -130,6 +139,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "今日的缭乱研修到这儿就交班了。桌上还多一包焙茶，要不要带去等车？"
         },
         {
@@ -137,6 +147,7 @@
           "speaker": "久世律",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "smile",
           "text": "一起喝吧，下一班车我还来得及。"
         },
         {
@@ -144,6 +155,7 @@
           "speaker": "土御门舞夏",
           "location_id": "loc_d7_manabiya_no_sono",
           "visibility": "public",
+          "emotion": "shy",
           "text": "那我找两只纸杯。说好了，从明天开始您也记得自己带杯子。"
         }
       ]

@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_shokuhou_misaki_1",
+      "title": "偶然的路过",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哎呀，这不是外聘来教普通实验的久世老师吗？二日站的风可不太衬白大褂呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "食蜂同学也是来逛商业街的？常盘台那边筹备正忙。"
+        },
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "偶尔走出学舍之园吹吹风也不错嘛，至少不会总听见某些人噼里啪啦吵耳朵。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shokuhou_misaki_2",
+      "title": "蜜糖的品鉴",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "最近这几家点心店都在推大霸星祭限定包装，可里面糖分太少，喝茶完全压不住。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "想要纯度高一点的甜味，商业拱廊南口那家手作糖渍柑橘比较合适。"
+        },
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哦呀？老师对这种女生小道消息意外很灵通嘛，那我勉为其难记下来喽。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shokuhou_misaki_3",
+      "title": "派阀的事务",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "筹备期外人进进出出那么多，要是有人把无关紧要的东西夹进器材箱里，可是很麻烦的。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "教学用箱全部带封条进出门岗，每件去向都有签收联可查。"
+        },
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "呵呵，跟聪明的大人说话就是省心呢。希望一直都这么规矩哦。"
+        }
+      ]
+    },
+    {
+      "id": "bond_shokuhou_misaki_4",
+      "title": "星光下的茶点",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "shy",
+          "text": "奇怪，只是顺路碰上几次而已……我好像没平时那么警惕老师你了呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "平时紧绷着替那么多人打点，偶尔像这样喝杯甜茶休息一下也好。"
+        },
+        {
+          "character_id": "shokuhou_misaki",
+          "speaker": "食蜂操祈",
+          "location_id": "loc_d7_futsuka_station",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那就请下次也带着靠谱的点心情报再来碰面吧。可别让我等太久哦♪"
+        }
+      ]
+    }
+  ]
+}

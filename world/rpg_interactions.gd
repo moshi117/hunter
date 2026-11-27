@@ -22,6 +22,8 @@ var hud: Control
 var layer: Control
 var shop_position := Vector3.INF
 var shop_name := ""
+var shop_pin: Dictionary = {}
+var active_time_slot := "day"
 var contacts: Array[Dictionary] = []
 var pins: Array[Dictionary] = []
 var panel: Panel
@@ -34,34 +36,81 @@ func setup(district: int, hud_root: Control) -> void:
 		shop_position = _position(market["position"])
 		shop_name = str(market["name"])
 		_marker("¥ · " + shop_name, _position(market["fixture"]) + Vector3.UP * 0.30, Color("ffe1aa"))
-		pins.append({"pos": shop_position, "kind": "merchant", "label": shop_name})
+		shop_pin = {"pos": shop_position, "kind": "merchant", "label": shop_name}
+		pins.append(shop_pin)
 	People.warm_cast()
-	for id: String in Bonds.catalog()["people"]:
-		var profile := Bonds.person(id)
-		if int(profile["district"]) != district or not GameSession.bonds.contact_available(id, GameSession.public_story_day()):
+	_spawn_catalog(district, Bonds.catalog()["people"], "day", Color("c2f7e4"))
+	_spawn_catalog(district, Bonds.night_catalog().get("people", {}), "night", Color("d7c4ff"))
+	apply_time_slot(active_time_slot)
+
+func _spawn_catalog(district: int, people: Dictionary, default_schedule: String, default_tint: Color) -> void:
+	for id: String in people:
+		var profile: Dictionary = people[id]
+		if int(profile.get("district", 0)) != district or not GameSession.bonds.contact_available(id, GameSession.public_story_day()):
 			continue
 		var at := _position(profile["position"])
-		contacts.append({"id": id, "pos": at})
-		pins.append({"pos": at, "kind": "bond", "label": profile["name"]})
+		var schedule := str(profile.get("schedule", default_schedule))
+		var faction := str(profile.get("faction", ""))
+		var caption := "[%s] %s" % [faction, profile["name"]] if not faction.is_empty() else str(profile["name"])
+		var tint := Color("b7e9ff") if schedule == "any" else default_tint
+		var figure: Node3D = null
 		if not bool(profile.get("reuse_actor", false)):
-			var figure: Node3D
 			if id == "shiramine_shiori":
 				var cast := RefinedCast.new()
 				cast.captain = false
 				figure = cast
 			else:
-				figure = People.make_cast(CONTACT_ROLES.get(id, "student_female"), &"Idle")
+				var role := str(profile.get("role", CONTACT_ROLES.get(id, "student_female")))
+				figure = People.make_cast(role, &"Idle")
 			figure.position = at
 			figure.rotation.y = -0.45
 			add_child(figure)
-		_marker(profile["name"], at + Vector3.UP * 1.97, Color("c2f7e4"))
+		var marker := _marker(caption, at + Vector3.UP * 1.97, tint)
+		var pin := {"pos": at, "kind": "bond", "label": caption}
+		contacts.append({
+			"id": id,
+			"pos": at,
+			"schedule": schedule,
+			"active": true,
+			"figure": figure,
+			"marker": marker,
+			"pin": pin,
+		})
+		pins.append(pin)
+
+func apply_time_slot(time_id: String) -> void:
+	active_time_slot = time_id if time_id in ["day", "evening", "night"] else "day"
+	for entry in contacts:
+		var schedule := str(entry.get("schedule", "day"))
+		var is_active := true
+		if schedule == "day":
+			is_active = active_time_slot in ["day", "evening"]
+		elif schedule == "night":
+			is_active = active_time_slot == "night"
+		entry["active"] = is_active
+		var figure: Node3D = entry.get("figure")
+		if is_instance_valid(figure):
+			figure.visible = is_active
+			figure.process_mode = Node.PROCESS_MODE_INHERIT if is_active else Node.PROCESS_MODE_DISABLED
+		var marker: Label3D = entry.get("marker")
+		if is_instance_valid(marker):
+			marker.visible = is_active
+
+func active_pins() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if not shop_pin.is_empty():
+		result.append(shop_pin)
+	for entry in contacts:
+		if bool(entry.get("active", true)):
+			result.append(entry["pin"])
+	return result
 
 static func _position(coords: Array) -> Vector3:
 	return Vector3(float(coords[0]), float(coords[1]), float(coords[2]))
 
-func _marker(caption: String, at: Vector3, tint: Color) -> void:
+func _marker(caption: String, at: Vector3, tint: Color) -> Label3D:
 	if DisplayServer.get_name() == "headless":
-		return
+		return null
 	var word := Label3D.new()
 	word.text = caption
 	word.position = at
@@ -75,11 +124,14 @@ func _marker(caption: String, at: Vector3, tint: Color) -> void:
 	word.visibility_range_end = 13.0
 	word.visibility_range_end_margin = 3.0
 	add_child(word)
+	return word
 
 func nearby_contact(at: Vector3) -> String:
 	var selected := ""
 	var best := TALK_RADIUS_SQ
 	for entry in contacts:
+		if not bool(entry.get("active", true)):
+			continue
 		var distance := at.distance_squared_to(entry["pos"])
 		if distance < best:
 			best = distance

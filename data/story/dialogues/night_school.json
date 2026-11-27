@@ -1,0 +1,580 @@
+{
+  "events": [
+    {
+      "id": "night_kakine_teitoku_1",
+      "title": "楼影下的未元气压",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵……半夜能走到第十八学区北楼阴影里还没绕弯掉头，眼神还算不赖啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "来核对实验栋夜间封锁线，与 SCHOOL 这边的委托路线没交集。"
+        },
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "最好如此。那些坐着当备胎算计别人的家伙，早晚得看看谁才是真正能上桌谈判的人。"
+        }
+      ]
+    },
+    {
+      "id": "night_kakine_teitoku_2",
+      "title": "第二位的算式",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "整座学园都市最可笑的就是把人按编号排成梯队，然后再悄悄决定谁该被换掉。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "所以你才一边攒自己的渠道，一边等直接对话的筹码？"
+        },
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵，跟装糊涂的人比起来，直截了当点破底牌反而挺省耳根清净的。"
+        }
+      ]
+    },
+    {
+      "id": "night_kakine_teitoku_3",
+      "title": "高空俯瞰的夜色",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "第十八学区最近外围进出了几拨不懂事的小卒子，正好拿来给手下练练准头。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "别把白天的校舍走廊牵进来。过两天各校还要在这里跑预演。"
+        },
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "放心，我对一群还在喊口号的学生可提不起半点兴趣。"
+        }
+      ]
+    },
+    {
+      "id": "night_kakine_teitoku_4",
+      "title": "屋檐对峙",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "哟，连续好几晚都没踩空步点，你这种在白昼和黑夜之间来回横跳的人倒挺罕见。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "只要双方还留着井水不犯河水的边界，夜晚就能少不少无谓损耗。"
+        },
+        {
+          "character_id": "kakine_teitoku",
+          "speaker": "垣根帝督",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "行，暂且留着你这条线。下次真要碰头时，记住看清风向。"
+        }
+      ]
+    },
+    {
+      "id": "night_measure_heart_1",
+      "title": "精准的社交距离",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哎呀，刚刚好停在两步半外开口——看来先生您自己就很有把握分寸的天赋呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "在夜里同陌生人交涉，这个距离对双方都体面。"
+        },
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "没错～不靠太近就不会暴露底线，也不会挨莫名其妙的枪子儿。"
+        }
+      ]
+    },
+    {
+      "id": "night_measure_heart_2",
+      "title": "等价交换的哲学",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "像某位第二位那样满脑子野心虽说气势足，可一旦算起投入产出比，还是实打实的报酬更可靠吧？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "能谈妥价码的事，确实没必要用冲突解决。"
+        },
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "真喜欢跟先生您这种讲道理的实干派打交道，下次要买渠道消息记得报我的名字哦。"
+        }
+      ]
+    },
+    {
+      "id": "night_measure_heart_3",
+      "title": "红茶与警戒线",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "提醒一句，这几天别在第三学区旧研究廊外逗留太久，某些木原家的家伙脾气可不太讲究距离感。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "谢了。看来各路人都盯上了开幕前的空档。"
+        },
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "互相帮个小忙而已～反正您平时送来的茶点也挺合我心意的嘛。"
+        }
+      ]
+    },
+    {
+      "id": "night_measure_heart_4",
+      "title": "不必说透的同盟",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "呀……明明只是顺嘴聊几句近况，先生您这几步走得居然让我差点舍不得把心防线拉回去呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "那就把尺子收起来喝口热茶，至少今晚不必算计。"
+        },
+        {
+          "character_id": "measure_heart",
+          "speaker": "心理定规",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "好主意～那在太阳升起前，就当是场体面的休息吧。"
+        }
+      ]
+    },
+    {
+      "id": "night_yumiya_rakko_1",
+      "title": "连廊下的朋友清单",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "啊！大哥哥半夜还在校舍走廊边散步吗？顺便问一句，愿意跟我做普通朋友吗？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "在外面干这行的人，交朋友前最好先收好瞄准镜。"
+        },
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "哎呀呀，一针见血呢～真不愧是一眼看穿人躲在柱子后面的同行先生！"
+        }
+      ]
+    },
+    {
+      "id": "night_yumiya_rakko_2",
+      "title": "前辈教的伏击课",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "誉望前辈老说我眼神太跳脱，容易在长时间潜伏里暴露呼吸节奏。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "别盯着目标死看，把视野放宽到风吹动树叶的频率上。"
+        },
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哇哦，好实用！大哥哥教得比那帮整天摆臭脸的前辈有意思多啦！"
+        }
+      ]
+    },
+    {
+      "id": "night_yumiya_rakko_3",
+      "title": "想要记住的名字",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "等大霸星祭结束，我要去第十五学区那边看一眼，听说栅川那边也有很活泼的女孩。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "去商业街逛没问题，可要是带了武器或恶意去试探普通学生，谁都不会放过你。"
+        },
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哈哈～记下警告啦，真是个严格又可靠的好朋友呢！"
+        }
+      ]
+    },
+    {
+      "id": "night_yumiya_rakko_4",
+      "title": "夜风里的便利店零食",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "给你分一半草莓夹心饼干！这次没有提前设机关哦，纯粹是朋友间的分享～"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢了。天冷了，少在屋顶吹一整夜风。"
+        },
+        {
+          "character_id": "yumiya_rakko",
+          "speaker": "弓箭猎虎",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嗯！能听见普通日常一样的嘱咐，感觉今天真是超幸运呢♪"
+        }
+      ]
+    },
+    {
+      "id": "night_yobou_banka_1",
+      "title": "金属环与风向测计",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "护目镜刚校准好第三学区运河上空的夜风湿度，先生您倒先一步踩着盲区走过来了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "照明灯塔在整点前会转角两度，正好借影。"
+        },
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "好眼神。把周边照明周期算得这么细的实务派，在夜间很少见。"
+        }
+      ]
+    },
+    {
+      "id": "night_yobou_banka_2",
+      "title": "精密念动的刻度",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "再精密的护目镜也只能补强演算，真要命不丢在乱战里，还得靠团队各自守住位置。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "你平时花在带新人身上的功夫不少。"
+        },
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "总得有人在她们冲过头前把缰绳拉住半步，不然全队都会被拖下水。"
+        }
+      ]
+    },
+    {
+      "id": "night_yobou_banka_3",
+      "title": "运河栈道的情报网",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "今晚东侧科研展馆那边有几个人进出频次偏高，其中还有木原系的老熟面孔。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "收到。我会把那片展厅外围另列一条巡查记录。"
+        },
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "情报互通到此为止，剩下的各自善后吧。"
+        }
+      ]
+    },
+    {
+      "id": "night_yobou_banka_4",
+      "title": "校准完毕的夜间日志",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "先生送的这套游标小尺很好用，护目镜焦距支架微调起来比以前省一半功夫。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "顺手就行。记得大霸星祭前夕少去碰不合算的正面冲突。"
+        },
+        {
+          "character_id": "yobou_banka",
+          "speaker": "誉望万化",
+          "location_id": "district_03",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "承蒙提醒。下次第三学区再碰面时，请随时打招呼。"
+        }
+      ]
+    }
+  ]
+}

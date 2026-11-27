@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_wannai_kinuho_1",
+      "title": "跨校跑道测量",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "老师好！我和泡浮正在替一年级核对十八区外环接力的转弯宽度。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "坡道下方转弯容易打滑，鞋底花纹和地面湿度记得分开记录。"
+        },
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "明白了！果然专业视角就是细腻，我马上去标一段防滑提示区！"
+        }
+      ]
+    },
+    {
+      "id": "bond_wannai_kinuho_2",
+      "title": "水文小知识",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "think",
+          "text": "要是比赛那天突降小阵雨，户外竞技项目的配水压力会立刻上升呢……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "提前记好周边排水口位置，能少积一半雨水。"
+        },
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯！游泳部那边对水流可最拿手了，遇到积水也能派上大用场！"
+        }
+      ]
+    },
+    {
+      "id": "bond_wannai_kinuho_3",
+      "title": "挂心住院的同学",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "白井同学前天受伤住院以后，班上本来配合的分组临时空了一个位置。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "婚后同学在上面带着你们，替白井留出的名额总能好好撑住。"
+        },
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "是啊！等白井同学康复，我们一定要把风风光光的成绩单送去医院！"
+        }
+      ]
+    },
+    {
+      "id": "bond_wannai_kinuho_4",
+      "title": "清新的饰品店",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "听说商业街新进了一批蓝白水滴胸针，婚后大小姐和泡浮都很喜欢呢！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "戴在制服领结旁边刚好成套。"
+        },
+        {
+          "character_id": "wannai_kinuho",
+          "speaker": "湾内绢保",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "那我们三个人赛前干脆一人买一枚当作加油纪念吧！"
+        }
+      ]
+    }
+  ]
+}

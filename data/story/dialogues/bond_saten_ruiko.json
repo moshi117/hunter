@@ -19,6 +19,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "你走过这条街几次了？我今天才发现旧招牌下面藏着一家试吃摊。"
         },
         {
@@ -26,6 +27,7 @@
           "speaker": "久世律",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "招牌是上一家店留下的。新摊车要从侧面看，才看得见价目。"
         },
         {
@@ -33,6 +35,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "smile",
           "text": "那就给它在我的街区地图上加个箭头。顺便标一下从哪边排队。"
         }
       ]
@@ -56,6 +59,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "surprise",
           "text": "我画的摊位图有人拿去用了！就是把‘抄近路’理解成从排队的人中间过去。"
         },
         {
@@ -63,6 +67,7 @@
           "speaker": "久世律",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "think",
           "text": "沿街画一条线，再把排队入口圈出来。"
         },
         {
@@ -70,6 +75,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "smile",
           "text": "嗯，顺便把有屋檐的路也画上。下雨也能继续逛。"
         }
       ]
@@ -93,6 +99,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "think",
           "text": "大家说有摊位抽签才能买甜品。我去问过了，抽的是空出来的试跑名额。"
         },
         {
@@ -100,6 +107,7 @@
           "speaker": "久世律",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "neutral",
           "text": "改一下你图上的备注吧。这样下午来的同学就不会白排一趟。"
         },
         {
@@ -107,6 +115,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "smile",
           "text": "已经改好啦。摊主还把剩下的甜品分了我一点，今天总算没有白跑。"
         }
       ]
@@ -130,6 +139,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "shy",
           "text": "今天最后一班车前，摊主让我把这张纸拿回来。背后写了‘明年还请多关照’。"
         },
         {
@@ -137,6 +147,7 @@
           "speaker": "久世律",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "smile",
           "text": "留着吧，地图也一起收好。"
         },
         {
@@ -144,6 +155,7 @@
           "speaker": "佐天泪子",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
+          "emotion": "smile",
           "text": "嗯。明年我还想用这张地图，把新摊位画在旁边。"
         }
       ]

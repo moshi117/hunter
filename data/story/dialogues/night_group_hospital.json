@@ -1,0 +1,868 @@
+{
+  "events": [
+    {
+      "id": "night_accelerator_1",
+      "title": "医院走廊的罐装黑咖啡",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "……嘁，哪来的外人晃到医院花坛边上来了。看你这副鬼鬼祟祟的白大褂，不会又是统括渠道派来试探的吧。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "不是来挑事的。只是顺路替人送外围药房清单，不打扰你复健。"
+        },
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "算你小子识趣。别靠近三号住院楼太近，里面那只吵闹的小鬼刚睡安稳。"
+        }
+      ]
+    },
+    {
+      "id": "night_accelerator_2",
+      "title": "项圈开关的余波",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "前阵子才刚收拾完一拨脑子发昏的死灵疯子和警备员残党，这医院外墙还真是够闹腾的。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "冥土追魂大夫把周边安保接进第七十三支部巡线了，这两天应该会消停些。"
+        },
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼，那只青蛙大夫的手腕确实比嘴上听起来狠多喽。至少现在能安静抽口风。"
+        }
+      ]
+    },
+    {
+      "id": "night_accelerator_3",
+      "title": "庭院外墙的警戒",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "听着，不管外面的大霸星祭打算闹得多欢腾，谁要是敢把算盘打到这间院子里，我一样会把他们碾得粉身碎骨。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "放心，至少第七学区南侧这边的外围路线，我会帮你盯着。"
+        },
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "……嘁，随你的便。少在老子眼前摆出这种烂好人的脸色。"
+        }
+      ]
+    },
+    {
+      "id": "night_accelerator_4",
+      "title": "月底搬家的准备",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "说是月底能办出院去黄泉川那边借住，结果最后之作那家伙已经把行李箱翻乱三回了。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "黄泉川老师家我已经替你们绕路看过，附近买日常用品也很方便。"
+        },
+        {
+          "character_id": "accelerator",
+          "speaker": "一方通行",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……算了。能早点离开这股消毒水味，对那个小鬼也不错。"
+        }
+      ]
+    },
+    {
+      "id": "night_last_order_1",
+      "title": "医院花坛的小队长",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "呀！大哥哥是来医院看病的吗，还是迷路闯进庭院的游客呀？御坂如此试探地发问道！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "来找冥土追魂医生拿点常备纱布和记录单，顺便看看院子里的花。"
+        },
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嘿嘿，外面挂了好多彩色旗子，那位嘴硬的人嘴上不说其实也好奇吧！御坂如此欢快地揭穿道！"
+        }
+      ]
+    },
+    {
+      "id": "night_last_order_2",
+      "title": "大霸星祭的传单",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "虽然护士姐姐说月底前还得乖乖留在医院检查，可人家好想亲眼看看夜市摊位上的苹果糖呀，御坂失落地小声嘟囔！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "苹果糖放太久会黏纸，等下次过来我替你问问大夫能不能带小份棉花糖。"
+        },
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "真的吗真的吗！？那就拉钩一言为定喽！御坂充满干劲地宣布道！"
+        }
+      ]
+    },
+    {
+      "id": "night_last_order_3",
+      "title": "帮那家伙挑礼物",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "嘘——别告诉那个白头发的家伙，其实御坂想买一罐他最常喝的黑咖啡当出院纪念呢，大哥哥帮我参谋一下好不好？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "加一罐温热的红豆汤摆在旁边，他应该会悄悄收下。"
+        },
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "好主意！他肯定又会嘴上说麻烦然后全喝掉对吧！御坂如此自信地偷笑道！"
+        }
+      ]
+    },
+    {
+      "id": "night_last_order_4",
+      "title": "院子里的晴空",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "黄泉川姐姐和青蛙医生都在帮我们准备月底搬家呢，以后再也不用一直关在病房里啦，御坂如此兴奋地欢呼！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "出院那天第七学区的风也会很舒服的。"
+        },
+        {
+          "character_id": "last_order",
+          "speaker": "最后之作",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嗯！到时在街上遇见了，可别忘记和御坂打招呼哦！"
+        }
+      ]
+    },
+    {
+      "id": "night_shirai_kuroko_1",
+      "title": "轮椅上的风纪委员",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "唉，真是憋坏黑子了……残骸那件事只是碰巧受了点轻伤，蛙脸大夫非要把我摁在这张轮椅上休养到祭典结束。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "硬撑着上街只会拉长恢复期。初春和固法前辈在支部盯得很稳。"
+        },
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "那当然了，第177支部怎么可能因为黑子住院几天就乱套。只是……姐姐大人在街外走动总让人不放心呀。"
+        }
+      ]
+    },
+    {
+      "id": "night_shirai_kuroko_2",
+      "title": "远距遥控支部事务",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "老师，您平时在街区来往见闻多，可曾留意到大霸星祭开幕前有没有古怪人员混进第七学区？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "人流确实在增加，我帮二日站通告栏跟支部同步了几条路线改动。"
+        },
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "多谢老师。您倒是个难得不添乱、还会帮风纪委员搭把手的稳重先生呢。"
+        }
+      ]
+    },
+    {
+      "id": "night_shirai_kuroko_3",
+      "title": "托付给友人的背影",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "什么？！婚后那位大小姐竟然自己一个人跑去扛一年级的带队？泡浮和湾内可千万得把她照看好呀！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "她们三个人凑在一起很可靠，前天我还见着她们在校舍那边对地图。"
+        },
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼，等大霸星祭结束黑子一拆绷带，非得跟大家把错过这几天的活动全部补回来不可！"
+        }
+      ]
+    },
+    {
+      "id": "night_shirai_kuroko_4",
+      "title": "常盘台风纪的尊严",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "虽然黑子暂时只能守在医院庭院，可风纪委员维护街区安宁的职责绝不会因伤停歇。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "先安心养好伤，剩下的等你能正常用空间移动那天再算。"
+        },
+        {
+          "character_id": "shirai_kuroko",
+          "speaker": "白井黑子",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "嗯！就先拜托外面的诸位撑起这份安稳了。"
+        }
+      ]
+    },
+    {
+      "id": "night_heaven_canceller_1",
+      "title": "蛙脸医师的茶杯",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哦呀，久世君今天这么晚还在外跑动。白大褂虽然穿在身上，可别把自己也累成需要挂号的那一拨啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "医生，院里这几位最近恢复情况都还好吗？"
+        },
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "托福，至少在这个屋檐下，谁的性命我都照保不误。只是那几位病人脾气可真一个比一个倔呢。"
+        }
+      ]
+    },
+    {
+      "id": "night_heaven_canceller_2",
+      "title": "医者的规矩",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "我这双眼睛只看伤患的脉搏与呼吸，不问他白天在实验台教书，还是夜里在巷口拎起铁棒。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "医院能守住这片中立区，已经救下太多次不该断送的生命了。"
+        },
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵呵，你若哪天实在撑不住了，直接推门进来躺好便是，我从不拒诊。"
+        }
+      ]
+    },
+    {
+      "id": "night_heaven_canceller_3",
+      "title": "出院前的叮嘱",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "芳川大夫的康复进度也顺了，月末就让他们几位一起离开医院，住进普通人家的餐桌旁吧。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "这大概是这几个星期最好听的一条消息了。"
+        },
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "呵呵，是啊。活着的人能按时吃饭拌嘴，比任何数据报告都珍贵得多。"
+        }
+      ]
+    },
+    {
+      "id": "night_heaven_canceller_4",
+      "title": "常备的病历笔记",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢谢你带过来的钢笔与热茶。年纪大了写处方笺，顺手的笔可比什么金贵东西都实在。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "只是略尽绵力。大霸星祭期间医院也会更忙碌，您保重身体。"
+        },
+        {
+          "character_id": "heaven_canceller",
+          "speaker": "冥土追魂",
+          "location_id": "loc_d7_heaven_canceller_hospital",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哈哈，老骨头硬朗着呢，你也平平安安地熬过这个九月吧。"
+        }
+      ]
+    },
+    {
+      "id": "night_tsuchimikado_motoharu_1",
+      "title": "墨镜背后的打探",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "喵哈哈哈，这不是陪着我家小舞夏在门岗收器材的久世老师嘛？深更半夜逛窄巷可不像是单纯散步哦？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "你在 GROUP 的线忙着收尾，我查我的外围货物清单，彼此别踩进同一条暗道就好。"
+        },
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "哎哟，果然上面那帮大人物从来不止养了一把手术刀嘛。放心，我这双墨镜最懂得装傻看哪边不该看。"
+        }
+      ]
+    },
+    {
+      "id": "night_tsuchimikado_motoharu_2",
+      "title": "双面间谍的闲聊",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "顺嘴提醒兄弟一句，开幕前这段日子第七学区不仅警备紧，外边溜进来的奇奇怪怪角色也不止一两个呢。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "你也盯上那些异常入区名单了？二日站周边我会多巡几遍。"
+        },
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "不错！我那个死脑筋同学刚好被班长拎去搬货，能顺便挡掉点宵小再好不过啦。"
+        }
+      ]
+    },
+    {
+      "id": "night_tsuchimikado_motoharu_3",
+      "title": "不可越界的底线",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "白天学校里那些女仆装、普通课程和家政研修，可全是我拼了老命护住的小世界啊。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "所以舞夏那边永远只有白天的门岗交接表，夜里的事半个字都不会沾过去。"
+        },
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "……够意思！光冲你这句话，以后在阴影里碰着急事尽管冲我挥挥手。"
+        }
+      ]
+    },
+    {
+      "id": "night_tsuchimikado_motoharu_4",
+      "title": "暗线上的茶券",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢啦阿兄，这几杯热乌龙和限定纪念品拿回宿舍正好应付我家那位挑嘴的家政天使。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "开幕那天记得帮我跟那两位同班女生带声安保留意。"
+        },
+        {
+          "character_id": "tsuchimikado_motoharu",
+          "speaker": "土御门元春",
+          "location_id": "district_07",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "妥妥的！不管表里两面风浪多大，先平平安安跨过十九号那天再说！"
+        }
+      ]
+    },
+    {
+      "id": "night_musujime_awaki_1",
+      "title": "十八区旧墙的阴影",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "serious",
+          "text": "别靠太近……我现在可还在被盯梢观察呢，你拿着手电筒晃过来，生怕上面不知道我正跟外人碰头吗？"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "监控死角已经切换过时间轴。残骸那夜的风波之后，上面暂时没有再给你加紧箍。"
+        },
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "……嘁，输了一阵就被拴进新绳索里，这鬼地方还真是半点不留情面啊。"
+        }
+      ]
+    },
+    {
+      "id": "night_musujime_awaki_2",
+      "title": "握紧手电筒的夜晚",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "think",
+          "text": "被拉进 GROUP 这张新名录里也不过是换个地方继续替人跑腿罢了……"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "至少在新小队里，你还能摸清同组人手里各自有什么退路。"
+        },
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼……倒也是。至少土御门那只狡猾狐狸还没坑到我头上来。"
+        }
+      ]
+    },
+    {
+      "id": "night_musujime_awaki_3",
+      "title": "不再乱用坐标的一刻",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "surprise",
+          "text": "……奇怪，明明只是普通走路绕过这条旧走廊，心里反而没像平时跳坐标那样发毛。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "一步一步踩实地面，比把全身交到不稳的运算里踏实得多。"
+        },
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "shy",
+          "text": "……闭嘴啦，谁要听你像个正经老师似的说教啊。"
+        }
+      ]
+    },
+    {
+      "id": "night_musujime_awaki_4",
+      "title": "悄悄留下的路标",
+      "pool": "night_bond",
+      "visibility": "classified",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "neutral",
+          "text": "这是第十八学区南侧几间废弃保管库的坐标备忘，SCHOOL 的人好像偶尔会从那儿借道。"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "谢了，会省去我整整两晚绕圈的时间。"
+        },
+        {
+          "character_id": "musujime_awaki",
+          "speaker": "结标淡希",
+          "location_id": "district_18",
+          "visibility": "classified",
+          "emotion": "smile",
+          "text": "哼，只是还你这几天带甜点的情罢了。别白白折在外边。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,148 @@
+{
+  "events": [
+    {
+      "id": "bond_awatsuki_maaya_1",
+      "title": "校舍高架的微风",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-16",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 1 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "久世老师下午好！第十八学区的风穿过高空廊桥时好凉快呢～"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "高架走廊风大，搬展板或折叠梯记得用扣带绑紧。"
+        },
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "对哦！幸好老师提醒，刚才轻质展牌差点顺着风飘起来！"
+        }
+      ]
+    },
+    {
+      "id": "bond_awatsuki_maaya_2",
+      "title": "甜蜜的赛前休息",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "上午热身跑完一轮以后，果然最想吃水果口味的小蛋糕补充能量啦！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "适量补充糖分恢复体力最快。"
+        },
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "哼哼，明天我也替湾内多带一块奶油泡芙过来！"
+        }
+      ]
+    },
+    {
+      "id": "bond_awatsuki_maaya_3",
+      "title": "游泳部的配合",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "serious",
+          "text": "就算场上遇到难缠的高年级对手，只要我和湾内、婚后前辈三个人站在一起，就一点也不怕！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "默契比单打独斗更难得。彼此照应着打，总能稳住阵脚。"
+        },
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "嗯！无论遇到谁，我们都不会扔下同伴不管的！"
+        }
+      ]
+    },
+    {
+      "id": "bond_awatsuki_maaya_4",
+      "title": "收集纪念徽章",
+      "pool": "bond",
+      "visibility": "public",
+      "chapter_date": "09-18",
+      "repeatable": true,
+      "conditions": { "day": { "gte": 2 } },
+      "effects": {},
+      "lines": [
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "surprise",
+          "text": "哇！今年大霸星祭各学区还推出了限定打卡徽章吗？！"
+        },
+        {
+          "character_id": "kuse_ritsu",
+          "speaker": "久世律",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "neutral",
+          "text": "各个车站和商业街纪念摊位都有少量配额。"
+        },
+        {
+          "character_id": "awatsuki_maaya",
+          "speaker": "泡浮万彬",
+          "location_id": "district_18",
+          "visibility": "public",
+          "emotion": "smile",
+          "text": "等大会结束我一定要集齐一整套！久世老师也要帮我们留意一下呀！"
+        }
+      ]
+    }
+  ]
+}
