@@ -202,9 +202,20 @@ func _run() -> void:
 	warehouse.cleared_zones.assign([true, true, true, true])
 	warehouse.phase = 1
 	player.recover_platform(warehouse.exit_point)
+	# 传送后地面接触和 HUD 在不同阶段更新；跟随玩家实际看见的提示再按键。
+	var interact_key: String = session.input.get_action_hint("interact", "", true)
+	var extraction_prompt: String = "%s  接应测定技师并撤离" % interact_key
+	var extraction_ready: bool = await _until(func() -> bool:
+		return player.is_on_floor() and warehouse.hud.objective.text == extraction_prompt
+	)
+	if not _check(extraction_ready, "grounded at the exit with the extraction prompt visible (phase %d, floor %s, prompt %s)" %
+			[warehouse.phase, player.is_on_floor(), warehouse.hud.objective.text]):
+		return
 	_press(&"interact")
-	await _frames(3)
-	if not _check(warehouse.outcome and player.warehouse_armor, "extraction prompt completes mission while still equipped inside"):
+	var extracted: bool = await _until(func() -> bool: return warehouse.outcome)
+	if not _check(extracted and warehouse.phase == 2 and warehouse.halted and player.warehouse_armor,
+			"extraction prompt completes mission while still equipped inside (phase %d, halted %s)" %
+			[warehouse.phase, warehouse.halted]):
 		return
 	warehouse.leave()
 	await scene_changed
