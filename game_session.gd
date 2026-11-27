@@ -9,6 +9,7 @@ const Trade = preload("res://world/trade_manager.gd")
 const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const DISTRICT := "res://district.tscn"
+const CAFE_INTERIOR := "res://world/cafe_interior.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
 const SHELL := "res://shell.tscn"
@@ -34,6 +35,8 @@ var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
 var viewer_return_scene := SHELL
 var pending_open_world_pos := Vector3.INF
+var cafe_return_pos := Vector3(-9.1, 0.04, -2.85)
+var cafe_daily_rest_day := 0
 var pending_hospital_recovery := false
 var hospital_recovery_lost := 0
 var last_mission_stats: Dictionary = {}
@@ -586,6 +589,50 @@ func open_district(district_id: int) -> void:
 	else:
 		current_open_district = 7
 		change(DISTRICT)
+
+func enter_cafe_interior(return_pos: Vector3 = Vector3(-9.1, 0.04, -2.85)) -> void:
+	cafe_return_pos = return_pos
+	current_open_district = 7
+	change(CAFE_INTERIOR)
+
+func exit_cafe_interior() -> void:
+	pending_open_world_pos = cafe_return_pos
+	open_district(7)
+
+func cafe_takeout_price(item_id: String) -> int:
+	var product := Trade.item(item_id)
+	if product.is_empty():
+		return 0
+	var base := float(product.get("price", 0))
+	if base <= 0.0:
+		return 0
+	var perk := bonds.district_trade_perk(7)
+	var mult := float(perk.get("buy_mult", 1.0))
+	return maxi(2, roundi(base * mult))
+
+func buy_cafe_takeout(item_id: String) -> Dictionary:
+	var price := cafe_takeout_price(item_id)
+	var result := trade.purchase(item_id, price)
+	if result["ok"]:
+		_save_exploration()
+		trade_updated.emit()
+	return result
+
+func order_cafe_dine_in(dish_name: String, price: int, grant_daily_point: bool = false) -> Dictionary:
+	if price <= 0 or trade.credits < price:
+		return {"ok": false, "message": "学园币不足"}
+	trade.credits -= price
+	var bonus_point := false
+	if grant_daily_point and cafe_daily_rest_day != _story_day:
+		cafe_daily_rest_day = _story_day
+		exploration_points = SaveManager.sanitize_exploration_points(exploration_points + 1)
+		bonus_point = true
+	_save_exploration()
+	trade_updated.emit()
+	var msg := "已享用 %s（¥%d）· 体力恢复至饱满" % [dish_name, price]
+	if bonus_point:
+		msg += " · 每日小憩 +1 探索点"
+	return {"ok": true, "cost": price, "bonus_point": bonus_point, "message": msg}
 
 func change(path: String) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE

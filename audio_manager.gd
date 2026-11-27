@@ -15,6 +15,7 @@ const SCENE_MUSIC := {
 	"res://shell.tscn": "menu",
 	"res://character_viewer.tscn": "menu",
 	"res://district.tscn": "day",
+	"res://world/cafe_interior.tscn": "evening",
 	"res://world/district_03.tscn": "day",
 	"res://world/district_15.tscn": "evening",
 	"res://world/district_18.tscn": "evening",

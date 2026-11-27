@@ -2,6 +2,7 @@ extends SceneTree
 
 const ArtLib := preload("res://art_library.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const Trade := preload("res://world/trade_manager.gd")
 const SaveMgr := preload("res://save_manager.gd")
 const AiConfig := preload("res://world/ai_config.gd")
 const AiClient := preload("res://world/ai_chat_client.gd")
@@ -187,8 +188,81 @@ func _run() -> void:
 	var social_ctx := bnet_restored.build_ai_social_context("misaka_mikoto")
 	_check(social_ctx.contains("性格特质") and social_ctx.contains("常盘台中学") and social_ctx.contains("白井黑子"), "AI social context missing expected sections")
 
+	# 8. Relocated Family Restaurant portal, takeout items, dine-in bonuses & 3D CafeInterior scene
+	var dist_script := load("res://district.gd") as GDScript
+	_check(dist_script != null, "failed to load district.gd")
+	if dist_script != null:
+		var dist_consts := dist_script.get_script_constant_map()
+		var cafe_portal: Vector3 = dist_consts.get("CAFE_PORTAL", Vector3.ZERO)
+		var misaka_pos := Vector3(7.6, 0.0, -11.6)
+		_check(cafe_portal.distance_to(misaka_pos) > 10.0, "CAFE_PORTAL should be >10m away from misaka_mikoto (dist=%.2f)" % cafe_portal.distance_to(misaka_pos))
+
+	for tid in ["strawberry_parfait", "matcha_pancake", "caramel_latte"]:
+		_check(not Trade.item(tid).is_empty(), "missing cafe takeout item in Trade: " + tid)
+	_check(Bonds.new().gift_value("misaka_mikoto", "strawberry_parfait") == 12, "strawberry_parfait should be preferred gift (+12) for misaka_mikoto")
+
+	var gs := root.get_node_or_null("GameSession")
+	_check(gs != null, "GameSession autoload missing")
+	if gs != null:
+		var iso_path := "user://hunter_qa_cafe_%d.json" % OS.get_process_id()
+		gs.save_manager.set_isolated_save_path(iso_path)
+		var prev_trade_snap: Dictionary = gs.trade.snapshot()
+		var prev_bonds_snap: Dictionary = gs.bonds.snapshot()
+		var prev_points: int = gs.exploration_points
+		var prev_time: String = gs.open_world_time_slot
+		var prev_rest_day: int = gs.cafe_daily_rest_day
+		var prev_district: int = gs.current_open_district
+
+		gs.trade.restore({})
+		gs.bonds.restore({})
+		gs.cafe_daily_rest_day = 0
+		var before_credits: int = gs.trade.credits
+		var expected_price: int = gs.cafe_takeout_price("strawberry_parfait")
+		var buy_res: Dictionary = gs.buy_cafe_takeout("strawberry_parfait")
+		_check(bool(buy_res.get("ok", false)) and gs.trade.credits == before_credits - expected_price and gs.trade.quantity("strawberry_parfait") == 1, "buy_cafe_takeout failed")
+
+		var before_dine_credits: int = gs.trade.credits
+		var before_dine_pts: int = gs.exploration_points
+		var dine1: Dictionary = gs.order_cafe_dine_in("焦糖布丁芭菲", 65, true)
+		_check(bool(dine1.get("ok", false)) and bool(dine1.get("bonus_point", false)) and gs.trade.credits == before_dine_credits - 65 and gs.exploration_points == before_dine_pts + 1, "first daily dine-in should grant +1 exploration point")
+		var dine2: Dictionary = gs.order_cafe_dine_in("焦糖布丁芭菲", 65, true)
+		_check(bool(dine2.get("ok", false)) and not bool(dine2.get("bonus_point", false)) and gs.trade.credits == before_dine_credits - 130 and gs.exploration_points == before_dine_pts + 1, "second daily dine-in same day should not grant duplicate exploration point")
+
+		var menu_script := load("res://world/cafe_menu_panel.gd") as GDScript
+		_check(menu_script != null, "failed to load cafe_menu_panel.gd")
+		var cafe_packed := load("res://world/cafe_interior.tscn") as PackedScene
+		_check(cafe_packed != null, "failed to load cafe_interior.tscn")
+		if cafe_packed != null:
+			var cafe := cafe_packed.instantiate()
+			root.add_child(cafe)
+			cafe.override_control = true
+			for _i in range(6):
+				await physics_frame
+			_check(is_instance_valid(cafe.puppet) and cafe.puppet.is_on_floor(), "CafeInterior player should stand on solid floor")
+			cafe.puppet.position = cafe.COUNTER_POINT
+			_check(cafe.current_prompt_label() == "点单 / 购买外带甜点", "counter prompt mismatch: " + str(cafe.current_prompt_label()))
+			cafe.open_counter_menu()
+			_check(cafe.is_modal_open() and is_instance_valid(cafe.menu_panel), "open_counter_menu should open CafeMenuPanel")
+			cafe.close_active_modal()
+			_check(not cafe.is_modal_open(), "close_active_modal should close CafeMenuPanel")
+			cafe.puppet.position = cafe.WINDOW_SEAT_POINT
+			_check(cafe.current_prompt_label() == "靠窗小憩 / 切换时段", "window seat prompt mismatch")
+			cafe.puppet.position = cafe.EXIT_POINT
+			_check(cafe.current_prompt_label() == "离开家庭餐厅 · 返回第七学区", "exit prompt mismatch")
+			cafe.queue_free()
+			await process_frame
+
+		gs.trade.restore(prev_trade_snap)
+		gs.bonds.restore(prev_bonds_snap)
+		gs.exploration_points = prev_points
+		gs.open_world_time_slot = prev_time
+		gs.cafe_daily_rest_day = prev_rest_day
+		gs.current_open_district = prev_district
+		gs.save_manager.delete_save(iso_path)
+		gs.save_manager.reset_save_path()
+
 	if failures.is_empty():
-		print("NEW_RPG_FEATURES PASS (7 suites)")
+		print("NEW_RPG_FEATURES PASS (8 suites)")
 		quit(0)
 	else:
 		for f in failures:

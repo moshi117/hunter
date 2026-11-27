@@ -35,7 +35,8 @@ const TINT = Color("dff5e7")
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
-const CAFE_PORTAL = Vector3(8.6, 0.0, -11.0)
+const CAFE_PORTAL = Vector3(-10.1, 0.0, -2.85)
+const CAFE_RETURN_POS = Vector3(-9.1, 0.04, -2.85)
 const STATION_PORTAL = Vector3(5.6, 0.0, -17.5)
 
 var art: Node3D
@@ -392,11 +393,13 @@ func build_street() -> void:
 			var shell: Material = [ivory, material("c3b6a6"), material("b1c9c8")][variant]
 			var accent: Material = [glazed, material("9c6555"), material("477a88")][variant]
 			var name: String = ["白栞书店", "理科器材", "駅前ベーカリー", "交番", "展覧室", "第七学区"][(i + (0 if side > 0 else 3)) % 6]
+			if side < 0 and i == 1:
+				name = "家庭餐厅"
 			var building := node_at(art, point, -PI * 0.5 if side > 0 else PI * 0.5)
 			if side < 0 and i == 2:
 				science_pavilion(building)
 			else:
-				make_block(building, length, 7.2 + i % 4 * 1.65, shell, accent, name, variant, side > 0 and i < 2)
+				make_block(building, length, 7.2 + i % 4 * 1.65, shell, accent, name, variant, (side > 0 and i < 2) or (side < 0 and i == 1))
 	for i in range(7):
 		var z := 12.1 - i * 12.2
 		lamp(1.45, z, i % 2 == 0)
@@ -422,8 +425,36 @@ func build_street() -> void:
 		for level in range(1, roundi(height)):
 			part(distant, 0, level, 2.33, 3.5, 0.24, 0.10, material("809da9"), false)
 	batch_street()
+	_add_cafe_storefront()
 	bus(Vector3(-6.4, 0.0, -15.7))
 	add_elevated_train()
+
+func _add_cafe_storefront() -> void:
+	var frame := material("523a2c", 0.52, 0.18)
+	var warm_glow := material("ffdfa8", 0.35, 0.0, 0.72)
+	var board := material("274440", 0.65)
+	var brass := material("d9b37c", 0.38, 0.35)
+	# Recessed doorway & warm light portal flush against west storefront
+	part(art, -11.45, 1.25, -2.85, 0.14, 2.45, 1.9, warm_glow, false)
+	part(art, -11.40, 2.52, -2.85, 0.32, 0.16, 2.35, frame, false)
+	for dz in [-1.05, 1.05]:
+		part(art, -11.40, 1.25, -2.85 + dz, 0.24, 2.45, 0.14, frame, false)
+	# Compact sidewalk menu A-frame stand outside doorway
+	part(art, -11.2, 0.52, -1.1, 0.34, 0.96, 0.54, frame, false)
+	part(art, -11.02, 0.58, -1.1, 0.04, 0.66, 0.44, board, false)
+	part(art, -11.02, 0.98, -1.1, 0.06, 0.06, 0.48, brass, false)
+	if DisplayServer.get_name() != "headless":
+		var entry_sign := Label3D.new()
+		entry_sign.font = font
+		entry_sign.text = "家庭餐厅 · 入口"
+		entry_sign.font_size = 64
+		entry_sign.pixel_size = 0.0042
+		entry_sign.outline_size = 6
+		entry_sign.outline_modulate = Color("2b3c46c8")
+		entry_sign.modulate = Color("ffe6b8")
+		entry_sign.position = Vector3(-11.3, 2.75, -2.85)
+		entry_sign.rotation.y = PI * 0.5
+		art.add_child(entry_sign)
 
 func make_block(unit: Node3D, width: float, height: float, shell: Material, accent: Material, name: String, variant: int, interiors: bool) -> void:
 	var frame := material("486568", 0.46, 0.2)
@@ -1300,15 +1331,11 @@ func interact() -> void:
 			if is_instance_valid(trial_node):
 				trial_node.start_trial()
 				return
+			if not hub.rpg.nearby_contact(puppet.global_position).is_empty():
+				hub.interact_street(puppet)
+				return
 		if near_cafe_portal():
-			if is_instance_valid(hub):
-				var cafe_entry := story.pick_and_trigger_pool("cafe")
-				var cafe_msg := "家庭餐厅飘来现磨咖啡与松饼香气，窗边几位学生正热络地聊着大霸星祭。"
-				if not cafe_entry.is_empty():
-					var lines: Array = cafe_entry.get("lines", [])
-					if not lines.is_empty() and lines[0] is Dictionary:
-						cafe_msg = "%s：%s" % [str(lines[0].get("speaker", "店员")), str(lines[0].get("text", cafe_msg))]
-				hub.show_toast(cafe_msg, 4.4)
+			GameSession.enter_cafe_interior(CAFE_RETURN_POS)
 		elif near_station_portal():
 			if is_instance_valid(hub):
 				hub.open_map(puppet)
@@ -1467,7 +1494,7 @@ func near_assistant() -> bool:
 	return puppet.position.distance_squared_to(ASSISTANT_POINT) < 4.4
 
 func near_cafe_portal() -> bool:
-	return puppet.position.distance_squared_to(CAFE_PORTAL) < 5.2
+	return puppet.position.distance_squared_to(CAFE_PORTAL) < 4.4
 
 func near_station_portal() -> bool:
 	return puppet.position.distance_squared_to(STATION_PORTAL) < 6.2
@@ -1899,8 +1926,10 @@ func _process(delta: float) -> void:
 			prompt_label = "查看大霸星祭通告"
 		elif near_assistant():
 			prompt_label = "和相原聊聊"
+		elif not hub.rpg.nearby_contact(puppet.global_position).is_empty():
+			prompt_label = hub.street_prompt(puppet.global_position)
 		elif near_cafe_portal():
-			prompt_label = "逛逛家庭餐厅"
+			prompt_label = "进入家庭餐厅"
 		elif near_station_portal():
 			prompt_label = "二日站 · 电车与锚点"
 		else:

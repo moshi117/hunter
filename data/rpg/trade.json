@@ -21,7 +21,10 @@
     "weather_module": {"name":"气象观测微模组","price":355,"tags":["tool","research"],"description":"可记录温湿度的小模组，包装内附空白观测单。"},
     "expo_album": {"name":"科研展限定纪念册","price":215,"tags":["souvenir","stationery"],"description":"收录会展手绘导览和展板草图，可以在页边做记录。"},
     "ceramic_lens": {"name":"白瓷托座标定镜","price":290,"tags":["tool","research"],"description":"校舍工坊制作的小镜座，三个定位点可复现同一束反射。"},
-    "clock_bookmark": {"name":"钟楼蚀刻书签","price":165,"tags":["stationery","souvenir"],"description":"书签上刻着钟楼和连廊的立面线稿，背面留了纪念章的位置。"}
+    "clock_bookmark": {"name":"钟楼蚀刻书签","price":165,"tags":["stationery","souvenir"],"description":"书签上刻着钟楼和连廊的立面线稿，背面留了纪念章的位置。"},
+    "strawberry_parfait": {"name":"家庭餐厅草莓芭菲","price":140,"tags":["sweet"],"description":"现打鲜奶油叠着切块草莓与香草冰淇淋，适合外带分享给喜欢甜食的伙伴。"},
+    "matcha_pancake": {"name":"厚烧抹茶松饼礼盒","price":160,"tags":["sweet","tea"],"description":"铁板现烤的双层松饼配宇治抹茶酱，还带着刚出炉的微热香气。"},
+    "caramel_latte": {"name":"外带焦糖拿铁","price":110,"tags":["tea","hot_drink"],"description":"绵密奶泡表面淋了微苦焦糖，装在隔热杯套里方便边走边喝。"}
   },
   "shops": {
     "7": {"name":"二日站街角取货站","area":"南大道 · 站前联营档口","position":[17.25,0,18.05],"fixture":[16.68,1.74,17.6],"stock":["scale_notebook","milk_roll","metric_kit"],"demand":{"rain_gear":1.22,"hot_drink":1.18}},
