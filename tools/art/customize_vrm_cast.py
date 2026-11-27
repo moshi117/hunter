@@ -1,7 +1,7 @@
-"""Generate customized Wave-1 Toaru 3D cast GLBs from official CC0 VRoid VRM bases.
+"""Generate customized Toaru 3D cast GLBs from official CC0 VRoid bases + GPT textures.
 
 Usage:
-  blender --background --python tools/art/customize_vrm_cast.py -- [--only misaka_mikoto] [--preview_dir <dir>]
+  blender --background --python-exit-code 1 --python tools/art/customize_vrm_cast.py -- [--wave 1|2|3|all] [--only <id>] [--preview_dir <dir>]
 """
 
 import json
@@ -19,11 +19,37 @@ if THIS_DIR not in sys.path:
 
 import convert_vrm_to_godot as conv  # noqa: E402
 
-WAVE1_RECIPES = {
+TPL_DEMO = "art/vrm_source/templates/VRM1_Constraint_Twist_Sample.vrm"
+TPL_A = "art/vrm_source/templates/AvatarSample_A.vrm"
+TPL_B = "art/vrm_source/templates/AvatarSample_B.vrm"
+TPL_C = "art/vrm_source/templates/AvatarSample_C.vrm"
+
+GPT_IRIS_FILES = {
+    "misaka_mikoto": "art/vrm_textures/eyes/iris_misaka_brown.png",
+    "shokuhou_misaki": "art/vrm_textures/eyes/iris_shokuhou_star.png",
+    "accelerator": "art/vrm_textures/eyes/iris_accelerator_red.png",
+    "saten_ruiko": "art/vrm_textures/eyes/iris_saten_teal.png",
+    "frenda_seivelun": "art/vrm_textures/eyes/iris_frenda_emerald.png",
+    "mugino_shizuri": "art/vrm_textures/eyes/iris_mugino_amber.png",
+}
+
+UNIFORM_PALETTES = {
+    "tokiwadai_summer": ("#ede4cf", "tokiwadai_jacket", "#343b4a", "#45332b"),
+    "sakugawa_sailor": ("#f4f6fa", "uiharu_cardigan", "#25314d", "#3c322f"),
+    "judgment_blazer": ("#eaedf4", "uiharu_cardigan", "#283244", "#3a302c"),
+    "highschool_boy": ("#2b3240", "touma_jacket", "#22252e", "#c8cdd6"),
+    "item_casual": ("#282b36", "mugino_coat", "#20232d", "#1c1e26"),
+    "dark_side_coat": ("#222630", "mugino_coat", "#1d2028", "#1a1c22"),
+    "scavenger_casual": ("#302b36", "mugino_coat", "#22202a", "#1c1b22"),
+    "anti_skill_vest": ("#2c4252", "touma_jacket", "#232a36", "#1e2228"),
+    "doctor_coat": ("#f2f5f8", "tint_white", "#2d3440", "#3a3e46"),
+    "maika_maid": ("#8f2836", "tokiwadai_jacket", "#2a2026", "#2c2426"),
+    "index_habit": ("#f6f7fa", "tint_white", "#eef0f5", "#e2d6b8"),
+}
+
+CHARACTER_OVERRIDES = {
     "misaka_mikoto": {
-        "template": "art/vrm_source/templates/VRM1_Constraint_Twist_Sample.vrm",
-        "hair_hex": "#7e533c",
-        "eye_hex": "#6d452c",
+        "template": TPL_DEMO,
         "tops_hex": "#ede4cf",
         "tops_mode": "tokiwadai_tee",
         "bottoms_hex": "#343b4a",
@@ -31,10 +57,8 @@ WAVE1_RECIPES = {
         "accessories": ["gekota_clip"],
     },
     "shirai_kuroko": {
-        "template": "art/vrm_source/templates/AvatarSample_B.vrm",
+        "template": TPL_B,
         "strip_materials": ["HAIR_06", "HAIR_05"],
-        "hair_hex": "#a85d52",
-        "eye_hex": "#72433d",
         "tops_hex": "#ede4cf",
         "tops_mode": "tokiwadai_jacket",
         "bottoms_hex": "#343b4a",
@@ -42,10 +66,8 @@ WAVE1_RECIPES = {
         "accessories": [],
     },
     "shokuhou_misaki": {
-        "template": "art/vrm_source/templates/AvatarSample_B.vrm",
+        "template": TPL_B,
         "strip_materials": ["HAIR_06", "HAIR_05"],
-        "hair_hex": "#edd382",
-        "eye_hex": "#d49b38",
         "tops_hex": "#efe8d6",
         "tops_mode": "tokiwadai_jacket",
         "bottoms_hex": "#303645",
@@ -53,9 +75,7 @@ WAVE1_RECIPES = {
         "accessories": ["shokuhou_star_clip"],
     },
     "saten_ruiko": {
-        "template": "art/vrm_source/templates/VRM1_Constraint_Twist_Sample.vrm",
-        "hair_hex": "#252933",
-        "eye_hex": "#35667a",
+        "template": TPL_DEMO,
         "tops_hex": "#f5f7fb",
         "tops_mode": "sakugawa_tee",
         "bottoms_hex": "#25314d",
@@ -63,9 +83,7 @@ WAVE1_RECIPES = {
         "accessories": ["plum_blossom"],
     },
     "uiharu_kazari": {
-        "template": "art/vrm_source/templates/AvatarSample_A.vrm",
-        "hair_hex": "#3d2f2b",
-        "eye_hex": "#5c463e",
+        "template": TPL_A,
         "tops_hex": "#eef1f7",
         "tops_mode": "uiharu_cardigan",
         "bottoms_hex": "#25314d",
@@ -73,9 +91,7 @@ WAVE1_RECIPES = {
         "accessories": ["flower_crown"],
     },
     "kamijou_touma": {
-        "template": "art/vrm_source/templates/AvatarSample_C.vrm",
-        "hair_hex": "#1a1e28",
-        "eye_hex": "#4b5f78",
+        "template": TPL_C,
         "tops_hex": "#2b3240",
         "tops_mode": "touma_jacket",
         "bottoms_hex": "#22252e",
@@ -83,9 +99,7 @@ WAVE1_RECIPES = {
         "accessories": ["cheek_bandaid"],
     },
     "accelerator": {
-        "template": "art/vrm_source/templates/AvatarSample_C.vrm",
-        "hair_hex": "#e7ebf2",
-        "eye_hex": "#c92b36",
+        "template": TPL_C,
         "tops_hex": "#23262e",
         "tops_mode": "accel_chevron",
         "bottoms_hex": "#2a2d34",
@@ -93,17 +107,177 @@ WAVE1_RECIPES = {
         "accessories": ["choker_electrode"],
     },
     "mugino_shizuri": {
-        "template": "art/vrm_source/templates/AvatarSample_B.vrm",
+        "template": TPL_B,
         "strip_materials": ["HAIR_06", "HAIR_05"],
-        "hair_hex": "#6a3a30",
-        "eye_hex": "#ab8032",
         "tops_hex": "#242730",
         "tops_mode": "mugino_coat",
         "bottoms_hex": "#1e2028",
         "shoes_hex": "#181a20",
         "accessories": [],
     },
+    "frenda_seivelun": {
+        "template": TPL_B,
+        "strip_materials": ["HAIR_06", "HAIR_05"],
+        "tops_hex": "#f2f4f8",
+        "tops_mode": "tokiwadai_jacket",
+        "bottoms_hex": "#2a3142",
+        "shoes_hex": "#f0f2f6",
+        "accessories": ["beret_white"],
+    },
+    "kinuhata_saiai": {
+        "template": TPL_A,
+        "tops_hex": "#dfd4c3",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#343740",
+        "shoes_hex": "#4a3932",
+        "accessories": ["beret_beige"],
+    },
+    "takitsubo_rikou": {
+        "template": TPL_A,
+        "tops_hex": "#f0b8c8",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#3e424c",
+        "shoes_hex": "#453a38",
+        "accessories": [],
+    },
+    "last_order": {
+        "template": TPL_A,
+        "tops_hex": "#6bc2d9",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#f4f6fa",
+        "shoes_hex": "#5a423a",
+        "accessories": ["ahoge"],
+    },
+    "index_librorum": {
+        "template": TPL_A,
+        "tops_hex": "#f7f8fc",
+        "tops_mode": "tint_white",
+        "bottoms_hex": "#eef1f6",
+        "shoes_hex": "#e2d6b8",
+        "accessories": [],
+    },
+    "sogiita_gunha": {
+        "template": TPL_C,
+        "tops_hex": "#a82d38",
+        "tops_mode": "touma_jacket",
+        "bottoms_hex": "#252932",
+        "shoes_hex": "#8c694a",
+        "accessories": ["headband_white"],
+    },
+    "yomikawa_aiho": {
+        "template": TPL_B,
+        "strip_materials": ["HAIR_06", "HAIR_05"],
+        "tops_hex": "#2d6152",
+        "tops_mode": "tokiwadai_jacket",
+        "bottoms_hex": "#242c36",
+        "shoes_hex": "#2a2d33",
+        "accessories": ["glasses"],
+    },
+    "konori_mii": {
+        "template": TPL_B,
+        "strip_materials": ["HAIR_06", "HAIR_05"],
+        "tops_hex": "#eaedf4",
+        "tops_mode": "tokiwadai_jacket",
+        "bottoms_hex": "#262e3e",
+        "shoes_hex": "#3c302c",
+        "accessories": ["glasses"],
+    },
+    "tessou_tsuzuri": {
+        "template": TPL_A,
+        "tops_hex": "#f0c8d2",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#273342",
+        "shoes_hex": "#34363c",
+        "accessories": ["glasses"],
+    },
+    "tsuchimikado_motoharu": {
+        "template": TPL_C,
+        "tops_hex": "#4a7eb0",
+        "tops_mode": "touma_jacket",
+        "bottoms_hex": "#282c36",
+        "shoes_hex": "#d4d8e0",
+        "accessories": ["sunglasses"],
+    },
+    "iizumi_rita": {
+        "template": TPL_A,
+        "tops_hex": "#343642",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#262832",
+        "shoes_hex": "#22232b",
+        "accessories": ["medical_mask"],
+    },
+    "yakumaru_itsuki": {
+        "template": TPL_A,
+        "tops_hex": "#2f3442",
+        "tops_mode": "uiharu_cardigan",
+        "bottoms_hex": "#232630",
+        "shoes_hex": "#1e2028",
+        "accessories": ["respirator_mask"],
+    },
+    "baba_yoshio": {
+        "template": TPL_C,
+        "tops_hex": "#525866",
+        "tops_mode": "touma_jacket",
+        "bottoms_hex": "#2c303a",
+        "shoes_hex": "#343840",
+        "accessories": ["glasses"],
+    },
+    "professor_member": {
+        "template": TPL_C,
+        "tops_hex": "#5e4a3c",
+        "tops_mode": "mugino_coat",
+        "bottoms_hex": "#2a2726",
+        "shoes_hex": "#221e1c",
+        "accessories": ["glasses"],
+    },
 }
+
+
+def build_recipe(cid: str, spec: dict) -> dict:
+    body_type = spec.get("body_type", "school_girl")
+    uniform_set = spec.get("uniform_set", "tokiwadai_summer")
+    base_top, top_mode, base_bot, base_shoe = UNIFORM_PALETTES.get(
+        uniform_set, ("#e8eaef", "tint_light", "#2c3240", "#343030")
+    )
+    if body_type in ("teen_boy", "adult_male"):
+        template = TPL_C
+        strip_mats = []
+        if uniform_set in ("doctor_coat", "anti_skill_vest"):
+            top_mode = "touma_jacket"
+    elif body_type == "petite_girl":
+        template = TPL_A
+        strip_mats = []
+    elif body_type == "tall_woman":
+        template = TPL_B
+        strip_mats = ["HAIR_06", "HAIR_05"]
+    else:
+        if uniform_set in ("tokiwadai_summer", "sakugawa_sailor"):
+            template = TPL_DEMO
+            top_mode = "tokiwadai_tee" if uniform_set == "tokiwadai_summer" else "sakugawa_tee"
+            strip_mats = []
+        elif uniform_set in ("doctor_coat", "anti_skill_vest", "judgment_blazer", "maika_maid"):
+            template = TPL_A
+            strip_mats = []
+        else:
+            template = TPL_B
+            strip_mats = ["HAIR_06", "HAIR_05"]
+
+    recipe = {
+        "template": template,
+        "strip_materials": strip_mats,
+        "hair_hex": spec.get("hair_hex", "#4a4448"),
+        "eye_hex": spec.get("eye_hex", "#555058"),
+        "tops_hex": base_top,
+        "tops_mode": top_mode,
+        "bottoms_hex": base_bot,
+        "shoes_hex": base_shoe,
+        "uniform_set": uniform_set,
+        "accessories": [],
+    }
+    ov = CHARACTER_OVERRIDES.get(cid)
+    if ov:
+        recipe.update(ov)
+    return recipe
 
 
 def hex_to_rgb(hex_str: str):
@@ -120,6 +294,72 @@ def gather_image_for_mat(mat):
     return None
 
 
+def load_resized_rgba(png_rel_path: str, target_w: int, target_h: int):
+    abs_path = os.path.join(REPO_ROOT, png_rel_path)
+    if not os.path.exists(abs_path):
+        return None
+    tmp = bpy.data.images.load(abs_path, check_existing=False)
+    if tmp.size[0] != target_w or tmp.size[1] != target_h:
+        tmp.scale(target_w, target_h)
+    arr = np.array(tmp.pixels[:], dtype=np.float32).reshape((target_h, target_w, 4))
+    bpy.data.images.remove(tmp)
+    return arr
+
+
+def apply_gpt_iris(img, png_rel_path: str) -> bool:
+    w, h = int(img.size[0]), int(img.size[1])
+    arr = load_resized_rgba(png_rel_path, w, h)
+    if arr is None:
+        return False
+    img.pixels[:] = arr.ravel().tolist()
+    img.pack()
+    return True
+
+
+def composite_png_over(img, png_rel_path: str) -> bool:
+    w, h = int(img.size[0]), int(img.size[1])
+    overlay = load_resized_rgba(png_rel_path, w, h)
+    if overlay is None:
+        return False
+    base = np.array(img.pixels[:], dtype=np.float32).reshape((h, w, 4))
+    a = overlay[:, :, 3:4]
+    out_rgb = base[:, :, :3] * (1.0 - a) + overlay[:, :, :3] * a
+    base[:, :, :3] = np.clip(out_rgb, 0.0, 1.0)
+    img.pixels[:] = base.ravel().tolist()
+    img.pack()
+    return True
+
+
+def stamp_tokiwadai_crest(img) -> None:
+    src_path = os.path.join(REPO_ROOT, "art/vrm_textures/uniforms/tokiwadai_vest_diffuse.png")
+    if not os.path.exists(src_path):
+        return
+    src = bpy.data.images.load(src_path, check_existing=False)
+    sw, sh = int(src.size[0]), int(src.size[1])
+    sarr = np.array(src.pixels[:], dtype=np.float32).reshape((sh, sw, 4))
+    bpy.data.images.remove(src)
+    # Crest sits near UV (0.618, 0.535) in tokiwadai_vest_diffuse.png
+    cx, cy = int(sw * 0.618), int(sh * 0.535)
+    rx, ry = int(sw * 0.032), int(sh * 0.025)
+    crest = sarr[max(0, cy - ry) : min(sh, cy + ry), max(0, cx - rx) : min(sw, cx + rx), :]
+
+    w, h = int(img.size[0]), int(img.size[1])
+    base = np.array(img.pixels[:], dtype=np.float32).reshape((h, w, 4))
+    ch, cw = crest.shape[0], crest.shape[1]
+    th, tw = max(12, int(h * 0.024)), max(16, int(w * 0.032))
+    ys_idx = np.linspace(0, ch - 1, th).astype(np.int32)
+    xs_idx = np.linspace(0, cw - 1, tw).astype(np.int32)
+    resized_crest = crest[ys_idx[:, None], xs_idx[None, :], :]
+    # Demo Tops_01 wearer's left chest is around u=0.455, v=0.775
+    tx0 = int(w * 0.455) - tw // 2
+    ty0 = int(h * 0.775) - th // 2
+    sub = base[ty0 : ty0 + th, tx0 : tx0 + tw, :3]
+    alpha = resized_crest[:, :, 3:4]
+    base[ty0 : ty0 + th, tx0 : tx0 + tw, :3] = np.clip(sub * (1.0 - alpha) + resized_crest[:, :, :3] * alpha, 0.0, 1.0)
+    img.pixels[:] = base.ravel().tolist()
+    img.pack()
+
+
 def recolor_hair_or_brow(img, target_hex: str) -> None:
     tr, tg, tb = hex_to_rgb(target_hex)
     t_lum = 0.299 * tr + 0.587 * tg + 0.114 * tb
@@ -129,10 +369,9 @@ def recolor_hair_or_brow(img, target_hex: str) -> None:
     mask = alpha > 0.02
     if not np.any(mask):
         return
-    lum = (0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2])
+    lum = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
     ref = float(np.median(lum[mask]))
     if t_lum > 0.72:
-        # Silver-white / very pale hair: lift luminance smoothly while preserving strand shadows
         norm = np.clip((lum - 0.04) / max(ref, 0.25), 0.0, 1.8)
         lifted = 0.58 + 0.38 * np.clip(norm, 0.0, 1.0)
         new_rgb = np.stack([lifted * tr, lifted * tg, lifted * tb], axis=1)
@@ -151,7 +390,6 @@ def recolor_iris(img, target_hex: str) -> None:
     alpha = arr[:, 3]
     lum = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
     sat = np.max(rgb, axis=1) - np.min(rgb, axis=1)
-    # Preserve black pupil & white catchlight, tint colored iris annulus
     mask = (alpha > 0.05) & ((sat > 0.05) | ((lum > 0.10) & (lum < 0.86)))
     if not np.any(mask):
         return
@@ -174,13 +412,11 @@ def recolor_garment(img, target_hex: str, mode: str) -> None:
     lum = 0.299 * rgb[:, 0] + 0.587 * rgb[:, 1] + 0.114 * rgb[:, 2]
 
     if mode == "accel_chevron":
-        # Dark outer sleeves/sides + crisp light grey chest center with black V accent
         w, h = img.size[0], img.size[1]
         arr2 = arr.reshape((h, w, 4))
         lum2 = lum.reshape((h, w))
         shade = np.clip(lum2 / max(float(np.median(lum[mask])), 0.25), 0.45, 1.25)
         light_area = lum2 > 0.36
-        # Keep bright folds pale ash/white, dark areas charcoal black
         dark_rgb = np.stack([shade * 0.14, shade * 0.15, shade * 0.18], axis=2)
         light_rgb = np.stack([shade * 0.78, shade * 0.80, shade * 0.85], axis=2)
         ys, xs = np.mgrid[0:h, 0:w]
@@ -201,13 +437,11 @@ def recolor_garment(img, target_hex: str, mode: str) -> None:
         shade = np.clip(lum2 / max(float(np.percentile(lum[mask], 85)), 0.5), 0.35, 1.08)
         new_rgb = np.stack([shade * tr, shade * tg, shade * tb], axis=2)
         ys, xs = np.mgrid[0:h, 0:w]
-        # Clean chest collar V-accent & ribbon painted directly onto UV chest island u=[0.38,0.62], v=[0.76,0.90]
         u_px = xs / float(w)
         v_px = ys / float(h)
         du = np.abs(u_px - 0.50)
         v_collar = (v_px > 0.77 + du * 1.15) & (v_px < 0.895) & (du < 0.115)
         v_trim = (np.abs(v_px - (0.77 + du * 1.15)) < 0.008) & (du < 0.115)
-        # Tapered anime butterfly bow + twin hanging ribbon tails
         bow_knot = (du < 0.012) & (v_px > 0.760) & (v_px < 0.782)
         bow_wings = (du >= 0.010) & (du < 0.046) & (np.abs(v_px - 0.771) < (0.006 + du * 0.34))
         bow_tails = (np.abs(du - 0.016) < 0.008) & (v_px > 0.720) & (v_px <= 0.766)
@@ -227,14 +461,16 @@ def recolor_garment(img, target_hex: str, mode: str) -> None:
         arr2[m2, :3] = np.clip(new_rgb[m2], 0.0, 1.0)
         img.pixels[:] = arr2.ravel().tolist()
         img.pack()
+        if mode == "sakugawa_tee":
+            composite_png_over(img, "art/vrm_textures/uniforms/sakugawa_sailor_collar.png")
+        else:
+            stamp_tokiwadai_crest(img)
         return
 
     if mode in ("tint_light", "tint_white"):
-        # For white tee (demo), gently shade folds with target_hex
-        shade = np.clip(lum / max(float(np.percentile(lum[mask], 85)), 0.5), 0.35, 1.08)
+        shade = np.clip(lum / max(float(np.percentile(lum[mask], 85)), 0.5), 0.45, 1.08)
         new_rgb = np.stack([shade * tr, shade * tg, shade * tb], axis=1)
-    elif mode in ("uiharu_cardigan",):
-        # AvatarSample_A cardigan is light cream (>0.45) over black top (<0.20); shift black top -> crisp navy
+    elif mode == "uiharu_cardigan":
         light = lum > 0.40
         shade_l = np.clip(lum / 0.78, 0.55, 1.15)
         shade_d = np.clip(lum / 0.16, 0.45, 1.25)
@@ -242,15 +478,14 @@ def recolor_garment(img, target_hex: str, mode: str) -> None:
         d_rgb = np.stack([shade_d * 0.18, shade_d * 0.25, shade_d * 0.38], axis=1)
         new_rgb = np.where(light[:, None], l_rgb, d_rgb)
     elif mode == "tokiwadai_jacket":
-        # AvatarSample_B jacket: dark body + white sleeves -> Tokiwadai cream torso + snowy white sleeves
         light = lum > 0.45
         shade_l = np.clip(lum / 0.75, 0.65, 1.12)
-        shade_d = np.clip(lum / max(float(np.median(lum[mask & ~light])) if np.any(mask & ~light) else 0.18, 0.15), 0.55, 1.2)
+        med_dark = float(np.median(lum[mask & ~light])) if np.any(mask & ~light) else 0.18
+        shade_d = np.clip(lum / max(med_dark, 0.15), 0.55, 1.2)
         l_rgb = np.stack([shade_l * 0.96, shade_l * 0.97, shade_l * 0.99], axis=1)
         d_rgb = np.stack([shade_d * tr, shade_d * tg, shade_d * tb], axis=1)
         new_rgb = np.where(light[:, None], l_rgb, d_rgb)
     elif mode == "touma_jacket":
-        # AvatarSample_C jacket: light grey chest + dark sleeves -> crisp dark navy/charcoal coat + white inner accent
         light = lum > 0.40
         shade_l = np.clip(lum / 0.70, 0.65, 1.1)
         shade_d = np.clip(lum / 0.15, 0.4, 1.2)
@@ -304,7 +539,6 @@ def fix_transparent_materials() -> None:
             mat.blend_method = "CLIP"
             mat.alpha_threshold = 0.42
             mat.use_backface_culling = False
-        # Clean unlit/low-spec look for toon cloth/skin
         if mat.use_nodes and mat.node_tree:
             for node in mat.node_tree.nodes:
                 if node.type == "BSDF_PRINCIPLED":
@@ -313,6 +547,20 @@ def fix_transparent_materials() -> None:
                             inp.default_value = 0.08
                         elif inp.name == "Roughness":
                             inp.default_value = 0.82
+
+
+def downscale_oversized_images(max_dim: int = 1024) -> None:
+    for img in bpy.data.images:
+        w, h = int(img.size[0]), int(img.size[1])
+        if w <= 0 or h <= 0:
+            continue
+        m = max(w, h)
+        if m > max_dim:
+            scale = float(max_dim) / float(m)
+            nw = max(64, int(round(w * scale)))
+            nh = max(64, int(round(h * scale)))
+            img.scale(nw, nh)
+            img.pack()
 
 
 def make_prop_material(name: str, hex_color: str) -> bpy.types.Material:
@@ -389,23 +637,12 @@ def add_accessories(arm, acc_list, recipe) -> None:
         return
     h_name, h_head, _ = find_bone_world(arm, ["head", "J_Bip_C_Head"])
     n_name, n_head, _ = find_bone_world(arm, ["neck", "J_Bip_C_Neck"])
-    c_name, c_head, _ = find_bone_world(arm, ["upperChest", "chest", "J_Bip_C_UpperChest", "J_Bip_C_Chest"])
-    lua_name, lua_head, lua_tail = find_bone_world(arm, ["leftUpperArm", "J_Bip_L_UpperArm"])
-    lul_name, lul_head, lul_tail = find_bone_world(arm, ["leftUpperLeg", "J_Bip_L_UpperLeg"])
 
-    # Note model is facing -Y in Blender (+Z in Godot), so front chest is negative Y offset
     for acc in acc_list:
         if acc == "choker_electrode" and n_name:
             add_cylinder_prop("ChokerRing", n_head + Vector((0, 0.005, 0.025)), (0.068, 0.072, 0.032), (0, 0, 0), "#eef2f8", arm, n_name, 20)
             add_box_prop("ChokerCap", n_head + Vector((-0.062, -0.02, 0.025)), (0.024, 0.034, 0.038), (0, 0, 0), "#d0d6e0", arm, n_name)
             add_box_prop("ChokerLED", n_head + Vector((0.0, -0.066, 0.025)), (0.016, 0.010, 0.012), (0, 0, 0), "#35d49f", arm, n_name)
-        elif acc == "tokiwadai_bow" and c_name:
-            add_box_prop("TokiRibbonL", c_head + Vector((-0.028, -0.105, 0.06)), (0.048, 0.018, 0.028), (0.15, 0, 0.25), "#26365e", arm, c_name)
-            add_box_prop("TokiRibbonR", c_head + Vector((0.028, -0.105, 0.06)), (0.048, 0.018, 0.028), (0.15, 0, -0.25), "#26365e", arm, c_name)
-            add_box_prop("TokiBadge", c_head + Vector((0.055, -0.108, 0.04)), (0.024, 0.008, 0.026), (0.1, 0, 0), "#8a2638", arm, c_name)
-        elif acc == "sakugawa_collar" and c_name:
-            add_box_prop("SailorRibbon", c_head + Vector((0.0, -0.106, 0.065)), (0.065, 0.018, 0.042), (0.15, 0, 0), "#c63948", arm, c_name)
-            add_box_prop("SailorCollarBack", c_head + Vector((0.0, 0.085, 0.075)), (0.24, 0.09, 0.018), (-0.25, 0, 0), "#24355e", arm, c_name)
         elif acc == "gekota_clip" and h_name:
             add_box_prop("GekotaClip", h_head + Vector((-0.095, -0.055, 0.135)), (0.024, 0.018, 0.014), (0.2, -0.2, 0), "#5cc976", arm, h_name)
         elif acc == "shokuhou_star_clip" and h_name:
@@ -422,6 +659,22 @@ def add_accessories(arm, acc_list, recipe) -> None:
                 add_cylinder_prop(f"CrownPetal_{idx}", h_head + Vector((px, py, 0.160)), (0.022, 0.022, 0.016), (math.radians(12), 0, ang), colors[idx % len(colors)], arm, h_name, 6)
         elif acc == "cheek_bandaid" and h_name:
             add_box_prop("BandAid", h_head + Vector((-0.056, -0.092, 0.055)), (0.024, 0.004, 0.010), (0.0, -0.32, 0.18), "#f4eee4", arm, h_name)
+        elif acc in ("beret_white", "beret_beige") and h_name:
+            bcol = "#f4f5f8" if acc == "beret_white" else "#d9ccb6"
+            add_cylinder_prop("BeretCap", h_head + Vector((0.02, 0.01, 0.215)), (0.145, 0.145, 0.045), (0.12, -0.18, 0), bcol, arm, h_name, 18)
+            add_cylinder_prop("BeretStem", h_head + Vector((0.03, 0.015, 0.242)), (0.012, 0.012, 0.022), (0, 0, 0), "#3c4252", arm, h_name, 8)
+        elif acc == "headband_white" and h_name:
+            add_cylinder_prop("Headband", h_head + Vector((0, 0.005, 0.138)), (0.115, 0.122, 0.030), (0, 0, 0), "#f7f8fa", arm, h_name, 20)
+        elif acc == "ahoge" and h_name:
+            add_cone_prop("Ahoge", h_head + Vector((0.0, -0.01, 0.24)), (0.012, 0.012, 0.09), (0.25, 0.3, 0), recipe["hair_hex"], arm, h_name)
+        elif acc in ("glasses", "sunglasses") and h_name:
+            col = "#1a1d24" if acc == "sunglasses" else "#483a38"
+            add_box_prop("LensL", h_head + Vector((-0.034, -0.106, 0.090)), (0.034, 0.008, 0.022), (0, 0, 0), col, arm, h_name)
+            add_box_prop("LensR", h_head + Vector((0.034, -0.106, 0.090)), (0.034, 0.008, 0.022), (0, 0, 0), col, arm, h_name)
+            add_box_prop("Bridge", h_head + Vector((0.0, -0.106, 0.093)), (0.026, 0.006, 0.006), (0, 0, 0), col, arm, h_name)
+        elif acc in ("medical_mask", "respirator_mask") and h_name:
+            mcol = "#f4f6f9" if acc == "medical_mask" else "#2e3440"
+            add_box_prop("MaskFront", h_head + Vector((0.0, -0.104, 0.036)), (0.078, 0.024, 0.048), (0.08, 0, 0), mcol, arm, h_name)
 
 
 def orient_forward_negative_y() -> None:
@@ -459,6 +712,9 @@ def customize_character(cid: str, recipe: dict, specs: dict, preview_dir: str = 
     orient_forward_negative_y()
 
     seen_imgs = set()
+    gpt_iris_path = GPT_IRIS_FILES.get(cid, "")
+    use_tokiwadai_pleats = recipe.get("uniform_set") == "tokiwadai_summer"
+
     for mat in bpy.data.materials:
         img = gather_image_for_mat(mat)
         if img is None or img.name in seen_imgs:
@@ -469,18 +725,23 @@ def customize_character(cid: str, recipe: dict, specs: dict, preview_dir: str = 
             recolor_hair_or_brow(img, recipe["hair_hex"])
         elif "EYEIRIS" in mname:
             seen_imgs.add(img.name)
-            recolor_iris(img, recipe["eye_hex"])
+            if not (gpt_iris_path and apply_gpt_iris(img, gpt_iris_path)):
+                recolor_iris(img, recipe["eye_hex"])
         elif "TOPS" in mname:
             seen_imgs.add(img.name)
             recolor_garment(img, recipe["tops_hex"], recipe.get("tops_mode", "tint_light"))
         elif "BOTTOMS" in mname:
             seen_imgs.add(img.name)
-            recolor_garment(img, recipe["bottoms_hex"], "tint_dark")
+            if use_tokiwadai_pleats and composite_png_over(img, "art/vrm_textures/uniforms/tokiwadai_skirt_pleats.png"):
+                pass
+            else:
+                recolor_garment(img, recipe["bottoms_hex"], "tint_dark")
         elif "SHOES" in mname:
             seen_imgs.add(img.name)
             recolor_garment(img, recipe["shoes_hex"], "tint_dark")
 
     fix_transparent_materials()
+    downscale_oversized_images(1024)
 
     arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
     if arms:
@@ -545,6 +806,11 @@ def main() -> None:
         idx = args.index("--only")
         if idx + 1 < len(args):
             only = args[idx + 1]
+    wave_filter = "all"
+    if "--wave" in args:
+        idx = args.index("--wave")
+        if idx + 1 < len(args):
+            wave_filter = args[idx + 1]
     preview_dir = ""
     if "--preview_dir" in args:
         idx = args.index("--preview_dir")
@@ -555,11 +821,21 @@ def main() -> None:
     with open(specs_path, "r", encoding="utf-8") as f:
         specs = json.load(f).get("characters", {})
 
-    targets = [only] if only else list(WAVE1_RECIPES.keys())
+    # Exclude kuse_ritsu because player model uses kuse_character.gd / kuse_ritsu_refined.glb
+    bond_ids = [cid for cid in specs.keys() if cid != "kuse_ritsu"]
+    if only:
+        targets = [only]
+    elif wave_filter in ("1", "2", "3"):
+        w = int(wave_filter)
+        targets = [cid for cid in bond_ids if int(specs[cid].get("wave", 2)) == w]
+    else:
+        targets = bond_ids
+
     for cid in targets:
-        if cid not in WAVE1_RECIPES:
-            raise SystemExit(f"Unknown recipe: {cid}")
-        customize_character(cid, WAVE1_RECIPES[cid], specs, preview_dir)
+        if cid not in specs:
+            raise SystemExit(f"Unknown character: {cid}")
+        recipe = build_recipe(cid, specs[cid])
+        customize_character(cid, recipe, specs, preview_dir)
 
 
 if __name__ == "__main__":

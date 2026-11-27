@@ -116,8 +116,8 @@ func _run() -> void:
 	if loader_script != null:
 		_check(loader_script.call("instantiate_avatar", "__nonexistent_id__") == null, "nonexistent avatar should return null")
 		var avail: Array = loader_script.call("list_available_cast_ids")
-		for wid in ["misaka_mikoto", "shirai_kuroko", "shokuhou_misaki", "saten_ruiko", "uiharu_kazari", "kamijou_touma", "accelerator", "mugino_shizuri"]:
-			_check(wid in avail, "missing Wave-1 glb: " + wid)
+		for cid: String in all_chars:
+			_check(cid in avail, "missing cast 3d glb: " + cid)
 		for sample_id in ["misaka_mikoto", "accelerator"]:
 			var inst: Node3D = loader_script.call("instantiate_avatar", sample_id, &"Idle")
 			_check(inst != null, "instantiate_avatar failed for " + sample_id)
