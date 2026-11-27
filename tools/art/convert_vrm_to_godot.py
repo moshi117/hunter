@@ -8,7 +8,7 @@ import math
 import os
 import sys
 import bpy
-from mathutils import Euler, Vector
+from mathutils import Euler, Quaternion, Vector
 
 BONE_ALIASES = {
     "hips": ["hips", "j_bip_c_hips", "mixamorig:hips", "root"],
@@ -116,6 +116,55 @@ def set_bone_rot(armature, bone_name: str, rx_deg: float, ry_deg: float, rz_deg:
         pb.keyframe_insert(data_path="rotation_euler", frame=frame)
 
 
+def set_bone_world_axis_rot(armature, bone_name: str, world_rot_vec: Vector, angle_deg: float, frame: int, extra_pitch_deg: float = 0.0) -> None:
+    pb = armature.pose.bones.get(bone_name)
+    if pb is None:
+        return
+    b_mat = (armature.matrix_world.to_3x3() @ pb.bone.matrix_local.to_3x3()).normalized()
+    inv_mat = b_mat.inverted()
+    local_axis = (inv_mat @ world_rot_vec.normalized()).normalized()
+    q = Quaternion(local_axis, math.radians(angle_deg))
+    if abs(extra_pitch_deg) > 0.01:
+        pitch_axis = (inv_mat @ Vector((1.0, 0.0, 0.0))).normalized()
+        q = Quaternion(pitch_axis, math.radians(extra_pitch_deg)) @ q
+    if pb.rotation_mode == "QUATERNION":
+        pb.rotation_quaternion = q
+        pb.keyframe_insert(data_path="rotation_quaternion", frame=frame)
+    else:
+        pb.rotation_euler = q.to_euler(pb.rotation_mode)
+        pb.keyframe_insert(data_path="rotation_euler", frame=frame)
+
+
+def _real_bone_world_dir(armature, pb) -> Vector:
+    h = armature.matrix_world @ pb.bone.head_local
+    if pb.children:
+        c = armature.matrix_world @ pb.children[0].bone.head_local
+        d = c - h
+        if d.length_squared > 1e-6:
+            return d.normalized()
+    lname = pb.name.lower()
+    if "_l_" in lname or "left" in lname:
+        return Vector((1.0, 0.0, 0.0))
+    if "_r_" in lname or "right" in lname:
+        return Vector((-1.0, 0.0, 0.0))
+    return Vector((0.0, 0.0, -1.0))
+
+
+def relax_arm_world(armature, bone_name: str, down_deg: float, swing_pitch_deg: float, frame: int) -> None:
+    pb = armature.pose.bones.get(bone_name)
+    if pb is None:
+        return
+    arm_dir = _real_bone_world_dir(armature, pb)
+    down_axis = arm_dir.cross(Vector((0.0, 0.0, -1.0)))
+    if down_axis.length_squared < 1e-6:
+        down_axis = Vector((0.0, 1.0, 0.0))
+    set_bone_world_axis_rot(armature, bone_name, down_axis, down_deg, frame, swing_pitch_deg)
+
+
+def swing_leg_world(armature, bone_name: str, pitch_deg: float, frame: int) -> None:
+    set_bone_world_axis_rot(armature, bone_name, Vector((1.0, 0.0, 0.0)), pitch_deg, frame)
+
+
 def reset_pose(armature) -> None:
     for pb in armature.pose.bones:
         pb.location = (0.0, 0.0, 0.0)
@@ -146,19 +195,19 @@ def bake_clip(armature, bone_map: dict, clip_name: str, frame_count: int, key_fn
 def anim_idle(arm, bm, t, f):
     breathe = math.sin(t * math.tau)
     if "spine" in bm:
-        set_bone_rot(arm, bm["spine"], breathe * 1.4, 0.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["spine"], Vector((1.0, 0.0, 0.0)), breathe * 1.4, f)
     if "chest" in bm:
-        set_bone_rot(arm, bm["chest"], breathe * 1.2, 0.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["chest"], Vector((1.0, 0.0, 0.0)), breathe * 1.2, f)
     if "head" in bm:
-        set_bone_rot(arm, bm["head"], -breathe * 1.0, math.sin(t * math.tau * 0.5) * 2.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["head"], Vector((0.0, 0.0, 1.0)), math.sin(t * math.tau * 0.5) * 2.0, f, -breathe * 1.0)
     if "l_upper_arm" in bm:
-        set_bone_rot(arm, bm["l_upper_arm"], 4.0 + breathe * 1.0, 0.0, -34.0, f)
+        relax_arm_world(arm, bm["l_upper_arm"], 42.0 + breathe * 1.2, 4.0, f)
     if "r_upper_arm" in bm:
-        set_bone_rot(arm, bm["r_upper_arm"], 4.0 + breathe * 1.0, 0.0, 34.0, f)
+        relax_arm_world(arm, bm["r_upper_arm"], 42.0 + breathe * 1.2, 4.0, f)
     if "l_lower_arm" in bm:
-        set_bone_rot(arm, bm["l_lower_arm"], 0.0, 0.0, -8.0, f)
+        relax_arm_world(arm, bm["l_lower_arm"], 10.0, -6.0, f)
     if "r_lower_arm" in bm:
-        set_bone_rot(arm, bm["r_lower_arm"], 0.0, 0.0, 8.0, f)
+        relax_arm_world(arm, bm["r_lower_arm"], 10.0, -6.0, f)
 
 
 def anim_walk(arm, bm, t, f):
@@ -168,58 +217,58 @@ def anim_walk(arm, bm, t, f):
         pb = arm.pose.bones[bm["hips"]]
         pb.location = (0.0, 0.0, (bob - 0.5) * 0.03)
         pb.keyframe_insert(data_path="location", frame=f)
-        set_bone_rot(arm, bm["hips"], 0.0, swing * 4.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["hips"], Vector((0.0, 0.0, 1.0)), swing * 4.0, f)
     if "spine" in bm:
-        set_bone_rot(arm, bm["spine"], 3.0, -swing * 4.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["spine"], Vector((0.0, 0.0, 1.0)), -swing * 4.0, f, 3.0)
     if "l_upper_leg" in bm:
-        set_bone_rot(arm, bm["l_upper_leg"], -swing * 26.0, 0.0, 0.0, f)
+        swing_leg_world(arm, bm["l_upper_leg"], -swing * 24.0, f)
     if "r_upper_leg" in bm:
-        set_bone_rot(arm, bm["r_upper_leg"], swing * 26.0, 0.0, 0.0, f)
+        swing_leg_world(arm, bm["r_upper_leg"], swing * 24.0, f)
     if "l_lower_leg" in bm:
-        set_bone_rot(arm, bm["l_lower_leg"], max(0.0, swing) * 32.0, 0.0, 0.0, f)
+        swing_leg_world(arm, bm["l_lower_leg"], max(0.0, swing) * 30.0, f)
     if "r_lower_leg" in bm:
-        set_bone_rot(arm, bm["r_lower_leg"], max(0.0, -swing) * 32.0, 0.0, 0.0, f)
+        swing_leg_world(arm, bm["r_lower_leg"], max(0.0, -swing) * 30.0, f)
     if "l_upper_arm" in bm:
-        set_bone_rot(arm, bm["l_upper_arm"], swing * 20.0, 0.0, -32.0, f)
+        relax_arm_world(arm, bm["l_upper_arm"], 42.0, swing * 20.0, f)
     if "r_upper_arm" in bm:
-        set_bone_rot(arm, bm["r_upper_arm"], -swing * 20.0, 0.0, 32.0, f)
+        relax_arm_world(arm, bm["r_upper_arm"], 42.0, -swing * 20.0, f)
 
 
 def anim_talk(arm, bm, t, f):
     wave = math.sin(t * math.tau)
     nod = math.sin(t * math.tau * 2.0)
     if "head" in bm:
-        set_bone_rot(arm, bm["head"], nod * 4.5, wave * 5.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["head"], Vector((0.0, 0.0, 1.0)), wave * 5.0, f, nod * 4.5)
     if "chest" in bm:
-        set_bone_rot(arm, bm["chest"], wave * 2.5, wave * 3.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["chest"], Vector((0.0, 0.0, 1.0)), wave * 3.0, f, wave * 2.0)
     if "l_upper_arm" in bm:
-        set_bone_rot(arm, bm["l_upper_arm"], -12.0 + wave * 6.0, 0.0, -30.0, f)
+        relax_arm_world(arm, bm["l_upper_arm"], 40.0, -14.0 + wave * 6.0, f)
     if "l_lower_arm" in bm:
-        set_bone_rot(arm, bm["l_lower_arm"], -24.0 + nod * 8.0, 0.0, -12.0, f)
+        relax_arm_world(arm, bm["l_lower_arm"], 14.0, -24.0 + nod * 8.0, f)
     if "r_upper_arm" in bm:
-        set_bone_rot(arm, bm["r_upper_arm"], 4.0, 0.0, 34.0, f)
+        relax_arm_world(arm, bm["r_upper_arm"], 42.0, 4.0, f)
 
 
 def anim_punch1(arm, bm, t, f):
     thrust = math.sin(t * math.pi)
     if "spine" in bm:
-        set_bone_rot(arm, bm["spine"], 8.0 * thrust, -18.0 * thrust, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["spine"], Vector((0.0, 0.0, 1.0)), -18.0 * thrust, f, 8.0 * thrust)
     if "r_upper_arm" in bm:
-        set_bone_rot(arm, bm["r_upper_arm"], -78.0 * thrust, 0.0, 26.0 * (1.0 - thrust), f)
+        relax_arm_world(arm, bm["r_upper_arm"], 34.0 * (1.0 - thrust), -78.0 * thrust, f)
     if "l_upper_arm" in bm:
-        set_bone_rot(arm, bm["l_upper_arm"], 14.0, 0.0, -34.0, f)
+        relax_arm_world(arm, bm["l_upper_arm"], 42.0, 14.0, f)
 
 
 def anim_stagger(arm, bm, t, f):
     recoil = math.sin(t * math.pi)
     if "spine" in bm:
-        set_bone_rot(arm, bm["spine"], -16.0 * recoil, 0.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["spine"], Vector((1.0, 0.0, 0.0)), -16.0 * recoil, f)
     if "head" in bm:
-        set_bone_rot(arm, bm["head"], -12.0 * recoil, 0.0, 0.0, f)
+        set_bone_world_axis_rot(arm, bm["head"], Vector((1.0, 0.0, 0.0)), -12.0 * recoil, f)
     if "l_upper_arm" in bm:
-        set_bone_rot(arm, bm["l_upper_arm"], -24.0 * recoil, 0.0, -38.0, f)
+        relax_arm_world(arm, bm["l_upper_arm"], 42.0, -24.0 * recoil, f)
     if "r_upper_arm" in bm:
-        set_bone_rot(arm, bm["r_upper_arm"], -24.0 * recoil, 0.0, 38.0, f)
+        relax_arm_world(arm, bm["r_upper_arm"], 42.0, -24.0 * recoil, f)
 
 
 def convert(input_path: str, output_path: str, target_height: float) -> None:

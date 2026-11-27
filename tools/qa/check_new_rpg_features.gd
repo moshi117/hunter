@@ -115,6 +115,16 @@ func _run() -> void:
 	_check(loader_script != null, "cast_avatar_loader load failed")
 	if loader_script != null:
 		_check(loader_script.call("instantiate_avatar", "__nonexistent_id__") == null, "nonexistent avatar should return null")
+		var avail: Array = loader_script.call("list_available_cast_ids")
+		for wid in ["misaka_mikoto", "shirai_kuroko", "shokuhou_misaki", "saten_ruiko", "uiharu_kazari", "kamijou_touma", "accelerator", "mugino_shizuri"]:
+			_check(wid in avail, "missing Wave-1 glb: " + wid)
+		for sample_id in ["misaka_mikoto", "accelerator"]:
+			var inst: Node3D = loader_script.call("instantiate_avatar", sample_id, &"Idle")
+			_check(inst != null, "instantiate_avatar failed for " + sample_id)
+			if inst != null:
+				var ap: AnimationPlayer = inst.get("animations")
+				_check(ap != null and ap.has_animation(&"Idle") and ap.has_animation(&"Walk"), "missing Idle/Walk on " + sample_id)
+				inst.free()
 		var test_glb := OS.get_environment("HUNTER_TEST_VRM_GLB")
 		if not test_glb.is_empty():
 			var ext_scene: Node3D = loader_script.call("load_external_gltf_scene", test_glb)
