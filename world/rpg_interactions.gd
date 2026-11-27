@@ -6,8 +6,16 @@ const Bonds := preload("res://world/bond_manager.gd")
 const TradePanel := preload("res://world/trade_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
 const People := preload("res://world/street_population.gd")
+const RefinedCast := preload("res://refined_cast.gd")
 const SHOP_RADIUS_SQ := 1.35 * 1.35
 const TALK_RADIUS_SQ := 2.4 * 2.4
+const CONTACT_ROLES := {
+	"misaka_mikoto": "student_female",
+	"saten_ruiko": "student_female",
+	"uiharu_kazari": "volunteer",
+	"tsuchimikado_maika": "shopkeeper",
+	"fukiyose_seiri": "volunteer",
+}
 
 var district_id: int
 var hud: Control
@@ -27,6 +35,7 @@ func setup(district: int, hud_root: Control) -> void:
 		shop_name = str(market["name"])
 		_marker("¥ · " + shop_name, _position(market["fixture"]) + Vector3.UP * 0.30, Color("ffe1aa"))
 		pins.append({"pos": shop_position, "kind": "merchant", "label": shop_name})
+	People.warm_cast()
 	for id: String in Bonds.catalog()["people"]:
 		var profile := Bonds.person(id)
 		if int(profile["district"]) != district or not GameSession.bonds.contact_available(id, GameSession.public_story_day()):
@@ -35,7 +44,13 @@ func setup(district: int, hud_root: Control) -> void:
 		contacts.append({"id": id, "pos": at})
 		pins.append({"pos": at, "kind": "bond", "label": profile["name"]})
 		if not bool(profile.get("reuse_actor", false)):
-			var figure := People.make_figure(Color("e0f1ef"), &"Idle")
+			var figure: Node3D
+			if id == "shiramine_shiori":
+				var cast := RefinedCast.new()
+				cast.captain = false
+				figure = cast
+			else:
+				figure = People.make_cast(CONTACT_ROLES.get(id, "student_female"), &"Idle")
 			figure.position = at
 			figure.rotation.y = -0.45
 			add_child(figure)

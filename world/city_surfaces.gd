@@ -27,7 +27,7 @@ static func _pbr_maps(id: String) -> StandardMaterial3D:
 	mat.albedo_texture = texture(id + "_base")
 	mat.normal_texture = texture(id + "_normal")
 	mat.normal_enabled = true
-	mat.normal_scale = 0.66
+	mat.normal_scale = 0.32 if id == "paver" else 0.50
 	mat.roughness_texture = texture(id + "_rough")
 	mat.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	mat.roughness = 0.96

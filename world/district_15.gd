@@ -128,8 +128,8 @@ func _build_world_geometry() -> void:
 	ScenicKit.add_anime_shopfront_panel(art, Vector3(47.0, 2.2, -14.0), 16.0, 4.2, -PI * 0.5)
 	ScenicKit.add_anime_shopfront_panel(art, Vector3(-47.0, 2.2, -14.0), 16.0, 4.2, PI * 0.5)
 
-	ScenicKit.add_ambient_particles(art, Vector3(0.0, 7.0, 6.0), Vector3(54.0, 6.0, 54.0), 80, "ffe0a6")
-	ScenicKit.add_horizon_skyline(art, 157.0, 28, glass_sunset, facade_cool, "ffbf69")
+	ScenicKit.add_ambient_particles(art, Vector3(0.0, 7.0, 6.0), Vector3(54.0, 6.0, 54.0), 44, "ffe0a6")
+	ScenicKit.add_horizon_skyline(art, 157.0, 22, glass_sunset, facade_cool, "ffbf69")
 	_build_reflection_plaza(plaza_stone, facade_cool)
 
 func _build_reflection_plaza(paving: Material, shell: Material) -> void:
@@ -140,7 +140,7 @@ func _build_reflection_plaza(paving: Material, shell: Material) -> void:
 		City.railing(art, null, Vector3(0, 0.03, z), 32)
 	for side: float in [-1, 1]:
 		var x := side * 28.0
-		solid_box(Vector3(x, 2.49, 94.5), Vector3(14, 0.32, 19), timber, true)
+		solid_box(Vector3(x, 2.49, 94.5), Vector3(14, 0.32, 19), timber, false)
 		add_ramp(Vector3(x, 0, 68), Vector3(x, 2.65, 85), 5.8, paving)
 		City.railing(art, colliders, Vector3(x + side * 7.0, 2.65, 94.5), 19, PI * 0.5)
 		City.railing(art, colliders, Vector3(x, 2.65, 104.0), 14)

@@ -209,8 +209,8 @@ func make_light() -> void:
 	sun.directional_shadow_blend_splits = true
 	sun.directional_shadow_max_distance = 88.0
 	WorldRegistry.apply_sun_quality(sun)
-	sun.shadow_normal_bias = 0.72
-	sun.shadow_bias = 0.05
+	sun.shadow_normal_bias = 0.26
+	sun.shadow_bias = 0.03
 	sun.light_angular_distance = 0.75
 	add_child(sun)
 	sun_light = sun
