@@ -69,3 +69,49 @@
 
 PNG 文件做了尺寸、解码、Alpha 和镜像核验。一方通行短袖与六张虹膜按项目示例 VRM 的 UV 坐标检查。马甲参照 VRoid 的官方短袖展开图。软件导入界面与各自定义体型的实机试穿待核。
 
+
+## Wave 2 · 服装、虹膜与面部标记
+
+本批新增 10 张 PNG，全部为 RGBA。沿用原有角色 ID 和 `uniform_set` 键名。深色外套、警备背心和工作牌作为服装素材使用，角色的阵营与出场规则继续以考据资料和角色规格为准。
+
+### Wave 2 服装 · 2048 × 2048 RGBA
+
+| 文件 | 对应角色和键 | 槽位与 UV | 推荐混合与色值 |
+| --- | --- | --- | --- |
+| [anti_skill_vest_diffuse.png](wave2/uniforms/anti_skill_vest_diffuse.png) | 黄泉川爱穗 `yomikawa_aiho`、铁装缀里 `tessou_tsuzuri` · `anti_skill_vest` | **Outfit → Tops → T-Shirt → Edit Texture**。按仓库 `VRM1_Constraint_Twist_Sample` 的短袖 UV 布置无袖背心层，上方为前片，下方为后片。将背心用作独立外层，保留角色底衫。反光肩章和 `Anti-Skill` 字样已烘焙在漫反射图中 | 正常 100%，Base `#FFFFFF`，Shade `#B7C0D0` |
+| [doctor_coat_diffuse.png](wave2/uniforms/doctor_coat_diffuse.png) | 月咏小萌 `tsukuyomi_komoe`、相原 `aihara`、冥土追魂 `heaven_canceller`、木原幻生 `kihara_gensei` · `doctor_coat` | **Outfit → Tops → Long Coat (High Neck) → Edit Texture**。参照官方示例的袖片、领带状 UV 岛和躯干展开，白色翻领、胸牌、口袋与衣扣为烘焙细节 | 正常 100%，Base `#FFFFFF`，Shade `#C9D3E3` |
+| [index_habit_diffuse.png](wave2/uniforms/index_habit_diffuse.png) | 茵蒂克丝 `index_librorum` · `index_habit` | **Outfit → Tops → Long Coat (High Neck) → Edit Texture**。长袍袖口、领缘和衣摆有金线滚边，胸前有大型安全别针纹样 | 正常 100%，Base `#FFFFFF`，Shade `#C8CDDD` |
+| [school_dark_coat_diffuse.png](wave2/uniforms/school_dark_coat_diffuse.png) | 垣根帝督 `kakine_teitoku`、结标淡希 `musujime_awaki`、心理定规 `measure_heart` · `dark_side_coat`。清ヶ太郎丸 `seike_taroumaru` · `scavenger_casual` | **Outfit → Tops → Long Coat (High Neck) → Edit Texture**。在同一展开上用 Alpha 收出短摆，保留高领、双束带和扣具。作为四人的共享夜装素材，个人标志服装按角色规格另配 | 正常 100%，Base `#FFFFFF`，Shade `#ADB5C9` |
+
+长外套三张图使用同一套 [VRoid 官方 Long Coat (High Neck) 导图](https://vroid.pixiv.help/hc/en-us/articles/4405497325721-How-do-I-overlay-outfits)。移植到其他模板时，用 **Export Guide** 核对衣摆、翻领与袖口。对于背心和短摆衣的全身皮肤遮罩，保留袖外和衣摆下方本应露出的底衣或皮肤。方形短袖贴图需要匹配仓库示例的原生尺寸时，整图重采样到 1024 × 2048，保持透明通道。
+
+### Wave 2 虹膜 · 1024 × 1024 RGBA
+
+统一导入 **Face → Irises → Edit Texture**。正常混合 100%，关闭额外校色。坐标沿用第一波，双瞳中心分别为 `(0.25, 0.5)` 与 `(0.75, 0.5)`，两侧为逐像素镜像。槽位为原生 1024 × 512 时，整图重采样并保留 Alpha。
+
+| 文件 | 角色 ID | 色彩参考 |
+| --- | --- | --- |
+| [iris_kakine_amber.png](wave2/eyes/iris_kakine_amber.png) | 垣根帝督 `kakine_teitoku` | `#856A38`，冷淡浅金琥珀，高光克制 |
+| [iris_index_emerald.png](wave2/eyes/iris_index_emerald.png) | 茵蒂克丝 `index_librorum` | `#2FA67A`，清亮翠绿 |
+| [iris_gunha_steely.png](wave2/eyes/iris_gunha_steely.png) | 削板军霸 `sogiita_gunha` | `#3D4652`，钢灰蓝上缘和冰蓝反光 |
+| [iris_kinuhata_olive.png](wave2/eyes/iris_kinuhata_olive.png) | 绢旗最爱 `kinuhata_saiai` | `#5F7A58`，低对比灰绿 |
+| [iris_last_order_amber.png](wave2/eyes/iris_last_order_amber.png) | 最后之作 `last_order` | `#765134`，蜜棕色虹膜与较大的亮瞳 |
+
+### Wave 2 面部纹身 · 1024 × 1024 RGBA
+
+[kihara_amata_tattoo_overlay.png](wave2/face_marks/kihara_amata_tattoo_overlay.png) 对应木原数多 `kihara_amata`。在 **Face → Skin → Face Skin → Edit Texture** 中放在原皮肤层上方，正常混合 100%。同样可把图层合成至仓库 `art/vrm_source/templates/AvatarSample_C.vrm` 的 `M00_000_00_Face_00_SKIN`。墨色来自左颊黑色尖刺参考，按该样模实际三角面回烘至 UV。像素范围为 x=610–787、y=559–780。人物左颊位于正视图右侧，眼窝、对侧面颊和嘴唇保留原肤色。
+
+纹身参考 [木原数多官方角色页](https://toaru-project.com/index_1_2/chara/41.html)，面部 UV 使用 [VRoid Project 的 AvatarSample_C](https://hub.vroid.com/en/characters/1248981995540129234/models/8640547963669442173) 仓库副本。
+
+### Wave 2 自检
+
+- 十张图已核验 PNG 解码、准确尺寸与 RGBA 透明通道。五对虹膜做了逐像素镜像和中心位置检查。服装检查左右裁片轮廓、保留单侧工作牌和别针。纹身逐像素检查另一半透明，并在实际 `Face_00` 三角网格上做正面与 45° 投影检查。
+- 虹膜沿用第一波生图底稿并逐张调色，高光和瞳孔按角色调整。服装在 UV 上分色绘制，保留正交裁片、细缝线与轻微布面纹理。纹身按官方左颊尖刺轮廓绘制并回烘。
+- 服装已对照样模及官方导图。VRoid Studio 实机试穿待核。
+
+### Godot 角色烘焙
+
+`tools/art/customize_vrm_cast.py -- --wave2-textures` 重新烘焙 15 个受影响的角色。长外套直接使用 B/C 模板的 High Neck UV，A 模板使用按骨骼静止姿态重新配准的 B 模板衣片。警备背心单独套在底衣上，短袖布局映射至外层衣片，底色贴图和皮肤遮罩仍由角色的原材质提供。木原数多的纹身写入 C 模板面部材质。角色配置键、昼夜出场和阵营保持原样。
+
+`tools/art/customize_vrm_cast.py -- --polish-hair` 重新生成御坂美琴、白井黑子和上条当麻。美琴和黑子沿用原发丝拓扑、UV 与骨骼权重。当麻的新增发簇借用现有发束 UV 和材质，并随 Head 骨骼运动。
+

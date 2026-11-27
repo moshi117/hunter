@@ -18,6 +18,8 @@ if THIS_DIR not in sys.path:
     sys.path.insert(0, THIS_DIR)
 
 import convert_vrm_to_godot as conv  # noqa: E402
+import vrm_cast_hair as hair  # noqa: E402
+import vrm_cast_wave2 as wave2  # noqa: E402
 
 TPL_DEMO = "art/vrm_source/templates/VRM1_Constraint_Twist_Sample.vrm"
 TPL_A = "art/vrm_source/templates/AvatarSample_A.vrm"
@@ -31,6 +33,7 @@ GPT_IRIS_FILES = {
     "saten_ruiko": "art/vrm_textures/eyes/iris_saten_teal.png",
     "frenda_seivelun": "art/vrm_textures/eyes/iris_frenda_emerald.png",
     "mugino_shizuri": "art/vrm_textures/eyes/iris_mugino_amber.png",
+    **{cid: f"{wave2.WAVE2}/eyes/{file}" for cid, file in wave2.IRISES.items()},
 }
 
 UNIFORM_PALETTES = {
@@ -711,13 +714,32 @@ def customize_character(cid: str, recipe: dict, specs: dict, preview_dir: str = 
     strip_materials_from_meshes(recipe.get("strip_materials", []))
     orient_forward_negative_y()
 
+    arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
+    coat_name = wave2.COATS.get(cid)
+    coat_path = os.path.join(REPO_ROOT, wave2.WAVE2, "uniforms", coat_name) if coat_name else None
+    coat_image = bpy.data.images.load(coat_path, check_existing=False) if coat_path else None
+    transferred_coat = None
+    if coat_path and recipe["template"] == TPL_A:
+        strip_materials_from_meshes(["TOPS"])
+        transferred_coat = wave2.add_high_neck_coat(
+            conv, os.path.join(REPO_ROOT, TPL_B), arms[0],
+            flare_hem=coat_name != "school_dark_coat_diffuse.png",
+        )
+        wave2.put_coat_texture(transferred_coat, coat_image)
+    if cid in wave2.VESTS:
+        transferred_coat = wave2.add_high_neck_coat(
+            conv, os.path.join(REPO_ROOT, TPL_B), arms[0], outer_layer=True,
+        )
+        vest_src = load_resized_rgba(f"{wave2.WAVE2}/uniforms/anti_skill_vest_diffuse.png", 1024, 1024)
+        wave2.put_coat_texture(transferred_coat, wave2.bake_vest(vest_src))
+
     seen_imgs = set()
     gpt_iris_path = GPT_IRIS_FILES.get(cid, "")
     use_tokiwadai_pleats = recipe.get("uniform_set") == "tokiwadai_summer"
 
     for mat in bpy.data.materials:
         img = gather_image_for_mat(mat)
-        if img is None or img.name in seen_imgs:
+        if mat == transferred_coat or img is None or img.name in seen_imgs or not mat.users:
             continue
         mname = mat.name.upper()
         if "HAIR" in mname or "BROW" in mname:
@@ -729,7 +751,13 @@ def customize_character(cid: str, recipe: dict, specs: dict, preview_dir: str = 
                 recolor_iris(img, recipe["eye_hex"])
         elif "TOPS" in mname:
             seen_imgs.add(img.name)
-            recolor_garment(img, recipe["tops_hex"], recipe.get("tops_mode", "tint_light"))
+            if coat_path and transferred_coat is None:
+                wave2.put_coat_texture(mat, coat_image)
+            else:
+                recolor_garment(img, recipe["tops_hex"], recipe.get("tops_mode", "tint_light"))
+        elif cid == wave2.TATTOO and "FACE_00_SKIN" in mname:
+            seen_imgs.add(img.name)
+            composite_png_over(img, f"{wave2.WAVE2}/face_marks/kihara_amata_tattoo_overlay.png")
         elif "BOTTOMS" in mname:
             seen_imgs.add(img.name)
             if use_tokiwadai_pleats and composite_png_over(img, "art/vrm_textures/uniforms/tokiwadai_skirt_pleats.png"):
@@ -746,6 +774,7 @@ def customize_character(cid: str, recipe: dict, specs: dict, preview_dir: str = 
     arms = [o for o in bpy.data.objects if o.type == "ARMATURE"]
     if arms:
         arm = arms[0]
+        hair.polish(cid, arm, attach_mesh_to_bone)
         add_accessories(arm, recipe.get("accessories", []), recipe)
 
     conv.normalize_scale_and_ground(target_h)
@@ -825,6 +854,10 @@ def main() -> None:
     bond_ids = [cid for cid in specs.keys() if cid != "kuse_ritsu"]
     if only:
         targets = [only]
+    elif "--wave2-textures" in args:
+        targets = sorted(wave2.AFFECTED.intersection(bond_ids))
+    elif "--polish-hair" in args:
+        targets = hair.HAIR_CAST
     elif wave_filter in ("1", "2", "3"):
         w = int(wave_filter)
         targets = [cid for cid in bond_ids if int(specs[cid].get("wave", 2)) == w]
