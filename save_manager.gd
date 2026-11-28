@@ -196,6 +196,7 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"unlocked_challenges": unlocked,
 		"city_life": CityLife.sanitize(raw, flags, str(raw.get("open_world_time_slot", ""))),
 		"city_case": CityCase.sanitize(raw.get("city_case")),
+		"apartment_case_progress": CityCase.sanitize(raw.get("apartment_case_progress")),
 		"rpg": _sanitize_rpg(raw.get("rpg")),
 	}
 
@@ -303,6 +304,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"open_world_time_slot": ow_time,
 		"city_life": CityLife.sanitize(raw, flags, ow_time),
 		"city_case": CityCase.sanitize(raw.get("city_case")),
+		"apartment_case_progress": CityCase.sanitize(raw.get("apartment_case_progress")),
 		"open_world_mode": bool(raw.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(raw.get("open_world_pos", [])),
@@ -375,6 +377,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"open_world_time_slot": ow_time,
 		"city_life": CityLife.sanitize(params, flags, ow_time),
 		"city_case": CityCase.sanitize(params.get("city_case")),
+		"apartment_case_progress": CityCase.sanitize(params.get("apartment_case_progress")),
 		"open_world_mode": bool(params.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(params.get("open_world_pos", [])),

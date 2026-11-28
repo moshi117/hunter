@@ -61,6 +61,8 @@ var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
 var city_case_catalog := CityCase.load_catalog()
 var city_case_progress: Dictionary = {}
+var apartment_case_catalog := CityCase.load_catalog(CityCase.PARCEL_DATA_PATH)
+var apartment_case_progress: Dictionary = {}
 var district_weather: Dictionary = {}
 var current_open_district := 7
 var encounter_path := ""
@@ -132,6 +134,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_calendar.restore(null)
 	city_completed.clear()
 	city_case_progress.clear()
+	apartment_case_progress.clear()
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
 	housing.restore({})
@@ -237,6 +240,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"open_world_time_slot": open_world_time_slot,
 		"city_life": _city_life_snapshot(),
 		"city_case": city_case_progress,
+		"apartment_case_progress": apartment_case_progress,
 		"district_weather": district_weather.duplicate(),
 		"rpg": _rpg_snapshot(),
 	})
@@ -377,6 +381,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	city_calendar.restore(life["clock"])
 	city_completed = life["completed"]
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
+	apartment_case_progress = CityCase.sanitize(payload.get("apartment_case_progress"))
 	cafe_daily_rest_day = life["cafe_rest_day"]
 	if city_life_unlocked() or open_world_time_slot.is_empty():
 		open_world_time_slot = city_calendar.time_slot()
@@ -477,18 +482,67 @@ func choose_city_time_slot(slot: String) -> void:
 func city_case_status() -> Dictionary:
 	if not city_life_unlocked():
 		return {}
-	return CityCase.status(city_case_catalog, city_case_progress, _story_day, city_calendar.day_offset)
+	return CityCase.status(city_case_catalog, city_case_progress, _story_day, city_calendar.day_offset, city_calendar.minute)
 
 func submit_city_case_step(expected_step: String, index: int) -> Dictionary:
 	var status := city_case_status()
 	if status.is_empty() or status["id"] != expected_step or not status["ready"] \
 			or status["district"] != current_open_district:
 		return {"ok": false, "message": "请按地图上的当前目标办理"}
-	var step: Dictionary = status["step"]
-	var options: Array = step["choices"]
-	var previous: Dictionary = city_case_progress
-	var completed: Dictionary = previous.get("choices", {}).duplicate() if previous.get("id") == city_case_catalog["id"] else {}
-	if index < 0 or index >= options.size() or completed.has(expected_step):
+	return _commit_case_step(status, index, city_case_catalog, city_case_progress, false)
+
+func apartment_case_status() -> Dictionary:
+	if not city_life_unlocked():
+		return {}
+	return CityCase.status(apartment_case_catalog, apartment_case_progress,
+		_story_day, city_calendar.day_offset, city_calendar.minute)
+
+func submit_apartment_case_step(expected_step: String, marker: StringName, index: int) -> Dictionary:
+	var status := apartment_case_status()
+	var scene: Node = get_tree().current_scene
+	if status.is_empty() or not status["ready"] or status["id"] != expected_step \
+			or status["district"] != 7 or current_open_district != 7 \
+			or scene == null or scene.scene_file_path != STATION_RESIDENCE \
+			or StringName(status["step"].get("marker", "")) != marker \
+			or not scene.is_at_apartment_point(marker):
+		return {"ok": false, "message": "请到二日庭的当前交接点办理"}
+	return _commit_case_step(status, index, apartment_case_catalog, apartment_case_progress, true)
+
+func wait_for_apartment_neighbor(expected_step: String) -> Dictionary:
+	var status := apartment_case_status()
+	var scene: Node = get_tree().current_scene
+	if status.is_empty() or status["id"] != expected_step or status["ready"] \
+			or status["district"] != 7 or current_open_district != 7 \
+			or StringName(status["step"].get("marker", "")) != &"neighbor_evening" \
+			or not status["step"].has("availability") \
+			or scene == null or scene.scene_file_path != STATION_RESIDENCE \
+			or not scene.is_at_apartment_point(&"desk"):
+		return {"ok": false, "message": "现在可以照常安排其他事务"}
+	var clock_before: Dictionary = city_calendar.snapshot()
+	var slot_before := open_world_time_slot
+	var delay: int = (int(status["next_day"]) - city_calendar.day_offset) * CityCalendar.MINUTES_PER_DAY \
+		+ int(status["next_minute"]) - city_calendar.minute
+	if delay <= 0 or delay > CityLife.MAX_WAIT_MINUTES:
+		return {"ok": false, "message": "请查看工作台上的下一次交接时间"}
+	advance_city_time(delay, false)
+	if _save_exploration(true) != OK:
+		city_calendar.restore(clock_before)
+		open_world_time_slot = slot_before
+		return {"ok": false, "message": "存档写入失败，请重试等候"}
+	return {"ok": true, "reply": "等到了 %s，可以去找小野核对领取凭据。" % city_calendar.label()}
+
+
+func _set_case_progress(progress: Dictionary, apartment: bool) -> void:
+	if apartment:
+		apartment_case_progress = progress
+	else:
+		city_case_progress = progress
+
+func _commit_case_step(status: Dictionary, index: int, catalog: Dictionary, previous: Dictionary, apartment: bool) -> Dictionary:
+	var step_id: String = status["id"]
+	var options: Array = status["step"]["choices"]
+	var completed: Dictionary = previous.get("choices", {}).duplicate() if previous.get("id") == catalog["id"] else {}
+	if index < 0 or index >= options.size() or completed.has(step_id):
 		return {"ok": false, "message": "这项选择已失效"}
 	var option: Dictionary = options[index]
 	var clock_before: Dictionary = city_calendar.snapshot()
@@ -509,13 +563,13 @@ func submit_city_case_step(expected_step: String, index: int) -> Dictionary:
 	if minutes > 0:
 		city_calendar.wait_minutes(minutes)
 		open_world_time_slot = city_calendar.time_slot()
-	completed[expected_step] = index
+	completed[step_id] = index
 	var next_day := bool(option.get("next_day", false))
 	# 先扣除用时，再按实际结算日期安排次日回访。当前步骤和收益共用一次存档。
-	city_case_progress = {"id": city_case_catalog["id"], "step": option["next"], "choices": completed,
-		"available_day": mini(CityCalendar.MAX_DAY, city_calendar.day_offset + int(next_day))}
+	_set_case_progress({"id": catalog["id"], "step": option["next"], "choices": completed,
+		"available_day": mini(CityCalendar.MAX_DAY, city_calendar.day_offset + int(next_day))}, apartment)
 	if _save_exploration(true) != OK:
-		city_case_progress = previous
+		_set_case_progress(previous, apartment)
 		city_calendar.restore(clock_before)
 		open_world_time_slot = slot_before
 		trade.credits = cash_before
@@ -847,6 +901,7 @@ func _save_exploration(atomic: bool = false) -> Error:
 	payload["open_world_time_slot"] = open_world_time_slot
 	payload["city_life"] = _city_life_snapshot()
 	payload["city_case"] = city_case_progress
+	payload["apartment_case_progress"] = apartment_case_progress
 	payload["district_weather"] = district_weather.duplicate()
 	payload["rpg"] = _rpg_snapshot()
 	payload["exploration_points"] = exploration_points

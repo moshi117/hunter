@@ -2,30 +2,42 @@ extends "res://world/housing/apartment07/apartment07.gd"
 
 const Trade := preload("res://world/trade_manager.gd")
 const Calendar := preload("res://world/city_calendar.gd")
+const StreetDialogue := preload("res://world/street_dialogue.gd")
+const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
 
 @export var property_id := "d07_station_residence"
 
+var parcel_dialogue: StreetDialogue
 var storage_ui: Control
 var storage_list: ItemList
 var stow_button: Button
 var take_button: Button
 
 func _physics_process(delta: float) -> void:
-	if is_instance_valid(storage_ui):
+	if is_instance_valid(storage_ui) or is_instance_valid(parcel_dialogue):
 		puppet.desire = Vector3.ZERO
 		return
 	super(delta)
 
 func _process(delta: float) -> void:
+	if is_instance_valid(parcel_dialogue):
+		return
 	super(delta)
-
 	if is_instance_valid(storage_ui):
 		_prompt.text = ""
+	elif _parcel_case_enabled():
+		GameSession.tick_city_clock(delta)
+		var status := GameSession.apartment_case_status()
+		if not status.is_empty() and status["ready"] and is_at_apartment_point(StringName(status["step"].get("marker", ""))):
+			_prompt.text = "%s　%s" % [GameSession.get_action_hint("interact", "", true), status["title"]]
 
 func _residence_status() -> String:
 	return "自家公寓　·　%s" % ("二楼" if puppet.global_position.y > 2.8 else "大堂")
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(parcel_dialogue):
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(storage_ui):
 		if event.is_action_pressed(&"pause"):
 			_close_storage()
@@ -34,11 +46,25 @@ func _unhandled_input(event: InputEvent) -> void:
 	super(event)
 
 func interact(id: StringName) -> void:
+	if is_instance_valid(parcel_dialogue):
+		return
+	var status: Dictionary = GameSession.apartment_case_status() if _parcel_case_enabled() else {}
+	if not status.is_empty() and id in PARCEL_MARKERS and is_at_apartment_point(id):
+		if StringName(status["step"].get("marker", "")) == id and status["ready"]:
+			_open_parcel_dialogue(status, id)
+			return
+		if id == &"parcel" or StringName(status["step"].get("marker", "")) == id:
+			_notice(_parcel_hint(status))
+			return
 	match id:
 		&"entry":
 			GameSession.exit_station_residence()
 		&"desk":
-			_notice("%s　·　零钱 ¥%d　·　存款 ¥%d" % [GameSession.city_calendar.label(), GameSession.trade.credits, GameSession.housing.bank])
+			var summary := "%s　·　零钱 ¥%d　·　存款 ¥%d" % [GameSession.city_calendar.label(), GameSession.trade.credits, GameSession.housing.bank]
+			if _can_wait_for_neighbor(status) and is_at_apartment_point(&"desk"):
+				_offer_neighbor_wait(status, summary)
+			else:
+				_notice(summary if status.is_empty() else _parcel_hint(status) + "\n" + summary)
 		&"rest":
 			if not GameSession.city_life_unlocked():
 				_notice("完成首日交接后，可以在家休息到明早。")
@@ -50,6 +76,85 @@ func interact(id: StringName) -> void:
 			_open_storage()
 		_:
 			super(id)
+
+func _parcel_case_enabled() -> bool:
+	return scene_file_path == GameSession.STATION_RESIDENCE and property_id == GameSession.STATION_HOME
+
+func is_at_apartment_point(marker: StringName) -> bool:
+	if not _parcel_case_enabled():
+		return false
+	var point := _nearest_interaction()
+	return not point.is_empty() and point[0] == marker
+
+func _parcel_hint(status: Dictionary) -> String:
+	var detail: String = status["step"]["objective"]
+	if status["ready"]:
+		return detail
+	var day: String = Calendar.date_label(status["next_day"])
+	var at: String = Calendar.clock_label(status["next_minute"])
+	var window: Array = status["step"].get("availability", [])
+	if window.is_empty():
+		return "%s\n%s 起可回访" % [detail, day]
+	return "%s\n下次可办 %s %s" % [detail, day, at]
+
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(parcel_dialogue):
+		return
+	if event.is_action(&"interact") or event.is_action(&"pause") or event.is_action(&"ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if not event.is_echo():
+			parcel_dialogue.handle_input(event)
+
+func _can_wait_for_neighbor(status: Dictionary) -> bool:
+	return not status.is_empty() and not status["ready"] and status["step"].get("marker") == "neighbor_evening" \
+		and status["step"].has("availability")
+
+func _offer_neighbor_wait(status: Dictionary, summary: String) -> void:
+	_show_parcel_dialogue({
+		"title": status["title"], "speaker": "工作台", "line": _parcel_hint(status) + "\n" + summary,
+		"options": [{"label": "等到小野回家"}, {"label": "先去做别的"}],
+		"choose": func(index: int) -> Dictionary:
+			if index == 0:
+				return GameSession.wait_for_apartment_neighbor(status["id"])
+			return {"ok": true}
+	})
+
+
+func _open_parcel_dialogue(status: Dictionary, marker: StringName) -> void:
+	var step: Dictionary = status["step"]
+	var options: Array[Dictionary] = []
+	for choice: Dictionary in step["choices"]:
+		var label: String = choice["label"]
+		var minutes: int = int(choice["minutes"])
+		var suffix := " · %d 分钟" % minutes
+		if minutes > 0 and not label.ends_with(suffix):
+			label += suffix
+		options.append({"label": label})
+	_show_parcel_dialogue({
+		"title": status["title"], "speaker": step["speaker"], "portrait_id": step["portrait_id"],
+		"line": step["line"], "options": options,
+		"choose": func(index: int) -> Dictionary:
+			return GameSession.submit_apartment_case_step(status["id"], marker, index)
+	})
+
+func _show_parcel_dialogue(spec: Dictionary) -> void:
+	var ui: Control = _prompt.get_parent()
+	parcel_dialogue = StreetDialogue.new()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	puppet.desire = Vector3.ZERO
+	puppet.controls_enabled = false
+	_prompt.hide()
+	_message.hide()
+	_message_until = 0.0
+	parcel_dialogue.setup(ui, ui.theme, spec, null)
+	parcel_dialogue.closed.connect(_close_parcel_dialogue)
+
+func _close_parcel_dialogue() -> void:
+	parcel_dialogue = null
+	puppet.controls_enabled = true
+	_prompt.show()
+
+
 
 func _open_modal(area: Rect2) -> Panel:
 	if is_instance_valid(storage_ui):
