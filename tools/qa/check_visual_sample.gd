@@ -27,6 +27,8 @@ func _run() -> void:
 		return
 	if not video:
 		await _shoot_exterior()
+		if not await _check_foliage_weather():
+			return
 	if not await _walk_route():
 		return
 	if not video:
@@ -46,26 +48,46 @@ func _shoot_exterior() -> void:
 	await _capture_camera("street-day", p + Vector3(1.40, 2.35, 3.40), p + Vector3(-2.20, 1.20, 12.0), 60.0)
 	await _capture_camera("futsuka-station", Vector3(7.40, 2.20, -13.2), Vector3(6.45, 1.68, -19.41), 63.0)
 	await _capture_street_portrait("kuse-day", p)
+	await _capture_street_portrait("face-day", p, Vector3(0.13, 1.66, 0.65), 34.0)
 	var clock: Dictionary = session.city_calendar.snapshot()
 	session.city_calendar.preview_slot("night")
 	session.open_world_time_slot = "night"
 	current_scene.hub.set_time_of_day("night", false, false)
 	await frames(26)
 	await _capture_street_portrait("kuse-night", p)
+	await _capture_street_portrait("face-night", p, Vector3(0.13, 1.66, 0.65), 34.0)
 	session.city_calendar.restore(clock)
 	session.open_world_time_slot = "day"
 	current_scene.hub.set_time_of_day("day", false, false)
 	current_scene.camera.make_current()
 
-func _capture_street_portrait(name: String, p: Vector3) -> void:
-	var eye := p + Vector3(0.70, 1.66, 1.63)
-	var subject := p + Vector3(0.0, 1.51, 0.03)
+func _check_foliage_weather() -> bool:
+	if "--render-baseline" in OS.get_cmdline_user_args():
+		return true
+	var leaves := get_first_node_in_group("district_weather_foliage") as MeshInstance3D
+	if not expect(leaves != null, "the sample registers the refined foliage"):
+		return false
+	var shade := leaves.material_override as ShaderMaterial
+	var hub: Node = current_scene.hub
+	hub.set_weather("rain", false)
+	if not await until(func() -> bool: return is_equal_approx(float(shade.get_shader_parameter(&"wetness")), 1.0), 100):
+		return expect(false, "rain weather reaches the foliage material")
+	await _capture_camera("street-tree-rain", Vector3(7.05, 2.60, -15.10), Vector3(3.15, 3.0, -9.5), 57.0)
+	hub.set_weather("clear", false)
+	current_scene.camera.make_current()
+	return expect(await until(func() -> bool: return is_zero_approx(float(shade.get_shader_parameter(&"wetness"))), 100),
+		"foliage returns to the dry profile")
+
+func _capture_street_portrait(name: String, p: Vector3,
+		offset: Vector3 = Vector3(0.70, 1.66, 1.63), fov: float = 38.0) -> void:
+	var eye := p + offset
+	var subject := p + Vector3(0.0, 1.61 if fov < 38.0 else 1.51, 0.03)
 	var crowd: Node = current_scene.hub.street_population
 	# 复用实景对话的退让逻辑，以免夜间换班路人遮住特写。
 	crowd.dialogue_focus = subject
 	crowd.dialogue_camera = eye
 	await frames(12)
-	await _capture_camera(name, eye, subject, 38.0)
+	await _capture_camera(name, eye, subject, fov)
 	crowd.dialogue_camera = Vector3.INF
 	crowd.dialogue_focus = Vector3.INF
 
@@ -114,6 +136,9 @@ func _shoot_interior() -> void:
 	await frames(18)
 	var p := pawn.global_position
 	await _capture_camera("kuse-cafe", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	var head := p + Vector3(0.0, 1.61, 0.06)
+	await _capture_camera("face-cafe-three-quarter", p + Vector3(-0.50, 1.66, 0.64), head, 34.0)
+	await _capture_camera("face-cafe-profile", p + Vector3(0.76, 1.66, 0.15), head, 34.0)
 	await _capture_camera("cafe-wide", Vector3(-1.85, 2.22, 3.25), Vector3(1.4, 1.25, -0.8), 65.0)
 	if pawn.figure.play_show_way():
 		await frames(29)

@@ -1,5 +1,7 @@
 extends RefCounted
 
+const StreetLeaves := preload("res://world/d7_street_leaves.gdshader")
+
 const STREET := {
 	"day": {
 		"ambient": Color("b5cdee"), "ambient_energy": 0.43, "sky": 0.25,
@@ -76,6 +78,15 @@ static func apply_street_fixtures(world: Node3D, slot: String) -> void:
 			world.add_child(light)
 		light.light_energy = energy
 		light.visible = energy > 0.0
+
+static func style_tree_canopy(root: Node3D) -> void:
+	var foliage := root.find_child("StreetTreeFoliage", true, false) as MeshInstance3D
+	if foliage == null:
+		return
+	var leaves := ShaderMaterial.new()
+	leaves.shader = StreetLeaves
+	foliage.material_override = leaves
+	foliage.add_to_group("district_weather_foliage")
 
 static func apply_cafe(environment: Environment, sun: DirectionalLight3D, slot: String) -> Dictionary:
 	if not enabled():

@@ -62,6 +62,7 @@ func _process(_delta: float) -> void:
 	var head := _face_skeleton.global_transform * _face_skeleton.get_bone_global_pose(_head_bone)
 	_face_surface.set_instance_shader_parameter(&"head_forward", head.basis.z.normalized())
 	_face_surface.set_instance_shader_parameter(&"head_right", head.basis.x.normalized())
+	_face_surface.set_instance_shader_parameter(&"head_up", head.basis.y.normalized())
 	_face_surface.set_instance_shader_parameter(&"head_center", head.origin)
 
 func play_show_way() -> bool:

@@ -21,6 +21,7 @@ var _transition: Tween
 var _default_look: Dictionary = {}
 var _sky_variants: Dictionary = {}
 var _road_materials: Dictionary = {}
+var _foliage_materials: Array[ShaderMaterial] = []
 var _scenic_petals: Array[GPUParticles3D] = []
 var _headless := false
 
@@ -61,6 +62,11 @@ func register_scene_geometry(root: Node3D) -> void:
 	for mesh: GeometryInstance3D in root.find_children("*", "GeometryInstance3D", true, false):
 		if mesh is GPUParticles3D and mesh.is_in_group("district_weather_petals"):
 			_scenic_petals.append(mesh)
+			continue
+		if mesh.is_in_group("district_weather_foliage"):
+			var leaves := mesh.material_override as ShaderMaterial
+			if leaves != null and not _foliage_materials.has(leaves):
+				_foliage_materials.append(leaves)
 			continue
 		if not (mesh is MeshInstance3D or mesh is MultiMeshInstance3D):
 			continue
@@ -155,6 +161,9 @@ func _apply_levels(levels: Vector3) -> void:
 		var road: StandardMaterial3D = _road_materials[source]
 		road.roughness = lerpf(source.roughness, maxf(0.34, source.roughness - 0.30), wet)
 		road.albedo_color = source.albedo_color.darkened(wet * 0.15)
+	for foliage in _foliage_materials:
+		foliage.set_shader_parameter(&"breeze", 0.58 + 0.62 * levels.z + 0.36 * wet)
+		foliage.set_shader_parameter(&"wetness", wet)
 
 func _set_emitting(particles: GPUParticles3D, enabled: bool) -> void:
 	particles.emitting = enabled

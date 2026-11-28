@@ -29,6 +29,10 @@ const CafeEntryTrim := preload("res://art/city/cafe_entry_trim.glb")
 const CafeStreetFacade := preload("res://art/city/cafe_street_facade.glb")
 const FutsukaStationShelter := preload("res://art/city/futsuka_station_shelter.glb")
 const FutsukaStationPylon := preload("res://art/city/futsuka_station_pylon.glb")
+const D7StreetTree := preload("res://art/city/d7_street_tree.glb")
+const D7StreetTreePit := preload("res://art/city/d7_street_tree_pit.glb")
+const LEGACY_TREE_CROWN_GROUPS := 27
+const LEGACY_TREE_LEAF_CARDS := 590
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
 const City := preload("res://world/city_props.gd")
@@ -413,8 +417,14 @@ func build_street() -> void:
 		lamp(1.45, z, i % 2 == 0)
 		if i % 2 == 0:
 			lamp(-9.34, z - 3.8, false)
-	for tree_position in [Vector3(2.65, 0, 8.5), Vector3(3.1, 0, -9.5), Vector3(2.75, 0, -25.4), Vector3(2.6, 0, -48.4), Vector3(-10.3, 0, 1.4), Vector3(-10.5, 0, -21.0), Vector3(-10.8, 0, -46.5)]:
-		tree(tree_position)
+	var tree_positions: Array[Vector3] = [
+		Vector3(2.65, 0, 8.5), Vector3(3.1, 0, -9.5), Vector3(2.75, 0, -25.4),
+		Vector3(2.6, 0, -48.4), Vector3(-10.3, 0, 1.4), Vector3(-10.5, 0, -21.0),
+		Vector3(-10.8, 0, -46.5),
+	]
+	for index in range(tree_positions.size()):
+		var refined_tree := D7RenderLook.enabled() and (index == 1 or index == 2 or index == 4)
+		tree(tree_positions[index], refined_tree, index == 4)
 	draw_planter(Vector3(7.2, 0.0, 6.2), 2.55)
 	draw_planter(Vector3(6.1, 0.0, -12.5), 2.6)
 	draw_planter(Vector3(3.0, 0.0, -34.2), 2.3)
@@ -657,26 +667,37 @@ func batch_street() -> void:
 			data.set_instance_transform(i, copies[i].global_transform)
 			copies[i].free()
 
-func tree(point: Vector3) -> void:
+func tree(point: Vector3, refined: bool, cafe_pit: bool) -> void:
 	var unit := node_at(art, point, rng.randf_range(-0.9, 0.9))
+	if refined and cafe_pit:
+		unit.add_child(D7StreetTreePit.instantiate())
+	else:
+		part(unit, 0, 0.08, 0, 1.8, 0.17, 1.85, material("a1a49a"))
+		part(unit, 0, 0.178, 0, 1.62, 0.04, 1.64, material("7e8671"))
+	if refined:
+		var model := D7StreetTree.instantiate() as Node3D
+		unit.add_child(model)
+		D7RenderLook.style_tree_canopy(model)
+		# 消耗原树冠的三次/组六次/片随机样本，后续街区布局沿用同一随机序列。
+		for sample_index in range(3 * LEGACY_TREE_CROWN_GROUPS + 6 * LEGACY_TREE_LEAF_CARDS):
+			rng.randf()
+		return
 	var bark := material("827568")
-	part(unit, 0, 0.08, 0, 1.8, 0.17, 1.85, material("a1a49a"))
-	part(unit, 0, 0.178, 0, 1.62, 0.04, 1.64, material("7e8671"))
 	piece(unit, Vector3(0, 1.62, 0), Vector3(0.26, 3.02, 0.26), bark, "column")
 	for i in range(4):
 		var angle := i * TAU / 4.0 + 0.37
 		var branch := piece(unit, Vector3(cos(angle) * 0.31, 2.43 + i * 0.07, sin(angle) * 0.31), Vector3(0.125, 1.26, 0.125), bark, "column")
 		branch.rotation = Vector3(sin(angle) * 0.53, 0, -cos(angle) * 0.53)
-	for i in range(27):
+	for i in range(LEGACY_TREE_CROWN_GROUPS):
 		var phase := i * 2.399
-		var ring := sqrt(float(i) / 26.0) * 1.27
+		var ring := sqrt(float(i) / float(LEGACY_TREE_CROWN_GROUPS - 1)) * 1.27
 		var center := Vector3(cos(phase) * ring, 4.23 - ring * 0.66 + rng.randf_range(-0.24, 0.23), sin(phase) * ring)
 		var span := rng.randf_range(0.63, 1.10)
 		var leaf := piece(unit, center, Vector3(span, span * 0.73, span * 0.91), material(["538861", "68975a", "789c5b", "719d64", "53866f"][i % 5]), "sphere", i % 2 == 0)
 		leaf.rotation.z = rng.randf_range(-0.6, 0.6)
 	var leaves := SurfaceTool.new()
 	leaves.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in range(590):
+	for i in range(LEGACY_TREE_LEAF_CARDS):
 		var angle := rng.randf_range(0.0, TAU)
 		var arc := rng.randf_range(-0.65, 1.24)
 		var distance := rng.randf_range(1.15, 1.78)

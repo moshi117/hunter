@@ -13,8 +13,9 @@ uniform float strand_strength = 0.43;
 
 instance uniform vec3 head_forward = vec3(0.0, 0.0, 1.0);
 instance uniform vec3 head_right = vec3(1.0, 0.0, 0.0);
+instance uniform vec3 head_up = vec3(0.0, 1.0, 0.0);
 instance uniform vec3 head_center = vec3(0.0, 1.69, 0.0);
-varying float cheek;
+varying vec2 head_sample;
 varying vec3 hair_across;
 
 float strand_mask(vec2 uv) {
@@ -26,7 +27,11 @@ float strand_mask(vec2 uv) {
 void vertex() {
 	// 以头骨朝向定义脸颊平面，让转头时明暗不会黏在屏幕上。
 	vec3 world_vertex = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-	cheek = clamp(dot(world_vertex - head_center, head_right) / 0.069, -1.0, 1.0);
+	vec3 from_head = world_vertex - head_center;
+	head_sample = vec2(
+		clamp(dot(from_head, head_right) / 0.076, -1.0, 1.0),
+		clamp(dot(from_head, head_up) / 0.15, -1.0, 1.0)
+	);
 }
 
 void fragment() {
@@ -51,16 +56,23 @@ void fragment() {
 void light() {
 	float incidence = dot(NORMAL, LIGHT);
 	float attenuation = ATTENUATION;
-	if (surface_kind == 1 && LIGHT_IS_DIRECTIONAL) {
+	if (surface_kind == 1) {
 		vec3 world_light = normalize(mat3(INV_VIEW_MATRIX) * LIGHT);
-		float face_plane = 0.29 + 0.65 * dot(world_light, head_forward)
-			+ 0.52 * dot(world_light, head_right) * cheek;
-		incidence = mix(incidence, face_plane, 0.82);
-		attenuation = mix(0.39, 1.0, ATTENUATION);
+		float side = dot(world_light, head_right);
+		float overhead = max(dot(world_light, head_up), 0.0);
+		float rounded_cheek = head_sample.x * (0.89 + 0.11 * abs(head_sample.x));
+		float face_plane = 0.28 + 0.55 * dot(world_light, head_forward)
+			+ 0.49 * side * rounded_cheek + 0.16 * overhead * (head_sample.y - 0.20);
+		incidence = mix(incidence, face_plane, LIGHT_IS_DIRECTIONAL ? 1.0 : 0.78);
+		// 方向光采用头部坐标下的脸颊光带，免去近景鼻翼和刘海的随机阴影噪点。
+		if (LIGHT_IS_DIRECTIONAL) {
+			attenuation = 0.72;
+		}
 	}
 
-	float middle = smoothstep(light_cut - 0.19, light_cut - 0.19 + edge_softness, incidence);
-	float bright = smoothstep(light_cut - edge_softness, light_cut + edge_softness, incidence);
+	float softness = surface_kind == 1 ? 0.092 : edge_softness;
+	float middle = smoothstep(light_cut - 0.19, light_cut - 0.19 + softness, incidence);
+	float bright = smoothstep(light_cut - softness, light_cut + softness, incidence);
 	vec3 bands = mix(shade_tint.rgb * 0.31, vec3(0.55), middle);
 	bands = mix(bands, vec3(0.91), bright);
 	vec3 incoming = min(LIGHT_COLOR / PI, vec3(1.65));
