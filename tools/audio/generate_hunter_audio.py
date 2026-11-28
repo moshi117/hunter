@@ -332,14 +332,7 @@ def main():
         encode_ogg(DESTINATION / f"weather_{kind}.ogg", weather_loop(kind), args.ffmpeg)
     if args.ambience_only:
         return
-    excerpts = []
-    for index, name in enumerate(SCORES):
-        track = compose(name, 5120 + index)
-        encode_ogg(DESTINATION / f"{name}.ogg", track, args.ffmpeg)
-        print(f"{name:18} {len(track) / RATE:5.2f}s stereo, peak {np.max(np.abs(track)):.3f}", flush=True)
-        excerpt = track[:RATE * 7].copy()
-        excerpt *= fade(time(7), 0.18, 0.35)[:, None]
-        excerpts.append(excerpt)
+
     names = [f"step_{surface}_{i}" for surface in ("asphalt", "grass", "metal") for i in range(1, 4)]
     names += ["light", "heavy", "hurt", "air", "wind_field", "shield_break", "dodge", "rail_pass", "anchor", "ui_hover", "ui_click", "rail_cabin"]
     for index, name in enumerate(names):
@@ -349,6 +342,11 @@ def main():
         signal *= envelope[:, None] if signal.ndim == 2 else envelope
         write_wave(DESTINATION / f"{name}.wav", signal)
     if args.sample:
+        excerpts = []
+        for index, name in enumerate(SCORES):
+            excerpt = compose(name, 5120 + index)[:RATE * 7].copy()
+            excerpt *= fade(time(7), 0.18, 0.35)[:, None]
+            excerpts.append(excerpt)
         write_wave(args.sample, np.concatenate(excerpts))
 
 

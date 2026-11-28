@@ -4,13 +4,7 @@ const MUSIC_FADE_SECONDS := 0.8
 const DODGE_HOLD := 0.24
 const DODGE_RELEASE := 0.40
 const AUDIO_PATH := "res://art/audio/"
-const MUSIC := {
-	"menu": "menu_theme",
-	"day": "district_day",
-	"evening": "district_evening",
-	"night": "district_night",
-	"battle": "combat_drive",
-}
+const MUSIC_SLOTS := ["menu", "day", "evening", "night", "battle"]
 const SCENE_MUSIC := {
 	"res://shell.tscn": "menu",
 	"res://character_viewer.tscn": "menu",
@@ -365,12 +359,11 @@ func _configure_player_track(key: String, player: AudioStreamPlayer, force_advan
 			_music_track_path[key] = custom_path
 			_current_track_title = custom_path.get_file().get_basename()
 			return
-	var fallback := load(AUDIO_PATH + MUSIC[key] + ".ogg") as AudioStreamOggVorbis
-	fallback.loop = true
-	player.stream = fallback
+	player.stream = null
 	_music_is_custom[key] = false
 	_music_track_path[key] = ""
-	_current_track_title = MUSIC[key]
+	if key == requested_track:
+		_current_track_title = ""
 
 func _on_track_finished(key: String) -> void:
 	if not _enabled or not _music_players.has(key) or not _music_is_custom.get(key, false):
@@ -378,16 +371,19 @@ func _on_track_finished(key: String) -> void:
 	var player: AudioStreamPlayer = _music_players[key]
 	var prev_path := str(_music_track_path.get(key, ""))
 	_configure_player_track(key, player, true)
-	player.play(0.0)
-	if key == requested_track:
+	if player.stream != null:
+		player.play(0.0)
+	if key == requested_track and player.stream != null:
 		track_changed.emit(_current_track_title)
 	elif not prev_path.is_empty() and str(_music_track_path.get(key, "")) != prev_path:
 		_music_positions[key] = 0.0
 
 func next_custom_track() -> String:
+	if not _enabled:
+		return ""
 	reload_custom_bgm()
 	var key := requested_track if not requested_track.is_empty() else base_track
-	if not MUSIC.has(key):
+	if not key in MUSIC_SLOTS:
 		key = "day"
 	var list := _custom_list_for(key)
 	if list.is_empty() and not _walkman_mode:
@@ -396,14 +392,14 @@ func next_custom_track() -> String:
 			_walkman_mode = true
 	if list.is_empty():
 		return ""
-	if not _music_players.has(key):
-		_request_music(key)
+	_request_music(key)
 	var player: AudioStreamPlayer = _music_players[key]
 	_configure_player_track(key, player, true)
-	if _enabled:
-		player.play(0.0)
-		_music_gains[key] = 1.0
-		player.volume_db = _custom_gain_db if _music_is_custom.get(key, false) else 0.0
+	if player.stream == null:
+		return ""
+	player.play(0.0)
+	_music_gains[key] = 1.0
+	player.volume_db = _custom_gain_db
 	track_changed.emit(_current_track_title)
 	return _current_track_title
 
@@ -413,12 +409,11 @@ func toggle_walkman_mode() -> String:
 	var key := requested_track if not requested_track.is_empty() else base_track
 	if _music_players.has(key):
 		var player: AudioStreamPlayer = _music_players[key]
-		var was_custom: bool = bool(_music_is_custom.get(key, false))
 		_configure_player_track(key, player, false)
-		if _enabled and (was_custom or _music_is_custom.get(key, false)):
+		if player.stream != null:
 			player.play(0.0)
 			_music_gains[key] = 1.0
-			player.volume_db = _custom_gain_db if _music_is_custom.get(key, false) else 0.0
+			player.volume_db = _custom_gain_db
 	var mode_name := "随身听自由歌单模式" if _walkman_mode else "学区场景分曲模式"
 	if _walkman_mode and _music_is_custom.get(key, false):
 		track_changed.emit(_current_track_title)
@@ -443,11 +438,13 @@ func _request_music(key: String) -> void:
 		_music_players[key] = player
 		_music_gains[key] = 0.0
 	var incoming: AudioStreamPlayer = _music_players[key]
-	if not incoming.playing:
-		incoming.play(_music_positions.get(key, 0.0))
-	if _music_is_custom.get(key, false):
+	if incoming.stream != null:
+		if not incoming.playing:
+			incoming.play(_music_positions.get(key, 0.0))
 		_current_track_title = str(_music_track_path.get(key, "")).get_file().get_basename()
 		track_changed.emit(_current_track_title)
+	else:
+		_current_track_title = ""
 	_fade_start_gains = _music_gains.duplicate()
 	_fade_started = _now()
 
@@ -458,8 +455,9 @@ func _update_music(now: float) -> void:
 	var blend := sin(progress * PI * 0.5) ** 2
 	for key in _music_players:
 		var player: AudioStreamPlayer = _music_players[key]
-		var previous: float = _fade_start_gains[key]
-		var gain := sqrt(lerpf(previous * previous, 1.0 if key == requested_track else 0.0, blend))
+		var previous: float = _fade_start_gains.get(key, 0.0)
+		var target := 1.0 if key == requested_track and player.stream != null else 0.0
+		var gain := sqrt(lerpf(previous * previous, target, blend))
 		_music_gains[key] = gain
 		var offset_db := _custom_gain_db if _music_is_custom.get(key, false) else 0.0
 		player.volume_db = linear_to_db(maxf(0.0001, gain)) + offset_db
