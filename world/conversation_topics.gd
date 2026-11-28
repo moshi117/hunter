@@ -2,6 +2,7 @@ extends RefCounted
 
 const PATH := "res://data/rpg/conversation_topics.json"
 const Encounters := preload("res://world/city_encounters.gd")
+const Calendar := preload("res://world/city_calendar.gd")
 const MENU_CHOICES := 3
 const FALLBACK_REPLIES := [
 	"后来怎么样了？",
@@ -54,6 +55,51 @@ static func _character_topics(character: String, day: int) -> Array[Dictionary]:
 		if day <= int(topic.get("through_day", day)):
 			eligible.append(topic)
 	return eligible
+
+static func revisit_source(character: String, id: String) -> Dictionary:
+	if id.is_empty():
+		return {}
+	for topic: Dictionary in data().get("characters", {}).get(character, []):
+		if topic.get("revisit_id") == id and topic.get("revisits", []).size() == 2:
+			return topic
+	return {}
+
+static func pending_revisits(character: String, records: Dictionary, day: int) -> Array[Dictionary]:
+	var entries: Array[Dictionary] = []
+	for id: String in records:
+		var record: Dictionary = records[id]
+		var source := revisit_source(character, id)
+		# 回访来自曾经听完的分支，允许跨日回访；结束一次后就不再提示。
+		if source.is_empty() or record["seen"] or day <= int(record["day"]):
+			continue
+		var line: Dictionary = source["revisits"][int(record["branch"])]
+		entries.append({"label": "续谈 · " + str(source["label"]).left(11), "revisit_id": id,
+			"player": line["player"], "reply": line["reply"], "follows": []})
+	return entries
+
+static func sanitize_revisits(raw: Variant, day: int) -> Dictionary:
+	var clean: Dictionary = {}
+	if not raw is Dictionary or raw.is_empty():
+		return clean
+	for character: String in data().get("characters", {}):
+		var saved: Variant = raw.get(character)
+		if not saved is Dictionary:
+			continue
+		var entries: Dictionary = {}
+		for topic: Dictionary in data()["characters"][character]:
+			var id: String = topic.get("revisit_id", "")
+			var record: Variant = saved.get(id)
+			if id.is_empty() or not record is Dictionary:
+				continue
+			var started: Variant = record.get("day")
+			var branch: Variant = record.get("branch")
+			if (started is int or started is float) and is_finite(float(started)) and float(started) == int(started) \
+				and float(started) >= 0 and float(started) <= mini(day, Calendar.MAX_DAY) \
+				and (branch is int or branch is float) and float(branch) in [0.0, 1.0]:
+				entries[id] = {"day": int(started), "branch": int(branch), "seen": record.get("seen") == true and int(started) < day}
+		if not entries.is_empty():
+			clean[character] = entries
+	return clean
 
 static func street_menu(topics: Array[Dictionary], line: String) -> Dictionary:
 	var options: Array[Dictionary] = []

@@ -280,6 +280,7 @@ func _run() -> void:
 			if is_instance_valid(d7.hub.rpg.contact_dialogue):
 				var cdlg: Control = d7.hub.rpg.contact_dialogue
 				_check_branch_conversation(cdlg)
+				_check_contact_revisit(gs, cdlg)
 				cdlg._set_mode("gift")
 				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
 				cdlg._set_mode("ai_chat")
@@ -436,6 +437,11 @@ func _check_contact_topic_library() -> void:
 				_check(not str(follows[0].get("player", "")).is_empty() and not str(follows[1].get("player", "")).is_empty()
 					and follows[0].get("reply") != follows[1].get("reply") and follows[0].get("end") != follows[1].get("end"),
 					"topic includes two distinct continuations: " + id)
+			if topic.has("revisit_id"):
+				var revisits: Array = topic.get("revisits", [])
+				_check(revisits.size() == 2 and not str(revisits[0].get("player", "")).is_empty()
+					and not str(revisits[1].get("player", "")).is_empty()
+					and revisits[0]["reply"] != revisits[1]["reply"], "follow-ups preserve independent branch results: " + id)
 
 func _check_branch_conversation(dialogue: Control) -> void:
 	var rain := ConversationTopics.available("misaka_mikoto", 7, 2, "rain", "day")
@@ -470,6 +476,54 @@ func _check_branch_conversation(dialogue: Control) -> void:
 	var later := root.gui_get_focus_owner() as Button
 	_check(dialogue.topic_list_page == 1 and is_instance_valid(later) and later.text.contains(dialogue.topic_choices[3]["player"]),
 		"authored topics beyond the quick menu remain reachable on the next page")
+	dialogue._set_mode("hub")
+
+func _check_contact_revisit(session: Node, dialogue: Control) -> void:
+	const CHARACTER := "misaka_mikoto"
+	const TOPIC := "frog_badge"
+	var clock: Dictionary = session.city_calendar.snapshot()
+	var day: int = clock["day"]
+	var source := ConversationTopics.revisit_source(CHARACTER, TOPIC)
+	var saved: Dictionary = session.save_manager.load_from()
+	var records: Dictionary = saved.get("city_life", {}).get("contact_revisits", {})
+	var stored: Dictionary = records.get(CHARACTER, {}).get(TOPIC, {})
+	_check(not source.is_empty() and stored.get("branch") == 0 and stored.get("day") == day,
+		"reading the first ending autosaves its exact branch")
+	_check(session.pending_contact_revisits(CHARACTER).is_empty(), "follow-up stays hidden on the first day")
+	if source.is_empty() or stored.is_empty():
+		return
+	session.city_calendar.restore({"day": day + 1, "minute": clock["minute"]})
+	session.contact_revisits = ConversationTopics.sanitize_revisits(records, day + 1)
+	dialogue._set_mode("hub")
+	var revisit_button: Button
+	for button: Button in dialogue.content_box.find_children("*", "Button", false, false):
+		if button.text.begins_with("续谈"):
+			revisit_button = button
+			break
+	_check(is_instance_valid(revisit_button), "next-day revisit appears in the contact quick menu")
+	if is_instance_valid(revisit_button):
+		revisit_button.pressed.emit()
+		_check(dialogue.topic_reply.text == source["revisits"][0]["reply"], "loading the saved A branch selects its matching follow-up")
+		var focus := root.gui_get_focus_owner() as Button
+		focus.pressed.emit()
+		_check(session.pending_contact_revisits(CHARACTER).is_empty(), "finishing the revisit removes it from the menu")
+		var disk: Dictionary = session.save_manager.load_from()
+		var persisted: Dictionary = disk.get("city_life", {}).get("contact_revisits", {})
+		_check(ConversationTopics.sanitize_revisits(persisted, day + 1).get(CHARACTER, {}).get(TOPIC, {}).get("seen") == true,
+			"dismissing a completed follow-up survives the save round-trip")
+	session.contact_revisits.erase(CHARACTER)
+	session.city_calendar.restore(clock)
+	dialogue._open_direct_topic(source)
+	dialogue._follow_topic(source["follows"][1])
+	dialogue._finish_topic()
+	session.city_calendar.restore({"day": day + 2, "minute": clock["minute"]})
+	var other: Array[Dictionary] = session.pending_contact_revisits(CHARACTER)
+	_check(other.size() == 1 and other[0]["reply"] == source["revisits"][1]["reply"],
+		"the other branch gets a different follow-up and remains available beyond the next day")
+	_check(ConversationTopics.sanitize_revisits({CHARACTER: {TOPIC: {"day": day + 4, "branch": 3}}}, day + 2).is_empty(),
+		"invalid or future revisit records are discarded")
+	session.contact_revisits.erase(CHARACTER)
+	session.city_calendar.restore(clock)
 	dialogue._set_mode("hub")
 
 func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:

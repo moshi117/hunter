@@ -14,6 +14,7 @@ const CityJournal := preload("res://world/city_journal.gd")
 const CityLife = preload("res://world/city_life.gd")
 const CityEncounters := preload("res://world/city_encounters.gd")
 const StreetCommissions := preload("res://world/street_commissions.gd")
+const ContactTopics := preload("res://world/conversation_topics.gd")
 const Appointments = preload("res://world/appointments.gd")
 const SampleCase = preload("res://world/sample_case.gd")
 const CityCase = preload("res://world/city_case.gd")
@@ -67,6 +68,7 @@ var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
 var street_records: Dictionary = {}
 var street_commission: Dictionary = {}
+var contact_revisits: Dictionary = {}
 var recent_city_events: Array[String] = []
 var city_receipts: Dictionary = {}
 var journal_archive := -1
@@ -169,6 +171,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_completed.clear()
 	street_records.clear()
 	street_commission.clear()
+	contact_revisits.clear()
 	recent_city_events.clear()
 	city_receipts.clear()
 	journal_archive = -1
@@ -441,6 +444,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	city_completed = life["completed"]
 	street_records = life["street_records"]
 	street_commission = life["street_commission"]
+	contact_revisits = life["contact_revisits"]
 	recent_city_events = life["recent_city_events"]
 	city_receipts = life["receipts"]
 	journal_archive = life["journal_archive"]
@@ -524,7 +528,7 @@ func _city_life_snapshot() -> Dictionary:
 	return {"clock": city_calendar.snapshot(), "completed": city_completed.duplicate(),
 		"cafe_rest_day": cafe_daily_rest_day, "receipts": city_receipts.duplicate(), "journal_archive": journal_archive,
 		"street_records": street_records.duplicate(true), "street_commission": StreetCommissions.sanitize(street_commission, city_calendar.day_offset),
-		"recent_city_events": recent_city_events.duplicate()}
+		"recent_city_events": recent_city_events.duplicate(), "contact_revisits": contact_revisits.duplicate(true)}
 
 func tick_city_clock(delta: float) -> bool:
 	if not city_life_unlocked():
@@ -1076,6 +1080,39 @@ func buy_street_offer(offer: Dictionary) -> Dictionary:
 		_save_exploration()
 		trade_updated.emit()
 	return result
+
+func pending_contact_revisits(character: String) -> Array[Dictionary]:
+	return ContactTopics.pending_revisits(character, contact_revisits.get(character, {}), city_calendar.day_offset)
+
+func queue_contact_revisit(character: String, id: String, branch: int) -> void:
+	if not bonds.contact_available(character, _story_day) or branch not in [0, 1]:
+		return
+	var source := ContactTopics.revisit_source(character, id)
+	if source.is_empty() or city_calendar.day_offset > int(source.get("through_day", city_calendar.day_offset)):
+		return
+	var records: Dictionary = contact_revisits.get(character, {})
+	if not records.has(id):
+		_store_contact_revisit(character, id, {"day": city_calendar.day_offset, "branch": branch, "seen": false})
+
+func finish_contact_revisit(character: String, id: String) -> bool:
+	var records: Dictionary = contact_revisits.get(character, {})
+	var entry: Dictionary = records.get(id, {})
+	if entry.is_empty() or entry["seen"] or city_calendar.day_offset <= int(entry["day"]):
+		return false
+	return _store_contact_revisit(character, id, entry.merged({"seen": true}, true))
+
+func _store_contact_revisit(character: String, id: String, entry: Dictionary) -> bool:
+	var previous: Dictionary = contact_revisits.get(character, {})
+	var updated := previous.duplicate()
+	updated[id] = entry
+	contact_revisits[character] = updated
+	if _save_exploration(true) == OK:
+		return true
+	if previous.is_empty():
+		contact_revisits.erase(character)
+	else:
+		contact_revisits[character] = previous
+	return false
 
 func remember_city_event(title: String) -> void:
 	var clean := CityEncounters.safe_text(title, 22)

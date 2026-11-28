@@ -274,13 +274,23 @@ func _build_hub() -> void:
 		talk_btn.grab_focus()
 
 func _local_topics() -> Array[Dictionary]:
-	return Topics.available(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
+	var choices := Topics.available(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
 		weather_id, GameSession.city_calendar.time_slot())
+	var revisits: Array[Dictionary] = GameSession.pending_contact_revisits(char_id)
+	if not revisits.is_empty():
+		choices.insert(mini(2, choices.size()), revisits[0])
+		choices.resize(mini(choices.size(), Topics.MENU_CHOICES))
+	return choices
 
 func _open_topics() -> void:
 	confirm_break = false
-	topic_choices = Topics.library(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
+	topic_choices = _local_topics()
+	var library := Topics.library(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
 		weather_id, GameSession.city_calendar.time_slot())
+	library.append_array(GameSession.pending_contact_revisits(char_id))
+	for entry in library:
+		if entry not in topic_choices:
+			topic_choices.append(entry)
 	topic_list_page = 0
 	topic = {}
 	topic_follow = {}
@@ -320,8 +330,11 @@ func _draw_topic_turn() -> void:
 		1:
 			topic_card.text = "久世律  ·  " + str(topic["player"])
 			topic_reply.text = topic["reply"]
-			for next: Dictionary in topic["follows"]:
-				options.append({"label": next["player"], "action": _follow_topic.bind(next)})
+			if topic["follows"].is_empty():
+				options.append({"label": "聊完这件事", "action": _finish_revisit})
+			else:
+				for next: Dictionary in topic["follows"]:
+					options.append({"label": next["player"], "action": _follow_topic.bind(next)})
 		2:
 			topic_card.text = "久世律  ·  " + str(topic_follow["player"])
 			topic_reply.text = topic_follow["reply"]
@@ -373,8 +386,17 @@ func _follow_topic(entry: Dictionary) -> void:
 	_draw_topic_turn()
 
 func _finish_topic() -> void:
+	if topic.has("revisit_id"):
+		var follows: Array = topic["follows"]
+		GameSession.queue_contact_revisit(char_id, topic["revisit_id"], follows.find(topic_follow))
 	topic_page = 3
 	_draw_topic_turn()
+
+func _finish_revisit() -> void:
+	if GameSession.finish_contact_revisit(char_id, topic["revisit_id"]):
+		_open_topics()
+	else:
+		topic_suffix.text = "交谈进度暂未保存，可以再试一次。"
 
 func _build_appointment() -> void:
 	var options: Array[Dictionary] = GameSession.appointment_options(char_id)
