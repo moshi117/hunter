@@ -1,0 +1,19 @@
+{
+  "pending": {
+    "title": "补给待签收",
+    "line": "补给架等待交接。签收后的回执会留在这里。",
+    "color": "D3DFE5"
+  },
+  "routes": {
+    "handoff_verify": {
+      "title": "原批货复核回执",
+      "line": "温控原件 LC-26A 随更正单入档。旧尾号 28，核正为 26。",
+      "color": "C9F1F0"
+    },
+    "handoff_replacement": {
+      "title": "备用批到货回执",
+      "line": "备用批已按约到货。第四学区验收场签收原批并留库，签收联 LK-26。",
+      "color": "FFD397"
+    }
+  }
+}

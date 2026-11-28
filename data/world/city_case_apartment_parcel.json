@@ -1,0 +1,102 @@
+{
+  "id": "apartment_parcel",
+  "title": "二日庭公寓·错投包裹",
+  "minimum_story_day": 2,
+  "start_step": "briefing",
+  "steps": {
+    "briefing": {
+      "district": 7,
+      "position": [4.27, 0.04, 0.17],
+      "marker": "concierge",
+      "speaker": "物业 · 岩濑",
+      "portrait_id": "shopkeeper",
+      "objective": "二日庭公寓 · 到大堂问岩濑",
+      "line": "久世先生，二楼 02 格给你发了到件提醒，物业登记却写着隔壁小野的 03 格。劳烦看看配送柜旁的登记夹，对一下格号和外签尾号。包裹先留在柜里。",
+      "choices": [
+        {
+          "label": "去配送柜核对登记",
+          "minutes": 2,
+          "next": "cabinet",
+          "reply": "岩濑在登记夹上标了这笔记录。到柜边就能查，封签保持原样。"
+        }
+      ]
+    },
+    "cabinet": {
+      "district": 7,
+      "position": [-2.04, 0.04, -1.47],
+      "marker": "parcel",
+      "speaker": "物业 · 岩濑",
+      "portrait_id": "shopkeeper",
+      "objective": "二日庭公寓 · 查看配送柜旁的登记夹",
+      "line": "柜旁登记夹上，实扫格号是二楼 02，物业登记是二楼 03，封签尾号 0624。岩濑在旁边留了两个办法。你可以等小野下班，当面核对领取凭据，也可以填一张代交单。",
+      "choices": [
+        {
+          "label": "等小野下班当面核对",
+          "minutes": 1,
+          "next": "handoff_in_person",
+          "reply": "你把尾号留在登记夹上。小野通常 18:00 到 22:00 在二楼东侧走廊。眼下可以先去办别的事，哪天见到小野都能接着核对。"
+        },
+        {
+          "label": "填代交单，托岩濑晚班交付",
+          "minutes": 6,
+          "next": "follow_up_concierge",
+          "next_day": true,
+          "reply": "你在代交栏签了名。岩濑接手保管，晚班见到小野会凭领取单转交。次日起可到大堂查回执。"
+        }
+      ]
+    },
+    "handoff_in_person": {
+      "district": 7,
+      "position": [5.28, 3.24, 0.54],
+      "marker": "neighbor_evening",
+      "speaker": "邻居 · 小野",
+      "portrait_id": "port_engineer",
+      "objective": "18:00–22:00 · 二日庭公寓二楼东侧走廊找小野",
+      "availability": [1080, 1320],
+      "line": "我刚从物流港回来。你说 0624？领取单上也是这个尾号，二楼 03。是我订的保温杯盖。旧盖漏水，我上早班挤车的时候还得一路把杯子竖着抱。",
+      "choices": [
+        {
+          "label": "核对领取凭据并签认",
+          "minutes": 3,
+          "next": "follow_up_in_person",
+          "next_day": true,
+          "reply": "你们签过更正联，小野带着领取单下楼领件，临走还笑说，明早总算能把杯子塞进包里了。次日起可向岩濑确认更正结果。"
+        }
+      ]
+    },
+    "follow_up_in_person": {
+      "district": 7,
+      "position": [4.27, 0.04, 0.17],
+      "marker": "concierge",
+      "speaker": "物业 · 岩濑",
+      "portrait_id": "shopkeeper",
+      "objective": "次日起 · 回二日庭公寓大堂找岩濑",
+      "line": "小野拿你们签过的更正联来领了件。柜机记录已改回二楼 03。新杯盖用上了，小野还托我跟你说声谢谢。",
+      "choices": [
+        {
+          "label": "确认小野已领件",
+          "minutes": 0,
+          "next": "",
+          "reply": "岩濑在登记夹上划掉了待核标记。包裹的事办妥了。"
+        }
+      ]
+    },
+    "follow_up_concierge": {
+      "district": 7,
+      "position": [4.27, 0.04, 0.17],
+      "marker": "concierge",
+      "speaker": "物业 · 岩濑",
+      "portrait_id": "shopkeeper",
+      "objective": "次日起 · 回二日庭公寓大堂查看代交回执",
+      "line": "晚班核过领取单，小野已经签领。代交回执上记着实际领取人和尾号 0624，柜机记录也改回了二楼 03。下次查这笔，按回执尾号找就行。",
+      "choices": [
+        {
+          "label": "确认代交回执并结案",
+          "minutes": 0,
+          "next": "",
+          "reply": "岩濑把代交回执归入柜边登记夹。包裹的事办妥了。"
+        }
+      ]
+    }
+  }
+}
