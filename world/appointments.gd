@@ -56,9 +56,12 @@ static func sanitize(raw: Variant) -> Dictionary:
 static func booking(state: Dictionary, id: String) -> Dictionary:
 	return state.get("bookings", {}).get(id, {})
 
-static func summary(state: Dictionary, id: String) -> String:
+static func meeting_outcome(state: Dictionary, id: String) -> Dictionary:
 	var entry: Dictionary = state.get("memories", {}).get(id, {})
-	return "" if entry.is_empty() else str(contact(id)["options"][entry["option"]]["memory"])
+	return {} if entry.is_empty() else contact(id)["options"][entry["option"]]
+
+static func summary(state: Dictionary, id: String) -> String:
+	return str(meeting_outcome(state, id).get("memory", ""))
 
 static func label(spec: Dictionary, entry: Dictionary) -> String:
 	var minute: int = entry["minute"]

@@ -6,6 +6,8 @@ const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 
 const Residences := preload("res://world/housing_manager.gd")
+const Appointments := preload("res://world/appointments.gd")
+const REST_HOST := "shokuhou_misaki"
 const WORKSHOP_HOME := "d18_workshop_flat"
 const WORKSHOP_DOOR := Vector3(-27, 0, 77)
 
@@ -157,10 +159,63 @@ func _visit_workshop() -> void:
 		return
 	GameSession.visit_home(Residences.property(WORKSHOP_HOME), WORKSHOP_DOOR + Vector3(0, 0.05, 1.45))
 
+func _build_east_rest_corner() -> void:
+	var layout: Dictionary = Appointments.contact(REST_HOST)["public_rest"]
+	var outcome := Appointments.meeting_outcome(GameSession.appointments, REST_HOST)
+	var center := Appointments.position(layout)
+	var title: String = layout["name"]
+	var sign_text: String = outcome.get("rest_notice", layout["notice"])
+	var details: String = outcome.get("rest_details", layout["details"])
+
+	var props := Node3D.new()
+	props.name = "EastRestCorner"
+	art.add_child(props)
+	var solids := Node3D.new()
+	solids.name = "EastRestSolids"
+	colliders.add_child(solids)
+	var wood := Surfaces.pbr("wood", Color("f3dabb"), 0.42)
+	piece(props, center + Vector3(0, 0.014, -0.68), Vector3(8.8, 0.028, 6.35), wood, "box", false)
+
+	# 两把前排长椅靠两侧，留出直行道。转向后的碰撞沿用同一个角度。
+	_rest_bench(props, solids, center + Vector3(-2.42, 0.028, -0.72), 0.0)
+	var east := center + Vector3(2.65, 0.028, -0.72)
+	_rest_bench(props, solids, east, deg_to_rad(float(outcome.get("rest_bench_yaw", 0.0))))
+	City.place(props, "sheltered_bench", center + Vector3(0, 0.028, -2.98))
+	City.collider(solids, center + Vector3(0, 0.34, -2.94), Vector3(2.45, 0.68, 0.70))
+	City.railing(props, solids, center + Vector3(4.05, 0.028, -1.33), 2.7, PI * 0.5)
+	var flowers := center + Vector3(3.05, 0.028, 1.56)
+	City.place(props, "flowerbed", flowers, 0.0, Vector3(0.63, 0.68, 0.73))
+	City.collider(solids, flowers + Vector3.UP * 0.10, Vector3(1.50, 0.20, 0.61))
+
+	var board := center + Vector3(-3.12, 1.32, 1.54)
+	var trim := material("497477", 0.67)
+	piece(props, board - Vector3.UP * 0.61, Vector3(0.09, 1.42, 0.09), trim, "box", false)
+	piece(props, board, Vector3(1.58, 0.83, 0.11), trim, "box", false)
+	piece(props, board + Vector3(0, -0.05, 0.063), Vector3(1.47, 0.61, 0.012), material("f6eee0"), "box", false)
+	City.collider(solids, board - Vector3.UP * 0.61, Vector3(0.10, 1.42, 0.10))
+	City.collider(solids, board, Vector3(1.58, 0.83, 0.12))
+	var heading := add_word(props, title, board + Vector3(0, 0.32, 0.075), 0.096, "f2fffa")
+	heading.outline_size = 0
+	var notice := add_word(props, sign_text, board + Vector3(0, -0.04, 0.073), 0.114, "254448")
+	notice.name = "RestNotice"
+	notice.outline_size = 0
+	City.flush(props)
+
+	var entry := center + Vector3(0, 0, 2.12)
+	# 复用街区交互提示，无须额外布置发光踏板。
+	portals.append({"pos": entry, "label": title, "prompt": "查看休息角告示", "callback": hub.open_notice.bind(title, details, "现场告示")})
+	hub.add_static_poi(entry, "daily", title)
+
+func _rest_bench(props: Node3D, solids: Node3D, at: Vector3, yaw: float) -> void:
+	City.place(props, "bench", at, yaw)
+	var center := at + Vector3(0, 0.36, 0.0)
+	City.collider(solids, center, Vector3(2.35, 0.72, 0.68), yaw)
+
 func _populate_open_world() -> void:
 	var label := "坡道工作间公寓"
 	var prompt := "回家 · " + label if GameSession.housing.owns(WORKSHOP_HOME) else "看房 · " + label
 	add_portal(WORKSHOP_DOOR, label, prompt, _visit_workshop, "d9ad75")
+	_build_east_rest_corner()
 	add_rail_station_kiosk(Vector3(0, 0, 84), "十八区东站")
 	hub.add_anchor("d18_station", "东站前庭", Vector3(-5.0, 0, 73), true)
 	hub.add_anchor("d18_clock", "钟楼中庭", Vector3(0, COURT, -19))

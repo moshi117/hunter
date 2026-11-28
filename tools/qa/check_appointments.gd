@@ -154,6 +154,8 @@ func check_public_seat() -> bool:
 		return false
 	if not await ride(18, true):
 		return false
+	if not await check_rest_corner("座位任选\n通道请留空", 74.0, "靠东一组长椅", "rest-corner-seats"):
+		return false
 	var profile := Bonds.person(SEAT_FOLLOWUP)
 	var raw_position: Array = profile["position"]
 	var target := Vector3(raw_position[0], raw_position[1], raw_position[2])
@@ -178,7 +180,63 @@ func check_public_seat() -> bool:
 	var finished := expect(not quick.any(func(entry: Dictionary) -> bool: return entry["label"] == "换过朝向的第一排座位"),
 		"finishing the outcome frees the shortcut for other topics")
 	contact.close()
-	return finished
+	if not finished:
+		return false
+	return await check_other_rest_layouts()
+
+func check_other_rest_layouts() -> bool:
+	var saved: Dictionary = session.appointments.duplicate(true)
+	session.appointments["memories"].erase(SEAT_HOST)
+	session.open_district(18)
+	await scene_changed
+	await frames(6)
+	if not await check_rest_corner("停留请向值班员说明", 0.0, "长时间停留", "rest-corner-original"):
+		return false
+	session.appointments = saved.duplicate(true)
+	session.appointments["memories"][SEAT_HOST]["option"] = 0
+	session.open_district(18)
+	await scene_changed
+	await frames(6)
+	var ok := await check_rest_corner("可以坐一会儿\n离开不用登记", 0.0, "新告示只留两行", "rest-corner-sign")
+	session.appointments = saved
+	return ok
+
+func check_rest_corner(notice: String, yaw: float, line: String, capture_name: String) -> bool:
+	var district: Node = current_scene
+	var hub: Node = district.hub
+	var props: Node3D = district.art.get_node_or_null("EastRestCorner")
+	var solids: Node3D = district.colliders.get_node_or_null("EastRestSolids")
+	var board := props.get_node_or_null("RestNotice") as Label3D if props != null else null
+	var east_bench: StaticBody3D = solids.get_child(1) if solids != null and solids.get_child_count() > 1 else null
+	if not expect(board != null and board.text == notice and east_bench != null
+			and is_equal_approx(east_bench.rotation_degrees.y, yaw), "the district loads the selected sign and matching collision angle"):
+		return false
+	var center := Visits.position(Visits.contact(SEAT_HOST)["public_rest"])
+	var entry := center + Vector3(0, 0, 2.12)
+	var walk := PhysicsRayQueryParameters3D.create(entry + Vector3.UP * 0.55, center + Vector3(0, 0.55, -1.75), 1)
+	if not expect(district.get_world_3d().direct_space_state.intersect_ray(walk).is_empty()
+			and hub.static_pois.any(func(pin: Dictionary) -> bool: return pin["label"] == "东侧休息角"),
+			"the central aisle is clear and the rest corner has a map marker"):
+		return false
+	if not await place(entry):
+		return false
+	if not shots.is_empty() and DisplayServer.get_name() != "headless":
+		var shot_camera := Camera3D.new()
+		district.add_child(shot_camera)
+		shot_camera.global_position = center + Vector3(-1.6, 2.7, 6.6)
+		shot_camera.look_at(center + Vector3(0, 0.65, -0.9))
+		shot_camera.fov = 54.0
+		shot_camera.make_current()
+		await shot(capture_name)
+		district.camera.make_current()
+		shot_camera.queue_free()
+	press_interact()
+	var seen := expect(await until(func() -> bool: return is_instance_valid(hub.street_dialogue), 40)
+		and hub.street_dialogue.text_label.text.contains(line), "E reads the actual notice with the expected branch description")
+	if seen:
+		hub.street_dialogue.close()
+		await frames(3)
+	return seen
 
 func advance_to(day: int, minute: int) -> void:
 	var delay: int = (day - session.city_calendar.day_offset) * Calendar.MINUTES_PER_DAY + minute - session.city_calendar.minute

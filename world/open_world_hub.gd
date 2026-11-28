@@ -995,8 +995,8 @@ func interact_street(player: CharacterBody3D) -> bool:
 		_refresh_points()
 	return true
 
-func open_notice(title: String, details: String) -> void:
-	_open_street_dialogue({"title": title, "speaker": "休息点登记", "line": details}, null, false)
+func open_notice(title: String, details: String, speaker: String = "休息点登记") -> void:
+	_open_street_dialogue({"title": title, "speaker": speaker, "line": details}, null, false)
 
 func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool = true) -> void:
 	if is_instance_valid(street_dialogue):
