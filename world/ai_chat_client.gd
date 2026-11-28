@@ -71,12 +71,13 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 		secrecy_rule += "保持日常校园与街区交流感。"
 	var social_ctx := str(ctx.get("social_context", "")).strip_edges()
 	var social_block := ("\n" + social_ctx) if not social_ctx.is_empty() else ""
-	return """你正在学园都市题材 RPG《9月中旬大霸星祭前夕》中扮演【%s】（所属：%s）。
+	return """你正在学园都市题材 RPG 中扮演【%s】（所属：%s）。
 人设性格：%s
 说话风格：%s
 偏好事物：%s
 触怒雷区：%s
 当前场景：%s · %s · 天气 %s
+街区公开日程：%s。按当前日期交谈，将此前的安排视为过去的经历。
 当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +100）%s
 战斗倾向：%s。%s
 
@@ -98,6 +99,7 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 		str(ctx.get("district_name", "第七学区")),
 		str(ctx.get("time_label", "正午")),
 		str(ctx.get("weather_label", "晴朗")),
+		str(ctx.get("city_notice", "")) if not str(ctx.get("city_notice", "")).is_empty() else "以现场通知为准",
 		relation,
 		points,
 		social_block,

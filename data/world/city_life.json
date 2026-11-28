@@ -4,13 +4,115 @@
       "from": "09-16",
       "through": "09-18",
       "title": "大霸星祭 · 筹备期",
+      "detail": "外围检定台与公开补货照常。学舍之园仍按原访客边界开放。",
       "lore_event": "evt_0915_0918_daihaseisai_prep"
     },
     {
       "from": "09-19",
       "through": "09-19",
-      "title": "大霸星祭 · 开幕日",
+      "title": "大霸星祭 · 夜游行",
+      "from_minute": 1110,
+      "detail": "夜间活动开始。可按现场引导从公共步道通行。",
       "lore_event": "evt_0919_daihaseisai_day1"
+    },
+    {
+      "from": "09-19",
+      "through": "09-19",
+      "title": "大霸星祭 · 开幕日",
+      "detail": "公共会展区开放。地图「观展」可追踪第七、第三与第十五学区的市民观展路线。",
+      "lore_event": "evt_0919_daihaseisai_day1"
+    },
+    {
+      "from": "09-20",
+      "through": "09-20",
+      "title": "大霸星祭 · 第二赛日",
+      "detail": "外围研究台暂停常规协勤。第十五学区钻石商业环廊暂停试跑，电车与商铺照常。",
+      "lore_event": "evt_0920_daihaseisai_day2"
+    },
+    {
+      "from": "09-25",
+      "through": "09-25",
+      "title": "大霸星祭 · 闭幕日",
+      "detail": "赛事进入最后一天。闭幕活动结束后，请按公共通道指示离场。",
+      "lore_event": "evt_0921_0925_daihaseisai_end"
+    },
+    {
+      "from": "09-21",
+      "through": "09-24",
+      "title": "大霸星祭 · 赛程进行中",
+      "detail": "公共站点按赛期排班，观展凭证仍可在钻石广场连廊补领纪念章。",
+      "lore_event": "evt_0921_0925_daihaseisai_end"
+    },
+    {
+      "from": "09-26",
+      "through": "09-26",
+      "title": "学区公告 · 会场撤场",
+      "detail": "公共摊位陆续撤场。原有学区电车与街区服务继续运行。"
+    }
+  ],
+  "date_holds": [
+    {
+      "days": [
+        3,
+        3
+      ],
+      "contacts": [
+        "misaka_mikoto",
+        "shokuhou_misaki",
+        "sogiita_gunha",
+        "kamijou_touma",
+        "index_librorum",
+        "tsukuyomi_komoe",
+        "fukiyose_seiri"
+      ],
+      "notice": "今日常驻会面暂停"
+    },
+    {
+      "days": [
+        4,
+        4
+      ],
+      "contacts": [
+        "misaka_mikoto",
+        "shokuhou_misaki",
+        "sogiita_gunha",
+        "kamijou_touma",
+        "index_librorum",
+        "shirai_kuroko",
+        "saten_ruiko",
+        "uiharu_kazari",
+        "wannai_kinuho",
+        "awatsuki_maaya",
+        "kihara_gensei",
+        "kouzaku_mitori",
+        "baba_yoshio"
+      ],
+      "trials": [
+        "d15_diamond_run"
+      ],
+      "notice": "第二赛日 · 暂停开放"
+    },
+    {
+      "days": [
+        4,
+        9
+      ],
+      "contacts": [
+        "kongou_mitsuko"
+      ],
+      "notice": "赛期街头会面暂停"
+    },
+    {
+      "days": [
+        5,
+        9
+      ],
+      "contacts": [
+        "misaka_mikoto",
+        "kamijou_touma",
+        "fukiyose_seiri"
+      ],
+      "notice": "赛事期间常驻会面暂停"
     }
   ],
   "prologue": {
@@ -59,6 +161,7 @@
       "speaker": "白峰栞",
       "portrait_id": "shiramine_shiori",
       "contact": "shiramine_shiori",
+      "excluded_days": [4],
       "opens": 510,
       "closes": 1005,
       "line": "白峰栞把复测表放到公开检定台上。杠杆零点和展板的风压读数各有一批，今天可以协助其中一项。",

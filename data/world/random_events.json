@@ -76,10 +76,10 @@
       "lines": {
         "3": [
           "展馆的桥一层通行，二层适合观景。带着展板的人请走一层斜坡。",
-          "大霸星祭的筹备摊位还在排线。有编号的架子要先留给负责布展的人。"
+          "有编号的架子留给负责布展的人。来参观的话，主通道在正门右手边。"
         ],
         "15": [
-          "彩旗挂好之后会再测一遍过街净高。需要找站口，可以看广场的薄荷色导览柱。"
+          "需要找站口，可以看广场的薄荷色导览柱。走连廊也能过去。"
         ],
         "18": [
           "钟楼前的展板刚布置好，取材桌在东站旁。廊桥巡回路线从西坡起跑。"
@@ -161,6 +161,7 @@
     },
     {
       "id": "exhibit_board",
+      "calendar_days": [0, 2],
       "kind": "aid",
       "actor": "volunteer",
       "districts": [
@@ -288,6 +289,7 @@
     },
     {
       "id": "route_poster",
+      "calendar_days": [0, 2],
       "kind": "choice",
       "actor": "volunteer",
       "districts": [
@@ -800,6 +802,88 @@
       "reward": {
         "points": 2,
         "item": "clock_bookmark"
+      }
+    },
+    {
+      "id": "festival_public_map",
+      "kind": "choice",
+      "actor": "volunteer",
+      "districts": [
+        3,
+        7,
+        15
+      ],
+      "calendar_days": [
+        3,
+        8
+      ],
+      "title": "折角的会场地图",
+      "prompt": "帮观众确认出口",
+      "line": "有人拿到的导览页少印了出口图例。您觉得该指去哪里？",
+      "done": "已更新导览指示",
+      "options": [
+        {
+          "label": "指向最近的公共出口",
+          "reply": "我在这一角补个大箭头，去广场的人一眼就能看到。",
+          "reward": {
+            "points": 2
+          }
+        },
+        {
+          "label": "补画通往车站的路线",
+          "reply": "有赶车的人正需要这条线。我在旁边补一条不会和排队人流撞上的路线。",
+          "reward": {
+            "points": 1,
+            "credits": 40
+          }
+        }
+      ]
+    },
+    {
+      "id": "festival_closing_program",
+      "kind": "encounter",
+      "actor": "volunteer",
+      "districts": [
+        7,
+        15
+      ],
+      "calendar_days": [
+        9,
+        9
+      ],
+      "time": [
+        "evening",
+        "night"
+      ],
+      "title": "闭幕节目单",
+      "prompt": "看看最后一班节目单",
+      "line": "这是最后一批节目单。闭幕演出后车站还有接驳车，想多留一会儿也来得及。",
+      "done": "记下了闭幕安排",
+      "reply": "我帮你折个角。节目时间在里面，回程车的时刻写在背面。",
+      "reward": {
+        "points": 2
+      }
+    },
+    {
+      "id": "festival_sign_return",
+      "kind": "aid",
+      "actor": "volunteer",
+      "districts": [
+        3,
+        15
+      ],
+      "calendar_days": [
+        10,
+        10
+      ],
+      "title": "撤下来的指路牌",
+      "prompt": "帮忙分开放置撤场标牌",
+      "line": "有两块牌子背面写着不同的还箱号。能帮我把它们先分开吗？一会儿回收车从同一条路过来。",
+      "done": "标牌已按归还箱号整理",
+      "reply": "多亏你眼快。混进一辆车的话，明早会展的人又得来回找牌子了。",
+      "reward": {
+        "points": 2,
+        "credits": 45
       }
     }
   ]

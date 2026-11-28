@@ -177,6 +177,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 	if data_root == "res://data/story":
 		_lint_rpg(bundle, errors)
 		_lint_street_catalog(errors)
+		_lint_city_schedule(errors)
 		var sample_case_path := "res://data/world/sample_case.json"
 		_scan_rpg_text(JSON.parse_string(FileAccess.get_file_as_string(sample_case_path)), sample_case_path, errors)
 		_scan_rpg_text(preload("res://world/city_life.gd").catalog(), "city_life.json", errors)
@@ -191,6 +192,30 @@ static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) 
 	elif value is Array:
 		for entry in value:
 			_scan_rpg_text(entry, path, errors)
+
+static func _lint_city_schedule(errors: Array[String]) -> void:
+	var city: Dictionary = preload("res://world/city_life.gd").catalog()
+	var timeline := parse_lore_yaml("res://docs/lore/timeline.yaml", "events")
+	for item: Dictionary in city.get("bulletins", []):
+		var lore_id := str(item.get("lore_event", ""))
+		var start_minute := int(item.get("from_minute", 0))
+		if str(item.get("from", "")) > str(item.get("through", "")) or start_minute < 0 or start_minute >= 1440:
+			errors.append("city_life.json: invalid bulletin schedule")
+		if not lore_id.is_empty() and not timeline.has(lore_id):
+			errors.append("city_life.json: unknown lore entry " + lore_id)
+		if str(item.get("detail", "")).is_empty():
+			errors.append("city_life.json: bulletin missing public detail")
+	for rule: Dictionary in city.get("date_holds", []):
+		if not _valid_city_dates(rule.get("days")) or str(rule.get("notice", "")).is_empty():
+			errors.append("city_life.json: invalid date hold")
+		for contact: String in rule.get("contacts", []):
+			if Bonds.person(contact).is_empty():
+				errors.append("city_life.json: unknown date hold contact " + contact)
+
+static func _valid_city_dates(value: Variant) -> bool:
+	return value is Array and value.size() == 2 and (value[0] is float or value[0] is int) \
+		and (value[1] is float or value[1] is int) and float(value[0]) == int(value[0]) \
+		and float(value[1]) == int(value[1]) and int(value[0]) >= 0 and int(value[0]) <= int(value[1])
 
 static func _lint_street_catalog(errors: Array[String]) -> void:
 	var catalog := StreetCatalog.data()
@@ -231,7 +256,9 @@ static func _lint_street_catalog(errors: Array[String]) -> void:
 			if str(event.get(field, "")).strip_edges().is_empty():
 				errors.append(label + ": missing " + field)
 		if not StreetCatalog.PREPARATION_DAYS.has(str(int(event.get("min_day", 1)))) or event["districts"].is_empty() or event["districts"].any(func(code: Variant) -> bool: return code not in district_ids):
-			errors.append(label + ": invalid preparation date or district")
+			errors.append(label + ": invalid story gate or district")
+		if event.has("calendar_days") and not _valid_city_dates(event["calendar_days"]):
+			errors.append(label + ": invalid city calendar range")
 		if event.get("time", []).any(func(slot: Variant) -> bool: return slot not in time_ids) or event.get("weather", []).any(func(state: Variant) -> bool: return state not in Registry.WEATHER_IDS):
 			errors.append(label + ": invalid time or weather")
 		match kind:

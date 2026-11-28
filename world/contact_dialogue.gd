@@ -4,6 +4,7 @@ const UI := preload("res://interface.gd")
 const Stage := preload("res://dialogue_stage.gd")
 const Art := preload("res://art_library.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const CityLife := preload("res://world/city_life.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
 const AiConfig := preload("res://world/ai_config.gd")
@@ -468,6 +469,7 @@ func _send_ai_chat() -> void:
 	var ctx := {
 		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
 		"time_label": GameSession.city_calendar.label(),
+		"city_notice": CityLife.bulletin(GameSession.city_calendar),
 		"weather_label": Registry.weather_name(weather_id),
 		"relation": GameSession.bonds.relation_label(char_id),
 		"points": GameSession.bonds.points.get(char_id, 0),

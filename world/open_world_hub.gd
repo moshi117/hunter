@@ -407,12 +407,10 @@ func _map_city_itinerary(card: Control, player: CharacterBody3D, id: String) -> 
 	)
 
 func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
-	var bulletin: String = CityLife.bulletin(GameSession.city_calendar)
 	if not GameSession.city_life_unlocked():
 		var next: String = "乘电车去第十一学区物流港交接" if GameSession.prologue_lesson_done() \
 			else "第七学区外围实验栋 · 完成首日外聘课"
 		UI.porcelain_label(card, next, Rect2(540, 518, 535, 24), 14, UI.INK)
-		UI.porcelain_label(card, bulletin, Rect2(540, 546, 535, 20), 13, UI.SOFT_INK)
 		var pin: Dictionary = _city_point_pin()
 		if not pin.is_empty():
 			UI.glass_button(card, "追踪外聘课", Rect2(953, 510, 130, 33), func() -> void:
@@ -422,14 +420,12 @@ func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 		return
 	if _city_point_title().is_empty():
 		UI.porcelain_label(card, "生活日程 · 07 研究　15 补货　11 港口", Rect2(540, 518, 535, 24), 14, UI.INK)
-		UI.porcelain_label(card, bulletin, Rect2(540, 546, 535, 20), 13, UI.SOFT_INK)
 		return
 	var activity: Dictionary = CityLife.activity(_city_activity_id)
 	var status: Dictionary = GameSession.city_activity_status(_city_activity_id)
 	UI.porcelain_label(card, "%s · %s" % [activity["title"], CityLife.window_label(activity)],
 		Rect2(540, 508, 392, 25), 15, UI.INK)
-	var extra: String = (" · " + bulletin) if not bulletin.is_empty() else ""
-	UI.porcelain_label(card, str(status["label"]) + extra, Rect2(540, 538, 415, 25), 13, UI.SOFT_INK)
+	UI.porcelain_label(card, str(status["label"]), Rect2(540, 538, 415, 25), 13, UI.SOFT_INK)
 	if _city_activity_id == "research":
 		var teaching: Dictionary = CityLife.activity("teaching")
 		var lesson_status: Dictionary = GameSession.city_activity_status("teaching")
@@ -451,7 +447,11 @@ func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 
 func _refresh_city_case() -> void:
 	_refresh_sample_case()
-	_case_calendar_day = GameSession.city_calendar.day_offset
+	var actual_day: int = GameSession.city_calendar.day_offset
+	if _case_calendar_day != actual_day:
+		_case_calendar_day = actual_day
+		_refresh_contact_roster(current_time_slot)
+		_refresh_trial_schedules()
 	var status: Dictionary = GameSession.city_case_status()
 	var local_target: bool = not status.is_empty() and status["ready"] and status["district"] == district_id
 	if not local_target:
@@ -808,6 +808,21 @@ func _refresh_quality() -> void:
 	WorldRegistry.apply_sun_quality(sun_ref)
 	_rebase_weather()
 
+func _refresh_contact_roster(time_id: String) -> void:
+	if not is_instance_valid(rpg):
+		return
+	rpg.apply_time_slot(time_id)
+	if tracked_pin_id.begins_with("bond_") and not rpg.active_pins().any(func(pin: Dictionary) -> bool: return pin.get("id") == tracked_pin_id):
+		clear_waypoint()
+
+func _refresh_trial_schedules() -> void:
+	for trial: Node3D in trials:
+		if not is_instance_valid(trial):
+			continue
+		trial.apply_suspension(CityLife.date_hold("trials", trial.trial_id, GameSession.city_calendar.day_offset))
+		if not trial.suspension.is_empty() and tracked_pin_id == "trial_" + trial.trial_id:
+			clear_waypoint()
+
 func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):
 		return
@@ -819,8 +834,10 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
 	_rebase_weather()
 	_refresh_atmosphere_label()
-	if is_instance_valid(rpg):
-		rpg.apply_time_slot(time_id)
+	if _case_calendar_day != GameSession.city_calendar.day_offset:
+		_refresh_city_case()
+	else:
+		_refresh_contact_roster(time_id)
 	GameSession.audio.set_open_world_time(world_root, time_id)
 	time_of_day_changed.emit(time_id)
 	if show_notice:
@@ -944,10 +961,12 @@ func add_time_trial(trial_id: String, title: String, origin: Vector3, rings: Arr
 			show_toast("试跑达成 · %s（%.1fs）" % [t, sec], 3.4)
 			_refresh_explore_counter()
 		else:
-			show_toast("试跑超时 · 返回起点可再次挑战")
+			var reason := CityLife.date_hold("trials", trial_id, GameSession.city_calendar.day_offset)
+			show_toast("试跑超时 · 返回起点可再次挑战" if reason.is_empty() else reason)
 	)
 	world_root.add_child(trial)
 	trials.append(trial)
+	trial.apply_suspension(CityLife.date_hold("trials", trial_id, GameSession.city_calendar.day_offset))
 	_refresh_explore_counter()
 	return trial
 
@@ -1185,7 +1204,9 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 
 func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null, roaming: bool = true) -> void:
 	_beacon_clock += delta
-	if roaming and not is_modal_open() and not transit_in_progress and GameSession.tick_city_clock(delta):
+	var clock_ticked: bool = roaming and not is_modal_open() and not transit_in_progress and GameSession.tick_city_clock(delta)
+	var slot: String = GameSession.open_world_time_slot
+	if clock_ticked or _case_calendar_day != GameSession.city_calendar.day_offset or (not slot.is_empty() and slot != current_time_slot):
 		_sync_city_clock()
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
@@ -1204,8 +1225,6 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			toast_panel.hide()
 
 	var pois: Array[Dictionary] = []
-	if _case_calendar_day != GameSession.city_calendar.day_offset:
-		_refresh_city_case()
 	if not _case_pin.is_empty():
 		pois.append(_case_pin)
 	pois.append_array(_sample_pins)
@@ -1269,7 +1288,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			pois.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": str(c["title"])})
 
 	for t in trials:
-		if not is_instance_valid(t):
+		if not is_instance_valid(t) or not t.suspension.is_empty():
 			continue
 		t.tick_trial(delta, player_pos)
 		pois.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "试跑 · " + str(t.trial_title)})
@@ -1392,7 +1411,7 @@ func _build_map_pins() -> Array[Dictionary]:
 		if not GameSession.is_world_node_collected(cid):
 			pins.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": "情报 · " + str(c["title"])})
 	for t in trials:
-		if is_instance_valid(t):
+		if is_instance_valid(t) and t.suspension.is_empty():
 			pins.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "限时试跑 · " + str(t.trial_title)})
 	return pins
 
@@ -1468,7 +1487,13 @@ func open_map(player: CharacterBody3D) -> void:
 		)
 		btn.add_theme_font_size_override("font_size", 12)
 
-	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 440, 23), 16)
+	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 245, 23), 16)
+	var bulletin := CityLife.bulletin_entry(GameSession.city_calendar)
+	if not bulletin.is_empty():
+		UI.glass_button(card, bulletin["title"], Rect2(798, 85, 282, 29), func() -> void:
+			close_map()
+			_open_street_dialogue({"speaker": "学区公告", "title": bulletin["title"], "line": bulletin["detail"]}, null, false)
+		)
 	var slots := WorldRegistry.get_time_slots()
 	for i in range(slots.size()):
 		var slot: Dictionary = slots[i]

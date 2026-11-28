@@ -11,6 +11,8 @@ var ring_points: Array[Vector3] = []
 var time_limit := 36.0
 
 var active := false
+var suspension := ""
+var start_label: Label3D
 var current_ring := 0
 var time_left := 0.0
 var elapsed := 0.0
@@ -74,6 +76,7 @@ func _build_visuals() -> void:
 	lbl.position = Vector3(0.0, 2.55, 0.0)
 	lbl.visibility_range_end = 95.0
 	start_beacon.add_child(lbl)
+	start_label = lbl
 
 	var ring_mesh := TorusMesh.new()
 	ring_mesh.inner_radius = 1.45
@@ -99,11 +102,20 @@ func _build_visuals() -> void:
 		rnode.add_child(mi)
 		ring_nodes.append(rnode)
 
+func apply_suspension(reason: String) -> void:
+	if suspension == reason:
+		return
+	suspension = reason
+	if not suspension.is_empty() and active:
+		cancel_trial()
+	start_label.text = ("限时试跑 · " + trial_title) if suspension.is_empty() else suspension
+	start_label.modulate = Color("ffe699") if suspension.is_empty() else Color("c7d2d9")
+
 func is_player_near_start(player_pos: Vector3) -> bool:
-	return (not active) and player_pos.distance_to(start_pos) < 3.4
+	return suspension.is_empty() and not active and player_pos.distance_to(start_pos) < 3.4
 
 func start_trial() -> void:
-	if active or ring_points.is_empty():
+	if not suspension.is_empty() or active or ring_points.is_empty():
 		return
 	active = true
 	current_ring = 0

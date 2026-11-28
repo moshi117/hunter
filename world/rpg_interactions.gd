@@ -1,6 +1,7 @@
 extends Node3D
 
 const UI := preload("res://interface.gd")
+const CityLife := preload("res://world/city_life.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const TradePanel := preload("res://world/trade_panel.gd")
@@ -73,7 +74,7 @@ func _spawn_catalog(district: int, people: Dictionary, default_schedule: String,
 			figure.rotation.y = -0.45
 			add_child(figure)
 		var marker := _marker(caption, at + Vector3.UP * 1.97, tint)
-		var pin := {"pos": at, "kind": "bond", "label": caption}
+		var pin := {"id": "bond_" + id, "pos": at, "kind": "bond", "label": caption}
 		contacts.append({
 			"id": id,
 			"pos": at,
@@ -94,6 +95,8 @@ func apply_time_slot(time_id: String) -> void:
 			is_active = active_time_slot in ["day", "evening"]
 		elif schedule == "night":
 			is_active = active_time_slot == "night"
+		var date_hold := CityLife.date_hold("contacts", entry["id"], GameSession.city_calendar.day_offset)
+		is_active = is_active and date_hold.is_empty()
 		entry["active"] = is_active
 		var figure: Node3D = entry.get("figure")
 		if is_instance_valid(figure):
@@ -198,7 +201,7 @@ func contact_figure(id: String) -> Node3D:
 	return null
 
 func open_contact_dialogue(player: CharacterBody3D, id: String, weather_id: String = "clear") -> void:
-	if is_open():
+	if is_open() or not CityLife.date_hold("contacts", id, GameSession.city_calendar.day_offset).is_empty():
 		return
 	var fig := contact_figure(id)
 	if is_instance_valid(fig):

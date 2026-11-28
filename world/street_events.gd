@@ -121,7 +121,7 @@ func tick_roam(delta: float, player_pos: Vector3) -> void:
 		_move_challenge_target()
 
 func eligible(definition: Dictionary) -> bool:
-	return Catalog.available(definition, district, market_time, weather, GameSession.public_story_day())
+	return Catalog.available(definition, district, market_time, weather, GameSession.public_story_day(), GameSession.city_calendar.day_offset)
 
 func spawn_near(player_pos: Vector3, requested_id: String = "") -> bool:
 	if not current.is_empty() or sites.is_empty():
@@ -251,6 +251,9 @@ func select(index: int, player: CharacterBody3D, pin: String) -> Dictionary:
 	if current.get("id", "") != pin:
 		return {"ok": false, "message": "现场活动已结束"}
 	var data: Dictionary = current["definition"]
+	if not eligible(data):
+		retire("现场活动已结束")
+		return {"ok": false, "message": "现场活动已结束"}
 	var kind: String = data["kind"]
 	if kind != "choice" and index > 0:
 		return {}

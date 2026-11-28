@@ -106,12 +106,24 @@ static func _runs_on(weekdays: Array, day: int) -> bool:
 	var weekday := (day + START_WEEKDAY) % DAYS_PER_WEEK
 	return weekdays.is_empty() or weekdays.any(func(value: Variant) -> bool: return int(value) == weekday)
 
-static func bulletin(clock: RefCounted) -> String:
-	# 一次性的筹备和开幕公告只匹配故事开头这一年。
-	if clock.day_offset >= 365:
-		return ""
-	var today: String = Calendar.date_label(clock.day_offset)
-	for item: Dictionary in catalog().get("bulletins", []):
-		if today >= str(item["from"]) and today <= str(item["through"]):
-			return str(item["title"])
+static func date_hold(group: String, id: String, day: int) -> String:
+	for rule: Dictionary in catalog().get("date_holds", []):
+		if runs_between(day, rule["days"]) and id in rule.get(group, []):
+			return rule["notice"]
 	return ""
+
+static func runs_between(day: int, bounds: Array) -> bool:
+	return day >= int(bounds[0]) and day <= int(bounds[1])
+
+static func bulletin_entry(clock: RefCounted) -> Dictionary:
+	# 这些公告只属于当前剧情年份。
+	if clock.day_offset >= 365:
+		return {}
+	var today := Calendar.date_label(clock.day_offset)
+	for item: Dictionary in catalog().get("bulletins", []):
+		if today >= str(item["from"]) and today <= str(item["through"]) and clock.minute >= int(item.get("from_minute", 0)):
+			return item
+	return {}
+
+static func bulletin(clock: RefCounted) -> String:
+	return str(bulletin_entry(clock).get("title", ""))
