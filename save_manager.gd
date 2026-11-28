@@ -282,7 +282,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		saved_at = Time.get_datetime_string_from_system(false, true)
 
 	var ow_district := int(raw.get("open_world_district", 7))
-	if not (ow_district in [3, 7, 11, 15, 18]):
+	if not bool(WEATHER_REGISTRY.get_district(ow_district).get("playable", false)):
 		ow_district = 7
 
 	return {
@@ -351,7 +351,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 	if not (ow_time in ["", "day", "evening", "night"]):
 		ow_time = ""
 	var ow_district := int(params.get("open_world_district", 7))
-	if not (ow_district in [3, 7, 11, 15, 18]):
+	if not bool(WEATHER_REGISTRY.get_district(ow_district).get("playable", false)):
 		ow_district = 7
 	var saved_at := str(params.get("saved_at", ""))
 	if saved_at.is_empty():

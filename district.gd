@@ -941,6 +941,15 @@ func build_open_world_expansion() -> void:
 		hub.register_atmosphere(world_env_node, sun_light)
 		hub.add_static_poi(STATION_PORTAL, "station", "二日站")
 		hub.add_static_poi(CAFE_PORTAL, "portal", "家庭餐厅")
+		hub.add_static_poi(GameSession.HOME_ENTRANCE, "portal", "二日庭公寓")
+		var home_sign := Label3D.new()
+		home_sign.text = "二日庭公寓"
+		home_sign.pixel_size = 0.0055
+		home_sign.modulate = Color("f2f8eb")
+		home_sign.outline_modulate = Color("324b51")
+		home_sign.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		home_sign.position = GameSession.HOME_ENTRANCE + Vector3.UP * 1.72
+		art.add_child(home_sign)
 
 		hub.add_anchor("d7_futsuka", "二日站前广场", Vector3(4.6, 0.0, -15.5), true)
 		hub.add_anchor("d7_skybridge", "南大道高架连廊", Vector3(0.0, 4.22, 24.5), false)
@@ -1335,6 +1344,9 @@ func interact() -> void:
 	var at_notice := near_notice()
 	var at_assistant := near_assistant()
 	if not at_notice and not at_assistant:
+		if near_residence_portal():
+			GameSession.enter_station_residence()
+			return
 		if is_instance_valid(hub):
 			var trial_node: Node3D = hub.nearby_trial_start(puppet.global_position)
 			if is_instance_valid(trial_node):
@@ -1501,6 +1513,9 @@ func near_notice() -> bool:
 
 func near_assistant() -> bool:
 	return puppet.position.distance_squared_to(ASSISTANT_POINT) < 4.4
+
+func near_residence_portal() -> bool:
+	return puppet.position.distance_squared_to(GameSession.HOME_ENTRANCE) < 2.1
 
 func near_cafe_portal() -> bool:
 	return puppet.position.distance_squared_to(CAFE_PORTAL) < 4.4
@@ -1935,6 +1950,8 @@ func _process(delta: float) -> void:
 			prompt_label = "查看大霸星祭通告"
 		elif near_assistant():
 			prompt_label = "和相原聊聊"
+		elif near_residence_portal():
+			prompt_label = "进入二日庭公寓"
 		elif not hub.rpg.nearby_contact(puppet.global_position).is_empty():
 			prompt_label = hub.street_prompt(puppet.global_position)
 		elif near_cafe_portal():

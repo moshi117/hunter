@@ -12,6 +12,9 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityLife = preload("res://world/city_life.gd")
 const DISTRICT := "res://district.tscn"
+const STATION_RESIDENCE := "res://world/housing/station_residence.tscn"
+const STATION_HOME := "d07_station_residence"
+const HOME_ENTRANCE := Vector3(8.7, 0.0, -23.4)
 const CAFE_INTERIOR := "res://world/cafe_interior.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
@@ -773,6 +776,14 @@ func open_district(district_id: int) -> void:
 	else:
 		current_open_district = 7
 		change(DISTRICT)
+
+func enter_station_residence() -> void:
+	if current_open_district == 7 and housing.owns(STATION_HOME):
+		change(STATION_RESIDENCE)
+
+func exit_station_residence() -> void:
+	pending_open_world_pos = HOME_ENTRANCE + Vector3(0.0, 0.05, 0.65)
+	open_district(7)
 
 func enter_cafe_interior(return_pos: Vector3 = Vector3(-9.1, 0.04, -2.85)) -> void:
 	cafe_return_pos = return_pos

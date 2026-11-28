@@ -82,6 +82,23 @@
 			}
 		},
 		{
+			"id": 8,
+			"code": "08",
+			"name": "第八学区 · 老街与教职员住宅",
+			"short": "第八学区",
+			"station": "第八学区站",
+			"scene": "res://world/district_08.tscn",
+			"default_time": "day",
+			"half_extent": 72.0,
+			"playable": true,
+			"desc": "128m × 144m 的站前生活圈，连接鲷鱼烧老街与教职员住宅。",
+			"street": {
+				"event_sites": [[5.8, 0, -34], [-5.8, 0, 31], [11, 0, 45]],
+				"walker_cast": ["researcher", "shopkeeper", "student_male"],
+				"walkers": [[[5.1, 0, -8], [5.1, 0, 29]], [[-5.6, 0, 16], [-5.6, 0, 32]], [[5.9, 0, -31], [5.9, 0, -17]]]
+			}
+		},
+		{
 			"id": 18,
 			"code": "18",
 			"name": "第十八学区 · 综合实验校舍群",

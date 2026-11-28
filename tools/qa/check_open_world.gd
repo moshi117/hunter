@@ -215,7 +215,7 @@ func _run_all() -> void:
 	gs.district_weather.clear()
 	var prev_points: int = gs.exploration_points
 
-	if not expect(WorldRegistry.get_playable_districts().size() == 5 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads five playable districts and three time slots"):
+	if not expect(WorldRegistry.get_playable_districts().size() == 6 and WorldRegistry.get_time_slots().size() == 3, "WorldRegistry loads six playable districts and three time slots"):
 		return
 	for id: String in City.RANGES:
 		var prop: Mesh = City.mesh_for(id)

@@ -8,6 +8,7 @@
   },
   "items": {
     "scale_notebook": {"name":"白栞方格笔记本","price":120,"tags":["stationery"],"description":"活页网格方便改写测量记录，封底附带单位换算表。"},
+    "taiyaki": {"name":"老街红豆鲷鱼烧","price":95,"tags":["sweet"],"description":"酥软外皮裹着热红豆馅，放凉之前最好吃。"},
     "milk_roll": {"name":"二日站牛奶面包","price":95,"tags":["sweet"],"description":"手作摊的软面包，奶香清淡，适合留到课间。"},
     "metric_kit": {"name":"便携标尺与夹具","price":210,"tags":["tool","research"],"description":"可更换刻度尺和一对轻型夹具，够做几次课堂复测。"},
     "citrus_tart": {"name":"季节限定柚子挞","price":175,"tags":["sweet","souvenir"],"description":"薄薄的柚子糖片下面是轻酸的果馅。"},
@@ -27,6 +28,7 @@
     "caramel_latte": {"name":"外带焦糖拿铁","price":110,"tags":["tea","hot_drink"],"description":"绵密奶泡表面淋了微苦焦糖，装在隔热杯套里方便边走边喝。"}
   },
   "shops": {
+    "8": {"name":"老街鲷鱼烧店","area":"第八学区 · 老街","position":[-5.1,0.08,10.0],"fixture":[-6.3,1.38,10.0],"stock":["taiyaki","ginger_tea"],"demand":{"tea":1.15}},
     "7": {"name":"二日站街角取货站","area":"南大道 · 站前联营档口","position":[17.25,0,18.05],"fixture":[16.68,1.74,17.6],"stock":["scale_notebook","milk_roll","metric_kit"],"demand":{"rain_gear":1.22,"hot_drink":1.18}},
     "15": {"name":"钻石广场季节商铺","area":"商业广场 · 东侧连廊","position":[12.22,0,31.87],"fixture":[13.5,1.74,31.68],"stock":["citrus_tart","relay_badge","folding_umbrella","woven_clip"],"demand":{"bulk":1.62,"hot_drink":1.25}},
     "11": {"name":"夜港集采售货站","area":"物流港 · 电车站前","position":[13.78,0,35.55],"fixture":[13.68,1.74,34.0],"stock":["precision_parts","ginger_tea","salvage_roll"],"demand":{"rain_gear":1.10}},
