@@ -1165,26 +1165,6 @@ func open_map(player: CharacterBody3D) -> void:
 	_refresh_forecast()
 
 	var train_title: String = "环线电车 · 单程 %d 分钟" % CityLife.RAIL_MINUTES if GameSession.city_life_unlocked() else "环线电车"
-	UI.porcelain_label(card, train_title, Rect2(540, 266, 450, 24), 16)
-	var first_btn: Button = null
-	var all_districts := WorldRegistry.get_all_districts()
-	var row_y := 294.0
-	for d in all_districts:
-		if row_y > 469.0:
-			break
-		var did := int(d["id"])
-		var playable := bool(d.get("playable", false))
-		var is_here := did == district_id
-		var suffix := "（当前）" if is_here else ("" if playable else "（后续开放）")
-		var btn := UI.glass_button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(540, row_y, 534, 30), func() -> void:
-			travel_to_district(did)
-		, playable and not is_here and first_btn == null)
-		btn.disabled = is_here or not playable
-		btn.add_theme_font_size_override("font_size", 14)
-		if playable and not is_here and first_btn == null:
-			first_btn = btn
-		row_y += 34.0
-
 	_map_city_schedule(card, player)
 	UI.glass_button(card, "重载歌单", Rect2(540, 576, 134, 38), func() -> void:
 		var count: int = GameSession.audio.reload_custom_bgm()
@@ -1198,11 +1178,95 @@ func open_map(player: CharacterBody3D) -> void:
 	)
 	clear_pin_btn.disabled = tracked_pin_id.is_empty()
 	var close_btn := UI.glass_button(card, "关闭导航   M / Esc", Rect2(878, 576, 206, 38), close_map)
+	var first_btn := _build_station_list(card, WorldRegistry.get_all_districts(), close_btn, travel_to_district, train_title, Rect2(540, 294, 534, 174), 30.0)
 	if is_instance_valid(first_btn):
 		first_btn.grab_focus()
 	else:
 		close_btn.grab_focus()
 	UI.pop_in(card)
+
+func _build_station_list(card: Control, districts: Array[Dictionary], close_btn: Button, on_destination: Callable,
+		heading: String = "环线电车", window: Rect2 = Rect2(540, 306, 534, 256), row_height: float = 36.0) -> Button:
+	var header_y := window.position.y - 28.0
+	UI.porcelain_label(card, heading, Rect2(window.position.x, header_y, 268, 24), 16)
+	var scroll := ScrollContainer.new()
+	scroll.name = "RailStations"
+	scroll.position = window.position
+	scroll.size = window.size
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	card.add_child(scroll)
+
+	var list := VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var row_spacing := 8 if row_height >= 36.0 else 4
+	list.add_theme_constant_override("separation", row_spacing)
+	scroll.add_child(list)
+
+	var buttons: Array[Button] = []
+	var first: Button
+	for district in districts:
+		var destination := int(district["id"])
+		var playable := bool(district.get("playable", false))
+		var at_station := destination == district_id
+		var enabled := playable and not at_station
+		var suffix := "（当前）" if at_station else ("" if playable else "（后续开放）")
+		var caption := "%s区 · %s%s" % [str(district["code"]), str(district["name"]), suffix]
+		var row := UI.glass_button(list, caption, Rect2(0, 0, 0, row_height), on_destination.bind(destination), enabled and first == null)
+		row.name = "District%d" % destination
+		row.custom_minimum_size.y = row_height
+		row.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		row.tooltip_text = str(district.get("station", ""))
+		row.disabled = not enabled
+		buttons.append(row)
+		if enabled and first == null:
+			first = row
+
+	var search: LineEdit
+	var list_height := (row_height + row_spacing) * districts.size() - row_spacing
+	if list_height > window.size.y:
+		search = LineEdit.new()
+		search.name = "RailStationSearch"
+		search.position = Vector2(window.end.x - 264.0, window.position.y - 35.0)
+		search.size = Vector2(264, 31)
+		search.placeholder_text = "输入学区编号或站名"
+		search.clear_button_enabled = true
+		search.add_theme_font_size_override("font_size", 14)
+		var field := UI.style(UI.PORCELAIN, UI.GLASS_EDGE, 12, 1, 0.0)
+		field.content_margin_left = 11
+		field.content_margin_right = 7
+		search.add_theme_stylebox_override("normal", field)
+		search.add_theme_stylebox_override("focus", UI.style(Color.TRANSPARENT, Color("4b9a87"), 12, 2, 0.0))
+		search.add_theme_color_override("font_color", UI.INK)
+		search.add_theme_color_override("font_placeholder_color", UI.SOFT_INK)
+		search.add_theme_color_override("caret_color", UI.INK)
+		card.add_child(search)
+		var empty := UI.porcelain_label(card, "没有符合条件的站点", Rect2(window.position + Vector2(8, 11), Vector2(window.size.x - 16.0, 30)), 14, UI.SOFT_INK)
+		empty.hide()
+		search.text_changed.connect(func(query: String) -> void:
+			var key := query.strip_edges().to_lower()
+			for row in buttons:
+				row.visible = key.is_empty() or key in (row.text + " " + row.tooltip_text).to_lower()
+			empty.visible = not buttons.any(func(row: Button) -> bool: return row.visible)
+			scroll.set_deferred("scroll_vertical", 0)
+			_set_station_focus(buttons, search, close_btn)
+		)
+	_set_station_focus(buttons, search, close_btn)
+	return first
+
+func _set_station_focus(buttons: Array[Button], search: LineEdit, close_btn: Button) -> void:
+	# 方向键与手柄共用纵向焦点链，跳过当前站和关闭的站点。
+	var controls: Array[Control] = []
+	if is_instance_valid(search):
+		controls.append(search)
+	for row in buttons:
+		if row.visible and not row.disabled:
+			controls.append(row)
+	controls.append(close_btn)
+	for index in controls.size():
+		var item := controls[index]
+		item.focus_neighbor_top = item.get_path_to(controls[posmod(index - 1, controls.size())])
+		item.focus_neighbor_bottom = item.get_path_to(controls[(index + 1) % controls.size()])
 
 func _refresh_forecast() -> void:
 	if not is_instance_valid(forecast_label):
