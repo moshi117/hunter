@@ -202,6 +202,11 @@ func open_contact_dialogue(player: CharacterBody3D, id: String) -> void:
 				if Vector2(facing.x, facing.z).length_squared() > 0.04:
 					fig.rotation.y = atan2(facing.x, facing.z)
 			break
+	# 对话可能在走路时打开。立即清掉漫游驱动，重力仍由角色处理。
+	player.desire = Vector3.ZERO
+	player.sprint_held = false
+	player.velocity.x = 0.0
+	player.velocity.z = 0.0
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var dlg := ContactDialogue.new()
 	contact_dialogue = dlg

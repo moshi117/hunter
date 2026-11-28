@@ -277,13 +277,14 @@ func _run() -> void:
 				cdlg._set_mode("ai_chat")
 				_check(cdlg.mode == "ai_chat", "ContactDialogue ai_chat mode failed")
 				_check(root.gui_get_focus_owner() == cdlg.chat_input, "AI chat should focus its composer")
+				await _check_chat_movement_keys(d7, cdlg)
 				var typed := InputEventKey.new()
 				typed.keycode = KEY_M
 				typed.physical_keycode = KEY_M
 				typed.unicode = 109
 				typed.pressed = true
 				root.push_input(typed)
-				_check(cdlg.chat_input.text == "m", "the M key must reach the AI composer as text")
+				_check(cdlg.chat_input.text == "asm", "the M key must reach the AI composer as text")
 				var open_map := InputEventAction.new()
 				open_map.action = &"open_map"
 				open_map.pressed = true
@@ -306,6 +307,14 @@ func _run() -> void:
 				cdlg.close()
 			await process_frame
 			_check(not d7.hub.rpg.is_open(), "ContactDialogue.close should close cleanly")
+			d7.override_control = false
+			_send_key(KEY_A, 97, true)
+			await physics_frame
+			await physics_frame
+			_check(d7.puppet.desire.length_squared() > 0.1, "A must move the player again after chat closes")
+			_send_key(KEY_A, 97, false)
+			d7.override_control = true
+			d7.puppet.desire = Vector3.ZERO
 			var key_b := InputEventKey.new()
 			key_b.physical_keycode = KEY_B
 			key_b.pressed = true
@@ -344,6 +353,36 @@ func _run() -> void:
 			printerr("FAIL: ", f)
 		quit(1)
 
+
+func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:
+	district.override_control = false
+	for _frame in range(12):
+		await physics_frame
+	var pawn: CharacterBody3D = district.puppet
+	var at := pawn.global_position
+	var facing := pawn.aim as Vector3
+	var yaw: float = district.yaw
+	_send_key(KEY_A, 97, true)
+	_send_key(KEY_S, 115, true)
+	_check(Input.is_action_pressed(&"move_left") and Input.is_action_pressed(&"move_back"),
+		"A and S must reach the movement polling system during the test")
+	for _frame in range(22):
+		await physics_frame
+	_check(dialogue.chat_input.text == "as", "A and S must reach the AI text field")
+	_check(pawn.desire == Vector3.ZERO and Vector2(pawn.global_position.x - at.x, pawn.global_position.z - at.z).length() < 0.02
+			and pawn.aim == facing and is_equal_approx(district.yaw, yaw),
+		"holding A and S while typing must not move the player, turn him or change the camera yaw")
+	_send_key(KEY_A, 97, false)
+	_send_key(KEY_S, 115, false)
+
+func _send_key(key: Key, code: int, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = key
+	event.keycode = key
+	event.unicode = code if down else 0
+	event.pressed = down
+	Input.parse_input_event(event)
+	Input.flush_buffered_events()
 
 func _check_housing() -> void:
 	var session: Node = root.get_node("GameSession")
