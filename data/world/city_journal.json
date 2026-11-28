@@ -1,0 +1,103 @@
+{
+  "threshold": 3,
+  "title": "城市手记",
+  "intro": "把三类生活经历写进手记，就能回二日庭公寓的工作台收尾。先做今天想做的事。",
+  "ready": "已有足够的经历。回二日庭公寓的工作台，写下你想留下的那一页。",
+  "done": "这段生活记录已归档。可以继续用电车、日程与预约安排明天。",
+  "closing": [
+    {
+      "label": "记下从研究台出发的一天",
+      "line": "久世律把写满读数的纸夹进手记，又在背面添上回家的车次。下一班电车还有一阵，他在窗边坐了一会儿。"
+    },
+    {
+      "label": "记下街坊与电车的一天",
+      "line": "久世律在手记上画出几站电车，旁边留了空白，准备记下明天要去的店和想见的人。"
+    }
+  ],
+  "entries": [
+    {
+      "id": "work",
+      "title": "外聘研究与工坊",
+      "fact": "activity",
+      "keys": [
+        "research",
+        "teaching",
+        "workshop",
+        "observatory"
+      ],
+      "hint": "在 07 区外围检定台协勤，或去 18 区工坊与 03 区观测台。",
+      "target": {
+        "activity": "workshop"
+      }
+    },
+    {
+      "id": "delivery",
+      "title": "跨区交付",
+      "fact": "receipt",
+      "keys": [
+        "fruit_delivery",
+        "parts_delivery",
+        "lens_delivery"
+      ],
+      "hint": "04 区柑橘或 11 区零件送到 15 区。18 区标定镜可交到 03 区。",
+      "target": {
+        "activity": "cold_intake"
+      }
+    },
+    {
+      "id": "social",
+      "title": "约好再见",
+      "fact": "meeting",
+      "keys": [
+        "aihara",
+        "shiramine_shiori"
+      ],
+      "hint": "跟相原或白峰栞约个时间，再按地图去见面。",
+      "target": {
+        "contact": "aihara",
+        "district": 7
+      }
+    },
+    {
+      "id": "residence",
+      "title": "安顿生活",
+      "fact": "activity",
+      "keys": [
+        "home_breakfast",
+        "old_town"
+      ],
+      "hint": "回二日庭厨房备一餐，或去 08 区帮老街核对住户导览。",
+      "target": {
+        "activity": "old_town"
+      }
+    },
+    {
+      "id": "exploration",
+      "title": "认识周围的城市",
+      "fact": "exploration",
+      "keys": [
+        "d08_old_street",
+        "d18_c1",
+        "d03_c2",
+        "d7_c6",
+        "d15_c4"
+      ],
+      "hint": "找到两份街区情报，或完成任意一次街区试跑。",
+      "target": {
+        "district": 18,
+        "poi": "d18_c1"
+      }
+    },
+    {
+      "id": "investigation",
+      "title": "街坊委托",
+      "fact": "cases",
+      "keys": [],
+      "hint": "完成一宗街坊委托。可从 07 区公寓配送柜或「失温样本」着手。",
+      "target": {
+        "district": 7,
+        "home": true
+      }
+    }
+  ]
+}

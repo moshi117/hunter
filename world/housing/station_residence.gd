@@ -3,6 +3,8 @@ extends "res://world/housing/apartment07/apartment07.gd"
 const Trade := preload("res://world/trade_manager.gd")
 const Calendar := preload("res://world/city_calendar.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
+const CityLife := preload("res://world/city_life.gd")
+const CityJournal := preload("res://world/city_journal.gd")
 const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
 const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
@@ -54,6 +56,10 @@ func _process(delta: float) -> void:
 		var key: String = GameSession.get_action_hint("interact", "", true)
 		if not status.is_empty() and status["ready"] and marker == StringName(status["step"].get("marker", "")):
 			_prompt.text = "%s　%s" % [key, status["title"]]
+		elif marker == &"desk" and (GameSession.journal_archive >= 0 or _can_archive()):
+			_prompt.text = "%s　城市手记" % key
+		elif marker == &"cook" and GameSession.city_life_unlocked():
+			_prompt.text = "%s　在家备餐" % key
 		elif marker == &"neighbor_day" and GameSession.city_life_unlocked():
 			_prompt.text = "%s　和藤原聊聊" % key
 		elif marker == &"neighbor_evening" and is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
@@ -102,7 +108,15 @@ func interact(id: StringName) -> void:
 	match id:
 		&"entry":
 			GameSession.exit_station_residence()
+		&"cook":
+			if _parcel_case_enabled() and GameSession.city_life_unlocked():
+				_open_home_breakfast()
+			else:
+				super(id)
 		&"desk":
+			if _parcel_case_enabled() and is_at_apartment_point(&"desk") and (GameSession.journal_archive >= 0 or _can_archive()):
+				_open_city_journal()
+				return
 			var summary := "%s　·　零钱 ¥%d　·　存款 ¥%d" % [GameSession.city_calendar.label(), GameSession.trade.credits, GameSession.housing.bank]
 			if _parcel_case_enabled() and GameSession.sample_case_progress.get("result", "") == "c":
 				summary += "\n私人备忘 · 装卸平台留下现场关注记录。"
@@ -126,6 +140,36 @@ func interact(id: StringName) -> void:
 				super(id)
 		_:
 			super(id)
+
+func _open_home_breakfast() -> void:
+	const ID := "home_breakfast"
+	var activity: Dictionary = CityLife.activity(ID)
+	var status: Dictionary = GameSession.city_activity_status(ID)
+	var options: Array[Dictionary] = []
+	if status["code"] == "available":
+		for item: Dictionary in activity["options"]:
+			var error: String = GameSession.city_activity_option_error(activity, item)
+			var detail := "%d 分钟" % int(item["minutes"]) if error.is_empty() else error
+			options.append({"label": "%s（%s）" % [item["label"], detail], "disabled": not error.is_empty()})
+	var choose := func(index: int) -> Dictionary: return GameSession.complete_city_activity(ID, index)
+	_show_parcel_dialogue({"title": activity["title"], "speaker": activity["speaker"],
+		"line": activity["line"] if status["code"] == "available" else status["label"], "options": options, "choose": choose})
+
+func _can_archive() -> bool:
+	return GameSession.city_life_unlocked() and CityJournal.completed_entries(GameSession).size() >= int(CityJournal.data()["threshold"])
+
+func _open_city_journal() -> void:
+	var data := CityJournal.data()
+	var choices: Array[Dictionary] = []
+	var line: String = data["done"]
+	if GameSession.journal_archive < 0:
+		line = data["ready"]
+		for ending: Dictionary in data["closing"]:
+			choices.append({"label": ending["label"]})
+	else:
+		line = str(data["closing"][GameSession.journal_archive]["line"]) + "\n" + str(data["done"])
+	_show_parcel_dialogue({"title": data["title"], "speaker": "久世律", "line": line,
+		"options": choices, "choose": GameSession.archive_city_journal})
 
 func _parcel_case_enabled() -> bool:
 	return scene_file_path == GameSession.STATION_RESIDENCE and property_id == GameSession.STATION_HOME

@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Journal := preload("res://world/city_journal.gd")
 const Calendar = preload("res://world/city_calendar.gd")
 const DATA_PATH := "res://data/world/city_life.json"
 const INTERACT_RADIUS_SQUARED := 3.24
@@ -22,12 +23,19 @@ static func catalog() -> Dictionary:
 static func activity(id: String) -> Dictionary:
 	return catalog().get("activities", {}).get(id, {})
 
-static func at_district(district: int) -> String:
+static func at_district(district: int, clock: RefCounted, completed: Dictionary) -> String:
 	var activities: Dictionary = catalog().get("activities", {})
+	var primary := ""
 	for id: String in activities:
-		if int(activities[id]["district"]) == district and not activities[id].has("shared_desk"):
-			return id
-	return ""
+		var spec: Dictionary = activities[id]
+		if int(spec["district"]) != district or spec.has("shared_desk") or not spec.has("position"):
+			continue
+		if spec.has("start_day"):
+			if clock.day_offset >= int(spec["start_day"]) and status(id, clock, completed)["code"] in ["available", "closed"]:
+				return id
+		elif primary.is_empty():
+			primary = id
+	return primary
 
 static func itinerary_step(completed: Dictionary) -> String:
 	for id: String in catalog()["itinerary"]["steps"]:
@@ -60,7 +68,16 @@ static func sanitize(raw: Dictionary, flags: Dictionary, slot: String) -> Dictio
 			if day >= 0 and day <= int(clock["day"]):
 				completed[id] = day
 	var rest: int = Calendar.bounded_number(data.get("cafe_rest_day", raw.get("cafe_daily_rest_day")), 0, 0, Calendar.MAX_DAY + 1)
-	return {"clock": clock, "completed": completed, "cafe_rest_day": mini(rest, int(clock["day"]) + 1)}
+	var receipts: Dictionary = {}
+	var saved_receipts: Variant = data.get("receipts")
+	if saved_receipts is Dictionary:
+		for activity_spec: Dictionary in catalog().get("activities", {}).values():
+			for option: Dictionary in activity_spec["options"]:
+				var id := str(option.get("receipt", ""))
+				if not id.is_empty() and saved_receipts.get(id) == true:
+					receipts[id] = true
+	return {"clock": clock, "completed": completed, "cafe_rest_day": mini(rest, int(clock["day"]) + 1),
+		"receipts": receipts, "journal_archive": Journal.archive_choice(data.get("journal_archive"))}
 
 static func window_label(spec: Dictionary) -> String:
 	return "%s–%s" % [Calendar.clock_label(int(spec["opens"])), Calendar.clock_label(int(spec["closes"]))]

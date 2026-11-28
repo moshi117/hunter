@@ -19,6 +19,7 @@ const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
 const CityLife := preload("res://world/city_life.gd")
+const CityJournal := preload("res://world/city_journal.gd")
 const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
 const CityCase := preload("res://world/city_case.gd")
@@ -91,6 +92,7 @@ var _sample_markers: Dictionary = {}
 var _sample_pins: Array[Dictionary] = []
 var _preferred_case := ""
 var _show_appointments := false
+var _show_journal := false
 var _selected_appointment := ""
 var _appointment_minute := -1
 var _show_itinerary := false
@@ -166,7 +168,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	toast_panel.z_index = 3
 	toast_panel.hide()
 	_setup_street(reg)
-	_city_activity_id = CityLife.at_district(district_id)
+	_city_activity_id = CityLife.at_district(district_id, GameSession.city_calendar, GameSession.city_completed)
 	_setup_city_life_point()
 	_refresh_city_case()
 	rpg = RpgInteractions.new()
@@ -260,19 +262,17 @@ func _setup_city_life_point() -> void:
 	_city_marker.modulate = Color("fff0ad")
 	_city_marker.visibility_range_end = 28.0
 	world_root.add_child(_city_marker)
-	if spec.has("readout"):
-		_city_readout = Label3D.new()
-		_city_readout.name = "CityActivityReadout"
-		_city_readout.position = location + CITY_DESK_OFFSET + Vector3.UP * 1.12
-		_city_readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_city_readout.font = font
-		_city_readout.font_size = 22
-		_city_readout.pixel_size = 0.005
-		_city_readout.outline_size = 6
-		_city_readout.modulate = Color("cff9ed")
-		_city_readout.visibility_range_end = 12.0
-		_city_readout.text = spec["readout"]
-		world_root.add_child(_city_readout)
+	_city_readout = Label3D.new()
+	_city_readout.name = "CityActivityReadout"
+	_city_readout.position = location + CITY_DESK_OFFSET + Vector3.UP * 1.12
+	_city_readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_city_readout.font = font
+	_city_readout.font_size = 22
+	_city_readout.pixel_size = 0.005
+	_city_readout.outline_size = 6
+	_city_readout.modulate = Color("cff9ed")
+	_city_readout.visibility_range_end = 12.0
+	world_root.add_child(_city_readout)
 	_refresh_city_life_point()
 
 func _city_point_title() -> String:
@@ -291,10 +291,15 @@ func _city_point_title() -> String:
 
 func _refresh_city_life_point() -> void:
 	if is_instance_valid(_city_marker):
+		var previous_id := _city_activity_id
+		_city_activity_id = CityLife.at_district(district_id, GameSession.city_calendar, GameSession.city_completed)
+		if previous_id != _city_activity_id and tracked_pin_id == "city_life_" + previous_id:
+			clear_waypoint()
 		_city_marker.text = _city_point_title()
 		_city_marker.visible = not _city_marker.text.is_empty()
 		if is_instance_valid(_city_readout):
-			_city_readout.visible = _city_marker.visible
+			_city_readout.text = str(CityLife.activity(_city_activity_id).get("readout", ""))
+			_city_readout.visible = _city_marker.visible and not _city_readout.text.is_empty()
 		if not _city_marker.visible and tracked_pin_id == "city_life_" + _city_activity_id:
 			clear_waypoint()
 
@@ -446,6 +451,68 @@ func _map_appointments(card: Control) -> void:
 		track.text = "追踪" if int(spec["district"]) == district_id else "去 %02d 区" % int(spec["district"])
 	picker.item_selected.connect(refresh)
 	refresh.call(picker.selected)
+
+func _journal_target(entry: Dictionary) -> Dictionary:
+	var target: Dictionary = entry["target"]
+	var activity_id := str(target.get("activity", ""))
+	if entry["id"] == "work" and district_id == 7:
+		activity_id = "research"
+	if entry["id"] == "delivery":
+		if GameSession.trade.quantity("ceramic_lens") > 0:
+			activity_id = "observatory"
+		elif GameSession.trade.quantity("chilled_fruit_box") > 0 or GameSession.trade.quantity("precision_parts") > 0:
+			activity_id = "supply"
+	if not activity_id.is_empty():
+		var activity := CityLife.activity(activity_id)
+		return {"district": int(activity["district"]), "id": "city_life_" + activity_id,
+			"pos": CityLife.position(activity), "name": activity["title"]}
+	var home: bool = target.get("home", false)
+	if home:
+		return {"district": 7, "id": CityJournal.PIN_ID, "pos": GameSession.HOME_ENTRANCE, "name": "二日庭公寓"}
+	if target.has("contact"):
+		var profile := preload("res://world/bond_manager.gd").person(target["contact"])
+		return {"district": int(profile["district"]), "id": "bond_" + str(target["contact"]),
+			"pos": CityLife.position(profile), "name": profile["name"]}
+	for item: Dictionary in collectibles:
+		if item["id"] == target.get("poi"):
+			return {"district": district_id, "id": item["id"], "pos": item["pos"], "name": item["title"]}
+	return {"district": target["district"]}
+
+func _add_journal_navigation(card: Control, target: Dictionary, area: Rect2) -> void:
+	var destination: int = target["district"]
+	var action := "追踪" if destination == district_id else "去 %02d 区" % destination
+	UI.glass_button(card, action, area, func() -> void:
+		if destination != district_id:
+			travel_to_district(destination)
+		elif target.has("pos"):
+			set_waypoint(target["id"], target["name"], target["pos"])
+			close_map()
+	)
+
+func _map_journal_content(card: Control) -> void:
+	var data := CityJournal.data()
+	var completed := CityJournal.completed_entries(GameSession)
+	var threshold: int = int(data["threshold"])
+	var archived: bool = GameSession.journal_archive >= 0
+	var header := "%s · %d/%d 类已记录" % [data["title"], completed.size(), data["entries"].size()]
+	UI.porcelain_label(card, header, Rect2(28, 92, 476, 28), 17, UI.INK)
+	for index in data["entries"].size():
+		var entry: Dictionary = data["entries"][index]
+		var done: bool = completed.has(entry["id"])
+		var y: float = 128.0 + index * 58.0
+		var row := UI.glass(card, Rect2(28, y, 476, 52), false, 10)
+		UI.porcelain_label(row, ("✓　" if done else "") + str(entry["title"]), Rect2(12, 5, 374, 19), 15, UI.INK)
+		var hint := UI.porcelain_label(row, entry["hint"], Rect2(12, 26, 369, 18), 12, UI.SOFT_INK)
+		hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		hint.mouse_filter = Control.MOUSE_FILTER_PASS
+		hint.tooltip_text = entry["hint"]
+		if not done:
+			_add_journal_navigation(row, _journal_target(entry), Rect2(382, 11, 84, 30))
+	var detail: String = data["done"] if archived else (data["ready"] if completed.size() >= threshold else data["intro"])
+	var text := UI.porcelain_label(card, detail, Rect2(28, 492, 476, 56), 14, UI.INK)
+	text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if not archived and completed.size() >= threshold:
+		_add_journal_navigation(card, _journal_target({"id": "", "target": {"district": 7, "home": true}}), Rect2(32, 557, 112, 33))
 
 func _map_city_itinerary(card: Control, player: CharacterBody3D, id: String) -> void:
 	var itinerary: Dictionary = CityLife.catalog()["itinerary"]
@@ -1525,9 +1592,14 @@ func open_map(player: CharacterBody3D) -> void:
 	var card := UI.glass(map_layer, Rect2(84, 46, 1112, 628), true, 20)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 460, 36), 25)
-	var help := UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 368, 22), 14, UI.SOFT_INK)
+	var help := UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 268, 22), 13, UI.SOFT_INK)
 	help.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	if GameSession.city_life_unlocked():
+		UI.glass_button(card, "返回地图" if _show_journal else "城市手记", Rect2(302, 54, 91, 27), func() -> void:
+			_show_journal = not _show_journal
+			close_map()
+			open_map(player)
+		, _show_journal)
 		UI.glass_button(card, "约定", Rect2(399, 54, 104, 27), func() -> void:
 			_show_appointments = not _show_appointments
 			_show_itinerary = false
@@ -1566,34 +1638,10 @@ func open_map(player: CharacterBody3D) -> void:
 		open_save_panel(player)
 	)
 
-	# Left column: Interactive 2D Spatial District Map Canvas
-	var canvas := DistrictMapCanvas.new()
-	canvas.setup_map(Rect2(28, 92, 476, 404), half_extent, player.global_position, _last_player_yaw, _build_map_pins(), tracked_pin_id)
-	canvas.pin_clicked.connect(func(pin: Dictionary) -> void:
-		if str(pin.get("kind", "")) == "anchor" and bool(pin.get("unlocked", false)):
-			fast_travel_to(str(pin["id"]), player)
-		else:
-			set_waypoint(str(pin.get("id", "")), str(pin.get("label", "目标")), pin["pos"])
-			close_map()
-	)
-	card.add_child(canvas)
-
-	# Map legend + quick anchor bar under canvas
-	UI.porcelain_label(card, "青 锚点  蓝 电车  金 日程/情报  橙 切磋  紫 事件  ¥ 商户  白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
-	for index in mini(anchors.size(), 6):
-		var a: Dictionary = anchors[index]
-		var aid := str(a["id"])
-		var unlocked := GameSession.is_anchor_unlocked(aid)
-		var x := 28.0 + float(index % 3) * 160.0
-		var y := 530.0 + floorf(float(index) / 3.0) * 38.0
-		var btn := UI.glass_button(card, ("✦ " if unlocked else "◇ ") + str(a["title"]), Rect2(x, y, 154, 34), func() -> void:
-			if unlocked:
-				fast_travel_to(aid, player)
-			else:
-				set_waypoint(aid, str(a["title"]), a["pos"])
-				close_map()
-		)
-		btn.add_theme_font_size_override("font_size", 12)
+	if _show_journal:
+		_map_journal_content(card)
+	else:
+		_map_canvas_and_anchors(card, player)
 
 	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 245, 23), 16)
 	var bulletin := CityLife.bulletin_entry(GameSession.city_calendar)
@@ -1690,6 +1738,36 @@ func open_map(player: CharacterBody3D) -> void:
 	else:
 		close_btn.grab_focus()
 	UI.pop_in(card)
+
+func _map_canvas_and_anchors(card: Control, player: CharacterBody3D) -> void:
+	# Left column: Interactive 2D Spatial District Map Canvas
+	var canvas := DistrictMapCanvas.new()
+	canvas.setup_map(Rect2(28, 92, 476, 404), half_extent, player.global_position, _last_player_yaw, _build_map_pins(), tracked_pin_id)
+	canvas.pin_clicked.connect(func(pin: Dictionary) -> void:
+		if str(pin.get("kind", "")) == "anchor" and bool(pin.get("unlocked", false)):
+			fast_travel_to(str(pin["id"]), player)
+		else:
+			set_waypoint(str(pin.get("id", "")), str(pin.get("label", "目标")), pin["pos"])
+			close_map()
+	)
+	card.add_child(canvas)
+
+	# Map legend + quick anchor bar under canvas
+	UI.porcelain_label(card, "青 锚点  蓝 电车  金 日程/情报  橙 切磋  紫 事件  ¥ 商户  白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
+	for index in mini(anchors.size(), 6):
+		var a: Dictionary = anchors[index]
+		var aid := str(a["id"])
+		var unlocked := GameSession.is_anchor_unlocked(aid)
+		var x := 28.0 + float(index % 3) * 160.0
+		var y := 530.0 + floorf(float(index) / 3.0) * 38.0
+		var btn := UI.glass_button(card, ("✦ " if unlocked else "◇ ") + str(a["title"]), Rect2(x, y, 154, 34), func() -> void:
+			if unlocked:
+				fast_travel_to(aid, player)
+			else:
+				set_waypoint(aid, str(a["title"]), a["pos"])
+				close_map()
+		)
+		btn.add_theme_font_size_override("font_size", 12)
 
 func _build_station_list(card: Control, districts: Array[Dictionary], close_btn: Button, on_destination: Callable,
 		heading: String = "环线电车", window: Rect2 = Rect2(540, 306, 534, 256), row_height: float = 36.0) -> Button:

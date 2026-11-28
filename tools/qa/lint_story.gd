@@ -178,6 +178,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 		_lint_rpg(bundle, errors)
 		_lint_street_catalog(errors)
 		_lint_city_schedule(errors)
+		_scan_rpg_text(preload("res://world/city_journal.gd").data(), "city_journal.json", errors)
 		_scan_rpg_text(preload("res://world/appointments.gd").data(), "appointments.json", errors)
 		var sample_case_path := "res://data/world/sample_case.json"
 		_scan_rpg_text(JSON.parse_string(FileAccess.get_file_as_string(sample_case_path)), sample_case_path, errors)

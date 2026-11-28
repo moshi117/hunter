@@ -10,6 +10,7 @@ const Housing = preload("res://world/housing_manager.gd")
 const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
+const CityJournal := preload("res://world/city_journal.gd")
 const CityLife = preload("res://world/city_life.gd")
 const Appointments = preload("res://world/appointments.gd")
 const SampleCase = preload("res://world/sample_case.gd")
@@ -54,13 +55,16 @@ var active_challenge_rules: Dictionary = {}
 var challenge_records: Dictionary = {}
 var cleared_encounters: Array[String] = []
 var unlocked_challenges: Array[String] = []
-var unlocked_anchors: Array[String] = ["d7_futsuka", "d15_plaza", "d11_port"]
+const START_ANCHORS: Array[String] = ["d7_futsuka", "d15_plaza", "d11_port"]
+var unlocked_anchors: Array[String] = START_ANCHORS.duplicate()
 var collected_world_nodes: Array[String] = []
 var completed_trials: Dictionary = {}
 var exploration_points := 0
 var open_world_time_slot := ""
 var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
+var city_receipts: Dictionary = {}
+var journal_archive := -1
 var city_case_catalog := CityCase.load_catalog()
 var city_case_progress: Dictionary = {}
 var apartment_case_catalog := CityCase.load_catalog(CityCase.PARCEL_DATA_PATH)
@@ -158,6 +162,8 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	_story_day = 1
 	city_calendar.restore(null)
 	city_completed.clear()
+	city_receipts.clear()
+	journal_archive = -1
 	city_case_progress.clear()
 	apartment_case_progress.clear()
 	sample_case_progress.clear()
@@ -165,11 +171,22 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	sample_encounter_active = false
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
+	trade.restore({})
 	housing.restore({})
+	bonds.restore({})
+	unlocked_anchors.assign(START_ANCHORS)
+	collected_world_nodes.clear()
+	completed_trials.clear()
+	district_weather.clear()
+	street_event_revisit.clear()
+	exploration_points = 0
+	_quest_story = null
 	pending_load_save = {}
 	pending_open_world_pos = Vector3.INF
 	pending_warehouse_zone = ""
 	last_mission_stats = {}
+	pending_hospital_recovery = false
+	hospital_recovery_lost = 0
 	chapter_state = {}
 	mission = false
 	mission_complete = false
@@ -178,6 +195,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	unlocked_challenges.clear()
 	current_open_district = 7
 	if enter_scene:
+		save_chapter_checkpoint({"scene": "city", "flags": {"day": 1}}, "prologue_entry", "第七学区 · 首日")
 		open_district(7)
 
 func _legacy_scene_to_district(scene_name: String) -> int:
@@ -392,11 +410,14 @@ func record_trial_clear(trial_id: String, elapsed_sec: float) -> void:
 	var best := snappedf(elapsed_sec, 0.1)
 	if not completed_trials.has(trial_id) or best < float(completed_trials[trial_id]):
 		completed_trials[trial_id] = best
+		if city_life_unlocked():
+			_save_exploration()
 
 func is_trial_cleared(trial_id: String) -> bool:
 	return completed_trials.has(trial_id)
 
 func _apply_saved_exploration(payload: Dictionary) -> void:
+	unlocked_anchors.assign(START_ANCHORS)
 	for aid in SaveManager._to_string_array(payload.get("unlocked_anchors", [])):
 		unlock_anchor(aid)
 	collected_world_nodes = SaveManager._to_string_array(payload.get("collected_world_nodes", []))
@@ -410,6 +431,8 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	var life: Dictionary = CityLife.sanitize(payload, flags, open_world_time_slot)
 	city_calendar.restore(life["clock"])
 	city_completed = life["completed"]
+	city_receipts = life["receipts"]
+	journal_archive = life["journal_archive"]
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
 	apartment_case_progress = CityCase.sanitize(payload.get("apartment_case_progress"))
 	sample_case_progress = SampleCase.sanitize(payload.get("sample_case"))
@@ -484,7 +507,7 @@ func _update_city_clock_for_chapter(flags: Dictionary) -> void:
 
 func _city_life_snapshot() -> Dictionary:
 	return {"clock": city_calendar.snapshot(), "completed": city_completed.duplicate(),
-		"cafe_rest_day": cafe_daily_rest_day}
+		"cafe_rest_day": cafe_daily_rest_day, "receipts": city_receipts.duplicate(), "journal_archive": journal_archive}
 
 func tick_city_clock(delta: float) -> bool:
 	if not city_life_unlocked():
@@ -776,6 +799,19 @@ func sample_public_summary(contact: String) -> String:
 		return SampleCase.catalog()["results"][result][2]
 	return ""
 
+func archive_city_journal(index: int) -> Dictionary:
+	var scene := get_tree().current_scene
+	if scene == null or scene.scene_file_path != STATION_RESIDENCE or not scene.is_at_apartment_point(&"desk"):
+		return {"ok": false, "message": "请回到二日庭公寓的工作台。"}
+	if not city_life_unlocked() or journal_archive >= 0 or CityJournal.archive_choice(index) < 0 \
+			or CityJournal.completed_entries(self).size() < int(CityJournal.data()["threshold"]):
+		return {"ok": false, "message": "手记目前无法归档。"}
+	journal_archive = index
+	if _save_exploration(true) != OK:
+		journal_archive = -1
+		return {"ok": false, "message": "存档写入失败，请重试。"}
+	return {"ok": true, "reply": CityJournal.data()["closing"][index]["line"] + "\n\n试玩篇章已完成 · 可以继续自由生活。"}
+
 func city_activity_status(id: String) -> Dictionary:
 	if CityLife.activity(id).is_empty():
 		return {"code": "unknown", "label": "该日程未登记"}
@@ -800,6 +836,10 @@ func complete_city_activity(id: String, index: int, weather_id: String = "clear"
 	var spec: Dictionary = CityLife.activity(id)
 	if spec.is_empty() or int(spec["district"]) != current_open_district:
 		return {"ok": false, "message": "请在日程所在学区办理。"}
+	if spec.get("venue") == "home":
+		var scene := get_tree().current_scene
+		if scene == null or scene.scene_file_path != STATION_RESIDENCE or not scene.is_at_apartment_point(&"cook"):
+			return {"ok": false, "message": "请在二日庭公寓的厨房准备。"}
 	var status: Dictionary = city_activity_status(id)
 	if status["code"] != "available":
 		return {"ok": false, "message": status["label"]}
@@ -837,11 +877,17 @@ func complete_city_activity(id: String, index: int, weather_id: String = "clear"
 	var minutes: int = int(option["minutes"])
 	# 把消耗、收益和当日签收一起保存，跨区或读档都以同一笔记录为准。
 	city_completed[id] = city_calendar.day_offset
+	var receipt_id := str(option.get("receipt", ""))
+	var already_recorded := city_receipts.has(receipt_id)
+	if not receipt_id.is_empty():
+		city_receipts[receipt_id] = true
 	advance_city_time(minutes, false)
 	if _save_exploration(true) != OK:
 		city_calendar.restore(clock_before)
 		open_world_time_slot = slot_before
 		city_completed = completed_before
+		if not already_recorded:
+			city_receipts.erase(receipt_id)
 		trade.restore(trade_before)
 		exploration_points = points_before
 		if not bond_before.is_empty():

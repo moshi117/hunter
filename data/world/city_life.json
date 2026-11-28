@@ -134,6 +134,123 @@
     "steps": ["festival_guide","festival_exhibit","festival_receipt"]
   },
   "activities": {
+    "workshop": {
+      "district": 18,
+      "title": "工坊 · 光学配件检定",
+      "location": "综合实验校舍群 · 东站前庭外侧",
+      "position": [
+        5,
+        0,
+        75
+      ],
+      "speaker": "工坊助教",
+      "portrait_id": "researcher",
+      "opens": 540,
+      "closes": 990,
+      "line": "今天可先复测夹具的定位。带便携标尺与夹具来的话，也可以直接换一份已检的备用标定镜，拿去第三学区的观测台。",
+      "options": [
+        {
+          "label": "复测夹具定位",
+          "minutes": 30,
+          "credits": 95,
+          "points": 1,
+          "reply": "两处标记对齐了。助教把复测结果记到工坊登记簿。"
+        },
+        {
+          "label": "交便携夹具，领取已检标定镜",
+          "minutes": 45,
+          "credits": 70,
+          "points": 1,
+          "consume": "metric_kit",
+          "grant": "ceramic_lens",
+          "reply": "助教签收了便携夹具。你领取一份白瓷托座标定镜，第三学区观测台可以接收。"
+        }
+      ]
+    },
+    "observatory": {
+      "district": 3,
+      "title": "展馆 · 观测台值班",
+      "location": "国际科研展厅 · 入口东侧",
+      "position": [
+        4,
+        0,
+        -45
+      ],
+      "speaker": "观测台值班员",
+      "portrait_id": "researcher",
+      "opens": 540,
+      "closes": 1050,
+      "line": "室内观测台开放。可复核光学记录，也可提交白瓷托座标定镜，展馆会按规格验收。",
+      "options": [
+        {
+          "label": "复核室内光学记录",
+          "minutes": 30,
+          "credits": 90,
+          "points": 1,
+          "reply": "两份记录对应同一时刻。值班员在缺页旁补了一张说明。"
+        },
+        {
+          "label": "交付标定镜并签收",
+          "minutes": 25,
+          "credits": 325,
+          "points": 2,
+          "consume": "ceramic_lens",
+          "receipt": "lens_delivery",
+          "reply": "标定镜验收合格，留给下次公共演示。值班员把跨区交付批号附在回执上。"
+        }
+      ]
+    },
+    "old_town": {
+      "district": 8,
+      "title": "老街 · 住户导览台",
+      "location": "第八学区老街 · 站北步道",
+      "position": [
+        -3.6,
+        0.05,
+        15
+      ],
+      "speaker": "老街协勤员",
+      "portrait_id": "shopkeeper",
+      "opens": 480,
+      "closes": 1020,
+      "line": "老街新换了路牌。可以帮我把公共步道的出口抄到导览背面，也可以顺路问问教职员住宅怎么走。",
+      "options": [
+        {
+          "label": "核对导览并补记住户入口",
+          "minutes": 25,
+          "credits": 85,
+          "points": 1,
+          "reply": "你把回车站的路线补在导览背面。东侧住宅门厅可以看房，第一次到访可先看看室内格局。"
+        }
+      ]
+    },
+    "home_breakfast": {
+      "district": 7,
+      "venue": "home",
+      "title": "在家备餐",
+      "location": "二日庭公寓 · 厨房",
+      "speaker": "久世律",
+      "opens": 0,
+      "closes": 1440,
+      "line": "厨房收拾过了。可以泡一杯热茶再出门，也可以把买来的牛奶面包热一热。",
+      "options": [
+        {
+          "label": "泡茶，整理出门要带的东西",
+          "minutes": 10,
+          "credits": 0,
+          "points": 1,
+          "reply": "水壶响了一声。你把今天要带的东西依次放到门边。"
+        },
+        {
+          "label": "热一下牛奶面包，慢慢吃完",
+          "minutes": 20,
+          "credits": 0,
+          "points": 2,
+          "consume": "milk_roll",
+          "reply": "烤箱里有一点奶香。你吃完早餐，关好厨房的灯。"
+        }
+      ]
+    },
     "cold_intake": {
       "district": 4,
       "title": "清点冷库到货",
@@ -249,6 +366,7 @@
           "credits": 465,
           "points": 2,
           "consume": "precision_parts",
+          "receipt": "parts_delivery",
           "reply": "值班员签收了精密零件，补齐了当日器材缺件。"
         },
         {
@@ -257,6 +375,7 @@
           "credits":220,
           "points":2,
           "consume":"chilled_fruit_box",
+          "receipt":"fruit_delivery",
           "reply":"值班员查过保冷标签，把柑橘送到志愿者的休息处，并给了你回执。"
         }
       ]
