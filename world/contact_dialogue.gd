@@ -220,7 +220,8 @@ func _build_hub() -> void:
 	var first_topic: Button
 	for index in mini(3, entry_topics.size()):
 		var entry: Dictionary = entry_topics[index]
-		var option := UI.glass_button(content_box, entry["label"], Rect2(26 + index * 254, 82, 242, 38), _open_direct_topic.bind(entry))
+		var title: String = ("此刻 · " if entry.has("when") else "") + str(entry["label"])
+		var option := UI.glass_button(content_box, title, Rect2(26 + index * 254, 82, 242, 38), _open_direct_topic.bind(entry))
 		if index == 0:
 			first_topic = option
 	UI.glass_button(content_box, "日常交谈", Rect2(788, 82, 170, 38), _start_story.bind(1, true))
@@ -334,7 +335,7 @@ func _draw_topic_turn() -> void:
 			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
 			var first_index := topic_list_page * Topics.MENU_CHOICES
 			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
-				var prefix := "长谈 · " if Topics.is_extended(entry) else ""
+				var prefix := "此刻 · " if entry.has("when") else ("长谈 · " if Topics.is_extended(entry) else "")
 				options.append({"label": prefix + str(entry["player"]), "action": _begin_topic.bind(entry)})
 		1:
 			topic_card.text = "久世律  ·  " + str(topic["player"])

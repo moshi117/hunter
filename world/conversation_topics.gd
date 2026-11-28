@@ -20,16 +20,26 @@ static func data() -> Dictionary:
 
 static func available(character: String, district: int, day: int, weather: String, slot: String) -> Array[Dictionary]:
 	var topics: Array[Dictionary] = []
-	var eligible := _character_topics(character, day)
+	var eligible: Array[Dictionary] = []
+	var current: Array[Dictionary] = []
+	for topic in _character_topics(character, day, weather, slot):
+		if topic.has("when"):
+			current.append(topic)
+		else:
+			eligible.append(topic)
 	var shared: Array = data().get("shared", [])
 	if shared.size() < 6:
+		eligible.append_array(current)
 		return eligible.slice(0, MENU_CHOICES)
 	if not eligible.is_empty():
 		topics.append(eligible[0])
 	# 保留角色主话题，每天轮换另一个，给天气或公共话题留出第三格。
 	if eligible.size() > 1:
 		topics.append(eligible[1 + posmod(day + district, eligible.size() - 1)])
-	if weather == "rain":
+	# 前两格维持角色的常驻话题轮换，第三格优先放符合此刻条件的专属对话。
+	if not current.is_empty():
+		topics.append(current[0])
+	elif weather == "rain":
 		topics.append(shared[3])
 	elif slot == "night":
 		topics.append(shared[5])
@@ -44,14 +54,14 @@ static func available(character: String, district: int, day: int, weather: Strin
 static func library(character: String, district: int, day: int, weather: String, slot: String) -> Array[Dictionary]:
 	var featured := available(character, district, day, weather, slot)
 	var remaining: Array[Dictionary] = []
-	for topic in _character_topics(character, day):
+	for topic in _character_topics(character, day, weather, slot):
 		if not featured.has(topic):
 			remaining.append(topic)
 	for topic in remaining:
-		if is_extended(topic):
+		if topic.has("when") or is_extended(topic):
 			featured.append(topic)
 	for topic in remaining:
-		if not is_extended(topic):
+		if not topic.has("when") and not is_extended(topic):
 			featured.append(topic)
 	return featured
 
@@ -59,11 +69,13 @@ static func is_extended(topic: Dictionary) -> bool:
 	var follows: Array = topic.get("follows", [])
 	return follows.any(func(follow: Dictionary) -> bool: return not follow.get("extra", []).is_empty())
 
-static func _character_topics(character: String, day: int) -> Array[Dictionary]:
+static func _character_topics(character: String, day: int, weather: String, slot: String) -> Array[Dictionary]:
 	var authored: Array = data().get("characters", {}).get(character, data().get("roles", {}).get(character, []))
 	var eligible: Array[Dictionary] = []
 	for topic: Dictionary in authored:
-		if day <= int(topic.get("through_day", day)):
+		var current: Dictionary = topic.get("when", {})
+		if day >= int(current.get("from_day", day)) and day <= int(current.get("through_day", topic.get("through_day", day))) \
+			and weather == current.get("weather", weather) and slot == current.get("slot", slot):
 			eligible.append(topic)
 	return eligible
 

@@ -25,6 +25,7 @@ func _run() -> void:
 	_check_housing()
 	_check_street_topics()
 	_check_contact_topic_library()
+	_check_context_topics()
 
 	# 1. 10-emotion portrait slots & fallback mapping
 	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
@@ -444,9 +445,40 @@ func _check_contact_topic_library() -> void:
 					and not str(revisits[1].get("player", "")).is_empty()
 					and revisits[0]["reply"] != revisits[1]["reply"], "follow-ups preserve independent branch results: " + id)
 
+func _check_context_topics() -> void:
+	var eve := ConversationTopics.available("misaka_mikoto", 7, 2, "clear", "day")
+	var opening := ConversationTopics.available("misaka_mikoto", 7, 3, "clear", "day")
+	var after := ConversationTopics.available("misaka_mikoto", 7, 10, "clear", "day")
+	_check(eve.size() == 3 and opening.size() == 3 and after.size() == 3
+		and eve[2]["label"] == "宣誓词最后两个字" and opening[2]["label"] == "收起来的练习稿"
+		and after[2]["label"] == "最后清走的那面旗",
+		"festival phases move contact-specific topics into the quick menu")
+	var before := ConversationTopics.library("misaka_mikoto", 7, 1, "clear", "day")
+	_check(not before.any(func(entry: Dictionary) -> bool: return entry.has("when")),
+		"dated conversation is absent before its window even on later topic pages")
+
+	var rainy_opening := ConversationTopics.library("saten_ruiko", 15, 3, "rain", "day")
+	var clear_opening := ConversationTopics.library("saten_ruiko", 15, 3, "clear", "day")
+	_check(rainy_opening[2]["label"] == "迟到的观众画了树"
+		and rainy_opening.any(func(entry: Dictionary) -> bool: return entry["label"] == "湿纸上剩半面招牌")
+		and not clear_opening.any(func(entry: Dictionary) -> bool: return entry["label"] == "湿纸上剩半面招牌"),
+		"opening-day and rain scenes can coexist, and dry weather hides the rain scene")
+	var cloudy_night := ConversationTopics.available("kakine_teitoku", 18, 4, "cloudy", "night")
+	var cloudy_day := ConversationTopics.library("kakine_teitoku", 18, 4, "cloudy", "day")
+	var clear_night := ConversationTopics.library("kakine_teitoku", 18, 4, "clear", "night")
+	_check(cloudy_night[2]["label"] == "楼顶少了那一层"
+		and not cloudy_day.any(func(entry: Dictionary) -> bool: return entry.has("when"))
+		and not clear_night.any(func(entry: Dictionary) -> bool: return entry.has("when")),
+		"dual-condition dialogue matches both time and weather")
+
+	var expired := ConversationTopics.pending_revisits("misaka_mikoto",
+		{"oath_pencil_marks": {"day": 2, "branch": 1, "seen": false}}, 4)
+	_check(expired.size() == 1 and expired[0]["reply"].contains("拇指"),
+		"a revisit survives the end of the original calendar window")
+
 func _check_branch_conversation(dialogue: Control) -> void:
-	var rain := ConversationTopics.available("misaka_mikoto", 7, 2, "rain", "day")
-	_check(rain.size() == 3 and rain[2]["label"] == "等雨小一点", "face-to-face topics include the current weather")
+	var rain := ConversationTopics.available("misaka_mikoto", 7, 1, "rain", "day")
+	_check(rain.size() == 3 and rain[2]["label"] == "等雨小一点", "general weather topics fill the menu when no authored scene matches")
 	var before_festival := ConversationTopics.available("uiharu_kazari", 7, 2, "clear", "day")
 	var opening := ConversationTopics.available("uiharu_kazari", 7, 3, "clear", "day")
 	_check(before_festival[0]["label"] == "漏掉信息的临时导览图" and opening[0]["label"] == "放错格子的意见卡",
