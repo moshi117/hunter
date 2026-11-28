@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1160" height="470" viewBox="0 0 1160 470">
+<rect width="1160" height="470" fill="#f3efe5"/>
+<g fill="#293e3c" font-family="Arial,sans-serif">
+<text x="44" y="46" font-size="25">D7 family cafe · exterior transom module</text>
+<text x="44" y="76" font-size="15">Orthographic layout · 100 px/m · Godot world anchor at west storefront entrance</text>
+<text x="44" y="120" font-size="18">FRONT · X / height</text><text x="459" y="120" font-size="18">RIGHT · depth / height</text>
+<text x="759" y="120" font-size="18">BACK · X / height</text></g>
+<g stroke="#718078" stroke-dasharray="6 4"><path d="M44 291h1045"/><path d="M205 139v185m371-185v185m350-185v185"/></g>
+<g stroke="#2b3c39" stroke-width="2">
+<rect x="44" y="183" width="322" height="21" rx="3" fill="#467268"/>
+<rect x="48" y="203" width="314" height="56" rx="4" fill="#986c4d"/>
+<rect x="64" y="213" width="282" height="36" rx="2" fill="#426b5f"/>
+<path d="M74 216h262m-262 29h262" stroke="#ba9461"/><rect x="43" y="258" width="324" height="7" fill="#355c52"/>
+<path d="M576 183l60 20v7l-60-20z" fill="#467268"/><rect x="592" y="203" width="18" height="56" rx="2" fill="#986c4d"/>
+<rect x="610" y="213" width="3.5" height="36" fill="#426b5f"/><path d="M577 258h42v7h-42z" fill="#355c52"/>
+<rect x="765" y="183" width="322" height="21" rx="3" fill="#467268"/>
+<rect x="769" y="203" width="314" height="56" rx="4" fill="#986c4d"/>
+<path d="M764 258h324v7H764z" fill="#355c52"/>
+</g><g fill="#293e3c" font-family="Arial,sans-serif" font-size="16">
+<text x="45" y="317">3.26 m overall width</text><text x="457" y="317">0.60 m canopy projection</text>
+<text x="761" y="317">Solid back against outer wall</text>
+<text x="45" y="361">Entrance: world (-11.50, 0, -2.85), faces +X. The module uses floor as its vertical origin.</text>
+<text x="45" y="390">Highest point: 3.28 m. The shop doorway and threshold below remain clear.</text></g>
+</svg>

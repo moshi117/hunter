@@ -3,6 +3,8 @@ config_version=5
 [application]
 config/name="学园都市 · HUNTER"
 config/description="科学侧群像动作 RPG"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="HUNTER/VisualPreview"
 run/main_scene="res://shell.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 

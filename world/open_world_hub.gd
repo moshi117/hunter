@@ -3,6 +3,7 @@ extends Node
 const UI = preload("res://interface.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
+const D7RenderLook := preload("res://world/d7_render_look.gd")
 const MinimapWidget = preload("res://world/minimap_widget.gd")
 const CompassBar = preload("res://world/compass_bar.gd")
 const DistrictMapCanvas = preload("res://world/district_map_canvas.gd")
@@ -1083,6 +1084,7 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 	else:
 		GameSession.city_calendar.preview_slot(current_time_slot)
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
+	_apply_d7_render_look()
 	weather = Weather.new()
 	weather.name = "WeatherController"
 	world_root.add_child(weather)
@@ -1098,6 +1100,7 @@ func _refresh_quality() -> void:
 	if is_instance_valid(world_env_ref):
 		WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
 	WorldRegistry.apply_sun_quality(sun_ref)
+	_apply_d7_render_look()
 	_rebase_weather()
 
 func _refresh_contact_roster(time_id: String) -> void:
@@ -1124,6 +1127,7 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 	if is_instance_valid(weather):
 		weather.restore_atmosphere()
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
+	_apply_d7_render_look()
 	_rebase_weather()
 	_refresh_atmosphere_label()
 	if _case_calendar_day != GameSession.city_calendar.day_offset:
@@ -1134,6 +1138,10 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 	time_of_day_changed.emit(time_id)
 	if show_notice:
 		show_toast("学区时段已切换 · " + WorldRegistry.get_time_label(time_id))
+
+func _apply_d7_render_look() -> void:
+	if district_id == 7 and is_instance_valid(world_env_ref):
+		D7RenderLook.apply_street(world_env_ref.environment, sun_ref, current_time_slot)
 
 func _rebase_weather() -> void:
 	if is_instance_valid(weather):

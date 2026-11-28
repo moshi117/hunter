@@ -24,6 +24,8 @@ const DialogueCamera = preload("res://dialogue_camera.gd")
 const DialogueStage = preload("res://dialogue_stage.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
+const D7RenderLook := preload("res://world/d7_render_look.gd")
+const CafeEntryTrim := preload("res://art/city/cafe_entry_trim.glb")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
 const City := preload("res://world/city_props.gd")
@@ -430,8 +432,9 @@ func build_street() -> void:
 	add_elevated_train()
 
 func _add_cafe_storefront() -> void:
+	var refined := D7RenderLook.enabled()
 	var frame := material("523a2c", 0.52, 0.18)
-	var warm_glow := material("ffdfa8", 0.35, 0.0, 0.72)
+	var warm_glow := material("ad8c68", 0.38, 0.0, 0.28) if refined else material("ffdfa8", 0.35, 0.0, 0.72)
 	var board := material("274440", 0.65)
 	var brass := material("d9b37c", 0.38, 0.35)
 	# Recessed doorway & warm light portal flush against west storefront
@@ -439,6 +442,14 @@ func _add_cafe_storefront() -> void:
 	part(art, -11.40, 2.52, -2.85, 0.32, 0.16, 2.35, frame, false)
 	for dz in [-1.05, 1.05]:
 		part(art, -11.40, 1.25, -2.85 + dz, 0.24, 2.45, 0.14, frame, false)
+	if refined:
+		var trim := CafeEntryTrim.instantiate() as Node3D
+		trim.position = Vector3(-11.50, 0.0, -2.85)
+		trim.rotation.y = PI * 0.5
+		art.add_child(trim)
+		part(art, -11.365, 1.33, -2.85, 0.04, 1.94, 0.04, frame, false)
+		part(art, -11.335, 1.14, -2.72, 0.08, 0.46, 0.045, brass, false)
+		part(art, -11.335, 1.14, -2.98, 0.08, 0.46, 0.045, brass, false)
 	# Compact sidewalk menu A-frame stand outside doorway
 	part(art, -11.2, 0.52, -1.1, 0.34, 0.96, 0.54, frame, false)
 	part(art, -11.02, 0.58, -1.1, 0.04, 0.66, 0.44, board, false)
@@ -446,13 +457,13 @@ func _add_cafe_storefront() -> void:
 	if DisplayServer.get_name() != "headless":
 		var entry_sign := Label3D.new()
 		entry_sign.font = font
-		entry_sign.text = "家庭餐厅 · 入口"
+		entry_sign.text = "家庭餐厅" if refined else "家庭餐厅 · 入口"
 		entry_sign.font_size = 64
 		entry_sign.pixel_size = 0.0042
 		entry_sign.outline_size = 6
 		entry_sign.outline_modulate = Color("2b3c46c8")
 		entry_sign.modulate = Color("ffe6b8")
-		entry_sign.position = Vector3(-11.3, 2.75, -2.85)
+		entry_sign.position = Vector3(-11.21, 2.935, -2.85) if refined else Vector3(-11.3, 2.75, -2.85)
 		entry_sign.rotation.y = PI * 0.5
 		art.add_child(entry_sign)
 
@@ -478,13 +489,14 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 			part(unit, x, level - 0.795, 0.19, bay - 0.19, 0.096, 0.39, ivory, false)
 			if variant == 2 and index % 2 == 0:
 				part(unit, x - 0.62, level + 0.078, 0.23, 0.38, 1.28, 0.16, accent, false)
+	var cafe := name == "家庭餐厅" and D7RenderLook.enabled()
 	for index in range(count):
 		var x := -width / 2.0 + 0.4 + (index + 0.5) * bay
 		var opening := bay - 0.23
 		part(unit, x, 1.44, 0.105, opening, 2.5, 0.22, accent)
 		part(unit, x, 1.45, 0.232, opening - 0.19, 2.27, 0.068, inner, false)
 		if interiors and index != count - 1 and ResourceLoader.exists(BOOKSHOP):
-			store_interior(unit, Vector3(x, 1.45, 0.275), opening - 0.23)
+			store_interior(unit, Vector3(x, 1.45, 0.275), opening - 0.23, index % 3 if cafe else -1)
 			for offset in [-0.34, 0.34]:
 				part(unit, x + offset, 1.48, 0.288, 0.028, 2.2, 0.027, frame, false)
 		else:
@@ -492,12 +504,13 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 				var dx := (panel_index - 1) * (opening - 0.22) / 3.0
 				part(unit, x + dx, 1.49, 0.281, (opening - 0.22) / 3.0 - 0.055, 2.06, 0.047, glazing(["516c66", "646a53", "436679"][(index + panel_index) % 3]), false)
 		part(unit, x, 0.935, 0.311, opening - 0.19, 0.044, 0.067, frame, false)
-		if index % 2 == 0:
+		if index % 2 == 0 and not cafe:
 			part(unit, x - 0.37, 1.77, 0.314, 0.27, 0.34, 0.05, material(["e5c48c", "98bcb7", "d99c87"][index % 3]), false)
 	part(unit, 0, 3.37, 0.159, width - 0.3, 0.53, 0.33, accent)
 	part(unit, 0, 3.07, 0.22, width - 0.24, 0.06, 0.35, material("fce6b5", 0.63, 0, 0.45), false)
-	word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
-	if variant != 2:
+	if not cafe:
+		word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
+	if variant != 2 and not cafe:
 		City.span(art, "shop_awning", art.to_local(unit.to_global(Vector3(0, 0.23, 0.29))), width - 0.58, unit.rotation.y)
 	for x in [-width / 2.0 + 0.36, width / 2.0 - 0.36]:
 		part(unit, x, height * 0.5, 0.17, 0.11, height - 0.26, 0.13, ivory, false)
@@ -505,23 +518,27 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 	for vent in range(7):
 		part(unit, -width * 0.31 - 0.75 + vent * 0.23, height + 0.53, -2.15, 0.075, 0.4, 0.06, frame, false)
 
-func store_interior(unit: Node3D, at: Vector3, width: float) -> void:
-	if not colors.has("shop"):
+func store_interior(unit: Node3D, at: Vector3, width: float, cafe_panel: int = -1) -> void:
+	var key := "shop" if cafe_panel < 0 else "cafe_glass_%d" % cafe_panel
+	if not colors.has(key):
 		var interior := StandardMaterial3D.new()
-		interior.albedo_texture = load(BOOKSHOP)
-		interior.albedo_color = Color("baa89a")
+		interior.albedo_texture = load(BOOKSHOP if cafe_panel < 0 else "res://art/textures/cafe_window_backdrop.png")
+		interior.albedo_color = Color("baa89a") if cafe_panel < 0 else Color("92aab2")
 		interior.emission_enabled = true
 		interior.emission_texture = interior.albedo_texture
-		interior.emission = Color("674f3f")
+		interior.emission = Color("674f3f") if cafe_panel < 0 else Color("737b83")
 		interior.emission_energy_multiplier = 0.21
 		interior.roughness = 0.62
-		colors["shop"] = interior
+		if cafe_panel >= 0:
+			interior.uv1_scale = Vector3(0.32, 0.91, 1.0)
+			interior.uv1_offset = Vector3(0.02 + cafe_panel * 0.32, 0.04, 0.0)
+		colors[key] = interior
 	var quad := QuadMesh.new()
 	quad.size = Vector2(width, 2.11)
 	var picture := MeshInstance3D.new()
 	picture.mesh = quad
 	picture.position = at
-	picture.material_override = colors["shop"]
+	picture.material_override = colors[key]
 	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	unit.add_child(picture)
 

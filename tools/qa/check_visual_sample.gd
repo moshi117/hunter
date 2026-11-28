@@ -1,0 +1,112 @@
+extends "res://tools/qa/check_city_life.gd"
+
+const GUEST := "aihara"
+const CAFE_STAND := Vector3(0, 0, 0.75)
+const STREET_START := Vector3(7.25, 0, -14.80)
+var preview_camera: Camera3D
+var video := false
+var save_path := "user://__visual_sample_%d.json" % OS.get_process_id()
+
+func _run() -> void:
+	video = "--visual-route" in OS.get_cmdline_user_args()
+	session = root.get_node("GameSession")
+	session.start_new_chapter(false)
+	session.save_manager.set_isolated_save_path(save_path)
+	session.save_chapter_checkpoint({"scene": "city", "flags": {"day": 2, "lesson_done": true}}, "visual_preview", "Visual sample")
+	session.city_calendar.restore({"day": 6, "minute": 842})
+	session.open_world_time_slot = "day"
+	session.appointments = {"bookings": {GUEST: {"day": 6, "minute": 840}}, "memories": {}}
+	session.pending_open_world_pos = STREET_START + Vector3.UP * 0.075
+	session.open_district(7)
+	await scene_changed
+	await frames(22)
+	if not expect(current_scene.puppet.is_on_floor(), "sample spawns on the real station sidewalk"):
+		return
+	if not video:
+		await _shoot_exterior()
+	if not await _walk_route():
+		return
+	if not video:
+		await _shoot_interior()
+	if not await _open_cafe_conversation():
+		return
+	session.save_manager.delete_save(save_path)
+	print("VISUAL_SAMPLE_OK")
+	quit(0)
+
+func _shoot_exterior() -> void:
+	var pawn: CharacterBody3D = current_scene.puppet
+	pawn.aim = Vector3.BACK
+	current_scene.hub.set_weather("clear", false)
+	await frames(20)
+	var p := pawn.global_position
+	await _capture_camera("street-day", p + Vector3(1.40, 2.35, 3.40), p + Vector3(-2.20, 1.20, 12.0), 60.0)
+	await _capture_camera("kuse-day", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	var clock: Dictionary = session.city_calendar.snapshot()
+	session.city_calendar.preview_slot("night")
+	session.open_world_time_slot = "night"
+	current_scene.hub.set_time_of_day("night", false, false)
+	await frames(26)
+	await _capture_camera("kuse-night", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	session.city_calendar.restore(clock)
+	session.open_world_time_slot = "day"
+	current_scene.hub.set_time_of_day("day", false, false)
+	current_scene.camera.make_current()
+
+func _walk_route() -> bool:
+	current_scene.camera.make_current()
+	await frames(20)
+	for point: Vector3 in [Vector3(7.20, 0, -11.0), Vector3(6.50, 0, -6.60),
+			Vector3(2.2, 0, -6.60), Vector3(-7.9, 0, -5.12), Vector3(-9.42, 0, -2.85)]:
+		if not await walk_to(point, 0.78):
+			return false
+	await frames(8)
+	if not video:
+		await _capture_camera("cafe-exterior", Vector3(-6.5, 2.0, -5.5), Vector3(-11.45, 1.95, -2.85), 50.0)
+		current_scene.camera.make_current()
+	press_interact()
+	if not await until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.CAFE_INTERIOR, 120):
+		return expect(false, "the sample must use the café's real entrance")
+	await frames(30)
+	return expect(current_scene.puppet.is_on_floor(), "entered the café through the live portal")
+
+func _shoot_interior() -> void:
+	if not await place(CAFE_STAND):
+		return
+	var pawn: CharacterBody3D = current_scene.puppet
+	pawn.aim = Vector3.BACK
+	await frames(18)
+	var p := pawn.global_position
+	await _capture_camera("kuse-cafe", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	await _capture_camera("cafe-wide", Vector3(-1.85, 2.22, 3.25), Vector3(1.4, 1.25, -0.8), 65.0)
+	current_scene.camera.make_current()
+
+func _open_cafe_conversation() -> bool:
+	var cafe: Node = current_scene
+	var at: Vector3 = cafe.appointment_position + Vector3.LEFT * 0.78
+	if not await walk_to(at, 0.65):
+		return false
+	await frames(10)
+	press_interact()
+	if not await until(func() -> bool: return is_instance_valid(cafe.appointment_dialogue), 60):
+		return expect(false, "the player must reach and open live café dialogue")
+	if "--render-baseline" not in OS.get_cmdline_user_args():
+		if not await until(func() -> bool: return cafe.puppet.figure.current == "ShowWay", 24):
+			return expect(false, "the sample plays the new gesture at the normal dialogue entry")
+	await frames(19)
+	await shot("cafe-dialogue")
+	await frames(68 if video else 8)
+	cafe.appointment_dialogue.close()
+	await frames(10)
+	return true
+
+func _capture_camera(name: String, position: Vector3, look: Vector3, fov: float) -> void:
+	if not is_instance_valid(preview_camera) or preview_camera.get_parent() != current_scene:
+		preview_camera = Camera3D.new()
+		preview_camera.near = 0.05
+		current_scene.add_child(preview_camera)
+	preview_camera.global_position = position
+	preview_camera.look_at(look)
+	preview_camera.fov = fov
+	preview_camera.make_current()
+	await shot(name)

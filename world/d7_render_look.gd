@@ -1,0 +1,84 @@
+extends RefCounted
+
+const STREET := {
+	"day": {
+		"ambient": Color("b5cdee"), "ambient_energy": 0.43, "sky": 0.25,
+		"sun": Color("fff0de"), "sun_energy": 1.57, "sun_angle": Vector3(-42.0, -126.0, 0.0),
+		"fog": Color("a7c3da"), "fog_density": 0.00145,
+	},
+	"evening": {
+		"ambient": Color("9fbada"), "ambient_energy": 0.40, "sky": 0.25,
+		"sun": Color("ffca9c"), "sun_energy": 1.53, "sun_angle": Vector3(-18.0, -109.0, 0.0),
+		"fog": Color("bfa8ba"), "fog_density": 0.00190,
+	},
+	"night": {
+		"ambient": Color("819ec9"), "ambient_energy": 0.30, "sky": 0.18,
+		"sun": Color("bfd7ff"), "sun_energy": 0.64, "sun_angle": Vector3(-35.0, -48.0, 0.0),
+		"fog": Color("293b59"), "fog_density": 0.00210,
+	},
+}
+const CAFE := {
+	"day": {
+		"ambient": Color("bbcbd9"), "ambient_energy": 0.34,
+		"sun": Color("fff1d9"), "sun_energy": 1.22, "sun_angle": Vector3(-32.0, 67.0, 0.0),
+		"window": Color("e4f2fb"), "window_energy": 0.62, "lamp_energy": 0.59, "exposure": 0.95,
+	},
+	"evening": {
+		"ambient": Color("a9b4d2"), "ambient_energy": 0.38,
+		"sun": Color("ffcd9c"), "sun_energy": 1.13, "sun_angle": Vector3(-22.0, 69.0, 0.0),
+		"window": Color("f8dfce"), "window_energy": 0.52, "lamp_energy": 0.87, "exposure": 0.98,
+	},
+	"night": {
+		"ambient": Color("a1acc7"), "ambient_energy": 0.33,
+		"sun": Color("99b7e4"), "sun_energy": 0.48, "sun_angle": Vector3(-34.0, 69.0, 0.0),
+		"window": Color("7591b6"), "window_energy": 0.32, "lamp_energy": 1.13, "exposure": 1.05,
+	},
+}
+
+static func enabled() -> bool:
+	return "--render-baseline" not in OS.get_cmdline_user_args()
+
+static func apply_street(environment: Environment, sun: DirectionalLight3D, slot: String) -> void:
+	if not enabled() or environment == null or not is_instance_valid(sun):
+		return
+	var profile: Dictionary = STREET.get(slot, STREET["day"])
+	_apply_palette(environment, sun, profile)
+	# 保留天空和天气系统的控制权，只替换天气混合之前的色彩基准。
+	environment.ambient_light_sky_contribution = profile["sky"]
+	environment.fog_enabled = true
+	environment.fog_light_color = profile["fog"]
+	environment.fog_density = profile["fog_density"]
+	environment.fog_sky_affect = 0.0
+	environment.volumetric_fog_emission_energy = 0.06
+
+static func apply_cafe(environment: Environment, sun: DirectionalLight3D, slot: String) -> Dictionary:
+	if not enabled():
+		return {}
+	var profile: Dictionary = CAFE.get(slot, CAFE["day"])
+	if environment != null and is_instance_valid(sun):
+		_apply_palette(environment, sun, profile)
+		environment.ambient_light_sky_contribution = 0.0
+		environment.volumetric_fog_enabled = false
+	return profile
+
+static func _apply_palette(environment: Environment, sun: DirectionalLight3D, profile: Dictionary) -> void:
+	# 低一点的漫射底光保留体积感，也让白墙和白大褂能在同一镜头里区分。
+	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	environment.ambient_light_color = profile["ambient"]
+	environment.ambient_light_energy = profile["ambient_energy"]
+	if profile.has("exposure"):
+		environment.tonemap_exposure = profile["exposure"]
+	environment.tonemap_white = 3.70
+	environment.adjustment_enabled = true
+	environment.adjustment_saturation = 1.01
+	environment.adjustment_contrast = 1.08
+	environment.ssao_radius = 0.82
+	environment.ssao_intensity = 0.92
+	environment.ssao_power = 1.14
+	environment.glow_bloom = 0.032
+	environment.glow_intensity = 0.27
+	environment.glow_hdr_threshold = 1.30
+	sun.light_color = profile["sun"]
+	sun.light_energy = profile["sun_energy"]
+	sun.rotation_degrees = profile["sun_angle"]
+	sun.light_angular_distance = 0.86

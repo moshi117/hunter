@@ -4,7 +4,14 @@ const WarehouseArmor = preload("res://act/warehouse_armor.gd")
 const Model = preload("res://art/characters/kuse_ritsu_refined.glb")
 const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
+const VisualToon := preload("res://art/render/visual_character.gdshader")
+const VisualOutline := preload("res://art/render/visual_outline.gdshader")
+const ShowWay := preload("res://art/render/kuse_show_way.tres")
+const VISUAL_MODEL := "res://art/characters/kuse_ritsu_visual.glb"
 static var material_cache: Dictionary = {}
+static var visual_material_cache: Dictionary = {}
+static var visual_sample := "--render-baseline" not in OS.get_cmdline_user_args()
+static var use_original_mesh := "--render-original-model" in OS.get_cmdline_user_args()
 
 var animations: AnimationPlayer
 var current := ""
@@ -14,22 +21,53 @@ var use_warehouse_armor := false
 var warehouse_armor_model_loaded := false
 var _model: Node3D
 var staff: MeshInstance3D
+var _face_surface: MeshInstance3D
+var _face_skeleton: Skeleton3D
+var _head_bone := -1
 
 func _ready() -> void:
 	if use_warehouse_armor:
 		_model = WarehouseArmor.load_local_model()
 	warehouse_armor_model_loaded = _model != null
 	if _model == null:
-		_model = Model.instantiate() as Node3D
+		var asset := Model
+		if visual_sample and not use_original_mesh and ResourceLoader.exists(VISUAL_MODEL):
+			asset = load(VISUAL_MODEL) as PackedScene
+		_model = asset.instantiate() as Node3D
 	add_child(_model)
 	animations = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for clip in moves:
 		animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 	if not warehouse_armor_model_loaded:
 		style_meshes(_model)
+	if visual_sample and not warehouse_armor_model_loaded:
+		_face_skeleton = _model.find_child("Skeleton3D", true, false) as Skeleton3D
+		if _face_skeleton != null:
+			_head_bone = _face_skeleton.find_bone("head")
+	set_process(_head_bone >= 0 and _face_surface != null)
 	play_motion("Idle")
 
+func _process(_delta: float) -> void:
+	var head := _face_skeleton.global_transform * _face_skeleton.get_bone_global_pose(_head_bone)
+	_face_surface.set_instance_shader_parameter(&"head_forward", head.basis.z.normalized())
+	_face_surface.set_instance_shader_parameter(&"head_right", head.basis.x.normalized())
+	_face_surface.set_instance_shader_parameter(&"head_center", head.origin)
+
+func play_show_way() -> bool:
+	if animations == null or current != "Idle" or not visual_sample or warehouse_armor_model_loaded:
+		return false
+	if not animations.has_animation_library(&"Dialogue"):
+		var library := AnimationLibrary.new()
+		library.add_animation(&"ShowWay", ShowWay)
+		animations.add_animation_library(&"Dialogue", library)
+	current = "ShowWay"
+	animations.play(&"Dialogue/ShowWay", 0.10)
+	return true
+
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:
+	# 普通移动可即时打断手势；静止帧保持到收势，避免闲置动画抢占。
+	if clip == "Idle" and current == "ShowWay" and animations.is_playing():
+		return
 	if current != clip:
 		current = clip
 		var available_clip: String = clip
@@ -77,15 +115,70 @@ func style_meshes(node: Node) -> void:
 			var source := model.mesh.surface_get_material(index) as StandardMaterial3D
 			if source == null:
 				continue
-			var outline_kind := 2 if part == "Face" else int(part.contains("Hair_foundation") or part.contains("Sleeve"))
-			var key := Vector2i(source.get_instance_id(), outline_kind)
-			if not material_cache.has(key):
-				material_cache[key] = _make_shade(source, outline_kind)
-			model.set_surface_override_material(index, material_cache[key])
+			var outline_kind := 2 if part == "Face" else int(part.replace(" ", "_").contains("Hair_foundation") or part.contains("Sleeve"))
+			if visual_sample:
+				var kind := _visual_surface_kind(part, source.resource_name)
+				var visual_key := Vector3i(source.get_instance_id(), outline_kind, kind)
+				if not visual_material_cache.has(visual_key):
+					visual_material_cache[visual_key] = _make_visual_shade(source, kind, outline_kind)
+				model.set_surface_override_material(index, visual_material_cache[visual_key])
+				if kind == 1:
+					_face_surface = model
+			else:
+				var key := Vector2i(source.get_instance_id(), outline_kind)
+				if not material_cache.has(key):
+					material_cache[key] = _make_shade(source, outline_kind)
+				model.set_surface_override_material(index, material_cache[key])
 			if source.resource_name in ["Ear folds", "Lash", "Lips", "Coat stitching", "Knit rib", "Coat lining"]:
 				model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	for child in node.get_children():
 		style_meshes(child)
+
+func _visual_surface_kind(part: String, id: String) -> int:
+	if part == "Face":
+		return 1
+	if part.begins_with("Hair") and not part.replace(" ", "_").contains("foundation"):
+		return 2
+	if id.begins_with("Coat") or id.begins_with("Night_") or id.begins_with("Knit"):
+		return 3
+	if part == "Eyes":
+		return 4
+	return 0
+
+func _make_visual_shade(source: StandardMaterial3D, kind: int, outline_kind: int) -> ShaderMaterial:
+	var shade := ShaderMaterial.new()
+	shade.shader = VisualToon
+	var tone := source.albedo_color
+	var id := source.resource_name
+	var shadow := Color("8f9bbb")
+	var edge := 0.41
+	if id.begins_with("Skin"):
+		shadow = Color("c191a5")
+		tone = tone.lerp(Color("edc4b3"), 0.30 if kind == 1 else 0.13)
+		edge = 0.42
+	elif id.begins_with("Hair"):
+		shadow = Color("7583a8")
+		tone = tone.lerp(Color("3a465d"), 0.22)
+		edge = 0.37
+	elif id.begins_with("Coat"):
+		shadow = Color("a1aecc")
+		edge = 0.49
+	elif kind == 4:
+		edge = 0.29
+	shade.set_shader_parameter(&"pigment", tone)
+	shade.set_shader_parameter(&"shade_tint", shadow)
+	shade.set_shader_parameter(&"light_cut", edge)
+	shade.set_shader_parameter(&"surface_kind", kind)
+	if source.albedo_texture != null:
+		shade.set_shader_parameter(&"textured", true)
+		shade.set_shader_parameter(&"pigment_map", source.albedo_texture)
+	if outline_kind > 0:
+		var ink := ShaderMaterial.new()
+		ink.shader = VisualOutline
+		ink.set_shader_parameter(&"stroke_pixels", 0.85 if outline_kind == 2 else 1.1)
+		ink.set_shader_parameter(&"ink", Color("55414a") if outline_kind == 2 else Color("283243"))
+		shade.next_pass = ink
+	return shade
 
 func _make_shade(source: StandardMaterial3D, outline_kind: int) -> ShaderMaterial:
 	var shade := ShaderMaterial.new()

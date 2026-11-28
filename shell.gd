@@ -34,6 +34,16 @@ var save_hint_label: Label
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--visual-street" in args:
+		GameSession.start_new_chapter(false)
+		GameSession.save_chapter_checkpoint({"scene": "city", "flags": {"day": 2, "lesson_done": true}},
+			"visual_preview", "二日站与家庭餐厅")
+		GameSession.city_calendar.restore({"day": 6, "minute": 842})
+		GameSession.open_world_time_slot = "day"
+		GameSession.appointments = {"bookings": {"aihara": {"day": 6, "minute": 840}}, "memories": {}}
+		GameSession.pending_open_world_pos = Vector3(7.25, 0.075, -14.80)
+		GameSession.open_district(7)
+		return
 	if "--warehouse-armor-check" in args:
 		GameSession.open_armor_rehearsal()
 		return

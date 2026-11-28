@@ -9,6 +9,15 @@ const UI := preload("res://interface.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 const CC0 := preload("res://world/cc0_materials.gd")
 const WorldRegistry := preload("res://world/world_registry.gd")
+const D7RenderLook := preload("res://world/d7_render_look.gd")
+const D7CafeWindow := preload("res://world/d7_cafe_window.gdshader")
+const CafeChair := preload("res://art/city/cafe_chair.glb")
+const CafeCampus := preload("res://art/textures/cafe_campus_skyline.svg")
+const CAFE_SKIES := {
+	"day": preload("res://art/textures/anime_sky_day.png"),
+	"evening": preload("res://art/textures/anime_sky_evening.png"),
+	"night": preload("res://art/textures/anime_sky_night.png"),
+}
 const StreetPopulation := preload("res://world/street_population.gd")
 const DisplaySettingsPanel := preload("res://display_settings_panel.gd")
 const RebindPanel := preload("res://rebind_panel.gd")
@@ -36,6 +45,7 @@ var world_env: WorldEnvironment
 var sun_light: DirectionalLight3D
 var pendant_lights: Array[OmniLight3D] = []
 var window_materials: Array[StandardMaterial3D] = []
+var window_look: ShaderMaterial
 var story := StoryRuntime.new()
 
 var font: SystemFont
@@ -220,6 +230,15 @@ func _build_interior() -> void:
 	var chrome := _mat("cfd8dc", 0.28, 0.72)
 	var brass := _mat("d6ad6e", 0.36, 0.55)
 	var glass_pane := _mat("d4eef8", 0.14, 0.1, 0.0, 0.42)
+	var refined := D7RenderLook.enabled()
+	if refined:
+		wood_floor = Surfaces.pbr("paver", Color("758480"), 0.33)
+		walnut = CC0.make_pbr_material("wood", Color("403c35"), Vector3.ONE * 0.42, 0.66)
+		oak = CC0.make_pbr_material("wood", Color("92806b"), Vector3.ONE * 0.36, 0.62)
+		cream_wall = CC0.make_pbr_material("plaster", Color("e3edec"), Vector3.ONE * 0.25, 0.87)
+		leather = _mat("426766", 0.78)
+		seat_cushion = _mat("749790", 0.83)
+	var paneling := _mat("859f97", 0.82) if refined else walnut
 
 	# Room shell + solid floor/wall/ceiling colliders
 	_solid_box(Vector3(0.0, -0.15, 0.0), Vector3(13.4, 0.3, 10.2), wood_floor, false)
@@ -230,22 +249,38 @@ func _build_interior() -> void:
 	_solid_box(Vector3(6.65, 1.95, 0.0), Vector3(0.3, 4.2, 10.0), cream_wall, false)
 
 	# Wainscoting & ceiling beams
-	_part(Vector3(0.0, 0.52, -4.77), Vector3(12.9, 1.04, 0.08), walnut, "box", false)
-	_part(Vector3(-6.47, 0.52, 0.0), Vector3(0.08, 1.04, 9.6), walnut, "box", false)
-	_part(Vector3(6.47, 0.52, -3.55), Vector3(0.08, 1.04, 2.5), walnut, "box", false)
-	_part(Vector3(6.47, 0.52, 3.8), Vector3(0.08, 1.04, 2.0), walnut, "box", false)
+	_part(Vector3(0.0, 0.52, -4.77), Vector3(12.9, 1.04, 0.08), paneling, "box", false)
+	_part(Vector3(-6.47, 0.52, 0.0), Vector3(0.08, 1.04, 9.6), paneling, "box", false)
+	_part(Vector3(6.47, 0.52, -3.55), Vector3(0.08, 1.04, 2.5), paneling, "box", false)
+	_part(Vector3(6.47, 0.52, 3.8), Vector3(0.08, 1.04, 2.0), paneling, "box", false)
+	if refined:
+		_part(Vector3(0.0, 1.02, -4.71), Vector3(12.90, 0.075, 0.07), walnut, "box", false)
+		_part(Vector3(-6.41, 1.02, 0.0), Vector3(0.07, 0.075, 9.60), walnut, "box", false)
 	for bz in [-3.0, -0.4, 2.2]:
 		_part(Vector3(0.0, 3.82, bz), Vector3(12.9, 0.16, 0.24), walnut, "box", false)
 
 	# Sunlit windows on East wall + flanking South door
 	var win_mat := _mat("d6f0ff", 0.2, 0.0, 0.82)
 	window_materials.append(win_mat)
+	var pane: Material = win_mat
+	if refined:
+		window_look = ShaderMaterial.new()
+		window_look.shader = D7CafeWindow
+		window_look.set_shader_parameter("horizon", CAFE_SKIES[current_time_slot])
+		window_look.set_shader_parameter("campus_silhouette", CafeCampus)
+		pane = window_look
 	for wz in [-1.1, 1.65]:
-		_part(Vector3(6.45, 1.85, wz), Vector3(0.08, 2.15, 2.1), win_mat, "box", false)
+		_part(Vector3(6.45, 1.85, wz), Vector3(0.08, 2.15, 2.1), pane, "box", false)
+		if refined:
+			for dz: float in [-1.02, 0.0, 1.02]:
+				_part(Vector3(6.39, 1.85, wz + dz), Vector3(0.11, 2.12, 0.042), walnut, "box", false)
 		_part(Vector3(6.41, 0.74, wz), Vector3(0.18, 0.08, 2.24), walnut, "box", false)
 		_part(Vector3(6.41, 2.95, wz), Vector3(0.18, 0.08, 2.24), walnut, "box", false)
 	for sx in [-3.6, 3.6]:
-		_part(Vector3(sx, 1.85, 4.76), Vector3(2.4, 2.05, 0.08), win_mat, "box", false)
+		_part(Vector3(sx, 1.85, 4.76), Vector3(2.4, 2.05, 0.08), pane, "box", false)
+		if refined:
+			for dx: float in [-1.17, 0.0, 1.17]:
+				_part(Vector3(sx + dx, 1.85, 4.70), Vector3(0.042, 2.02, 0.11), walnut, "box", false)
 		_part(Vector3(sx, 0.80, 4.72), Vector3(2.54, 0.08, 0.16), walnut, "box", false)
 
 	# 4 Warm Pendant Lamps
@@ -291,10 +326,24 @@ func _build_interior() -> void:
 		_part(Vector3(-4.75, 0.84, tz + 0.18), Vector3(0.10, 0.12, 0.10), marble, "cyl", false)
 
 		# East window table (center x = 4.6; leaves x <= 3.3 completely clear for WINDOW_SEAT_POINT at 3.0)
-		_solid_box(Vector3(4.6, 0.37, tz), Vector3(1.15, 0.74, 1.25), oak)
-		_part(Vector3(4.6, 0.75, tz), Vector3(1.22, 0.06, 1.32), walnut)
-		_solid_box(Vector3(3.68, 0.24, tz), Vector3(0.46, 0.48, 0.52), seat_cushion)
-		_solid_box(Vector3(5.52, 0.24, tz), Vector3(0.46, 0.48, 0.52), seat_cushion)
+		if refined:
+			_solid_box(Vector3(4.6, 0.37, tz), Vector3(1.15, 0.74, 1.25))
+			_part(Vector3(4.6, 0.045, tz), Vector3(0.53, 0.09, 0.53), walnut, "cyl")
+			_part(Vector3(4.6, 0.39, tz), Vector3(0.18, 0.69, 0.18), walnut, "cyl")
+			_part(Vector3(4.6, 0.74, tz), Vector3(1.22, 0.10, 1.32), walnut, "cyl")
+			_part(Vector3(4.6, 0.805, tz), Vector3(1.17, 0.03, 1.27), oak, "cyl", false)
+			for side: float in [-1.0, 1.0]:
+				var chair_position := Vector3(4.6 + side * 0.92, 0.0, tz)
+				_solid_box(chair_position + Vector3.UP * 0.24, Vector3(0.46, 0.48, 0.52))
+				var chair := CafeChair.instantiate() as Node3D
+				chair.position = chair_position
+				chair.rotation.y = -side * PI * 0.50
+				art.add_child(chair)
+		else:
+			_solid_box(Vector3(4.6, 0.37, tz), Vector3(1.15, 0.74, 1.25), oak)
+			_part(Vector3(4.6, 0.75, tz), Vector3(1.22, 0.06, 1.32), walnut)
+			_solid_box(Vector3(3.68, 0.24, tz), Vector3(0.46, 0.48, 0.52), seat_cushion)
+			_solid_box(Vector3(5.52, 0.24, tz), Vector3(0.46, 0.48, 0.52), seat_cushion)
 		_part(Vector3(4.6, 0.85, tz), Vector3(0.14, 0.16, 0.14), _mat("8ac99c", 0.6), "cyl", false)
 		_part(Vector3(4.35, 0.84, tz + 0.26), Vector3(0.10, 0.12, 0.10), marble, "cyl", false)
 
@@ -422,6 +471,15 @@ func _apply_time_lighting(slot_id: String) -> void:
 	if is_instance_valid(sun_light):
 		sun_light.light_color = sun_c
 		sun_light.light_energy = sun_e
+	var profile := D7RenderLook.apply_cafe(world_env.environment, sun_light, current_time_slot)
+	if not profile.is_empty():
+		win_c = profile["window"]
+		win_f = profile["window_energy"]
+		lamp_e = profile["lamp_energy"]
+	if is_instance_valid(window_look):
+		window_look.set_shader_parameter("horizon", CAFE_SKIES[current_time_slot])
+		window_look.set_shader_parameter("glass_tint", win_c)
+		window_look.set_shader_parameter("daylight", win_f)
 	for wm in window_materials:
 		wm.albedo_color = win_c
 		wm.emission = win_c
@@ -487,6 +545,13 @@ func _open_appointment_guest() -> void:
 	puppet.desire = Vector3.ZERO
 	puppet.velocity.x = 0.0
 	puppet.velocity.z = 0.0
+	var figure: Node3D = puppet.figure
+	if D7RenderLook.enabled() and is_instance_valid(figure) and figure.has_method("play_show_way"):
+		if Vector2(facing.x, facing.z).length_squared() > 0.04:
+			puppet.aim = -Vector3(facing.x, 0.0, facing.z).normalized()
+			figure.rotation.y = atan2(puppet.aim.x, puppet.aim.z)
+		figure.play_motion("Idle", 1.0, 0.08)
+		figure.call("play_show_way")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.hide()
 	appointment_dialogue = StreetDialogue.new()
