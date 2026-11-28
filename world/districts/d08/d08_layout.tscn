@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/districts/d08/d08_layout.gd" id="1"]
+
+[node name="District08Layout" type="Node3D"]
+script = ExtResource("1")
+
+[node name="DistrictMeshes" type="Node3D" parent="."]
+
+[node name="DistrictColliders" type="Node3D" parent="."]
