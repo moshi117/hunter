@@ -15,7 +15,8 @@ var options: Array = []
 var reply := ""
 var choose: Callable
 
-func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Texture2D) -> void:
+func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Texture2D,
+		portrait_areas: Array[Rect2] = []) -> void:
 	parent.add_child(self)
 	theme = inherited_theme
 	z_index = 12
@@ -24,7 +25,7 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	var speaker: String = spec["speaker"]
 	if not spec.get("ambient", false):
 		stage = Stage.new()
-		stage.setup(self, backdrop)
+		stage.setup(self, backdrop, portrait_areas)
 		var portrait := Art.get_portrait_for_line(speaker, spec["line"], false, "", str(spec.get("portrait_id", "")))
 		stage.show_speaker(speaker, portrait)
 		stage.present(0, Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.84)

@@ -11,7 +11,11 @@ const CC0 := preload("res://world/cc0_materials.gd")
 const WorldRegistry := preload("res://world/world_registry.gd")
 const D7RenderLook := preload("res://world/d7_render_look.gd")
 const D7CafeWindow := preload("res://world/d7_cafe_window.gdshader")
+const DialogueCamera := preload("res://dialogue_camera.gd")
 const CafeChair := preload("res://art/city/cafe_chair.glb")
+const CafeCounterService := preload("res://art/city/cafe_counter_service.glb")
+const AiharaCafeMotion := preload("res://art/render/aihara_cafe.tres")
+const AIHARA_CAFE_LIBRARY := &"CafeAihara"
 const CafeCampus := preload("res://art/textures/cafe_campus_skyline.svg")
 const CAFE_SKIES := {
 	"day": preload("res://art/textures/anime_sky_day.png"),
@@ -35,6 +39,9 @@ const COUNTER_POINT := Vector3(0.0, 0.0, -2.0)
 const WINDOW_SEAT_POINT := Vector3(3.0, 0.0, 1.8)
 const EXIT_POINT := Vector3(0.0, 0.0, 4.1)
 const APPOINTMENT_GUEST := "aihara"
+const APPOINTMENT_FOV := 47.0
+const APPOINTMENT_CAMERA_SPEED := 8.0
+const APPOINTMENT_PORTRAITS: Array[Rect2] = [Rect2(20, 198, 298, 428), Rect2(962, 198, 298, 428)]
 
 var art: Node3D
 var colliders_root: Node3D
@@ -64,6 +71,11 @@ var appointment_guest: Node3D
 var appointment_marker: Label3D
 var appointment_position := Vector3.ZERO
 var appointment_dialogue: StreetDialogue
+var appointment_has_refined_motion := false
+var appointment_lens: CameraAttributesPractical
+var appointment_camera_weight := 0.0
+var appointment_shot := Transform3D.IDENTITY
+var appointment_focus := Vector3.ZERO
 var active_modal_layer: ColorRect
 var active_modal_kind := ""
 var menu_panel: Panel
@@ -298,16 +310,22 @@ func _build_interior() -> void:
 	# North Service Counter & Pastry Display Case
 	_solid_box(Vector3(0.0, 0.50, -3.35), Vector3(6.4, 1.0, 0.90), walnut)
 	_part(Vector3(0.0, 1.03, -3.35), Vector3(6.54, 0.08, 1.02), marble)
-	# Pastry Display Case (west end of counter)
-	_part(Vector3(-1.75, 1.33, -3.32), Vector3(1.55, 0.54, 0.68), glass_pane, "box", false)
-	_part(Vector3(-1.75, 1.10, -3.32), Vector3(1.52, 0.04, 0.64), chrome, "box", false)
-	var treat_colors := ["f692a6", "90c97e", "f7d68d", "e88d72", "fff1d0"]
-	for i in range(5):
-		_part(Vector3(-2.32 + i * 0.28, 1.24, -3.30), Vector3(0.18, 0.16, 0.22), _mat(treat_colors[i], 0.5), "cyl", false)
-	# Espresso Machine & Cups (east end of counter)
-	_part(Vector3(1.65, 1.32, -3.38), Vector3(0.76, 0.52, 0.48), chrome)
-	for cx in [0.95, 1.12]:
-		_part(Vector3(cx, 1.14, -3.28), Vector3(0.10, 0.12, 0.10), marble, "cyl", false)
+	if refined:
+		var service := CafeCounterService.instantiate() as Node3D
+		service.position = Vector3(0.0, 1.07, -3.35)
+		art.add_child(service)
+		var glass := service.find_child("CafePastryGlass", true, false) as MeshInstance3D
+		if glass != null:
+			glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	else:
+		_part(Vector3(-1.75, 1.33, -3.32), Vector3(1.55, 0.54, 0.68), glass_pane, "box", false)
+		_part(Vector3(-1.75, 1.10, -3.32), Vector3(1.52, 0.04, 0.64), chrome, "box", false)
+		var treat_colors := ["f692a6", "90c97e", "f7d68d", "e88d72", "fff1d0"]
+		for i in range(5):
+			_part(Vector3(-2.32 + i * 0.28, 1.24, -3.30), Vector3(0.18, 0.16, 0.22), _mat(treat_colors[i], 0.5), "cyl", false)
+		_part(Vector3(1.65, 1.32, -3.38), Vector3(0.76, 0.52, 0.48), chrome)
+		for cx in [0.95, 1.12]:
+			_part(Vector3(cx, 1.14, -3.28), Vector3(0.10, 0.12, 0.10), marble, "cyl", false)
 	# Chalkboard Menu on North Wall
 	_part(Vector3(0.0, 2.38, -4.74), Vector3(4.0, 1.25, 0.08), _mat("27423e", 0.72), "box", false)
 	_part(Vector3(0.0, 2.38, -4.76), Vector3(4.16, 1.40, 0.06), walnut, "box", false)
@@ -391,6 +409,8 @@ func _spawn_player() -> void:
 
 	camera = ChaseCamera.new()
 	add_child(camera)
+	if D7RenderLook.enabled():
+		appointment_lens = DialogueCamera.attach(camera, 1.55)
 	_update_camera(1.0, true)
 
 func _build_hud() -> void:
@@ -514,6 +534,7 @@ func _build_appointment_guest() -> void:
 	appointment_guest.position = appointment_position
 	appointment_guest.rotation.y = -PI * 0.5
 	add_child(appointment_guest)
+	_install_appointment_motion()
 	appointment_marker = Label3D.new()
 	appointment_marker.font = font
 	appointment_marker.text = "赴约 · " + str(spec["name"])
@@ -526,12 +547,41 @@ func _build_appointment_guest() -> void:
 	add_child(appointment_marker)
 	_refresh_appointment_guest()
 
+func _install_appointment_motion() -> void:
+	if not D7RenderLook.enabled() or not appointment_guest.has_method("play_motion"):
+		return
+	var model := appointment_guest.get("model_root") as Node3D
+	# 用户定制模型继续使用自己的动作，内置相原才应用这组轨道。
+	if model == null or model.scene_file_path != CastAvatarLoader.CAST_DIR + APPOINTMENT_GUEST + ".glb":
+		return
+	var animator := appointment_guest.get("animations") as AnimationPlayer
+	var rig := appointment_guest.get("skeleton") as Skeleton3D
+	if animator == null or rig == null:
+		return
+	var motion_root := animator.get_node_or_null(animator.root_node)
+	var track_path := AiharaCafeMotion.get_animation(&"Stand").track_get_path(0)
+	if motion_root == null or motion_root.get_path_to(rig) != NodePath(track_path.get_concatenated_names()):
+		return
+	animator.add_animation_library(AIHARA_CAFE_LIBRARY, AiharaCafeMotion)
+	appointment_has_refined_motion = true
+	_play_appointment_motion(false)
+
+func _play_appointment_motion(talking: bool) -> void:
+	if not D7RenderLook.enabled() or not appointment_guest.has_method("play_motion"):
+		return
+	var label := "Talk" if talking else "Idle"
+	if appointment_has_refined_motion:
+		label = "%s/%s" % [AIHARA_CAFE_LIBRARY, "Reply" if talking else "Stand"]
+	appointment_guest.call("play_motion", label)
+
 func _refresh_appointment_guest() -> void:
-	var available: bool = GameSession.appointment_phase(APPOINTMENT_GUEST) == "due" or is_instance_valid(appointment_dialogue)
-	if appointment_guest.visible == available and appointment_marker.visible == available:
+	var talking := is_instance_valid(appointment_dialogue)
+	var available: bool = GameSession.appointment_phase(APPOINTMENT_GUEST) == "due" or talking
+	var marker_visible := available and (not talking or appointment_lens == null)
+	if appointment_guest.visible == available and appointment_marker.visible == marker_visible:
 		return
 	appointment_guest.visible = available
-	appointment_marker.visible = available
+	appointment_marker.visible = marker_visible
 	appointment_guest.process_mode = Node.PROCESS_MODE_INHERIT if available else Node.PROCESS_MODE_DISABLED
 
 func _near_appointment_guest() -> bool:
@@ -552,20 +602,23 @@ func _open_appointment_guest() -> void:
 			figure.rotation.y = atan2(puppet.aim.x, puppet.aim.z)
 		figure.play_motion("Idle", 1.0, 0.08)
 		figure.call("play_show_way")
-	if D7RenderLook.enabled() and appointment_guest.has_method("play_motion"):
-		appointment_guest.call("play_motion", "Talk")
+	_play_appointment_motion(true)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.hide()
 	appointment_dialogue = StreetDialogue.new()
 	var backdrop: Texture2D
 	if not GameSession.display_settings.live_dialogue:
 		backdrop = Art.get_scene_backdrop("cafe")
+	var areas: Array[Rect2] = []
+	if _uses_live_appointment_camera():
+		_frame_appointment()
+		areas = APPOINTMENT_PORTRAITS
 	appointment_dialogue.setup(panels, hud.theme,
-		Appointments.meeting_dialogue(APPOINTMENT_GUEST, GameSession.complete_appointment.bind(APPOINTMENT_GUEST)), backdrop)
+		Appointments.meeting_dialogue(APPOINTMENT_GUEST, GameSession.complete_appointment.bind(APPOINTMENT_GUEST)),
+		backdrop, areas)
 	appointment_dialogue.closed.connect(func() -> void:
 		appointment_dialogue = null
-		if D7RenderLook.enabled() and appointment_guest.has_method("play_motion"):
-			appointment_guest.call("play_motion", "Idle")
+		_play_appointment_motion(false)
 		hud.show()
 		_refresh_appointment_guest()
 	)
@@ -875,12 +928,39 @@ func _physics_process(_delta: float) -> void:
 		puppet.desire = Vector3(move_vec.x, 0.0, move_vec.y).rotated(Vector3.UP, yaw)
 		puppet.sprint_held = Input.is_action_pressed("dash")
 
+func _uses_live_appointment_camera() -> bool:
+	return appointment_lens != null and GameSession.display_settings.live_dialogue
+
+func _frame_appointment() -> void:
+	var from_player := appointment_guest.global_position - puppet.global_position
+	from_player.y = 0.0
+	var side := from_player.normalized().cross(Vector3.UP)
+	if side.length_squared() < 0.01:
+		side = Vector3.BACK
+	elif side.z < 0.0 or (is_zero_approx(side.z) and side.x > 0.0):
+		side = -side
+	appointment_focus = (puppet.global_position + appointment_guest.global_position) * 0.5 + Vector3.UP * 1.32
+	var eye := appointment_focus + side * 2.85 + from_player.normalized() * 0.46 + Vector3.UP * 0.37
+	# 镜位留在中间通道，避开北侧柜台和东侧卡座。
+	eye.x = clampf(eye.x, -3.13, 3.15)
+	eye.z = clampf(eye.z, -2.65, 4.24)
+	appointment_shot = Transform3D(Basis.IDENTITY, eye).looking_at(appointment_focus)
+
 func _update_camera(delta: float, snap: bool = false) -> void:
 	if not is_instance_valid(puppet) or not is_instance_valid(camera):
 		return
 	var origin := puppet.global_position if snap else puppet.get_global_transform_interpolated().origin
 	var anchor := origin + Vector3.UP * 1.25
 	camera.follow(anchor, anchor, yaw, pitch, 0.0, delta)
+	if appointment_lens == null:
+		return
+	var active := is_instance_valid(appointment_dialogue) and _uses_live_appointment_camera()
+	appointment_camera_weight = lerpf(appointment_camera_weight, 1.0 if active else 0.0,
+		1.0 if snap else 1.0 - exp(-delta * APPOINTMENT_CAMERA_SPEED))
+	if appointment_camera_weight > 0.01:
+		camera.global_transform = camera.global_transform.interpolate_with(appointment_shot, appointment_camera_weight)
+		camera.fov = lerpf(camera.fov, APPOINTMENT_FOV, appointment_camera_weight)
+	DialogueCamera.update(appointment_lens, camera, appointment_focus, appointment_camera_weight, 0.74)
 
 func _process(delta: float) -> void:
 	_refresh_appointment_guest()

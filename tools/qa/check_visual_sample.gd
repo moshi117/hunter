@@ -8,11 +8,15 @@ const CAFE_APPROACH := Vector3(-9.42, 0, -2.85)
 const RUN_PROBE_SPEED := 5.5
 var preview_camera: Camera3D
 var video := false
+var static_dialogue := false
 var save_path := "user://__visual_sample_%d.json" % OS.get_process_id()
 
 func _run() -> void:
-	video = "--visual-route" in OS.get_cmdline_user_args()
+	var args := OS.get_cmdline_user_args()
+	video = "--visual-route" in args
+	static_dialogue = "--visual-static-dialogue" in args
 	session = root.get_node("GameSession")
+	session.display_settings.live_dialogue = not static_dialogue
 	session.start_new_chapter(false)
 	session.save_manager.set_isolated_save_path(save_path)
 	session.save_chapter_checkpoint({"scene": "city", "flags": {"day": 2, "lesson_done": true}}, "visual_preview", "Visual sample")
@@ -140,6 +144,7 @@ func _shoot_interior() -> void:
 	await _capture_camera("face-cafe-three-quarter", p + Vector3(-0.50, 1.66, 0.64), head, 34.0)
 	await _capture_camera("face-cafe-profile", p + Vector3(0.76, 1.66, 0.15), head, 34.0)
 	await _capture_camera("cafe-wide", Vector3(-1.85, 2.22, 3.25), Vector3(1.4, 1.25, -0.8), 65.0)
+	await _capture_camera("cafe-counter", Vector3(0.0, 2.11, -0.63), Vector3(0.0, 1.33, -3.35), 59.0)
 	if pawn.figure.play_show_way():
 		await frames(29)
 		await _capture_camera("kuse-gesture", p + Vector3(-1.20, 1.69, 1.80), p + Vector3(-0.05, 1.38, 0.13), 43.0)
@@ -158,17 +163,53 @@ func _open_cafe_conversation() -> bool:
 	if "--render-baseline" not in OS.get_cmdline_user_args():
 		if not await until(func() -> bool: return cafe.puppet.figure.current == "ShowWay", 24):
 			return expect(false, "the sample plays the new gesture at the normal dialogue entry")
-		if cafe.appointment_guest.has_method("play_motion"):
-			if not expect(cafe.appointment_guest.current == "Talk", "the guest responds with the existing talk clip"):
-				return false
-	await frames(19)
+		if not expect(cafe.appointment_has_refined_motion and cafe.appointment_guest.current == "CafeAihara/Reply",
+				"the built-in guest responds with the staged conversation clip"):
+			return false
+	await frames(26)
+	if static_dialogue:
+		var layer: Node = cafe.appointment_dialogue.stage.get_child(0)
+		if not expect(layer is TextureRect and is_zero_approx(cafe.appointment_camera_weight), "the 2D backdrop remains available"):
+			return false
+	elif "--render-baseline" not in OS.get_cmdline_user_args() and not _check_live_appointment_frame(cafe):
+		return false
 	await shot("cafe-dialogue")
-	await frames(68 if video else 8)
-	cafe.appointment_dialogue.close()
-	await frames(10)
+	var still: Vector3 = cafe.puppet.global_position
+	Input.action_press(&"move_right")
+	await frames(68 if video else 12)
+	Input.action_release(&"move_right")
+	if not expect(still.distance_squared_to(cafe.puppet.global_position) < 0.0025, "movement input stays blocked during dialogue"):
+		return false
+	var escape := InputEventAction.new()
+	escape.action = &"ui_cancel"
+	escape.pressed = true
+	Input.parse_input_event(escape)
+	var release := InputEventAction.new()
+	release.action = escape.action
+	Input.parse_input_event(release)
+	if not await until(func() -> bool: return not is_instance_valid(cafe.appointment_dialogue), 30):
+		return expect(false, "Escape closes the appointment")
+	if not await until(func() -> bool: return cafe.appointment_camera_weight < 0.01, 80):
+		return expect(false, "the appointment camera returns to exploration")
+	if is_instance_valid(cafe.appointment_lens):
+		if not expect(not cafe.appointment_lens.dof_blur_far_enabled, "depth of field releases after closing"):
+			return false
 	if cafe.appointment_guest.has_method("play_motion"):
-		return expect(cafe.appointment_guest.current == "Idle", "the guest returns to idle after the conversation")
-	return true
+		var expected := "CafeAihara/Stand" if cafe.appointment_has_refined_motion else "Idle"
+		if not expect(cafe.appointment_guest.current == expected, "the guest returns to idle after the conversation"):
+			return false
+	return await walk_to(CAFE_STAND)
+
+func _check_live_appointment_frame(cafe: Node) -> bool:
+	var cam: Camera3D = cafe.camera
+	var viewport_size := root.get_visible_rect().size
+	for actor: Node3D in [cafe.puppet, cafe.appointment_guest]:
+		var point := actor.global_position + Vector3.UP * 1.58
+		var position := cam.unproject_position(point) / viewport_size
+		if not expect(not cam.is_position_behind(point) and Rect2(0.24, 0.1, 0.52, 0.54).has_point(position),
+				"the camera frames both faces above the dialogue card"):
+			return false
+	return expect(cafe.appointment_lens.dof_blur_far_enabled, "live dialogue applies depth of field")
 
 func _capture_camera(name: String, position: Vector3, look: Vector3, fov: float) -> void:
 	if not is_instance_valid(preview_camera) or preview_camera.get_parent() != current_scene:
