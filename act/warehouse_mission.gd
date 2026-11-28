@@ -990,7 +990,7 @@ func finish() -> void:
 		GameSession.mark_encounter_cleared(zone_defs[3].id, false)
 		if GameSession.complete_warehouse_prologue():
 			var map_key: String = GameSession.input.get_action_hint("open_map", "", true)
-			body = "自由生活已开放 · 按 %s 查看城市手记与学区日程" % map_key
+			body = "自由生活已开放 · 按 %s 查看学区日程" % map_key
 		else:
 			GameSession.mark_encounter_cleared(zone_defs[3].id, true)
 	set_halted(true)

@@ -500,7 +500,8 @@ func _map_journal_content(card: Control) -> void:
 		var entry: Dictionary = data["entries"][index]
 		var done: bool = completed.has(entry["id"])
 		var y: float = 128.0 + index * 58.0
-		var row := UI.glass(card, Rect2(28, y, 476, 52), false, 10)
+		var row := UI.glass(card, Rect2(28, y, 476, 52), true, 10)
+		row.add_theme_stylebox_override("panel", UI.style(Color("dff3ee") if done else Color("ecf5f5"), UI.GLASS_EDGE, 10, 1, 0.03))
 		UI.porcelain_label(row, ("✓　" if done else "") + str(entry["title"]), Rect2(12, 5, 374, 19), 15, UI.INK)
 		var hint := UI.porcelain_label(row, entry["hint"], Rect2(12, 26, 369, 18), 12, UI.SOFT_INK)
 		hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS

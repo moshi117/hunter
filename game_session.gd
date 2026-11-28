@@ -810,7 +810,7 @@ func archive_city_journal(index: int) -> Dictionary:
 	if _save_exploration(true) != OK:
 		journal_archive = -1
 		return {"ok": false, "message": "存档写入失败，请重试。"}
-	return {"ok": true, "reply": CityJournal.data()["closing"][index]["line"] + "\n\n试玩篇章已完成 · 可以继续自由生活。"}
+	return {"ok": true, "reply": CityJournal.data()["closing"][index]["line"] + "\n试玩篇章已完成 · 可以继续自由生活。"}
 
 func city_activity_status(id: String) -> Dictionary:
 	if CityLife.activity(id).is_empty():
