@@ -48,9 +48,11 @@ func _run() -> void:
 		return
 	press_interact()
 	await frames(4)
-	if not expect(residence._message.text.contains("久世先生"), "E opens the concierge greeting"):
+	if not expect(is_instance_valid(residence.parcel_dialogue) and residence.parcel_dialogue.speaker_label.text.contains("岩濑"),
+			"E opens the current concierge conversation in the furnished lobby"):
 		return
 	await shot("07-lobby")
+	residence.parcel_dialogue.close()
 	if not expect(await place(residence.get_marker(&"lift_up").global_position), "grounded at the lift"):
 		return
 	press_interact()
