@@ -142,6 +142,12 @@ func _greeting_text() -> String:
 	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
 	if pts <= -20:
 		return "%s正冷眼打量着你。此刻双方气氛紧张，适合先递交赔礼缓和关系，或保持距离。" % cname
+	var life := preload("res://world/city_life.gd")
+	var job: Dictionary = life.activity("research")
+	if GameSession.city_life_unlocked() and char_id == str(job.get("contact", "")):
+		var state: Dictionary = GameSession.city_activity_status("research")
+		var feedback: Dictionary = job["feedback"]
+		return "%s：%s  %s" % [cname, feedback[state["code"]], state["label"]]
 	if pts >= 32:
 		return "%s看到你走近，神情自然缓和下来。「正好有空，有什么想聊的，还是打算边走边说？」" % cname
 	var hint := str(person.get("hint", "")).strip_edges()

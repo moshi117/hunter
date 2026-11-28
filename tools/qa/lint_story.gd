@@ -177,6 +177,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 	if data_root == "res://data/story":
 		_lint_rpg(bundle, errors)
 		_lint_street_catalog(errors)
+		_scan_rpg_text(preload("res://world/city_life.gd").catalog(), "city_life.json", errors)
 	return errors
 
 static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) -> void:

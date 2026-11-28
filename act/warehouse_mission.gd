@@ -898,7 +898,9 @@ func finish() -> void:
 		"zones_cleared": 4,
 	}
 	if GameSession.mission and not ("--smoke" in OS.get_cmdline_user_args()):
-		GameSession.mark_encounter_cleared(zone_defs[3].id, true)
+		GameSession.mark_encounter_cleared(zone_defs[3].id, false)
+		if not GameSession.complete_warehouse_prologue():
+			GameSession.mark_encounter_cleared(zone_defs[3].id, true)
 	set_halted(true)
 	hud.show_modal(zone_defs[3].finish_title, zone_defs[3].finish_body, false, true)
 

@@ -1,5 +1,7 @@
 extends Node
 
+const CityLife = preload("res://world/city_life.gd")
+
 const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
@@ -169,7 +171,8 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"cafe_seen": maxi(0, int(raw.get("cafe_seen", 0))),
 		"cafe_followed": bool(raw.get("cafe_followed", false)),
 		"market_task": maxi(0, int(raw.get("market_task", 0))),
-		"chapter_date": "09-18" if day_val > 1 else "09-16",
+		"chapter_date": str(raw.get("chapter_date", "09-18" if day_val > 1 else "09-16")),
+		"time_slot": str(raw.get("time_slot", "afternoon")),
 		"cafe_seen_ids": [],
 		"seen_events": [],
 	})
@@ -189,6 +192,7 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"flags": flags,
 		"encounter_checkpoint": enc_cp,
 		"unlocked_challenges": unlocked,
+		"city_life": CityLife.sanitize(raw, flags, str(raw.get("open_world_time_slot", ""))),
 		"rpg": _sanitize_rpg(raw.get("rpg")),
 	}
 
@@ -204,7 +208,9 @@ func list_slots() -> Array[Dictionary]:
 		var path := slot_path(slot)
 		var data := load_from(path)
 		var empty := data.is_empty()
-		var flags: Dictionary = data.get("flags", {}) if not empty else {}
+		var flags: Dictionary = data.get("flags", {})
+		var life: Dictionary = data.get("city_life", {})
+		var clock: Dictionary = life.get("clock", {}) if not empty else {}
 		var trade_data: Dictionary = data.get("rpg", {}).get("trade", {}) if not empty else {}
 		slots.append({
 			"slot": slot,
@@ -214,6 +220,8 @@ func list_slots() -> Array[Dictionary]:
 			"saved_at": str(data.get("saved_at", "")),
 			"label": str(data.get("checkpoint_label", data.get("scene", ""))),
 			"day": int(flags.get("day", 1)),
+			"city_time": "%s %s" % [CityLife.Calendar.date_label(int(clock["day"])),
+				CityLife.Calendar.clock_label(int(clock["minute"]))] if not clock.is_empty() else "",
 			"district": int(data.get("open_world_district", 7)),
 			"time_slot": str(data.get("open_world_time_slot", "day")),
 			"credits": int(trade_data.get("credits", 1500)),
@@ -290,6 +298,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"city_life": CityLife.sanitize(raw, flags, ow_time),
 		"open_world_mode": bool(raw.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(raw.get("open_world_pos", [])),
@@ -360,6 +369,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"collected_world_nodes": collected,
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
+		"city_life": CityLife.sanitize(params, flags, ow_time),
 		"open_world_mode": bool(params.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(params.get("open_world_pos", [])),

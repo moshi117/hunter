@@ -1,0 +1,53 @@
+[gd_scene load_steps=8 format=3]
+
+[sub_resource type="StandardMaterial3D" id="DeskMetal"]
+albedo_color = Color(0.14, 0.25, 0.27, 1)
+roughness = 0.81
+
+[sub_resource type="StandardMaterial3D" id="DeskTop"]
+albedo_color = Color(0.59, 0.72, 0.68, 1)
+roughness = 0.84
+
+[sub_resource type="StandardMaterial3D" id="Paper"]
+albedo_color = Color(0.89, 0.85, 0.68, 1)
+roughness = 0.92
+
+[sub_resource type="BoxMesh" id="Top"]
+size = Vector3(1.58, 0.10, 0.57)
+material = SubResource("DeskTop")
+
+[sub_resource type="BoxMesh" id="Leg"]
+size = Vector3(0.115, 0.78, 0.46)
+material = SubResource("DeskMetal")
+
+[sub_resource type="BoxMesh" id="Clipboard"]
+size = Vector3(0.39, 0.035, 0.34)
+material = SubResource("Paper")
+
+[sub_resource type="BoxShape3D" id="Bounds"]
+size = Vector3(1.58, 0.86, 0.57)
+
+[node name="CityLifeDesk" type="StaticBody3D"]
+collision_layer = 1
+collision_mask = 0
+
+[node name="Surface" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.83, 0)
+mesh = SubResource("Top")
+
+[node name="LeftLeg" type="MeshInstance3D" parent="."]
+position = Vector3(-0.69, 0.39, 0)
+mesh = SubResource("Leg")
+
+[node name="RightLeg" type="MeshInstance3D" parent="."]
+position = Vector3(0.69, 0.39, 0)
+mesh = SubResource("Leg")
+
+[node name="Paperwork" type="MeshInstance3D" parent="."]
+position = Vector3(0.28, 0.90, 0)
+rotation = Vector3(0, 0.21, 0)
+mesh = SubResource("Clipboard")
+
+[node name="Bounds" type="CollisionShape3D" parent="."]
+position = Vector3(0, 0.43, 0)
+shape = SubResource("Bounds")

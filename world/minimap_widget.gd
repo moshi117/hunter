@@ -62,7 +62,7 @@ func _draw() -> void:
 			"combat":
 				col = Color("ff8e6b")
 				r = 5.0
-			"collectible":
+			"collectible", "daily":
 				col = Color("ffd966")
 				r = 3.8
 			"street_event":

@@ -75,7 +75,10 @@ func _rebuild_rows() -> void:
 		else:
 			var dist_name: String = str(Registry.get_district(int(info["district"])).get("short", "第七学区"))
 			var mode_str := ("%s · %s" % [dist_name, Registry.get_time_label(str(info["time_slot"]))]) if bool(info["open_world_mode"]) else str(info["label"])
-			var meta := "%s   |   第 %d 日   |   ¥%d" % [mode_str, int(info["day"]), int(info["credits"])]
+			var progression: String = str(info.get("city_time", ""))
+			if progression.is_empty():
+				progression = "第 %d 日" % int(info["day"])
+			var meta := "%s   |   %s   |   ¥%d" % [mode_str, progression, int(info["credits"])]
 			UI.porcelain_label(row, meta, Rect2(138, 8, 470, 24), 15)
 			UI.porcelain_label(row, "保存时间：" + str(info["saved_at"]), Rect2(138, 34, 470, 20), 12, UI.SOFT_INK)
 

@@ -16,6 +16,7 @@ const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const CafeMenuPanel := preload("res://world/cafe_menu_panel.gd")
+const CityLife := preload("res://world/city_life.gd")
 
 const COUNTER_POINT := Vector3(0.0, 0.0, -2.0)
 const WINDOW_SEAT_POINT := Vector3(3.0, 0.0, 1.8)
@@ -371,13 +372,12 @@ func _build_hud() -> void:
 
 func _refresh_hud_stats() -> void:
 	if is_instance_valid(time_label):
-		time_label.text = WorldRegistry.get_time_label(current_time_slot)
+		time_label.text = GameSession.city_calendar.label()
 	if is_instance_valid(balance_label):
 		balance_label.text = "¥%d  ·  %d 探索点" % [GameSession.trade.credits, GameSession.exploration_points]
 
 func _apply_time_lighting(slot_id: String) -> void:
 	current_time_slot = slot_id if slot_id in ["day", "evening", "night"] else "day"
-	GameSession.open_world_time_slot = current_time_slot
 	GameSession.audio.set_open_world_time(self, current_time_slot)
 	var bg := Color("d8e9f2")
 	var amb := Color("ffe6c9")
@@ -487,7 +487,7 @@ func open_counter_menu() -> void:
 	var panel_node := CafeMenuPanel.new()
 	_mount_modal("menu", panel_node, Rect2(170, 86, 940, 548))
 	menu_panel = panel_node
-	panel_node.setup(current_time_slot, close_active_modal, _on_dine_in_ordered, _apply_time_lighting)
+	panel_node.setup(current_time_slot, close_active_modal, _on_dine_in_ordered, _choose_cafe_time)
 
 func _on_dine_in_ordered(dish_id: String, result: Dictionary) -> void:
 	if is_instance_valid(puppet):
@@ -508,6 +508,20 @@ func _pick_cafe_story_line() -> String:
 		return fallback
 	return "%s：%s" % [str(lines[0].get("speaker", "店员")), str(lines[0].get("text", fallback))]
 
+func _choose_cafe_time(slot: String) -> void:
+	GameSession.choose_city_time_slot(slot)
+	_apply_time_lighting(slot)
+
+func _preview_rest_time(slot: String) -> void:
+	_choose_cafe_time(slot)
+	close_active_modal()
+
+func _rest_city_minutes(minutes: int) -> void:
+	GameSession.advance_city_time(minutes)
+	_apply_time_lighting(GameSession.open_world_time_slot)
+	show_toast("休息 %d 分钟 · %s" % [minutes, GameSession.city_calendar.label()], 3.2)
+	close_active_modal()
+
 func open_window_rest() -> void:
 	if is_modal_open():
 		return
@@ -521,17 +535,28 @@ func open_window_rest() -> void:
 	var line_lbl := UI.porcelain_label(panel_node, story_text, Rect2(28, 76, 604, 86), 17, UI.INK)
 	line_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
-	UI.porcelain_label(panel_node, "顺便看看窗外的天色变化：", Rect2(28, 178, 420, 26), 14, UI.SOFT_INK)
-	var slots := [["day", "正午 13:30"], ["evening", "黄昏 17:45"], ["night", "夜晚 21:20"]]
 	var slot_btns: Array[Button] = []
-	for i in range(slots.size()):
-		var slot_id := str(slots[i][0])
-		var btn := UI.glass_button(panel_node, str(slots[i][1]), Rect2(28 + i * 204, 214, 192, 42), func() -> void:
-			_apply_time_lighting(slot_id)
-			show_toast("已切换到 %s" % WorldRegistry.get_time_label(slot_id), 2.8)
-			close_active_modal()
-		, current_time_slot == slot_id)
-		slot_btns.append(btn)
+	if GameSession.city_life_unlocked():
+		var morning: int = CityLife.Calendar.MINUTES_PER_DAY + CityLife.REST_WAKE_MINUTE - GameSession.city_calendar.minute
+		UI.porcelain_label(panel_node, "现在  " + GameSession.city_calendar.label(),
+			Rect2(28, 178, 595, 26), 15, UI.SOFT_INK)
+		for option: Array in [["休息 30 分钟", 30], ["休息 90 分钟", 90], ["等到明日 " + CityLife.Calendar.clock_label(CityLife.REST_WAKE_MINUTE), morning]]:
+			var index: int = slot_btns.size()
+			var duration: int = int(option[1])
+			var caption: String = str(option[0])
+			if index == 2:
+				caption += "（+%d 分）" % duration
+			var button := UI.glass_button(panel_node, caption, Rect2(28 + index * 204, 214, 192, 42),
+				_rest_city_minutes.bind(duration))
+			button.add_theme_font_size_override("font_size", 13)
+			slot_btns.append(button)
+	else:
+		UI.porcelain_label(panel_node, "顺便看看窗外的天色变化", Rect2(28, 178, 420, 26), 14, UI.SOFT_INK)
+		for option: Array in [["day", "正午 13:30"], ["evening", "黄昏 17:45"], ["night", "夜晚 22:15"]]:
+			var index: int = slot_btns.size()
+			var slot: String = str(option[0])
+			slot_btns.append(UI.glass_button(panel_node, str(option[1]), Rect2(28 + index * 204, 214, 192, 42),
+				_preview_rest_time.bind(slot), current_time_slot == slot))
 
 	UI.glass_button(panel_node, "换下一段店员近况", Rect2(28, 294, 210, 38), func() -> void:
 		line_lbl.text = _pick_cafe_story_line()
@@ -717,6 +742,11 @@ func _update_camera(delta: float, snap: bool = false) -> void:
 	camera.follow(anchor, anchor, yaw, pitch, 0.0, delta)
 
 func _process(delta: float) -> void:
+	if not is_modal_open() and GameSession.tick_city_clock(delta):
+		if current_time_slot == GameSession.open_world_time_slot:
+			_refresh_hud_stats()
+		else:
+			_apply_time_lighting(GameSession.open_world_time_slot)
 	if toast_timer > 0.0:
 		toast_timer = maxf(0.0, toast_timer - delta)
 		if toast_timer <= 0.0 and is_instance_valid(toast_panel):

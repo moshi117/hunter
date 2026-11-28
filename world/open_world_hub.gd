@@ -18,6 +18,10 @@ const RpgInteractions := preload("res://world/rpg_interactions.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
+const CityLife := preload("res://world/city_life.gd")
+const CityStory := preload("res://story_runtime.gd")
+const CityLifeDesk := preload("res://world/city_life_desk.tscn")
+const CITY_DESK_OFFSET := Vector3(0.0, 0.0, -1.13)
 const StreetLens := preload("res://dialogue_camera.gd")
 const StreetArt := preload("res://art_library.gd")
 const HostilityDirectorScript := preload("res://world/hostility_director.gd")
@@ -83,6 +87,8 @@ var map_layer: Control
 var save_panel: Control
 var hostility: Node
 var transit_in_progress := false
+var _city_activity_id: String = ""
+var _city_marker: Label3D
 var _beacon_clock := 0.0
 var _radar_clock := 0.0
 
@@ -145,6 +151,8 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	toast_panel.z_index = 3
 	toast_panel.hide()
 	_setup_street(reg)
+	_city_activity_id = CityLife.at_district(district_id)
+	_setup_city_life_point()
 	rpg = RpgInteractions.new()
 	world_root.add_child(rpg)
 	rpg.setup(district_id, ui_parent)
@@ -216,9 +224,132 @@ func _vending_at(player_pos: Vector3) -> int:
 			return index
 	return -1
 
+func _setup_city_life_point() -> void:
+	if _city_activity_id.is_empty():
+		return
+	var spec: Dictionary = CityLife.activity(_city_activity_id)
+	var location: Vector3 = CityLife.position(spec)
+	if not _city_point_title().is_empty():
+		var desk: StaticBody3D = CityLifeDesk.instantiate() as StaticBody3D
+		desk.position = location + CITY_DESK_OFFSET
+		world_root.add_child(desk)
+	_city_marker = Label3D.new()
+	_city_marker.name = "CityLifeNotice"
+	_city_marker.position = location + CITY_DESK_OFFSET + Vector3.UP * 1.42
+	_city_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_city_marker.font = font
+	_city_marker.font_size = 28
+	_city_marker.pixel_size = 0.007
+	_city_marker.outline_size = 7
+	_city_marker.modulate = Color("fff0ad")
+	_city_marker.visibility_range_end = 28.0
+	world_root.add_child(_city_marker)
+	_refresh_city_life_point()
+
+func _city_point_title() -> String:
+	if _city_activity_id.is_empty():
+		return ""
+	if GameSession.city_life_unlocked():
+		return CityLife.activity(_city_activity_id)["title"]
+	if district_id == 7 and not GameSession.prologue_lesson_done():
+		return CityLife.catalog()["prologue"]["title"]
+	return ""
+
+func _refresh_city_life_point() -> void:
+	if is_instance_valid(_city_marker):
+		_city_marker.text = _city_point_title()
+		_city_marker.visible = not _city_marker.text.is_empty()
+
+func _city_point_near(at: Vector3) -> bool:
+	return not _city_point_title().is_empty() and at.distance_squared_to(
+		CityLife.position(CityLife.activity(_city_activity_id))) <= CityLife.INTERACT_RADIUS_SQUARED
+
+func _city_point_pin() -> Dictionary:
+	var title: String = _city_point_title()
+	if title.is_empty():
+		return {}
+	return {"id": "city_life_" + _city_activity_id, "kind": "daily",
+		"pos": CityLife.position(CityLife.activity(_city_activity_id)), "label": title}
+
+func _open_city_life_point() -> void:
+	var activity: Dictionary = CityLife.activity(_city_activity_id)
+	if not GameSession.city_life_unlocked():
+		var lesson: Dictionary = CityLife.catalog()["prologue"]
+		var entry: Dictionary = CityStory.new().get_dialogue_by_id(str(lesson["dialogue"]))
+		var options: Array[Dictionary] = []
+		for answer in lesson["choices"]:
+			options.append({"label": "%d 厘米" % int(answer)})
+		var prologue_dialogue: Dictionary = {
+			"speaker": lesson["speaker"], "title": lesson["location"],
+			"line": entry["lines"][0]["text"], "options": options,
+			"choose": func(index: int) -> Dictionary:
+				var result: Dictionary = GameSession.complete_prologue_lesson(int(lesson["choices"][index]))
+				_refresh_city_life_point()
+				return result,
+		}
+		_open_street_dialogue(prologue_dialogue, _city_marker, false)
+		return
+
+	var status: Dictionary = GameSession.city_activity_status(_city_activity_id)
+	var spec: Dictionary = {
+		"speaker": activity["speaker"], "portrait_id": activity["portrait_id"],
+		"title": "%s · %s" % [activity["title"], CityLife.window_label(activity)],
+		"line": activity["line"] if status["code"] == "available" else status["label"],
+	}
+	if status["code"] == "available":
+		var options: Array[Dictionary] = []
+		for option: Dictionary in activity["options"]:
+			var error: String = GameSession.city_activity_option_error(activity, option)
+			var detail: String = "%d 分钟 · ¥%d" % [option["minutes"], option["credits"]] if error.is_empty() else error
+			options.append({"label": "%s（%s）" % [option["label"], detail], "disabled": not error.is_empty()})
+		spec["options"] = options
+		spec["choose"] = func(index: int) -> Dictionary:
+			return GameSession.complete_city_activity(_city_activity_id, index)
+	_open_street_dialogue(spec, _city_marker, false)
+
+func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
+	var bulletin: String = CityLife.bulletin(GameSession.city_calendar)
+	if not GameSession.city_life_unlocked():
+		var next: String = "乘电车去第十一学区物流港交接" if GameSession.prologue_lesson_done() \
+			else "第七学区外围实验栋 · 完成首日外聘课"
+		UI.porcelain_label(card, next, Rect2(540, 518, 535, 24), 14, UI.INK)
+		UI.porcelain_label(card, bulletin, Rect2(540, 546, 535, 20), 13, UI.SOFT_INK)
+		var pin: Dictionary = _city_point_pin()
+		if not pin.is_empty():
+			UI.glass_button(card, "追踪外聘课", Rect2(953, 510, 130, 33), func() -> void:
+				set_waypoint(str(pin["id"]), str(pin["label"]), pin["pos"])
+				close_map()
+			)
+		return
+	if _city_activity_id.is_empty():
+		UI.porcelain_label(card, "生活日程 · 07 研究　15 补货　11 港口", Rect2(540, 518, 535, 24), 14, UI.INK)
+		UI.porcelain_label(card, bulletin, Rect2(540, 546, 535, 20), 13, UI.SOFT_INK)
+		return
+	var activity: Dictionary = CityLife.activity(_city_activity_id)
+	var status: Dictionary = GameSession.city_activity_status(_city_activity_id)
+	UI.porcelain_label(card, "%s · %s" % [activity["title"], CityLife.window_label(activity)],
+		Rect2(540, 508, 392, 25), 15, UI.INK)
+	var extra: String = (" · " + bulletin) if not bulletin.is_empty() else ""
+	UI.porcelain_label(card, str(status["label"]) + extra, Rect2(540, 538, 415, 25), 13, UI.SOFT_INK)
+	var waypoint: Dictionary = _city_point_pin()
+	UI.glass_button(card, "追踪日程", Rect2(950, 502, 130, 31), func() -> void:
+		set_waypoint(str(waypoint["id"]), str(waypoint["label"]), waypoint["pos"])
+		close_map()
+	)
+	var wait: int = int(status.get("wait", 0))
+	if wait > 0:
+		UI.glass_button(card, "等候 +%d 分" % wait, Rect2(950, 536, 130, 31), func() -> void:
+			GameSession.advance_city_time(wait)
+			_sync_city_clock()
+			close_map()
+			open_map(player)
+		)
+
 func street_prompt(player_pos: Vector3) -> String:
 	if transit_in_progress or is_instance_valid(active_trial()):
 		return ""
+	if _city_point_near(player_pos):
+		return _city_point_title()
 	var event_prompt := street_events.prompt_at(player_pos)
 	if not event_prompt.is_empty():
 		return event_prompt
@@ -233,6 +364,9 @@ func street_prompt(player_pos: Vector3) -> String:
 func interact_street(player: CharacterBody3D) -> bool:
 	if transit_in_progress or is_modal_open() or is_instance_valid(active_trial()):
 		return false
+	if _city_point_near(player.global_position):
+		_open_city_life_point()
+		return true
 	street_events.market_time = current_time_slot
 	street_events.weather = weather.current
 	if street_events.interact(player):
@@ -260,15 +394,16 @@ func interact_street(player: CharacterBody3D) -> bool:
 		_refresh_points()
 	return true
 
-func _open_street_dialogue(spec: Dictionary, subject: Node3D) -> void:
+func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool = true) -> void:
 	if is_instance_valid(street_dialogue):
 		return
-	street_target = subject.global_position
-	street_population.dialogue_focus = street_target
-	street_population.dialogue_actor = subject
-	var facing: Vector3 = world_root.puppet.global_position - street_target
-	if Vector2(facing.x, facing.z).length_squared() > 0.04:
-		subject.rotation.y = atan2(facing.x, facing.z)
+	if live_focus:
+		street_target = subject.global_position
+		street_population.dialogue_focus = street_target
+		street_population.dialogue_actor = subject
+		var facing: Vector3 = world_root.puppet.global_position - street_target
+		if Vector2(facing.x, facing.z).length_squared() > 0.04:
+			subject.rotation.y = atan2(facing.x, facing.z)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var backdrop: Texture2D
 	if not GameSession.display_settings.live_dialogue:
@@ -284,6 +419,7 @@ func _close_street_dialogue() -> void:
 	street_population.dialogue_focus = Vector3.INF
 	street_population.dialogue_actor = null
 	ui_parent.show()
+	_sync_city_clock()
 
 func handle_street_dialogue_input(event: InputEvent) -> bool:
 	if not is_instance_valid(street_dialogue):
@@ -292,7 +428,8 @@ func handle_street_dialogue_input(event: InputEvent) -> bool:
 	return true
 
 func update_street_camera(camera: Camera3D, origin: Vector3, roam_focus: Vector3, delta: float) -> bool:
-	var playing: bool = is_instance_valid(street_dialogue) and GameSession.display_settings.live_dialogue
+	var playing: bool = is_instance_valid(street_dialogue) and is_instance_valid(street_population.dialogue_actor) \
+		and GameSession.display_settings.live_dialogue
 	if not playing and street_blend <= 0.0:
 		return false
 	if street_lens == null:
@@ -330,8 +467,9 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 	sun_ref = sun
 	GameSession.display_settings.quality_changed.connect(_refresh_quality)
 	if not GameSession.open_world_time_slot.is_empty():
-		set_time_of_day(GameSession.open_world_time_slot, false)
+		set_time_of_day(GameSession.open_world_time_slot, false, false)
 	else:
+		GameSession.city_calendar.preview_slot(current_time_slot)
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
 	weather = Weather.new()
 	weather.name = "WeatherController"
@@ -350,11 +488,12 @@ func _refresh_quality() -> void:
 	WorldRegistry.apply_sun_quality(sun_ref)
 	_rebase_weather()
 
-func set_time_of_day(time_id: String, show_notice: bool = true) -> void:
+func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):
 		return
+	if update_clock:
+		GameSession.choose_city_time_slot(time_id)
 	current_time_slot = time_id
-	GameSession.open_world_time_slot = time_id
 	if is_instance_valid(weather):
 		weather.restore_atmosphere()
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
@@ -388,10 +527,16 @@ func _on_weather_changed(weather_id: String) -> void:
 	_refresh_forecast()
 	GameSession.audio.set_weather_ambience(world_root, weather_id)
 
+func _sync_city_clock() -> void:
+	var slot: String = GameSession.open_world_time_slot
+	if not slot.is_empty() and slot != current_time_slot:
+		set_time_of_day(slot, false, false)
+	else:
+		_refresh_atmosphere_label()
+
 func _refresh_atmosphere_label() -> void:
-	var time_label: String = {"day": "正午", "evening": "傍晚", "night": "夜间"}.get(current_time_slot, "正午")
 	var current: String = weather.current if is_instance_valid(weather) else "clear"
-	atmosphere_label.text = "%s  /  %s" % [time_label, WorldRegistry.weather_name(current)]
+	atmosphere_label.text = "%s  /  %s" % [GameSession.city_calendar.label(), WorldRegistry.weather_name(current)]
 
 func _on_track_changed(title: String) -> void:
 	show_toast("♪ 正在播放 · " + title, 3.0)
@@ -716,8 +861,10 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 			var badge := street_challenge_label.get_parent() as Control
 			badge.visible = not status.is_empty()
 
-func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null) -> void:
+func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node = null, cam: Camera3D = null, roaming: bool = true) -> void:
 	_beacon_clock += delta
+	if roaming and not is_modal_open() and not transit_in_progress and GameSession.tick_city_clock(delta):
+		_sync_city_clock()
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
 	street_population.tick(delta, player_pos)
@@ -735,6 +882,9 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			toast_panel.hide()
 
 	var pois: Array[Dictionary] = []
+	var daily_pin: Dictionary = _city_point_pin()
+	if not daily_pin.is_empty():
+		pois.append(daily_pin)
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pois.append(event_pin)
@@ -874,6 +1024,7 @@ func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 	var overlay := RailTransitOverlay.new()
 	world_root.get_tree().root.add_child(overlay)
 	overlay.configure(from_label, to_label, func() -> void:
+		GameSession.advance_city_time(CityLife.RAIL_MINUTES)
 		GameSession.open_district(target_district_id)
 	, instant)
 	return true
@@ -886,6 +1037,9 @@ func is_modal_open() -> bool:
 
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
+	var daily_pin: Dictionary = _city_point_pin()
+	if not daily_pin.is_empty():
+		pins.append(daily_pin)
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pins.append(event_pin)
@@ -962,7 +1116,7 @@ func open_map(player: CharacterBody3D) -> void:
 	card.add_child(canvas)
 
 	# Map legend + quick anchor bar under canvas
-	UI.porcelain_label(card, "青 锚点  蓝 电车  金 情报  橙 切磋  紫 事件   ¥ 商户   白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
+	UI.porcelain_label(card, "青 锚点  蓝 电车  金 日程/情报  橙 切磋  紫 事件  ¥ 商户  白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
 	for index in mini(anchors.size(), 6):
 		var a: Dictionary = anchors[index]
 		var aid := str(a["id"])
@@ -978,13 +1132,17 @@ func open_map(player: CharacterBody3D) -> void:
 		)
 		btn.add_theme_font_size_override("font_size", 12)
 
-	UI.porcelain_label(card, "学区时段", Rect2(540, 91, 440, 23), 16)
+	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 440, 23), 16)
 	var slots := WorldRegistry.get_time_slots()
 	for i in range(slots.size()):
 		var slot: Dictionary = slots[i]
 		var sid := str(slot["id"])
 		var active_slot := sid == current_time_slot
-		var t_btn := UI.glass_button(card, "%s %s" % [str(slot["label"]), str(slot["clock"])], Rect2(540 + i * 182, 117, 174, 34), func() -> void:
+		var label_text: String = "%s %s" % [str(slot["label"]), str(slot["clock"])]
+		if GameSession.city_life_unlocked():
+			var wait: int = GameSession.city_calendar.slot_delay(sid)
+			label_text = "%s%s · +%d 分" % ["明日 " if GameSession.city_calendar.minute + wait >= CityLife.Calendar.MINUTES_PER_DAY else "", slot["clock"], wait]
+		var t_btn := UI.glass_button(card, label_text, Rect2(540 + i * 182, 117, 174, 34), func() -> void:
 			set_time_of_day(sid, true)
 			close_map()
 			open_map(player)
@@ -1006,26 +1164,28 @@ func open_map(player: CharacterBody3D) -> void:
 	forecast_label = UI.porcelain_label(card, "", Rect2(540, 236, 532, 26), 13, UI.SOFT_INK)
 	_refresh_forecast()
 
-	UI.porcelain_label(card, "环线电车", Rect2(540, 278, 450, 24), 16)
+	var train_title: String = "环线电车 · 单程 %d 分钟" % CityLife.RAIL_MINUTES if GameSession.city_life_unlocked() else "环线电车"
+	UI.porcelain_label(card, train_title, Rect2(540, 266, 450, 24), 16)
 	var first_btn: Button = null
 	var all_districts := WorldRegistry.get_all_districts()
-	var row_y := 306.0
+	var row_y := 294.0
 	for d in all_districts:
-		if row_y > 531.0:
+		if row_y > 469.0:
 			break
 		var did := int(d["id"])
 		var playable := bool(d.get("playable", false))
 		var is_here := did == district_id
 		var suffix := "（当前）" if is_here else ("" if playable else "（后续开放）")
-		var btn := UI.glass_button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(540, row_y, 534, 36), func() -> void:
+		var btn := UI.glass_button(card, "%s区 · %s%s" % [str(d["code"]), str(d["name"]), suffix], Rect2(540, row_y, 534, 30), func() -> void:
 			travel_to_district(did)
 		, playable and not is_here and first_btn == null)
 		btn.disabled = is_here or not playable
 		btn.add_theme_font_size_override("font_size", 14)
 		if playable and not is_here and first_btn == null:
 			first_btn = btn
-		row_y += 44.0
+		row_y += 34.0
 
+	_map_city_schedule(card, player)
 	UI.glass_button(card, "重载歌单", Rect2(540, 576, 134, 38), func() -> void:
 		var count: int = GameSession.audio.reload_custom_bgm()
 		show_toast("已重新扫描自定义音乐 · 共 %d 首" % count, 3.0)

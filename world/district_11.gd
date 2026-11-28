@@ -180,5 +180,8 @@ func _populate_open_world() -> void:
 		"7号仓库入口（A–D 四区突袭）",
 		"进入 7 号仓库区（A–D 实战关卡）",
 		func() -> void:
-			GameSession.open_mission(GameSession.chapter_state)
+			if GameSession.city_life_unlocked() or GameSession.prologue_lesson_done():
+				GameSession.open_mission(GameSession.chapter_state)
+			else:
+				hub.show_toast("请先到第七学区外围实验栋完成首日外聘课。", 4.2)
 	)

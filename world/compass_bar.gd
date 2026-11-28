@@ -90,7 +90,7 @@ func _draw() -> void:
 			"station": col = Color("6de0ff")
 			"anchor": col = Color("7ef5c6") if bool(item.get("unlocked", false)) else Color("9db2be")
 			"combat": col = Color("ff8e6b")
-			"collectible": col = Color("ffd966")
+			"collectible", "daily": col = Color("ffd966")
 			"trial": col = Color("ffd45e")
 			"jump_pad": col = Color("76f5e3")
 		draw_circle(Vector2(x, h - 4.0), 2.0, col, true, -1.0, true)

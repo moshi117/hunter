@@ -1,0 +1,128 @@
+{
+  "bulletins": [
+    {
+      "from": "09-16",
+      "through": "09-18",
+      "title": "大霸星祭 · 筹备期",
+      "lore_event": "evt_0915_0918_daihaseisai_prep"
+    },
+    {
+      "from": "09-19",
+      "through": "09-19",
+      "title": "大霸星祭 · 开幕日",
+      "lore_event": "evt_0919_daihaseisai_day1"
+    }
+  ],
+  "prologue": {
+    "title": "首日外聘课",
+    "speaker": "久世律",
+    "location": "常盘台外围实验栋 · 公开检定台",
+    "dialogue": "school_lever_open",
+    "answer": 30,
+    "choices": [
+      20,
+      30,
+      40
+    ],
+    "wrong": "两侧的砝码数不同。先把左侧的砝码数乘上距支点的厘米数，再复核右侧读数。",
+    "reply": "杠杆已经配平，复测记录已签核。可以乘电车去第十一学区物流港，按装卸区入口指示办理交接。"
+  },
+  "activities": {
+    "research": {
+      "district": 7,
+      "title": "外聘研究协勤",
+      "location": "常盘台外围实验栋 · 公开检定台",
+      "position": [
+        -43.8,
+        0,
+        61.5
+      ],
+      "speaker": "白峰栞",
+      "portrait_id": "shiramine_shiori",
+      "contact": "shiramine_shiori",
+      "opens": 510,
+      "closes": 1005,
+      "line": "白峰栞把复测表放到公开检定台上。杠杆零点和展板的风压读数各有一批，今天可以协助其中一项。",
+      "feedback": {
+        "available": "公开检定台还在收复测表，有空的话可以过去看看。",
+        "closed": "这会儿只整理归档，协勤要等检定台下一轮开台。",
+        "done": "今天那份复测记录已经签收。明天我再把新表放出来。"
+      },
+      "options": [
+        {
+          "label": "复测杠杆零点",
+          "minutes": 40,
+          "credits": 95,
+          "points": 1,
+          "bond": 4,
+          "reply": "白峰把归零前后的读数分别圈出，签收了复测单。"
+        },
+        {
+          "label": "整理展板风压读数",
+          "minutes": 65,
+          "credits": 135,
+          "points": 2,
+          "bond": 6,
+          "reply": "白峰留下异常值的原始记录，和你核过了跨区数据。"
+        }
+      ]
+    },
+    "supply": {
+      "district": 15,
+      "title": "大霸星祭器材签收",
+      "location": "钻石广场东侧 · 补货台",
+      "position": [
+        11.6,
+        0,
+        37.5
+      ],
+      "speaker": "商铺值班员",
+      "portrait_id": "shopkeeper",
+      "opens": 660,
+      "closes": 1125,
+      "line": "柜台要先核对今日器材清单。手上有港区精密零件包的话，也可以直接补齐缺件。",
+      "options": [
+        {
+          "label": "核对收货清单",
+          "minutes": 35,
+          "credits": 90,
+          "points": 1,
+          "reply": "柜台盖章收下清单，待核对的货箱被移出了搁置栏。"
+        },
+        {
+          "label": "用精密零件补货",
+          "minutes": 25,
+          "credits": 465,
+          "points": 2,
+          "consume": "precision_parts",
+          "reply": "值班员签收了精密零件，补齐了当日器材缺件。"
+        }
+      ]
+    },
+    "harbor": {
+      "district": 11,
+      "title": "夜间港口交接",
+      "location": "物流港站前 · 港工签收台",
+      "position": [
+        7,
+        0,
+        32.8
+      ],
+      "speaker": "港口值班员",
+      "portrait_id": "port_engineer",
+      "opens": 1140,
+      "closes": 1380,
+      "line": "晚班签收单已经摊开。把外箱批号和托盘编号核对一遍，余下的精密零件就能领走。",
+      "options": [
+        {
+          "label": "核对托盘编号",
+          "minutes": 45,
+          "credits": 100,
+          "points": 1,
+          "grant": "precision_parts",
+          "reply": "港工对齐了两栏编号，把一份精密零件包交给你。十五区补货台明天也接收这一规格。"
+        }
+      ]
+    }
+  }
+}

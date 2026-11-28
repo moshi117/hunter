@@ -1917,7 +1917,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(hub):
 		if is_instance_valid(conversation_layer):
 			hub.street_population.dialogue_camera = camera.global_position
-		hub.tick(delta, puppet.global_position, yaw, sound, camera)
+		hub.tick(delta, puppet.global_position, yaw, sound, camera, not blocked_ui and not combat_active)
 	if combat_active:
 		hit_clock = maxf(0.0, hit_clock - delta)
 		combat_message_time = maxf(0.0, combat_message_time - delta)

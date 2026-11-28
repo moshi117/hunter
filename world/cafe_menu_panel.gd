@@ -177,7 +177,11 @@ func _build_dine_in_rows(retain_focus: String) -> void:
 			var slots := [["day", "正午"], ["evening", "黄昏"], ["night", "夜晚"]]
 			for i in range(slots.size()):
 				var slot_id := str(slots[i][0])
-				var slot_btn := UI.glass_button(row, str(slots[i][1]), Rect2(16 + i * 74, 62, 66, 24), _switch_time.bind(slot_id), time_slot == slot_id)
+				var caption: String = str(slots[i][1])
+				if GameSession.city_life_unlocked():
+					caption += " +%d 分" % GameSession.city_calendar.slot_delay(slot_id)
+				var slot_btn := UI.glass_button(row, caption, Rect2(16 + i * 112, 62, 104, 24),
+					_switch_time.bind(slot_id), time_slot == slot_id)
 				slot_btn.add_theme_font_size_override("font_size", 12)
 
 		var order_btn := UI.glass_button(row, "点单享用", Rect2(758, 23, 108, 36), _order_dine_in.bind(dish_id, dish_name, price, grant_point), true)
@@ -201,5 +205,5 @@ func _switch_time(slot_id: String) -> void:
 	time_slot = slot_id
 	if time_cb.is_valid():
 		time_cb.call(slot_id)
-	feedback.text = "窗外天色已切换为 %s" % Registry.get_time_label(slot_id)
+	feedback.text = "窗外时刻 · " + GameSession.city_calendar.label()
 	_refresh()
