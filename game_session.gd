@@ -68,6 +68,8 @@ var apartment_case_progress: Dictionary = {}
 var appointments: Dictionary = {}
 var sample_case_progress: Dictionary = {}
 var sample_encounter_active := false
+var warehouse_rehearsal := false
+var rehearsal_from_port := false
 var district_weather: Dictionary = {}
 var current_open_district := 7
 var encounter_path := ""
@@ -121,6 +123,7 @@ func open_training() -> void:
 	change(ACT)
 
 func open_mission(state: Dictionary) -> void:
+	warehouse_rehearsal = false
 	if not state.is_empty():
 		chapter_state = state.duplicate(true)
 	mission = true
@@ -130,11 +133,28 @@ func open_mission(state: Dictionary) -> void:
 	pending_warehouse_zone = ""
 	change(WAREHOUSE_MISSION)
 
+func open_armor_rehearsal(from_port: bool = false) -> void:
+	warehouse_rehearsal = true
+	rehearsal_from_port = from_port
+	mission = false
+	sample_encounter_active = false
+	pending_warehouse_zone = ""
+	change(WAREHOUSE_MISSION)
+
+func leave_armor_rehearsal() -> void:
+	warehouse_rehearsal = false
+	if rehearsal_from_port:
+		pending_open_world_pos = Vector3(46.0, 0.05, -23.5)
+		open_district(11)
+	else:
+		change(SHELL)
+
 func open_model_viewer(return_scene: String = SHELL) -> void:
 	viewer_return_scene = return_scene if not return_scene.is_empty() else SHELL
 	change(MODEL)
 
 func start_new_chapter(enter_scene: bool = true) -> void:
+	warehouse_rehearsal = false
 	_story_day = 1
 	city_calendar.restore(null)
 	city_completed.clear()
@@ -395,6 +415,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	sample_case_progress = SampleCase.sanitize(payload.get("sample_case"))
 	appointments = Appointments.sanitize(payload.get("appointments"))
 	sample_encounter_active = false
+	warehouse_rehearsal = false
 	cafe_daily_rest_day = life["cafe_rest_day"]
 	if city_life_unlocked() or open_world_time_slot.is_empty():
 		open_world_time_slot = city_calendar.time_slot()
@@ -711,6 +732,7 @@ func submit_sample_step(id: String, index: int = 0) -> Dictionary:
 	var result := _commit_sample_case(next, reply)
 	if result["ok"] and id == "route_c":
 		sample_encounter_active = true
+		warehouse_rehearsal = false
 		mission = false
 		change(WAREHOUSE_MISSION)
 	return result

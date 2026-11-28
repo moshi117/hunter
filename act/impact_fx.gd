@@ -71,3 +71,55 @@ func play(instance: MeshInstance3D, full: Vector3, last: Vector3, duration: floa
 	instance.set_meta("animation", animation)
 	animation.tween_property(instance, "scale", last, duration)
 	animation.tween_callback(instance.hide)
+
+const PRESSURE_COLOR := Color(1.0, 0.17, 0.05, 0.75)
+const PRESSURE_TIME := 0.30
+const JET_TIME := 0.21
+var _pressure_mesh: TorusMesh
+var _jet_mesh: CylinderMesh
+
+func pressure_ring(at: Vector3, radius: float, color: Color = PRESSURE_COLOR) -> void:
+	if _pressure_mesh == null:
+		_pressure_mesh = TorusMesh.new()
+		_pressure_mesh.inner_radius = 0.94
+		_pressure_mesh.outer_radius = 1.0
+		_pressure_mesh.rings = 56
+		_pressure_mesh.ring_segments = 6
+	var ring := _energy_instance(_pressure_mesh, color)
+	ring.global_position = at
+	ring.scale = Vector3(0.2, 0.03, 0.2)
+	_expand_energy(ring, Vector3(radius, 0.08, radius), PRESSURE_TIME)
+
+func armor_jet(at: Vector3, direction: Vector3, airborne: bool) -> void:
+	if _jet_mesh == null:
+		_jet_mesh = CylinderMesh.new()
+		_jet_mesh.top_radius = 0.13
+		_jet_mesh.bottom_radius = 0.012
+		_jet_mesh.height = 1.0
+		_jet_mesh.radial_segments = 6
+		_jet_mesh.rings = 0
+	var side := direction.cross(Vector3.UP).normalized()
+	for channel in [-1.0, 1.0]:
+		var jet := _energy_instance(_jet_mesh, PRESSURE_COLOR)
+		var mount: Vector3 = at + side * channel * 0.27 + Vector3.UP * (0.85 if airborne else 0.35)
+		jet.global_position = mount - direction * 0.74
+		jet.quaternion = Quaternion(Vector3.UP, direction)
+		jet.scale = Vector3(1.0, 1.65, 1.0)
+		_expand_energy(jet, Vector3(0.22, 3.4 if airborne else 2.85, 0.22), JET_TIME)
+
+func _energy_instance(mesh: Mesh, color: Color) -> MeshInstance3D:
+	var instance := visual(mesh)
+	var material := StandardMaterial3D.new()
+	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	material.albedo_color = color
+	instance.material_override = material
+	instance.show()
+	return instance
+
+func _expand_energy(instance: MeshInstance3D, end_scale: Vector3, span: float) -> void:
+	var tween := instance.create_tween().set_parallel()
+	tween.tween_property(instance, "scale", end_scale, span).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tween.tween_property(instance.material_override, "albedo_color:a", 0.0, span)
+	tween.chain().tween_callback(instance.queue_free)

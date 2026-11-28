@@ -34,6 +34,9 @@ var save_hint_label: Label
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
+	if "--warehouse-armor-check" in args:
+		GameSession.open_armor_rehearsal()
+		return
 	if "--act-check" in args or "--act-benchmark" in args:
 		GameSession.open_training()
 		return
@@ -289,9 +292,9 @@ func show_challenges(target_root: Control) -> void:
 		close_challenges()
 		show_challenges(target_root)
 	)
-	UI.label(card, "可直接进入自由训练或仓库突袭，也可按标准 / 限棍 / 无伤规则重打各战区并记录评级。", Rect2(28, 62, 764, 24), 14, UI.MUTED)
+	UI.label(card, "可体验萨姆从天而降与四区实战，也可按标准 / 限棍 / 无伤规则挑战单独战区。", Rect2(28, 62, 764, 24), 14, UI.MUTED)
 	var training_btn := UI.button(card, "自由动作训练场", Rect2(28, 96, 374, 46), GameSession.open_training, true)
-	var warehouse_btn := UI.button(card, "7号仓库突袭（A–D 四区）", Rect2(418, 96, 374, 46), GameSession.open_mission.bind({}))
+	var warehouse_btn := UI.button(card, "萨姆装甲行动回放", Rect2(418, 96, 374, 46), GameSession.open_armor_rehearsal)
 	var unlocked: Array[String] = GameSession.get_unlocked_challenge_ids()
 	var rows: Array[Array] = [[rule_btn], [training_btn, warehouse_btn]]
 	for idx in range(GameSession.CHALLENGE_CATALOG.size()):

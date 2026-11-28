@@ -8,7 +8,8 @@ param(
     [string]$Godot = (Join-Path $PSScriptRoot '..\..\godot-tooling\Godot_v4.7.2-stable_win64_console.exe'),
     [string]$Template = (Join-Path $PSScriptRoot '..\..\godot-tooling\templates\windows_release_x86_64.exe'),
     [switch]$Bench,
-    [switch]$AllowDirty
+    [switch]$AllowDirty,
+    [string]$LocalWarehouseArmor = ''
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +32,11 @@ if ($proc.ExitCode -ne 0 -or -not (Test-Path "$Out\HUNTER.pck")) { throw "Export
 Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
 
 Copy-Item (Resolve-Path $Template).Path "$Out\HUNTER.exe"
+if ($LocalWarehouseArmor) {
+    $armorDir = Join-Path $Out 'local_appearance\warehouse'
+    New-Item -ItemType Directory -Force $armorDir | Out-Null
+    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $LocalWarehouseArmor).Path -Destination (Join-Path $armorDir 'sam_warehouse.glb')
+}
 Copy-Item "$Root\README.md" "$Out\README.md"
 Copy-Item "$Root\art\audio\ATTRIBUTION.md" "$Out\AUDIO-ATTRIBUTION.md"
 foreach ($f in 'LICENSE.txt', 'COPYRIGHT.txt') { if (Test-Path "$Tooling\$f") { Copy-Item "$Tooling\$f" "$Out\$f" } }
@@ -46,6 +52,17 @@ $regressArgs = @{ Exe = "$Out\HUNTER.exe" }
 if ($Bench) { $regressArgs.Bench = $true }
 & (Join-Path $PSScriptRoot 'regress.ps1') @regressArgs
 if ($LASTEXITCODE -ne 0) { throw 'Exported build failed its checks; package not zipped.' }
+if ($LocalWarehouseArmor) {
+    $armorLog = Join-Path $Out 'armor-check.log'
+    $armorProbe = Start-Process -FilePath "$Out\HUNTER.exe" -ArgumentList @('--headless', '--', '--warehouse-armor-check') -NoNewWindow -PassThru -RedirectStandardOutput $armorLog -RedirectStandardError "$armorLog.err"
+    $null = $armorProbe.Handle
+    if (-not $armorProbe.WaitForExit(30000)) {
+        $armorProbe.Kill()
+        throw 'Exported armor check timed out.'
+    }
+    if ($armorProbe.ExitCode -ne 0 -or !(Select-String -LiteralPath $armorLog -Pattern '^WAREHOUSE_ARMOR_PACKAGE_OK$')) { throw "Exported armor check failed. See $armorLog" }
+    Write-Host 'WAREHOUSE_ARMOR_PACKAGE_OK'
+}
 
 $zip = Join-Path $Root "build\$Name-Windows.zip"
 if (Test-Path $zip) { Remove-Item $zip }

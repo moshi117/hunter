@@ -32,3 +32,46 @@ const SPECIAL := [
 		"counter": {"label": "侧身回棍", "clip": "StaffReturn", "windup": 0.13, "length": 0.40, "damage": 24, "reach": 3.38, "arc": -0.27, "push": 1.23, "stop": 0.049, "drive": 10.0, "counter": true, "posture_damage": 50},
 	},
 ]
+
+# 装甲数值只走第七号仓库玩家的攻击路径，普通招式表保持原值。
+const ARMOR_DAMAGE_MULTIPLIER := 7
+const ARMOR_REACH_MULTIPLIER := 1.24
+const ARMOR_DRIVE_MULTIPLIER := 1.52
+const ARMOR_RAM := {
+	"label": "装甲冲撞", "damage": 480, "push": 7.2, "lift": 3.8, "stop": 0.052,
+	"guard_break": true, "counter": true, "posture_damage": 155,
+}
+const ARMOR_DIVE := {
+	"label": "坠地超压", "damage": 1000, "reach": 7.2, "arc": -1.0,
+	"push": 10.5, "stop": 0.13, "lift": 4.4, "counter": true,
+	"guard_break": true, "posture_damage": 230, "armor_shock": true,
+}
+
+static func warehouse_armor_move(source: Dictionary) -> Dictionary:
+	if source.get("dive", false):
+		return source.merged(ARMOR_DIVE, true)
+	var result := source.duplicate()
+	result["damage"] = int(source["damage"]) * ARMOR_DAMAGE_MULTIPLIER
+	result["reach"] = float(source["reach"]) * ARMOR_REACH_MULTIPLIER
+	result["drive"] = float(source.get("drive", 7.8)) * ARMOR_DRIVE_MULTIPLIER
+	result["posture_damage"] = maxf(58.0, float(source.get("posture_damage", 0.0)) * 2.4)
+	result["guard_break"] = true
+	result["counter"] = true
+	return result
+
+static func warehouse_armor_heavies() -> Array[Dictionary]:
+	return [
+		SPECIAL[0]["heavy"].merged({
+			"label": "装甲重击 1 · 破盾挑空", "armor_step": 1, "damage": 220,
+			"reach": 3.5, "arc": -0.16, "lift": 7.6, "drive": 13.6, "push": 0.65,
+			"stop": 0.065, "guard_break": true, "counter": true, "posture_damage": 150,
+		}, true),
+		{"label": "装甲重击 2 · 贯甲直拳", "clip": "Punch2", "windup": 0.16,
+			"length": 0.47, "damage": 360, "reach": 4.3, "arc": -0.26, "push": 3.5,
+			"stop": 0.080, "drive": 16.0, "guard_break": true, "counter": true,
+			"posture_damage": 180, "armor_step": 2},
+		{"label": "装甲重击 3 · 环形震爆", "clip": "Punch3", "windup": 0.20,
+			"length": 0.61, "damage": 780, "reach": 6.4, "arc": -1.0, "push": 9.5,
+			"stop": 0.13, "drive": 16.0, "lift": 3.6, "guard_break": true, "counter": true,
+			"posture_damage": 230, "armor_step": 3, "armor_shock": true},
+	]

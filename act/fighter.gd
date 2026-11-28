@@ -10,12 +10,24 @@ const ACCEL := 38.0
 const GRAVITY := 20.0
 const BURST_LENGTH := 0.245
 const DODGE_LENGTH := 0.22
+const ARMOR_DODGE_LENGTH := 0.20
+const ARMOR_GROUND_BOOST_SPEED := 31.0
+const ARMOR_AIR_BOOST_SPEED := 40.0
+const ARMOR_BOOST_RECOVERY := 0.22
+const ARMOR_SPEED_MULTIPLIER := 1.65
+const ARMOR_HEALTH := 1400
+const ARMOR_DAMAGE_TAKEN := 0.05
+const ARMOR_LAND_TIME := 0.24
+const ARMOR_LAND_MIN_SPEED := 4.0
+const ARMOR_CHAIN_WINDOW := 0.30
 
 enum Mode { ROAM, COMBAT }
 enum State { GROUND, AIR, ATTACK, DODGE, STAGGER }
 
 signal swing_hit(move: Dictionary, direction: Vector3)
 signal dashed(direction: Vector3, air: bool)
+signal armor_landed(speed: float)
+signal armor_boost_step(from: Vector3, to: Vector3)
 signal hit_taken(amount: int)
 signal move_started(label: String)
 signal input_hint(message: String)
@@ -24,6 +36,10 @@ var current_mode: int = Mode.COMBAT
 var current_state: int = State.GROUND
 var sprint_held: bool = false
 var allow_roam_traversal: bool = false
+# 仓库在安全点实例化角色前赋值，街区与训练场沿用默认形态。
+var warehouse_armor: bool = false
+var _armor_heavies: Array[Dictionary] = []
+var _armor_heavy_step: int = 0
 var dark_outfit_override: int = -1:
 	set(value):
 		dark_outfit_override = value
@@ -76,10 +92,17 @@ func _ready() -> void:
 	add_child(shape)
 	figure = Figure.new()
 	figure.dark_outfit = _resolve_dark_outfit()
+	figure.use_warehouse_armor = warehouse_armor
+	if warehouse_armor:
+		_armor_heavies = MoveBook.warehouse_armor_heavies()
+		health = maximum_health()
 	add_child(figure)
 	figure.rotation.y = PI
 	weapon = figure.attach_staff()
 	set_mode(current_mode)
+
+func maximum_health() -> int:
+	return ARMOR_HEALTH if warehouse_armor else MAX_HEALTH
 
 func _resolve_dark_outfit() -> bool:
 	if dark_outfit_override == 0:
@@ -91,7 +114,7 @@ func _resolve_dark_outfit() -> bool:
 func _apply_outfit_override() -> void:
 	if is_instance_valid(figure):
 		var want_dark := _resolve_dark_outfit()
-		if figure.dark_outfit != want_dark:
+		if figure.dark_outfit != want_dark and not figure.warehouse_armor_model_loaded:
 			figure.dark_outfit = want_dark
 			figure.style_meshes(figure)
 
@@ -108,6 +131,7 @@ func set_mode(next_mode: int) -> void:
 		jump_cancel_left = 0.0
 		dodge_follow = 0.0
 		chain_grace = 0.0
+		_armor_heavy_step = 0
 		combo = -1
 		aerial_chain = 0
 		dash_left = 0.0
@@ -148,6 +172,7 @@ func switch_style(next: int) -> void:
 	if current_mode == Mode.ROAM or not controls_enabled or not attack.is_empty():
 		return
 	style = clampi(next, 0, MoveBook.STYLES.size() - 1)
+	_armor_heavy_step = 0
 	combo = -1
 	if is_instance_valid(weapon):
 		weapon.visible = style == 1
@@ -178,6 +203,8 @@ func follow_up_hint() -> String:
 		return ("%s  空中追击　%s  下砸" % [light_key, heavy_key]) if aerial_chain < 2 else ("%s  下砸收招" % heavy_key)
 	if dodge_follow > 0.0:
 		return "%s  闪避追打" % light_key
+	if chain_grace > 0.0 and _armor_heavy_step > 0:
+		return "%s  续接装甲重击" % heavy_key
 	if chain_grace > 0.0 and combo >= 0:
 		return "%s  继续连击　%s  派生重击" % [light_key, heavy_key]
 	return ""
@@ -208,6 +235,7 @@ func leap() -> void:
 	jump_buffer = 0.0
 	jump_cancel = false
 	combo = -1
+	_armor_heavy_step = 0
 	landing_clock = 0.0
 	velocity.y = 7.1
 	can_air_burst = true
@@ -236,19 +264,22 @@ func request_dash() -> bool:
 		return false
 	dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
 	is_air_burst = airborne
-	dash_left = BURST_LENGTH if airborne else DODGE_LENGTH
-	dash_lock = 0.34
+	# 两种装甲推进共用原碰撞与空中次数限制，地面推进独立调整持续时间。
+	var ground_dash_length: float = ARMOR_DODGE_LENGTH if warehouse_armor else DODGE_LENGTH
+	dash_left = BURST_LENGTH if airborne else ground_dash_length
+	dash_lock = ARMOR_BOOST_RECOVERY if warehouse_armor else 0.34
 	evade_left = 0.30 if airborne else 0.27
 	if airborne:
 		can_air_burst = false
 		velocity.y = 0.0
 	else:
-		dodge_follow = DODGE_LENGTH + 0.34
+		dodge_follow = ground_dash_length + 0.34
 	attack = {}
 	attack_buffer = 0.0
 	jump_cancel = false
 	jump_buffer = 0.0
 	combo = -1
+	_armor_heavy_step = 0
 	_refresh_state()
 	dashed.emit(dash_direction, airborne)
 	return true
@@ -256,7 +287,13 @@ func request_dash() -> bool:
 func take_damage(amount: int, direction: Vector3) -> bool:
 	if current_mode == Mode.ROAM or invulnerable > 0.0 or is_evading() or health <= 0:
 		return false
+	if warehouse_armor and amount > 0:
+		amount = maxi(1, roundi(float(amount) * ARMOR_DAMAGE_TAKEN))
 	health = maxi(0, health - amount)
+	# 装甲被命中依然扣血，但生还时保留正在播放的招式和推进。
+	if warehouse_armor and health > 0:
+		hit_taken.emit(amount)
+		return true
 	stagger = 0.19
 	invulnerable = 0.62
 	attack = {}
@@ -264,6 +301,7 @@ func take_damage(amount: int, direction: Vector3) -> bool:
 	jump_buffer = 0.0
 	dodge_follow = 0.0
 	combo = -1
+	_armor_heavy_step = 0
 	velocity.x = direction.x * 3.9
 	velocity.z = direction.z * 3.9
 	_refresh_state()
@@ -283,6 +321,7 @@ func recover_platform(at: Vector3) -> void:
 	jump_cancel = false
 	combo = -1
 	chain_grace = 0.0
+	_armor_heavy_step = 0
 	stagger = 0.0
 	hitstop = 0.0
 	dash_left = 0.0
@@ -320,6 +359,10 @@ func start_attack() -> void:
 	var special := ""
 	attack_buffer = 0.0
 	jump_cancel = false
+	var armor_heavy: bool = warehouse_armor and style == 0 and heavy_queued and not airborne \
+		and (combo < 0 or chain_grace <= 0.0)
+	if not armor_heavy or chain_grace <= 0.0:
+		_armor_heavy_step = 0
 	if airborne:
 		if not heavy_queued and aerial_chain >= 2:
 			input_hint.emit("空中轻击已接两段　%s 可下砸" % GameSession.input.get_action_hint("attack_heavy", "", true))
@@ -332,7 +375,14 @@ func start_attack() -> void:
 		special = "counter"
 	dodge_follow = 0.0
 	var clip: String
-	if special.is_empty():
+	if armor_heavy:
+		combo = -1
+		attack = _armor_heavies[_armor_heavy_step]
+		_armor_heavy_step = (_armor_heavy_step + 1) % _armor_heavies.size()
+		chain_grace = float(attack["length"]) + ARMOR_CHAIN_WINDOW
+		clip = attack["clip"]
+		move_started.emit(attack["label"])
+	elif special.is_empty():
 		if chain_grace <= 0.0:
 			combo = -1
 		combo = (combo + 1) % 3
@@ -347,6 +397,8 @@ func start_attack() -> void:
 		move_started.emit(attack["label"])
 		if airborne and not heavy_queued:
 			velocity.y = maxf(velocity.y, 0.8)
+	if warehouse_armor and not armor_heavy:
+		attack = MoveBook.warehouse_armor_move(attack)
 	swing_clock = 0.0
 	resolved = false
 	face_attack()
@@ -416,6 +468,8 @@ func _process_roam_physics(delta: float) -> void:
 	elif dash_left <= 0.0 or not is_air_burst:
 		velocity.y -= GRAVITY * delta
 	var roam_speed := ROAM_RUN_SPEED if sprint_held else ROAM_WALK_SPEED
+	if warehouse_armor and sprint_held:
+		roam_speed *= ARMOR_SPEED_MULTIPLIER
 	var desired_velocity := desire * roam_speed
 	var response := ACCEL
 	if dash_left > 0.0 and is_air_burst:
@@ -474,10 +528,14 @@ func _physics_process(delta: float) -> void:
 	if grounded and jump_buffer > 0.0 and jump_cancel:
 		leap()
 	jump_buffer = maxf(jump_buffer - delta, 0.0)
-	var desired_velocity := desire * BASE_SPEED
+	var speed := BASE_SPEED * (ARMOR_SPEED_MULTIPLIER if warehouse_armor else 1.0)
+	var desired_velocity := desire * speed
 	var finish_dive := false
+	var boosting := warehouse_armor and dash_left > 0.0
 	if dash_left > 0.0:
 		var power := 23.5 if is_air_burst else 13.3
+		if boosting:
+			power = ARMOR_AIR_BOOST_SPEED if is_air_burst else ARMOR_GROUND_BOOST_SPEED
 		desired_velocity = dash_direction * power
 		dash_left = maxf(dash_left - delta, 0.0)
 		if is_air_burst:
@@ -509,10 +567,15 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
 	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
 	var fall_speed := velocity.y
+	var previous_pos := global_position
 	move_and_slide()
+	if boosting and global_position.distance_squared_to(previous_pos) > 0.0001:
+		armor_boost_step.emit(previous_pos, global_position)
 	_update_footsteps(delta)
 	if is_on_floor() and not grounded and fall_speed < -2.0:
-		landing_clock = 0.18
+		landing_clock = ARMOR_LAND_TIME if warehouse_armor else 0.18
+		if warehouse_armor and fall_speed <= -ARMOR_LAND_MIN_SPEED:
+			armor_landed.emit(-fall_speed)
 	if finish_dive and is_on_floor() and not attack.is_empty():
 		resolved = true
 		swing_clock = float(attack["windup"])

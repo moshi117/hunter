@@ -75,7 +75,7 @@ func _run_all() -> void:
 
 	# Verify death & retry in Zone B (A3)
 	player.invulnerable = 0.0
-	player.health = 10
+	player.health = 1
 	player.take_damage(20, Vector3.LEFT)
 	await tick(2)
 	if not expect(wh.halted and player.health == 0 and is_instance_valid(wh.hud.modal), "dying in Zone B opens retry modal"):
@@ -84,7 +84,7 @@ func _run_all() -> void:
 	await tick(2)
 	if not expect(
 		not wh.halted
-		and player.health == player.MAX_HEALTH
+		and player.health == player.maximum_health()
 		and wh.cleared_zones[0]
 		and not wh.cleared_zones[1]
 		and wh.combat_active
@@ -146,6 +146,8 @@ func _run_all() -> void:
 	if not expect(await until(func() -> bool: return wh.combat_active and wh.active_zone_index == 2, 40), "landing on Zone C east deck seamlessly triggers Zone C combat"):
 		return
 
+	# 强化空爆可能直接抵达 C 区闸门，测试目标放回同侧避免隔墙命中。
+	player.recover_platform(Vector3(18.5, 0.045, 0.0))
 	for g in wh.opponents:
 		g.set_physics_process(false)
 		g.position = player.position + Vector3.RIGHT * 1.1
