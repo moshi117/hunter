@@ -92,6 +92,8 @@ func _run() -> void:
 	if not expect(current_scene.hub.district_id == 7 and current_scene.puppet.global_position.distance_to(session.HOME_ENTRANCE) < 2.0,
 			"return to a safe point beside the District 07 home entrance"):
 		return
+	if not await check_cold_chain_route():
+		return
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(checkpoint))
 	print("CITY_INTEGRATION_OK")
 	quit()
@@ -157,3 +159,38 @@ func inspect_faculty_home() -> bool:
 	await frames(5)
 	return expect(current_scene.hub.district_id == 8 and current_scene.puppet.global_position.distance_to(door) < 2.0,
 		"exit returns to the same District 08 doorway")
+
+func check_cold_chain_route() -> bool:
+	if not await ride(4, true):
+		return false
+	if not expect(await until(func() -> bool: return current_scene.puppet.is_on_floor(), 38),
+		"District 04 arrives on a walkable station forecourt"):
+		return false
+	await shot("04-station")
+	if not expect(await place(Vector3(-15.7, 0.04, -13.0)), "the receiving hall's apron is walkable"):
+		return false
+	await shot("04-cold-chain")
+	var dialogue: Node = await at_activity("cold_intake")
+	if dialogue == null:
+		return false
+	var before: int = session.trade.quantity("chilled_fruit_box")
+	dialogue.select(1)
+	if not expect(session.trade.quantity("chilled_fruit_box") == before + 1
+		and session.city_activity_status("cold_intake")["code"] == "done", "cold-chain intake grants one box and records daily checkout"):
+		return false
+	await shot("04-intake")
+	dialogue.close()
+	# 上午办完验收，按摊位时间搭车前往十五区签收。
+	var opening: int = CityLife.activity("supply")["opens"]
+	session.advance_city_time(maxi(0, opening - session.city_calendar.minute))
+	if not await ride(15, true):
+		return false
+	dialogue = await at_activity("supply")
+	if dialogue == null:
+		return false
+	var wallet: int = session.trade.credits
+	dialogue.select(2)
+	var completed := expect(session.trade.quantity("chilled_fruit_box") == before and session.trade.credits == wallet + 220,
+		"fresh cargo delivered in District 15 advances the supply job and pays the wallet")
+	dialogue.close()
+	return completed

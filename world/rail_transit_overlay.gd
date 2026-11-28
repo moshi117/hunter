@@ -167,6 +167,8 @@ func _build_realtime_3d_railcar() -> void:
 			rotor_nodes.append(rotor)
 
 	cabin_cam = Camera3D.new()
+	# 独立车厢视口的镜头在渲染帧更新，不需要物理插值。
+	cabin_cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cabin_cam.fov = 62.0
 	cabin_cam.far = 260.0
 	cabin_cam.position = Vector3(0.0, 1.52, 0.95)

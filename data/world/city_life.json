@@ -28,6 +28,21 @@
     "reply": "杠杆已经配平，复测记录已签核。可以乘电车去第十一学区物流港，按装卸区入口指示办理交接。"
   },
   "activities": {
+    "cold_intake": {
+      "district": 4,
+      "title": "清点冷库到货",
+      "location": "食品批发街 · 低温验收场",
+      "position": [-11, 0.05, -4.2],
+      "speaker": "批发街验收员",
+      "portrait_id": "port_engineer",
+      "opens": 420,
+      "closes": 1020,
+      "line": "验收员把两份清单摊在桌上。一份对箱数，一份对入库温度。货区旁留了检验样箱，完工后可以带一箱去商业区。",
+      "options": [
+        {"label":"核对箱数与标签","minutes":25,"credits":80,"points":1,"reply":"到货箱数点齐，货架编号也已经对照登记。"},
+        {"label":"复核冷链温度记录","minutes":40,"credits":110,"points":1,"grant":"chilled_fruit_box","reply":"逐笔确认完入库记录后，验收员给你留了一箱新到货的蜜柑。"}
+      ]
+    },
     "research": {
       "district": 7,
       "title": "外聘研究协勤",
@@ -80,7 +95,7 @@
       "portrait_id": "shopkeeper",
       "opens": 660,
       "closes": 1125,
-      "line": "柜台要先核对今日器材清单。手上有港区精密零件包的话，也可以直接补齐缺件。",
+      "line": "柜台要核对器材清单。今天也收港区零件和第四学区的新鲜柑橘，后者会送到志愿者休息处。",
       "options": [
         {
           "label": "核对收货清单",
@@ -96,6 +111,14 @@
           "points": 2,
           "consume": "precision_parts",
           "reply": "值班员签收了精密零件，补齐了当日器材缺件。"
+        },
+        {
+          "label":"交付保冷柑橘拼箱",
+          "minutes":25,
+          "credits":220,
+          "points":2,
+          "consume":"chilled_fruit_box",
+          "reply":"值班员查过保冷标签，把柑橘送到志愿者的休息处，并给了你回执。"
         }
       ]
     },

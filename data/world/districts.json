@@ -82,6 +82,24 @@
 			}
 		},
 		{
+			"id": 4,
+			"code": "04",
+			"name": "第四学区 · 食品批发街",
+			"short": "第四学区",
+			"station": "食品街站",
+			"scene": "res://world/district_04.tscn",
+			"default_time": "day",
+			"half_extent": 58.0,
+			"playable": true,
+			"desc": "116m × 116m 的食品生活街区。从站前广场可到批发商铺和冷库验收场。",
+			"street": {
+				"event_sites": [[-20, 0, 31], [12.5, 0, -14], [7.9, 0, 20], [-25, 0, 3]],
+				"walker_cast": ["shopkeeper", "port_engineer", "student_male"],
+				"walkers": [[[12.5, 0, -12], [12.5, 0, 4.0]], [[-24, 0, -12], [-24, 0, -2]], [[-4.6, 0, 34], [5.9, 0, 34]]],
+				"vending": [{"pos":[-11.5,0,34.0],"build":true}]
+			}
+		},
+		{
 			"id": 8,
 			"code": "08",
 			"name": "第八学区 · 老街与教职员住宅",
