@@ -33,6 +33,8 @@ func _run() -> void:
 	var stored_state: Dictionary = session.save_manager.load_from()
 	if not expect(int(stored_state["open_world_district"]) == 8, "District 08 survives save migration"):
 		return
+	if not await inspect_faculty_home():
+		return
 	if not await ride(7, true):
 		return
 	if not expect(await place(session.HOME_ENTRANCE), "apartment entrance sits on a walkable District 07 sidewalk"):
@@ -93,3 +95,65 @@ func _run() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(checkpoint))
 	print("CITY_INTEGRATION_OK")
 	quit()
+
+func inspect_faculty_home() -> bool:
+	var home_id := "d08_faculty_home"
+	var door: Vector3 = current_scene.Layout.RESIDENCE_DOOR
+	var original_bank: int = session.housing.bank
+	var original_wallet: int = session.trade.credits
+	if not expect(await place(door), "District 08 residence door is reachable"):
+		return false
+	press_interact()
+	await scene_changed
+	await frames(5)
+	var home := current_scene
+	if not expect(home.property_id == home_id and not session.housing.owns(home_id), "E opens a separate 3D faculty flat for viewing"):
+		return false
+	await shot("08-faculty-porch")
+	if not expect(await place(home.get_marker(&"storage").global_position), "faculty flat has a walkable wardrobe area"):
+		return false
+	press_interact()
+	await frames(4)
+	if not expect(not is_instance_valid(home.storage_ui) and session.housing.bank == original_bank,
+			"showing the room does not let visitors use storage or spend money"):
+		return false
+	if not expect(await place(home.get_marker(&"desk").global_position), "faculty flat has a walkable window study"):
+		return false
+	await shot("08-faculty-study")
+	if not expect(await place(home.get_marker(&"listing").global_position), "grounded at the house listing"):
+		return false
+	press_interact()
+	await frames(5)
+	if not expect(is_instance_valid(home.purchase_button) and not home.purchase_button.disabled,
+			"the listing exposes a separate purchase confirmation"):
+		return false
+	await shot("08-faculty-sale")
+	home.purchase_button.pressed.emit()
+	await frames(4)
+	var saved: Dictionary = session.save_manager.load_from()
+	if not expect(session.housing.owns(home_id) and session.housing.bank == original_bank - 2600000
+			and session.trade.credits == original_wallet and home_id in saved["rpg"]["housing"]["owned"],
+			"purchase takes the listing price from the bank, keeps cash untouched and saves title"):
+		return false
+	if not expect(await place(home.get_marker(&"storage").global_position), "return to the same wardrobe after purchase"):
+		return false
+	press_interact()
+	await frames(4)
+	if not expect(is_instance_valid(home.storage_list) and is_instance_valid(home.storage_ui), "owners can open faculty storage"):
+		return false
+	home.storage_list.select(0)
+	home.storage_list.item_selected.emit(0)
+	home.stow_button.pressed.emit()
+	if not expect(session.housing.stored_items(home_id)["taiyaki"]["qty"] == 1
+			and session.housing.stored_items(session.STATION_HOME).is_empty(),
+			"the two homes have independent cabinets"):
+		return false
+	home.take_button.pressed.emit()
+	home._close_storage()
+	if not expect(await place(home.get_marker(&"entry").global_position), "grounded at the faculty exit"):
+		return false
+	press_interact()
+	await scene_changed
+	await frames(5)
+	return expect(current_scene.hub.district_id == 8 and current_scene.puppet.global_position.distance_to(door) < 2.0,
+		"exit returns to the same District 08 doorway")

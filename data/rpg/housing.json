@@ -16,6 +16,7 @@
       "name": "老街教职员住宅",
       "price": 2600000,
       "entry": "faculty_home",
+      "scene": "res://world/housing/faculty_home.tscn",
       "origin": "hunter_original"
     },
     {

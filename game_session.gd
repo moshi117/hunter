@@ -41,6 +41,7 @@ var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
 var viewer_return_scene := SHELL
 var pending_open_world_pos := Vector3.INF
+var home_return_pos := Vector3.INF
 var cafe_return_pos := Vector3(-9.1, 0.04, -2.85)
 var cafe_daily_rest_day := 0
 var pending_hospital_recovery := false
@@ -784,6 +785,17 @@ func enter_station_residence() -> void:
 func exit_station_residence() -> void:
 	pending_open_world_pos = HOME_ENTRANCE + Vector3(0.0, 0.05, 0.65)
 	open_district(7)
+
+func visit_home(home: Dictionary, return_pos: Vector3) -> void:
+	var path := str(home.get("scene", ""))
+	if not path.is_empty() and int(home.get("district", -1)) == current_open_district:
+		home_return_pos = return_pos
+		change(path)
+
+func leave_home(district_id: int) -> void:
+	pending_open_world_pos = home_return_pos
+	home_return_pos = Vector3.INF
+	open_district(district_id)
 
 func enter_cafe_interior(return_pos: Vector3 = Vector3(-9.1, 0.04, -2.85)) -> void:
 	cafe_return_pos = return_pos

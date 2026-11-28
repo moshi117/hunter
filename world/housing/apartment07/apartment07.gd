@@ -49,8 +49,17 @@ func _ready() -> void:
 	if standalone_preview:
 		_make_preview()
 
+func _interaction_points() -> Array:
+	return PREVIEW_INTERACTIONS
+
+func _residence_title() -> String:
+	return "第七学区 · 二日庭公寓"
+
+func _residence_status() -> String:
+	return "住宅样板　·　%s" % ("二楼 / 住户楼层" if puppet.global_position.y > 2.8 else "大堂")
+
 func get_marker(id: StringName) -> Marker3D:
-	for data in PREVIEW_INTERACTIONS:
+	for data in _interaction_points():
 		if data[0] == id:
 			return markers.get_node(data[1]) as Marker3D
 	match id:
@@ -89,8 +98,8 @@ func _make_preview() -> void:
 
 	var ui := UI.create_layer(self)
 	var glass := UI.glass(ui, Rect2(26, 23, 264, 67))
-	UI.porcelain_label(glass, "第七学区 · 二日庭公寓", Rect2(15, 7, 237, 27), 19)
-	_hint = UI.porcelain_label(glass, "住宅样板　·　大堂", Rect2(15, 34, 237, 23), 12, UI.SOFT_INK)
+	UI.porcelain_label(glass, _residence_title(), Rect2(15, 7, 237, 27), 19)
+	_hint = UI.porcelain_label(glass, _residence_status(), Rect2(15, 34, 237, 23), 12, UI.SOFT_INK)
 	_prompt = UI.label(ui, "", Rect2(438, 613, 404, 35), 19, Color("ffffff"))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_message = UI.label(ui, "", Rect2(300, 105, 680, 34), 18, Color("f5fff6"))
@@ -119,14 +128,14 @@ func _process(delta: float) -> void:
 	_camera.follow(anchor, anchor, _yaw, _pitch, 0.0, delta)
 	var point := _nearest_interaction()
 	_prompt.text = "%s　%s" % [GameSession.input.get_action_hint("interact", "", true), point[2]] if not point.is_empty() else ""
-	_hint.text = "住宅样板　·　%s" % ("二楼 / 住户楼层" if puppet.global_position.y > 2.8 else "大堂")
+	_hint.text = _residence_status()
 	_message_until = maxf(0.0, _message_until - delta)
 	_message.visible = _message_until > 0.0
 
 func _nearest_interaction() -> Array:
 	var range_squared := INTERACTION_RADIUS * INTERACTION_RADIUS
 	var closest: Array = []
-	for point in PREVIEW_INTERACTIONS:
+	for point in _interaction_points():
 		var marker := markers.get_node(point[1]) as Marker3D
 		if absf(marker.global_position.y - puppet.global_position.y) > 0.65:
 			continue
@@ -164,7 +173,7 @@ func interact(id: StringName) -> void:
 			puppet.recover_platform($Points/LiftUp.global_position)
 			_notice("电梯到达一楼。")
 		_:
-			for data in PREVIEW_INTERACTIONS:
+			for data in _interaction_points():
 				if data[0] == id:
 					_notice(data[3])
 					return
