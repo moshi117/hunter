@@ -1,0 +1,118 @@
+{
+  "id": "festival_cold_chain",
+  "title": "大霸星祭·补给交接",
+  "minimum_story_day": 2,
+  "start_step": "briefing",
+  "steps": {
+    "briefing": {
+      "district": 7,
+      "position": [-38.5, 0, 55],
+      "speaker": "白峰栞",
+      "portrait_id": "shiramine_shiori",
+      "line": "祭典休息点要备一批保冷饮品。我想请你以外聘研究员的身份帮忙核单。先去第四学区低温验收场问批号，货单对上了再去第十五学区交接。我把登记留着，哪天有空都可以接着办。",
+      "objective": "第七学区 · 学舍之园外墙门岗东侧找白峰栞",
+      "choices": [
+        {
+          "label": "接下补给协勤",
+          "minutes": 5,
+          "next": "intake",
+          "reply": "白峰把委托单递给你。第四学区验收员留着箱签和温控原始单，到场报委托号就能查。"
+        }
+      ]
+    },
+    "intake": {
+      "district": 4,
+      "position": [-7.7, 0, -12.8],
+      "speaker": "批发街验收员",
+      "portrait_id": "port_engineer",
+      "line": "箱签尾号是 26，这张温控抄件写成了 28。我可以陪你查封签和记录仪原件，确认同一批且温度合格后再出货。备用批也已经验过，走预留的送货档更快，原货就由我签收留库复核。",
+      "objective": "第四学区 · 低温验收场东侧核对箱签",
+      "choices": [
+        {
+          "label": "复核原批货 · 32 分钟",
+          "minutes": 32,
+          "next": "handoff_verify",
+          "reply": "封签和记录仪序号都对上了。原件写的是 26，温度也合格。验收员在抄件上划线更正，保留原记录和签名，原批货按更正单出库。"
+        },
+        {
+          "label": "先调备用货 · 14 分钟",
+          "minutes": 14,
+          "next": "handoff_replacement",
+          "reply": "备用批的箱签和温控单核对无误，验收员把它排入预留送货档。原批货签收留库，交接联写明了接手人和待核事项。"
+        }
+      ]
+    },
+    "handoff_verify": {
+      "district": 15,
+      "position": [17.5, 0, 36.8],
+      "speaker": "商铺值班员",
+      "portrait_id": "shopkeeper",
+      "line": "原批货到了。更正单上旧尾号还看得清，封签、温控原件和验收签名也都齐了。这批饮品可以收进休息点冷柜，原件我会随回执归档。",
+      "objective": "第十五学区 · 钻石广场东侧交接原批货",
+      "choices": [
+        {
+          "label": "签收原批货并附更正单",
+          "minutes": 8,
+          "next": "follow_up_verify",
+          "next_day": true,
+          "reply": "值班员开出原批货签收回执，把更正单和温控原件一并入档。次日起可以回第七学区找白峰核对。"
+        }
+      ]
+    },
+    "handoff_replacement": {
+      "district": 15,
+      "position": [17.5, 0, 36.8],
+      "speaker": "商铺值班员",
+      "portrait_id": "shopkeeper",
+      "line": "备用批按这次约好的卸货档到了，休息点可以照排班领用。第四学区也传来了原货留库签收联，我把它附到这份回执后面。",
+      "objective": "第十五学区 · 钻石广场东侧交接备用批",
+      "choices": [
+        {
+          "label": "签收备用批并附留库签收联",
+          "minutes": 5,
+          "next": "follow_up_replacement",
+          "next_day": true,
+          "reply": "值班员在回执上记下备用批、到货时点和原批留库签收联号。次日起可以回第七学区找白峰核对。"
+        }
+      ]
+    },
+    "follow_up_verify": {
+      "district": 7,
+      "position": [-38.5, 0, 55],
+      "speaker": "白峰栞",
+      "portrait_id": "shiramine_shiori",
+      "line": "休息点收到了原批货。我照回执找到了那张更正单，旧尾号和复核人都查得到。下次换班，接手的人也能沿着这份记录查清过程。",
+      "objective": "次日起回第七学区 · 找白峰栞核对原批货回执",
+      "choices": [
+        {
+          "label": "确认溯源记录并结案",
+          "minutes": 0,
+          "next": "",
+          "credits": 65,
+          "bond_id": "shiramine_shiori",
+          "bond": 3,
+          "reply": "白峰把更正单编号抄进协勤簿，在这一页盖了结案章。"
+        }
+      ]
+    },
+    "follow_up_replacement": {
+      "district": 7,
+      "position": [-38.5, 0, 55],
+      "speaker": "白峰栞",
+      "portrait_id": "shiramine_shiori",
+      "line": "备用批按预留时段进了冷柜，休息点照原排班发出了第一轮饮品。我也查到原批货的留库签收联，第四学区还在对单，下一班知道该找谁。",
+      "objective": "次日起回第七学区 · 找白峰栞核对备用批回执",
+      "choices": [
+        {
+          "label": "确认供货与留库登记并结案",
+          "minutes": 0,
+          "next": "",
+          "credits": 65,
+          "bond_id": "shiramine_shiori",
+          "bond": 3,
+          "reply": "白峰把到货时间和原货接手人登记在同一页，盖了结案章。"
+        }
+      ]
+    }
+  }
+}
