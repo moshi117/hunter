@@ -26,6 +26,7 @@ func _run() -> void:
 	_check_street_topics()
 	_check_contact_topic_library()
 	_check_context_topics()
+	_check_relationship_topics()
 
 	# 1. 10-emotion portrait slots & fallback mapping
 	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
@@ -283,6 +284,7 @@ func _run() -> void:
 				_check_branch_conversation(cdlg)
 				_check_contact_revisit(gs, cdlg)
 				_check_extended_topic(cdlg)
+				_check_linked_topics(gs, cdlg)
 				cdlg._set_mode("gift")
 				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
 				cdlg._set_mode("ai_chat")
@@ -439,9 +441,9 @@ func _check_contact_topic_library() -> void:
 				_check(not str(follows[0].get("player", "")).is_empty() and not str(follows[1].get("player", "")).is_empty()
 					and follows[0].get("reply") != follows[1].get("reply") and follows[0].get("end") != follows[1].get("end"),
 					"topic includes two distinct continuations: " + id)
-			if topic.has("revisit_id"):
-				var revisits: Array = topic.get("revisits", [])
-				_check(revisits.size() == 2 and not str(revisits[0].get("player", "")).is_empty()
+			if topic.has("revisits"):
+				var revisits: Array = topic["revisits"]
+				_check(topic.has("revisit_id") and revisits.size() == 2 and not str(revisits[0].get("player", "")).is_empty()
 					and not str(revisits[1].get("player", "")).is_empty()
 					and revisits[0]["reply"] != revisits[1]["reply"], "follow-ups preserve independent branch results: " + id)
 
@@ -475,6 +477,67 @@ func _check_context_topics() -> void:
 		{"oath_pencil_marks": {"day": 2, "branch": 1, "seen": false}}, 4)
 	_check(expired.size() == 1 and expired[0]["reply"].contains("拇指"),
 		"a revisit survives the end of the original calendar window")
+
+func _check_relationship_topics() -> void:
+	var authors: Dictionary = ConversationTopics.data()["characters"]
+	for id: String in Bonds.all_people():
+		var topics: Array = authors.get(id, [])
+		_check(topics.any(func(t: Dictionary) -> bool: return t.get("when", {}).get("bond_level") == 2),
+			"each named contact has a familiarity scene: " + id)
+		for topic: Dictionary in topics:
+			var link: Dictionary = topic.get("when", {}).get("after_topic", {})
+			if link.is_empty():
+				continue
+			var source := ConversationTopics.revisit_source(link["character"], link["id"])
+			var branches: Array = source.get("follows", [])
+			_check(branches.size() == 2 and float(link["branch"]) in [0.0, 1.0]
+				and not str(branches[int(link["branch"])].get("lead", "")).is_empty() and topic.has("revisit_id"),
+				"each cross-contact scene links a saved branch to a lead: " + str(topic["label"]))
+
+	var new_contact := ConversationTopics.library("misaka_mikoto", 7, 1, "clear", "day", {"bond_level": 1})
+	var familiar := ConversationTopics.available("misaka_mikoto", 7, 1, "clear", "day", {"bond_level": 2})
+	var trusted := ConversationTopics.library("misaka_mikoto", 7, 1, "clear", "day", {"bond_level": 3})
+	_check(not new_contact.any(func(t: Dictionary) -> bool: return ConversationTopics.label_prefix(t).begins_with("羁绊"))
+		and familiar[2]["label"] == "欠自己的一局游戏"
+		and trusted.any(func(t: Dictionary) -> bool: return t["label"] == "留给自己的坏分数"),
+		"familiarity and trust unlock their authored lines at the appropriate levels")
+
+func _check_linked_topics(session: Node, dialogue: Control) -> void:
+	const SOURCE := "turn_sign_mikoto"
+	const SEQUEL := "aftermath_turn_sign_mikoto_0"
+	const NPC := "uiharu_kazari"
+	const OTHER := "saten_ruiko"
+	var before: Dictionary = session.contact_revisits.duplicate(true)
+	var day: int = session.city_calendar.day_offset
+	var source := ConversationTopics.revisit_source("misaka_mikoto", SOURCE)
+	dialogue._open_direct_topic(source)
+	dialogue._follow_topic(source["follows"][0])
+	dialogue._finish_topic()
+	_check(dialogue.topic_card.text.contains("初春饰利"), "the branch ending displays who to visit and where")
+	var disk: Dictionary = session.save_manager.load_from()
+	var records := ConversationTopics.sanitize_revisits(disk.get("city_life", {}).get("contact_revisits"), day)
+	var next := ConversationTopics.available(NPC, 15, day, "clear", "day", {"records": records})
+	var wrong := ConversationTopics.library(OTHER, 15, day, "clear", "day", {"records": records})
+	_check(next.size() == 3 and next[2].get("revisit_id") == SEQUEL
+		and not wrong.any(func(t: Dictionary) -> bool: return t["label"] == "文具店外那位熟客"),
+		"only the contact next in the saved branch gets the continuation")
+
+	dialogue._open_direct_topic(source)
+	dialogue._follow_topic(source["follows"][1])
+	dialogue._finish_topic()
+	_check(dialogue.topic_card.text.contains("初春饰利"), "replaying another branch preserves the recorded lead")
+
+	session.queue_contact_revisit(NPC, SEQUEL, 0)
+	var used: Dictionary = session.save_manager.load_from()
+	var continued := ConversationTopics.sanitize_revisits(used.get("city_life", {}).get("contact_revisits"), day)
+	var active := ConversationTopics.available(NPC, 15, day, "clear", "day", {"records": continued})
+	var library := ConversationTopics.library(NPC, 15, day, "clear", "day", {"records": continued})
+	_check(continued.get(NPC, {}).has(SEQUEL) and active[2].get("revisit_id") != SEQUEL
+		and library.any(func(t: Dictionary) -> bool: return t.get("revisit_id") == SEQUEL)
+		and ConversationTopics.pending_revisits(NPC, continued.get(NPC, {}), day + 1).is_empty(),
+		"completed continuations persist and remain readable without crowding the quick menu")
+	session.contact_revisits = before
+	dialogue._set_mode("hub")
 
 func _check_branch_conversation(dialogue: Control) -> void:
 	var rain := ConversationTopics.available("misaka_mikoto", 7, 1, "rain", "day")

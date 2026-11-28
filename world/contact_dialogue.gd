@@ -220,7 +220,7 @@ func _build_hub() -> void:
 	var first_topic: Button
 	for index in mini(3, entry_topics.size()):
 		var entry: Dictionary = entry_topics[index]
-		var title: String = ("此刻 · " if entry.has("when") else "") + str(entry["label"])
+		var title := Topics.label_prefix(entry) + str(entry["label"])
 		var option := UI.glass_button(content_box, title, Rect2(26 + index * 254, 82, 242, 38), _open_direct_topic.bind(entry))
 		if index == 0:
 			first_topic = option
@@ -275,9 +275,12 @@ func _build_hub() -> void:
 	else:
 		talk_btn.grab_focus()
 
+func _topic_progress() -> Dictionary:
+	return {"bond_level": GameSession.bonds.level(char_id), "records": GameSession.contact_revisits}
+
 func _local_topics() -> Array[Dictionary]:
 	var choices := Topics.available(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
-		weather_id, GameSession.city_calendar.time_slot())
+		weather_id, GameSession.city_calendar.time_slot(), _topic_progress())
 	var revisits: Array[Dictionary] = GameSession.pending_contact_revisits(char_id)
 	if not revisits.is_empty():
 		choices.insert(mini(2, choices.size()), revisits[0])
@@ -288,7 +291,7 @@ func _open_topics() -> void:
 	confirm_break = false
 	topic_choices = _local_topics()
 	var library := Topics.library(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
-		weather_id, GameSession.city_calendar.time_slot())
+		weather_id, GameSession.city_calendar.time_slot(), _topic_progress())
 	library.append_array(GameSession.pending_contact_revisits(char_id))
 	for entry in library:
 		if entry not in topic_choices:
@@ -335,7 +338,9 @@ func _draw_topic_turn() -> void:
 			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
 			var first_index := topic_list_page * Topics.MENU_CHOICES
 			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
-				var prefix := "此刻 · " if entry.has("when") else ("长谈 · " if Topics.is_extended(entry) else "")
+				var prefix := Topics.label_prefix(entry)
+				if prefix.is_empty() and Topics.is_extended(entry):
+					prefix = "长谈 · "
 				options.append({"label": prefix + str(entry["player"]), "action": _begin_topic.bind(entry)})
 		1:
 			topic_card.text = "久世律  ·  " + str(topic["player"])
@@ -357,6 +362,12 @@ func _draw_topic_turn() -> void:
 				options.append({"label": "继续听", "action": _finish_topic})
 		_:
 			topic_reply.text = topic_follow["end"]
+			if topic.has("revisit_id"):
+				var saved: Dictionary = GameSession.contact_revisits.get(char_id, {}).get(topic["revisit_id"], {})
+				if not saved.is_empty():
+					topic_card.text = str(topic["follows"][saved["branch"]].get("lead", ""))
+					if not topic_card.text.is_empty() and topic["follows"][saved["branch"]] != topic_follow:
+						topic_card.text += "（沿用首次决定）"
 	if topic_page > 0:
 		_show_idle_portraits(Art.infer_emotion(topic_reply.text))
 	var first: Button
