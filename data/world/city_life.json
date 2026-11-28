@@ -224,9 +224,42 @@
         }
       ]
     },
+    "home_optics": {
+      "district": 18,
+      "venue": "home",
+      "property": "d18_workshop_flat",
+      "marker": "desk",
+      "title": "在家校准标定镜",
+      "speaker": "久世律",
+      "opens": 0,
+      "closes": 1440,
+      "line": "素镜已经装好。先选一种夹持方式，再把标定镜对准桌上的刻线。成品可带去第三学区展馆验收。",
+      "options": [
+        {
+          "label": "用便携夹具定位",
+          "minutes": 35,
+          "credits": 0,
+          "points": 1,
+          "consume": "metric_kit",
+          "grant": "ceramic_lens",
+          "reply": "便携夹具把镜座稳稳托住。你记下读数，并把白瓷托座标定镜装盒。"
+        },
+        {
+          "label": "从清仓耗材里挑可用接头",
+          "minutes": 55,
+          "credits": 0,
+          "points": 1,
+          "consume": "salvage_roll",
+          "grant": "ceramic_lens",
+          "reply": "备件换了两次才吻合。标定镜装好了，贴签后可以送去展馆。"
+        }
+      ]
+    },
     "home_breakfast": {
       "district": 7,
       "venue": "home",
+      "property": "d07_station_residence",
+      "marker": "cook",
       "title": "在家备餐",
       "location": "二日庭公寓 · 厨房",
       "speaker": "久世律",

@@ -46,6 +46,9 @@ func interact(id: StringName) -> void:
 		_:
 			super(id)
 
+func _listing_detail() -> String:
+	return "一层住宅　·　独立厨房、卧室与窗边书桌"
+
 func _open_listing() -> void:
 	var panel := _open_modal(Rect2(345, 175, 590, 365))
 	if panel == null:
@@ -55,7 +58,7 @@ func _open_listing() -> void:
 	var available: int = GameSession.housing.bank
 	var owned: bool = GameSession.housing.owns(property_id)
 	UI.porcelain_label(panel, str(home["name"]), Rect2(27, 20, 535, 39), 24)
-	UI.porcelain_label(panel, "一层住宅　·　独立厨房、卧室与窗边书桌", Rect2(28, 72, 530, 29), 16, UI.SOFT_INK)
+	UI.porcelain_label(panel, _listing_detail(), Rect2(28, 72, 530, 29), 16, UI.SOFT_INK)
 	UI.porcelain_label(panel, "售价　¥%d" % price, Rect2(28, 124, 534, 32), 19)
 	UI.porcelain_label(panel, "银行存款　¥%d" % available, Rect2(28, 164, 534, 32), 19)
 	var detail := "已交割　·　当前产权归你所有。"

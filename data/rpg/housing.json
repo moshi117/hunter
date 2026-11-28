@@ -8,6 +8,7 @@
       "name": "二日站职员公寓",
       "price": 0,
       "entry": "station_residence",
+      "position": [8.7, 0, -23.4],
       "origin": "hunter_original"
     },
     {
@@ -16,6 +17,7 @@
       "name": "老街教职员住宅",
       "price": 2600000,
       "entry": "faculty_home",
+      "position": [9.25, 0.08, -12.3],
       "scene": "res://world/housing/faculty_home.tscn",
       "origin": "hunter_original"
     },
@@ -25,6 +27,8 @@
       "name": "坡道工作间公寓",
       "price": 4200000,
       "entry": "workshop_flat",
+      "scene": "res://world/housing/workshop_flat.tscn",
+      "position": [-27, 0, 77],
       "origin": "hunter_original"
     },
     {

@@ -5,6 +5,10 @@ const Scenic := preload("res://world/scenic_kit.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 
+const Residences := preload("res://world/housing_manager.gd")
+const WORKSHOP_HOME := "d18_workshop_flat"
+const WORKSHOP_DOOR := Vector3(-27, 0, 77)
+
 const COURT := 3.60
 const BRIDGE := 7.55
 
@@ -94,6 +98,7 @@ func _build_world_geometry() -> void:
 	for x: float in [-25, 25]:
 		solid_box(Vector3(x, COURT + 1.91, -43.1), Vector3(0.73, 3.82, 0.85), stone)
 	_clock_tower(brick, porcelain, roof)
+	_build_workshop_residence(brick, porcelain, roof)
 	var glass_tint := material("5d8792")
 	for x: float in [-95, 95]:
 		Scenic.add_anime_tower(art, colliders, Vector3(x, 0, -74), 19, 19, 31, glass, porcelain)
@@ -138,7 +143,24 @@ func _clock_tower(brick: Material, stone: Material, roof: Material) -> void:
 	part(art, 0, 22.2, -55, 0.18, 2.1, 0.18, stone, false)
 	add_word(art, "综合实验校舍群", Vector3(0, 5.04, -50.59), 0.39, "fff1da")
 
+func _build_workshop_residence(brick: Material, trim: Material, roof: Material) -> void:
+	var facade := WORKSHOP_DOOR + Vector3(0, 0, -1.15)
+	_teaching_wing(facade - Vector3(0, 0, 5.8), 17.0, 11.6, brick, trim, roof)
+	part(art, facade.x, 1.38, facade.z + 0.20, 1.84, 2.74, 0.14, roof, false)
+	part(art, facade.x, 2.82, facade.z + 0.37, 3.35, 0.18, 1.64, trim, false)
+	part(art, facade.x + 0.54, 1.22, facade.z + 0.31, 0.12, 0.23, 0.07, trim, false)
+	add_word(art, "坡道工作间公寓", facade + Vector3(0, 3.35, 0.21), 0.24, "fff4d8")
+
+func _visit_workshop() -> void:
+	if not GameSession.city_life_unlocked():
+		hub.show_toast("完成首日交接后，可来了解这套住宅。")
+		return
+	GameSession.visit_home(Residences.property(WORKSHOP_HOME), WORKSHOP_DOOR + Vector3(0, 0.05, 1.45))
+
 func _populate_open_world() -> void:
+	var label := "坡道工作间公寓"
+	var prompt := "回家 · " + label if GameSession.housing.owns(WORKSHOP_HOME) else "看房 · " + label
+	add_portal(WORKSHOP_DOOR, label, prompt, _visit_workshop, "d9ad75")
 	add_rail_station_kiosk(Vector3(0, 0, 84), "十八区东站")
 	hub.add_anchor("d18_station", "东站前庭", Vector3(-5.0, 0, 73), true)
 	hub.add_anchor("d18_clock", "钟楼中庭", Vector3(0, COURT, -19))

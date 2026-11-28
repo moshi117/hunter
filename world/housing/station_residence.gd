@@ -47,8 +47,9 @@ func _process(delta: float) -> void:
 	super(delta)
 	if is_instance_valid(storage_ui):
 		_prompt.text = ""
-	elif _parcel_case_enabled():
-		GameSession.tick_city_clock(delta)
+		return
+	GameSession.tick_city_clock(delta)
+	if _parcel_case_enabled():
 		_refresh_neighbor()
 		var nearest := _nearest_interaction()
 		var marker: StringName = nearest[0] if not nearest.is_empty() else &""
@@ -110,7 +111,7 @@ func interact(id: StringName) -> void:
 			GameSession.exit_station_residence()
 		&"cook":
 			if _parcel_case_enabled() and GameSession.city_life_unlocked():
-				_open_home_breakfast()
+				_open_home_activity("home_breakfast")
 			else:
 				super(id)
 		&"desk":
@@ -141,17 +142,16 @@ func interact(id: StringName) -> void:
 		_:
 			super(id)
 
-func _open_home_breakfast() -> void:
-	const ID := "home_breakfast"
-	var activity: Dictionary = CityLife.activity(ID)
-	var status: Dictionary = GameSession.city_activity_status(ID)
+func _open_home_activity(id: String) -> void:
+	var activity: Dictionary = CityLife.activity(id)
+	var status: Dictionary = GameSession.city_activity_status(id)
 	var options: Array[Dictionary] = []
 	if status["code"] == "available":
 		for item: Dictionary in activity["options"]:
 			var error: String = GameSession.city_activity_option_error(activity, item)
 			var detail := "%d 分钟" % int(item["minutes"]) if error.is_empty() else error
 			options.append({"label": "%s（%s）" % [item["label"], detail], "disabled": not error.is_empty()})
-	var choose := func(index: int) -> Dictionary: return GameSession.complete_city_activity(ID, index)
+	var choose := func(index: int) -> Dictionary: return GameSession.complete_city_activity(id, index)
 	_show_parcel_dialogue({"title": activity["title"], "speaker": activity["speaker"],
 		"line": activity["line"] if status["code"] == "available" else status["label"], "options": options, "choose": choose})
 
@@ -173,6 +173,12 @@ func _open_city_journal() -> void:
 
 func _parcel_case_enabled() -> bool:
 	return scene_file_path == GameSession.STATION_RESIDENCE and property_id == GameSession.STATION_HOME
+
+func is_at_owned_home_service(id: String, marker: StringName) -> bool:
+	if property_id != id or not GameSession.housing.owns(id) or not is_instance_valid(puppet):
+		return false
+	var point := _nearest_interaction()
+	return not point.is_empty() and point[0] == marker
 
 func is_at_apartment_point(marker: StringName) -> bool:
 	if not _parcel_case_enabled():
@@ -237,6 +243,7 @@ func _show_parcel_dialogue(spec: Dictionary) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	puppet.desire = Vector3.ZERO
 	puppet.controls_enabled = false
+	puppet.play_motion("Idle", 1.0, 0.10)
 	_prompt.hide()
 	_message.hide()
 	_message_until = 0.0
@@ -255,6 +262,7 @@ func _open_modal(area: Rect2) -> Panel:
 		return null
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	puppet.controls_enabled = false
+	puppet.play_motion("Idle", 1.0, 0.10)
 	storage_ui = UI.create_layer(self)
 	var panel := UI.glass(storage_ui, area)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP

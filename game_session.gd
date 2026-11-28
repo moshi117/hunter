@@ -451,10 +451,14 @@ func _rpg_snapshot() -> Dictionary:
 	return {"trade": trade.snapshot(), "bonds": bonds.snapshot(), "housing": housing.snapshot()}
 
 func purchase_home(id: String) -> Error:
+	var previous: Dictionary = housing.snapshot()
 	var result := housing.purchase(id)
 	if result == OK:
-		_save_exploration()
-		housing_updated.emit()
+		result = _save_exploration(true)
+		if result == OK:
+			housing_updated.emit()
+		else:
+			housing.restore(previous)
 	return result
 
 func transfer_housing_cash(amount: int, to_bank: bool) -> Error:
@@ -838,8 +842,9 @@ func complete_city_activity(id: String, index: int, weather_id: String = "clear"
 		return {"ok": false, "message": "请在日程所在学区办理。"}
 	if spec.get("venue") == "home":
 		var scene := get_tree().current_scene
-		if scene == null or scene.scene_file_path != STATION_RESIDENCE or not scene.is_at_apartment_point(&"cook"):
-			return {"ok": false, "message": "请在二日庭公寓的厨房准备。"}
+		if scene == null or not scene.has_method("is_at_owned_home_service") \
+				or not scene.is_at_owned_home_service(spec["property"], StringName(spec["marker"])):
+			return {"ok": false, "message": "请到自家住宅的对应设施办理。"}
 	var status: Dictionary = city_activity_status(id)
 	if status["code"] != "available":
 		return {"ok": false, "message": status["label"]}

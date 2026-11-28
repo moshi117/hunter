@@ -19,6 +19,7 @@ const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
 const CityLife := preload("res://world/city_life.gd")
+const HousingCatalog := preload("res://world/housing_manager.gd")
 const CityJournal := preload("res://world/city_journal.gd")
 const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
@@ -93,6 +94,7 @@ var _sample_pins: Array[Dictionary] = []
 var _preferred_case := ""
 var _show_appointments := false
 var _show_journal := false
+var _show_residences := false
 var _selected_appointment := ""
 var _appointment_minute := -1
 var _show_itinerary := false
@@ -488,6 +490,32 @@ func _add_journal_navigation(card: Control, target: Dictionary, area: Rect2) -> 
 			set_waypoint(target["id"], target["name"], target["pos"])
 			close_map()
 	)
+
+func _map_residences(card: Control) -> void:
+	UI.porcelain_label(card, "住宅", Rect2(28, 93, 476, 29), 19, UI.INK)
+	UI.porcelain_label(card, "银行余额  ¥%d" % GameSession.housing.bank, Rect2(28, 125, 476, 25), 14, UI.SOFT_INK)
+	var index := 0
+	for property: Dictionary in HousingCatalog.catalog()["properties"]:
+		if not property.has("position"):
+			continue
+		var owned: bool = GameSession.housing.owns(property["id"])
+		var y := 165.0 + 94.0 * index
+		var row := UI.glass(card, Rect2(28, y, 476, 78), true, 13)
+		UI.porcelain_label(row, property["name"], Rect2(16, 12, 345, 25), 16, UI.INK)
+		var destination := int(property["district"])
+		var state := "已拥有" if owned else "看房价  ¥%d" % int(property["price"])
+		UI.porcelain_label(row, "%02d 区  ·  %s" % [destination, state], Rect2(16, 45, 335, 20), 13, UI.SOFT_INK)
+		var key := "追踪入口" if district_id == destination else "去 %02d 区" % destination
+		var point := CityLife.position(property)
+		var pin_id := "home_" + str(property["id"])
+		UI.glass_button(row, key, Rect2(352, 24, 108, 31), func() -> void:
+			if destination != district_id:
+				travel_to_district(destination)
+			else:
+				set_waypoint(pin_id, property["name"], point)
+				close_map()
+		)
+		index += 1
 
 func _map_journal_content(card: Control) -> void:
 	var data := CityJournal.data()
@@ -1598,6 +1626,7 @@ func open_map(player: CharacterBody3D) -> void:
 	if GameSession.city_life_unlocked():
 		UI.glass_button(card, "返回地图" if _show_journal else "城市手记", Rect2(302, 54, 91, 27), func() -> void:
 			_show_journal = not _show_journal
+			_show_residences = false
 			close_map()
 			open_map(player)
 		, _show_journal)
@@ -1639,10 +1668,19 @@ func open_map(player: CharacterBody3D) -> void:
 		open_save_panel(player)
 	)
 
-	if _show_journal:
+	if _show_residences:
+		_map_residences(card)
+	elif _show_journal:
 		_map_journal_content(card)
 	else:
 		_map_canvas_and_anchors(card, player)
+	if GameSession.city_life_unlocked():
+		UI.glass_button(card, "返回地图" if _show_residences else "住宅", Rect2(28, 602, 142, 24), func() -> void:
+			_show_residences = not _show_residences
+			_show_journal = false
+			close_map()
+			open_map(player)
+		, _show_residences)
 
 	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 245, 23), 16)
 	var bulletin := CityLife.bulletin_entry(GameSession.city_calendar)

@@ -1,0 +1,68 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://world/housing/workshop_flat.gd" id="1"]
+
+[sub_resource type="Environment" id="RoomEnv"]
+background_mode = 1
+background_color = Color(0.62, 0.72, 0.77, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.81, 0.90, 1, 1)
+ambient_light_energy = 0.81
+
+[node name="WorkshopFlat" type="Node3D"]
+script = ExtResource("1")
+property_id = "d18_workshop_flat"
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("RoomEnv")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+rotation_degrees = Vector3(-24, -146, 0)
+light_color = Color(1, 0.93, 0.83, 1)
+light_energy = 0.95
+
+[node name="BenchLight" type="OmniLight3D" parent="."]
+position = Vector3(2.45, 2.60, -2.55)
+light_color = Color(0.79, 0.92, 1, 1)
+light_energy = 1.18
+omni_range = 5.3
+
+[node name="EntryLight" type="OmniLight3D" parent="."]
+position = Vector3(0, 2.65, 2.35)
+light_color = Color(1, 0.88, 0.71, 1)
+light_energy = 1.22
+omni_range = 6.7
+
+[node name="Points" type="Node3D" parent="."]
+
+[node name="Spawn" type="Marker3D" parent="Points"]
+position = Vector3(0, 0.05, 4.07)
+
+[node name="Entry" type="Marker3D" parent="Points"]
+position = Vector3(-0.95, 0.04, 4.15)
+
+[node name="Concierge" type="Marker3D" parent="Points"]
+position = Vector3(2.0, 0.04, 3.75)
+
+[node name="Listing" type="Marker3D" parent="Points"]
+position = Vector3(-1.15, 0.04, 2.25)
+
+[node name="Desk" type="Marker3D" parent="Points"]
+position = Vector3(2.6, 0.04, -2.03)
+
+[node name="Cook" type="Marker3D" parent="Points"]
+position = Vector3(-4.0, 0.04, 1.75)
+
+[node name="Storage" type="Marker3D" parent="Points"]
+position = Vector3(3.93, 0.04, 0.45)
+
+[node name="Rest" type="Marker3D" parent="Points"]
+position = Vector3(-3.55, 0.04, -1.48)
+
+[node name="Guest" type="Marker3D" parent="Points"]
+position = Vector3(-0.5, 0.04, -3.75)
+
+[node name="ResidentSpots" type="Node3D" parent="."]
+
+[node name="Concierge" type="Marker3D" parent="ResidentSpots"]
+position = Vector3(2.65, 0.02, 3.85)
