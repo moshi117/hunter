@@ -25,12 +25,27 @@ static func activity(id: String) -> Dictionary:
 static func at_district(district: int) -> String:
 	var activities: Dictionary = catalog().get("activities", {})
 	for id: String in activities:
-		if int(activities[id]["district"]) == district:
+		if int(activities[id]["district"]) == district and not activities[id].has("shared_desk"):
 			return id
 	return ""
 
+static func itinerary_step(completed: Dictionary) -> String:
+	for id: String in catalog()["itinerary"]["steps"]:
+		if not completed.has(id):
+			return id
+	return ""
+
+static func shared_activities(desk_id: String) -> Array[String]:
+	var choices: Array[String] = []
+	var activities: Dictionary = catalog()["activities"]
+	for id: String in activities:
+		if activities[id].get("shared_desk") == desk_id:
+			choices.append(id)
+	return choices
+
 static func position(spec: Dictionary) -> Vector3:
-	var at: Array = spec["position"]
+	var desk := activity(str(spec["shared_desk"])) if spec.has("shared_desk") else spec
+	var at: Array = desk["position"]
 	return Vector3(float(at[0]), float(at[1]), float(at[2]))
 
 static func sanitize(raw: Dictionary, flags: Dictionary, slot: String) -> Dictionary:
@@ -55,26 +70,36 @@ static func fits(spec: Dictionary, at: int, duration: int) -> bool:
 
 static func status(id: String, clock: RefCounted, completed: Dictionary) -> Dictionary:
 	var spec: Dictionary = activity(id)
+	var day: int = clock.day_offset
+	var first_day: int = int(spec.get("start_day", 0))
+	var last_open_day: int = int(spec.get("end_day", Calendar.MAX_DAY))
 	var first: int = int(spec["opens"])
-	var last_day: bool = int(completed.get(id, -1)) == clock.day_offset
+	var last_done: int = int(completed.get(id, -1))
+	if spec.get("once", false) and last_done >= 0:
+		return {"code": "done", "label": "已完成"}
+	if day > last_open_day:
+		return {"code": "expired", "label": "本次活动已结束"}
+	for required: String in spec.get("requires", []):
+		if not completed.has(required):
+			return {"code": "incomplete", "label": "请先完成「%s」" % activity(required)["title"]}
 	var weekdays: Array = spec.get("weekdays", [])
-	var excluded_days: Array = spec.get("excluded_days", []).map(func(day: Variant) -> int: return int(day))
-	var scheduled := _runs_on(weekdays, clock.day_offset) and not excluded_days.has(clock.day_offset)
-	if scheduled and not last_day:
+	var excluded_days: Array = spec.get("excluded_days", []).map(func(date: Variant) -> int: return int(date))
+	if day >= first_day and last_done != day and _runs_on(weekdays, day) and not excluded_days.has(day):
 		for option: Dictionary in spec["options"]:
-			if fits(spec, clock.minute, int(option["minutes"])):
+			if not option.has("wrong") and fits(spec, clock.minute, int(option["minutes"])):
 				return {"code": "available", "label": "可参加"}
-	# 活动开始后才发现来迟，则寻找下一个可开课的日期。
-	var next_day: int = clock.day_offset + int(last_day or clock.minute >= first)
+	var next_day: int = maxi(first_day, day + int(last_done == day or clock.minute >= first))
 	for _day in range(DAYS_PER_WEEK):
 		if _runs_on(weekdays, next_day) and not excluded_days.has(next_day):
 			break
 		next_day += 1
-	var next_at: String = "%s %s" % [Calendar.date_label(next_day), Calendar.clock_label(first)]
+	if next_day > last_open_day:
+		return {"code": "expired", "label": "本次活动已结束"}
+	var next_at := "%s %s" % [Calendar.date_label(next_day), Calendar.clock_label(first)]
 	return {
-		"code": "done" if last_day else "closed",
-		"wait": (next_day - clock.day_offset) * Calendar.MINUTES_PER_DAY + first - clock.minute,
-		"label": "%s · 下次 %s" % ["今日已完成" if last_day else "当前未开放", next_at],
+		"code": "done" if last_done == day else "closed",
+		"wait": (next_day - day) * Calendar.MINUTES_PER_DAY + first - clock.minute,
+		"label": "%s · 下次 %s" % ["今日已完成" if last_done == day else "当前未开放", next_at],
 	}
 
 static func _runs_on(weekdays: Array, day: int) -> bool:

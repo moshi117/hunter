@@ -89,12 +89,14 @@ var toast_timer := 0.0
 var _sample_markers: Dictionary = {}
 var _sample_pins: Array[Dictionary] = []
 var _preferred_case := ""
+var _show_itinerary := false
 var map_layer: Control
 var save_panel: Control
 var hostility: Node
 var transit_in_progress := false
 var _city_activity_id: String = ""
 var _city_marker: Label3D
+var _city_readout: Label3D
 var _case_marker: Label3D
 var _case_pin: Dictionary = {}
 var _case_calendar_day := -1
@@ -239,7 +241,7 @@ func _setup_city_life_point() -> void:
 		return
 	var spec: Dictionary = CityLife.activity(_city_activity_id)
 	var location: Vector3 = CityLife.position(spec)
-	if not _city_point_title().is_empty():
+	if GameSession.city_life_unlocked() or not _city_point_title().is_empty():
 		var desk: StaticBody3D = CityLifeDesk.instantiate() as StaticBody3D
 		desk.position = location + CITY_DESK_OFFSET
 		world_root.add_child(desk)
@@ -254,13 +256,31 @@ func _setup_city_life_point() -> void:
 	_city_marker.modulate = Color("fff0ad")
 	_city_marker.visibility_range_end = 28.0
 	world_root.add_child(_city_marker)
+	if spec.has("readout"):
+		_city_readout = Label3D.new()
+		_city_readout.name = "CityActivityReadout"
+		_city_readout.position = location + CITY_DESK_OFFSET + Vector3.UP * 1.12
+		_city_readout.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_city_readout.font = font
+		_city_readout.font_size = 22
+		_city_readout.pixel_size = 0.005
+		_city_readout.outline_size = 6
+		_city_readout.modulate = Color("cff9ed")
+		_city_readout.visibility_range_end = 12.0
+		_city_readout.text = spec["readout"]
+		world_root.add_child(_city_readout)
 	_refresh_city_life_point()
 
 func _city_point_title() -> String:
 	if _city_activity_id.is_empty():
 		return ""
 	if GameSession.city_life_unlocked():
-		return CityLife.activity(_city_activity_id)["title"]
+		var activity := CityLife.activity(_city_activity_id)
+		if int(activity.get("start_day", 0)) > GameSession.city_calendar.day_offset:
+			return ""
+		if activity.has("start_day") and GameSession.city_activity_status(_city_activity_id)["code"] not in ["available", "closed"]:
+			return ""
+		return activity["title"]
 	if district_id == 7 and not GameSession.prologue_lesson_done():
 		return CityLife.catalog()["prologue"]["title"]
 	return ""
@@ -269,6 +289,10 @@ func _refresh_city_life_point() -> void:
 	if is_instance_valid(_city_marker):
 		_city_marker.text = _city_point_title()
 		_city_marker.visible = not _city_marker.text.is_empty()
+		if is_instance_valid(_city_readout):
+			_city_readout.visible = _city_marker.visible
+		if not _city_marker.visible and tracked_pin_id == "city_life_" + _city_activity_id:
+			clear_waypoint()
 
 func _city_point_near(at: Vector3) -> bool:
 	return not _city_point_title().is_empty() and at.distance_squared_to(
@@ -304,29 +328,83 @@ func _open_city_life_point() -> void:
 func _open_city_activity(id: String) -> void:
 	var activity: Dictionary = CityLife.activity(id)
 	var status: Dictionary = GameSession.city_activity_status(id)
+	var live_weather: String = weather.current if is_instance_valid(weather) else "clear"
+	var line: String = activity.get("weather_lines", {}).get(live_weather, activity["line"])
+	if activity.has("readout"):
+		line += "\n" + str(activity["readout"])
 	var spec: Dictionary = {
 		"speaker": activity["speaker"], "portrait_id": activity["portrait_id"],
 		"title": "%s · %s" % [activity["title"], CityLife.window_label(activity)],
-		"line": activity["line"] if status["code"] == "available" else status["label"],
+		"line": line if status["code"] == "available" else status["label"],
 	}
 	var options: Array[Dictionary] = []
 	if status["code"] == "available":
 		for option: Dictionary in activity["options"]:
-			var error: String = GameSession.city_activity_option_error(activity, option)
-			var detail: String = "%d 分钟 · ¥%d" % [option["minutes"], option["credits"]] if error.is_empty() else error
+			var error: String = GameSession.city_activity_option_error(activity, option, live_weather)
+			var detail := "%d 分钟" % int(option["minutes"])
+			if int(option["credits"]) > 0:
+				detail += " · ¥%d" % int(option["credits"])
+			if not error.is_empty():
+				detail = error
 			options.append({"label": "%s（%s）" % [option["label"], detail], "disabled": not error.is_empty()})
 	var service_count := options.size()
-	var can_teach: bool = id == "research" and GameSession.city_activity_status("teaching")["code"] == "available"
-	if can_teach:
-		options.append({"label": "去上公开实验课"})
+	var shared := CityLife.shared_activities(id)
+	if id == "research":
+		shared.append("teaching")
+	var available: Array[String] = []
+	for shared_id: String in shared:
+		if GameSession.city_activity_status(shared_id)["code"] == "available":
+			available.append(shared_id)
+			options.append({"label": "去上公开实验课" if shared_id == "teaching" else CityLife.activity(shared_id)["title"]})
 	spec["options"] = options
 	spec["choose"] = func(index: int) -> Dictionary:
-		if can_teach and index == service_count:
-			# 原对话先关闭，让玩家在同一检定台选择上课方式。
-			_open_city_activity.call_deferred("teaching")
+		if index >= service_count:
+			# 先关闭当前对话，再在同一服务台切换活动。
+			_open_city_activity.call_deferred(available[index - service_count])
 			return {"ok": true}
-		return GameSession.complete_city_activity(id, index)
+		var current_weather: String = weather.current if is_instance_valid(weather) else "clear"
+		return GameSession.complete_city_activity(id, index, current_weather)
 	_open_street_dialogue(spec, _city_marker, false)
+
+func _map_city_itinerary(card: Control, player: CharacterBody3D, id: String) -> void:
+	var itinerary: Dictionary = CityLife.catalog()["itinerary"]
+	if id.is_empty():
+		UI.porcelain_label(card, itinerary["title"], Rect2(540, 468, 402, 16), 14, UI.INK)
+		UI.porcelain_label(card, "纪念章已领取", Rect2(540, 484, 402, 17), 13, UI.SOFT_INK)
+		return
+	var activity := CityLife.activity(id)
+	var destination: int = int(activity["district"])
+	var status: Dictionary = GameSession.city_activity_status(id)
+	var current: int = itinerary["steps"].find(id) + 1
+	UI.porcelain_label(card, "%d/%d  %02d区 · %s" % [current, itinerary["steps"].size(), destination, activity["title"]],
+		Rect2(540, 468, 402, 17), 14, UI.INK)
+	var line: String = status["label"]
+	if status["code"] == "available":
+		line = "%s · %s" % [activity["location"], CityLife.window_label(activity)]
+	var detail := UI.porcelain_label(card, line, Rect2(540, 485, 402, 18), 13, UI.SOFT_INK)
+	detail.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	detail.mouse_filter = Control.MOUSE_FILTER_PASS
+	detail.tooltip_text = line
+	if status["code"] == "closed" and destination == district_id:
+		var wait: int = int(status.get("wait", 0))
+		if wait > 0 and wait <= CityLife.MAX_WAIT_MINUTES:
+			UI.glass_button(card, "等候 +%d 分" % wait, Rect2(950, 469, 130, 31), func() -> void:
+				GameSession.advance_city_time(wait)
+				_sync_city_clock()
+				close_map()
+				open_map(player)
+			)
+		return
+	if status["code"] not in ["available", "closed"]:
+		return
+	var caption := "追踪观展点" if destination == district_id else "乘车去 %02d 区" % destination
+	UI.glass_button(card, caption, Rect2(950, 469, 130, 31), func() -> void:
+		if destination != district_id:
+			travel_to_district(destination)
+		else:
+			set_waypoint("city_life_" + str(activity.get("shared_desk", id)), activity["location"], CityLife.position(activity))
+			close_map()
+	)
 
 func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 	var bulletin: String = CityLife.bulletin(GameSession.city_calendar)
@@ -342,7 +420,7 @@ func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 				close_map()
 			)
 		return
-	if _city_activity_id.is_empty():
+	if _city_point_title().is_empty():
 		UI.porcelain_label(card, "生活日程 · 07 研究　15 补货　11 港口", Rect2(540, 518, 535, 24), 14, UI.INK)
 		UI.porcelain_label(card, bulletin, Rect2(540, 546, 535, 20), 13, UI.SOFT_INK)
 		return
@@ -771,6 +849,7 @@ func _on_weather_changed(weather_id: String) -> void:
 
 func _sync_city_clock() -> void:
 	_refresh_city_case()
+	_refresh_city_life_point()
 	var slot: String = GameSession.open_world_time_slot
 	if not slot.is_empty() and slot != current_time_slot:
 		set_time_of_day(slot, false, false)
@@ -1428,13 +1507,30 @@ func open_map(player: CharacterBody3D) -> void:
 		or not GameSession.sample_case_targets().is_empty() or (not progress.is_empty() and not progress.get("followup", false)))
 	var has_delivery: bool = not GameSession.city_case_status().is_empty()
 	var show_sample := has_sample and (not has_delivery or _preferred_case == "sample" or (_preferred_case.is_empty() and not progress.is_empty()))
-	if has_sample and has_delivery:
-		UI.glass_button(card, "补给交接" if show_sample else "失温样本", Rect2(229, 20, 132, 35), func() -> void:
-			_preferred_case = "delivery" if show_sample else "sample"
+	var itinerary_step := CityLife.itinerary_step(GameSession.city_completed)
+	var itinerary: Dictionary = CityLife.catalog()["itinerary"]
+	var first_itinerary_step := CityLife.activity(itinerary["steps"][0])
+	var on_opening_day: bool = case_clock.day_offset == int(first_itinerary_step["start_day"])
+	var itinerary_available: bool = GameSession.city_life_unlocked() and (on_opening_day \
+		or (not itinerary_step.is_empty() and GameSession.city_activity_status(itinerary_step)["code"] in ["available", "closed"] \
+			and int(CityLife.activity(itinerary_step).get("start_day", 0)) <= case_clock.day_offset))
+	var show_itinerary := itinerary_available and _show_itinerary
+	if itinerary_available:
+		UI.glass_button(card, "观展" if not show_itinerary else "观展 ✓", Rect2(144, 20, 76, 35), func() -> void:
+			_show_itinerary = not _show_itinerary
 			close_map()
 			open_map(player)
 		)
-	if show_sample:
+	if has_sample and has_delivery:
+		UI.glass_button(card, "补给交接" if show_sample else "失温样本", Rect2(229, 20, 132, 35), func() -> void:
+			_preferred_case = "delivery" if show_sample else "sample"
+			_show_itinerary = false
+			close_map()
+			open_map(player)
+		)
+	if show_itinerary:
+		_map_city_itinerary(card, player, itinerary_step)
+	elif show_sample:
 		_map_sample_case(card)
 	else:
 		_map_city_case(card, player)

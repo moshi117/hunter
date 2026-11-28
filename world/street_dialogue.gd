@@ -45,12 +45,17 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 		return
 	var spacing := 10.0
 	var width := (932.0 - spacing * (options.size() - 1)) / options.size()
+	var first_available: Button
 	for index in options.size():
-		var option := UI.glass_button(tray, options[index]["label"], Rect2(26 + index * (width + spacing), 137, width, 37), select.bind(index), index == 0)
-		option.disabled = bool(options[index].get("disabled", false))
-		if index == 0 and not option.disabled:
-			option.grab_focus()
-	if get_viewport().gui_get_focus_owner() == null:
+		var disabled := bool(options[index].get("disabled", false))
+		var selected := not disabled and first_available == null
+		var option := UI.glass_button(tray, options[index]["label"], Rect2(26 + index * (width + spacing), 137, width, 37), select.bind(index), selected)
+		option.disabled = disabled
+		if selected:
+			first_available = option
+	if first_available != null:
+		first_available.grab_focus()
+	else:
 		UI.glass_button(tray, "返回", Rect2(803, 66, 155, 32), close).grab_focus()
 
 func _continue_button(title: String, action: Callable) -> void:

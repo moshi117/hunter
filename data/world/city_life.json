@@ -27,6 +27,10 @@
     "wrong": "两侧的砝码数不同。先把左侧的砝码数乘上距支点的厘米数，再复核右侧读数。",
     "reply": "杠杆已经配平，复测记录已签核。可以乘电车去第十一学区物流港，按装卸区入口指示办理交接。"
   },
+  "itinerary": {
+    "title": "市民观展",
+    "steps": ["festival_guide","festival_exhibit","festival_receipt"]
+  },
   "activities": {
     "cold_intake": {
       "district": 4,
@@ -176,6 +180,117 @@
           "points": 1,
           "grant": "precision_parts",
           "reply": "港工对齐了两栏编号，把一份精密零件包交给你。十五区补货台明天也接收这一规格。"
+        }
+      ]
+    },
+    "festival_guide": {
+      "district": 7,
+      "title": "市民观展 · 领取导览页",
+      "location": "常盘台外围 · 公开服务台",
+      "speaker": "巡游志愿者",
+      "portrait_id": "volunteer",
+      "shared_desk": "research",
+      "start_day": 3,
+      "end_day": 3,
+      "once": true,
+      "opens": 510,
+      "closes": 1020,
+      "line": "外面的会展路线对市民开放。你可以先到第三学区参加一次校准体验，再去十五学区换纪念章。开幕日能参加展台体验，凭完成记录改天来也可以领章。",
+      "options": [
+        {
+          "label": "领取导览页并登记",
+          "minutes": 5,
+          "credits": 0,
+          "points": 0,
+          "reply": "领到导览页了。去第三学区科研展厅入口，找志愿者试一试标尺。"
+        }
+      ]
+    },
+    "festival_exhibit": {
+      "district": 3,
+      "title": "市民观展 · 标尺校准",
+      "location": "国际科研展厅 · 入口东侧",
+      "position": [
+        4,
+        0,
+        -45
+      ],
+      "speaker": "展厅志愿者",
+      "portrait_id": "volunteer",
+      "start_day": 3,
+      "end_day": 3,
+      "once": true,
+      "requires": [
+        "festival_guide"
+      ],
+      "opens": 540,
+      "closes": 1050,
+      "readout": "空载 2 mm    加载 9 mm",
+      "line": "台上的标尺显示了空载与加载两次读数。想报出这次位移，应该填多少？你可以看着读数慢慢想。",
+      "options": [
+        {
+          "label": "填 7 毫米",
+          "minutes": 15,
+          "credits": 0,
+          "points": 1,
+          "reply": "恰好 7 毫米。你扣掉了空载读数。志愿者在导览页上盖了体验章，凭这一页到十五学区交回记录。"
+        },
+        {
+          "label": "填 9 毫米",
+          "minutes": 15,
+          "credits": 0,
+          "points": 0,
+          "wrong": "9 毫米是指针现在的位置。位移要和空载时的位置比较，再试一次。"
+        },
+        {
+          "label": "填 11 毫米",
+          "minutes": 15,
+          "credits": 0,
+          "points": 0,
+          "wrong": "两次读数都从同一个零刻度量起，求位移时可以比一比两次的位置差。"
+        }
+      ]
+    },
+    "festival_receipt": {
+      "district": 15,
+      "title": "市民观展 · 核验纪念章",
+      "location": "钻石广场东侧 · 公共服务台",
+      "speaker": "广场志愿者",
+      "portrait_id": "volunteer",
+      "shared_desk": "supply",
+      "start_day": 3,
+      "once": true,
+      "requires": [
+        "festival_exhibit"
+      ],
+      "opens": 660,
+      "closes": 1110,
+      "line": "你的导览页盖好章了。今天可以到露台登记，也可以在连廊服务台盖章，两处都能领到应援徽章。",
+      "weather_lines": {
+        "rain": "雨把露台的桌子淋湿了。到连廊里来吧，我们在这里也能核对导览页。"
+      },
+      "options": [
+        {
+          "label": "在露台登记并领章",
+          "minutes": 5,
+          "credits": 0,
+          "points": 1,
+          "grant": "relay_badge",
+          "weather": [
+            "clear",
+            "cloudy",
+            "sakura_breeze"
+          ],
+          "weather_unavailable": "雨天露台暂停登记",
+          "reply": "志愿者在露台核对了导览页，把徽章交给你，提醒你可以把自己的队名写在背面。"
+        },
+        {
+          "label": "在连廊核验并领章",
+          "minutes": 10,
+          "credits": 0,
+          "points": 1,
+          "grant": "relay_badge",
+          "reply": "志愿者在连廊核对了导览页，把应援徽章递给你。逛过的两处都记在背面了。"
         }
       ]
     }

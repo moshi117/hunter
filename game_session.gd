@@ -705,9 +705,11 @@ func city_activity_status(id: String) -> Dictionary:
 		return {"code": "locked", "label": "首日交接结束后开放"}
 	return CityLife.status(id, city_calendar, city_completed)
 
-func city_activity_option_error(spec: Dictionary, option: Dictionary) -> String:
+func city_activity_option_error(spec: Dictionary, option: Dictionary, weather_id: String = "clear") -> String:
 	if not CityLife.fits(spec, city_calendar.minute, int(option["minutes"])):
 		return "剩余时段不够完成这一项"
+	if option.has("weather") and weather_id not in option["weather"]:
+		return str(option.get("weather_unavailable", "当前天气暂停该项活动"))
 	var required: String = str(option.get("consume", ""))
 	if not required.is_empty() and trade.quantity(required) == 0:
 		return "缺少 " + str(Trade.item(required)["name"])
@@ -716,7 +718,7 @@ func city_activity_option_error(spec: Dictionary, option: Dictionary) -> String:
 		return "该物品已达背包容量上限"
 	return ""
 
-func complete_city_activity(id: String, index: int) -> Dictionary:
+func complete_city_activity(id: String, index: int, weather_id: String = "clear") -> Dictionary:
 	var spec: Dictionary = CityLife.activity(id)
 	if spec.is_empty() or int(spec["district"]) != current_open_district:
 		return {"ok": false, "message": "请在日程所在学区办理。"}
@@ -727,9 +729,18 @@ func complete_city_activity(id: String, index: int) -> Dictionary:
 	if index < 0 or index >= options.size():
 		return {"ok": false, "message": "请选择当前可办事项。"}
 	var option: Dictionary = options[index]
-	var error: String = city_activity_option_error(spec, option)
+	var error: String = city_activity_option_error(spec, option, weather_id)
 	if not error.is_empty():
 		return {"ok": false, "message": error}
+	if option.has("wrong"):
+		return {"ok": false, "message": option["wrong"]}
+	var clock_before: Dictionary = city_calendar.snapshot()
+	var slot_before := open_world_time_slot
+	var completed_before := city_completed.duplicate()
+	var trade_before: Dictionary = trade.snapshot()
+	var points_before := exploration_points
+	var contact: String = str(spec.get("contact", ""))
+	var bond_before: Dictionary = bonds.snapshot() if not contact.is_empty() else {}
 	var required: String = str(option.get("consume", ""))
 	var grant: String = str(option.get("grant", ""))
 	if not required.is_empty():
@@ -740,7 +751,6 @@ func complete_city_activity(id: String, index: int) -> Dictionary:
 	var points: int = SaveManager.sanitize_exploration_points(exploration_points + int(option["points"])) - exploration_points
 	trade.credits += cash
 	exploration_points += points
-	var contact: String = str(spec.get("contact", ""))
 	var favor: int = 0
 	if not contact.is_empty():
 		favor = bonds.add_points(contact, int(option.get("bond", 0)))
@@ -750,14 +760,26 @@ func complete_city_activity(id: String, index: int) -> Dictionary:
 	# 把消耗、收益和当日签收一起保存，跨区或读档都以同一笔记录为准。
 	city_completed[id] = city_calendar.day_offset
 	advance_city_time(minutes, false)
-	_save_exploration()
+	if _save_exploration(true) != OK:
+		city_calendar.restore(clock_before)
+		open_world_time_slot = slot_before
+		city_completed = completed_before
+		trade.restore(trade_before)
+		exploration_points = points_before
+		if not bond_before.is_empty():
+			bonds.restore(bond_before)
+		return {"ok": false, "message": "存档写入失败，请重试办理。"}
 	trade_updated.emit()
-	var receipt: String = "%d 分钟 · +¥%d · 探索点 +%d" % [minutes, cash, points]
+	var receipt: Array[String] = ["%d 分钟" % minutes]
+	if cash > 0:
+		receipt.append("+¥%d" % cash)
+	if points > 0:
+		receipt.append("探索点 +%d" % points)
 	if favor > 0:
-		receipt += " · 好感 +%d" % favor
+		receipt.append("好感 +%d" % favor)
 	if not grant.is_empty():
-		receipt += " · " + str(Trade.item(grant)["name"]) + " ×1"
-	return {"ok": true, "reply": "%s\n%s" % [option["reply"], receipt]}
+		receipt.append(str(Trade.item(grant)["name"]) + " ×1")
+	return {"ok": true, "reply": "%s\n%s" % [option["reply"], " · ".join(receipt)]}
 
 func exchange_goods(district_id: int, item_id: String, time_id: String, weather_id: String, buying: bool) -> Dictionary:
 	var perk := bonds.district_trade_perk(district_id)
