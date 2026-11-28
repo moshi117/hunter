@@ -6,6 +6,7 @@ const Bonds := preload("res://world/bond_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
 const CityEncounters := preload("res://world/city_encounters.gd")
+const Commissions := preload("res://world/street_commissions.gd")
 const Art := preload("res://art_library.gd")
 
 const CLASSIFIED_PUBLIC_TERMS := [
@@ -179,6 +180,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 		_lint_rpg(bundle, errors)
 		_lint_street_catalog(errors)
 		_lint_city_encounters(errors)
+		_lint_commissions(errors)
 		_lint_city_schedule(errors)
 		_scan_rpg_text(preload("res://world/city_journal.gd").data(), "city_journal.json", errors)
 		_scan_rpg_text(preload("res://world/appointments.gd").data(), "appointments.json", errors)
@@ -222,10 +224,22 @@ static func _lint_city_encounters(errors: Array[String]) -> void:
 		errors.append("city_encounters.json: expected 100 unique seeds covering all genres")
 	for area: Dictionary in Registry.get_playable_districts():
 		for routine: Dictionary in area["street"].get("routines", []):
-			if StreetCatalog.role(str(routine.get("role", ""))).is_empty() or routine.get("activity") not in ["head_home", "browse", "wait"] \
+			if StreetCatalog.role(str(routine.get("role", ""))).is_empty() or routine.get("activity") not in ["head_home", "browse", "wait", "shift", "inspect"] \
 					or routine.get("hours", []).size() != 2 or routine.get("route", []).size() != 2:
 				errors.append("districts.json: malformed NPC routine")
 			_scan_rpg_text(routine, "districts.json.routines", errors)
+
+static func _lint_commissions(errors: Array[String]) -> void:
+	_scan_rpg_text(Commissions.data(), "street_commissions.json", errors)
+	for area: Dictionary in Registry.get_playable_districts():
+		var district := int(area["id"])
+		var stop := Commissions.stop(district)
+		if stop.get("pos", []).size() != 3 or stop.get("routes", []).size() != 2 or StreetCatalog.role(stop.get("role", "")).is_empty():
+			errors.append("street_commissions.json: invalid stop for " + str(district))
+			continue
+		for route: Array in stop["routes"]:
+			if route.size() != 2 or route[0] == route[1] or float(district) in route or route.any(func(id: Variant) -> bool: return Commissions.stop(int(id)).is_empty()):
+				errors.append("street_commissions.json: invalid route for " + str(district))
 
 static func _lint_city_schedule(errors: Array[String]) -> void:
 	var city: Dictionary = preload("res://world/city_life.gd").catalog()

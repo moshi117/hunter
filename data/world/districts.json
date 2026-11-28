@@ -17,18 +17,18 @@
 				"walker_cast": ["student_female", "student_male", "researcher", "student_female", "student_male", "shopkeeper"],
 				"walkers": [[[-32, 0, 12], [-25, 0, -12]], [[-48, 0, 48], [-26, 0, 48]], [[34, 0, 12], [34, 0, 40]], [[53, 0, -33], [52, 0, -9]], [[4.4, -0.195, 4], [4.4, -0.195, -13]], [[111, 0, 12], [111, 0, 45]], [[-104, 0, 63], [-104, 0, 104]]],
 				"routines": [
-					{"role":"student_female","route":[[6.7,0,-28],[6.7,0,-5]],"hours":[900,1140],"activity":"head_home","rain":[5.4,0,-17.25]},
-					{"role":"student_male","route":[[7.5,0,-32],[7.5,0,1]],"hours":[900,1120],"activity":"head_home","rain":[6.3,0,-18.6]},
-					{"role":"student_female","route":[[8.1,0,-26],[8.1,0,-4]],"hours":[855,1090],"activity":"head_home","rain":[6,0,-16.4]},
-					{"role":"student_male","route":[[8.65,0,-31],[8.65,0,-8]],"hours":[900,1160],"activity":"head_home"},
-					{"role":"volunteer","route":[[7.3,0,-24],[7.3,0,-11]],"hours":[780,1180],"activity":"browse"},
+					{"role":"student_female","route":[[5.4,0,-19.9],[5.4,0,-7.5]],"hours":[900,1140],"activity":"head_home","rain":[5.4,0,-17.25]},
+					{"role":"student_male","route":[[7.5,0,-19.5],[7.5,0,1]],"hours":[900,1120],"activity":"head_home","rain":[6.3,0,-18.6]},
+					{"role":"student_female","route":[[8.1,0,-18.8],[8.1,0,-4]],"hours":[855,1090],"activity":"head_home","rain":[6,0,-16.4]},
+					{"role":"student_male","route":[[8.65,0,-19.7],[8.65,0,-8]],"hours":[900,1160],"activity":"head_home"},
+					{"role":"volunteer","route":[[7.3,0,-18],[7.3,0,-11]],"hours":[780,1180],"activity":"browse"},
 					{"role":"shopkeeper","route":[[8.8,0,-8.6],[8.8,0,-14.8]],"hours":[650,1210],"activity":"browse","name":"面包店的藤井"},
-					{"role":"researcher","route":[[7.65,0,-23],[7.65,0,-33]],"hours":[1020,1380],"activity":"wait","rain":[6.75,0,-19.2],"name":"研究员井上"},
-					{"role":"researcher","route":[[7.9,0,-22],[7.9,0,-9]],"hours":[1200,270],"activity":"wait"},
+					{"role":"researcher","route":[[7.65,0,-19.7],[7.65,0,-11]],"hours":[1020,1380],"activity":"wait","rain":[6.75,0,-19.2],"name":"研究员井上"},
+					{"role":"researcher","route":[[7.9,0,-18],[7.9,0,-9]],"hours":[1200,270],"activity":"wait"},
 					{"role":"student_female","route":[[113,0,10],[113,0,37]],"hours":[900,1200],"activity":"browse"},
 					{"role":"student_male","route":[[117,0,44],[117,0,14]],"hours":[900,1135],"activity":"browse"},
 					{"role":"shopkeeper","route":[[116.3,0,14],[116.3,0,43]],"hours":[720,1230],"activity":"browse"},
-					{"role":"researcher","route":[[114.3,0,18],[114.3,0,37]],"hours":[1000,1380],"activity":"wait"}
+					{"role":"researcher","route":[[112.9,0,18],[112.9,0,38]],"hours":[1000,1380],"activity":"wait"}
 				],
 				"standers": [
 					{"pos": [4.5, 0, -10.1], "role": "student_female", "yaw": 2.0},
@@ -56,6 +56,13 @@
 				"event_sites": [[-34, 0, 7], [34, 0, 14], [-20, 0, 66], [24, 0, 66], [-39, 0, -31], [22, 0, -38], [-21, 0, -54], [15, 0, -62], [10, 0, 80], [52, 0, 8], [-54, 0, 42], [-36, 0, 91], [35, 0, 99]],
 				"walker_cast": ["shopkeeper", "student_female", "shopkeeper", "student_male", "volunteer"],
 				"walkers": [[[-7, 0, 38], [-7, 0, 47]], [[8, 0, 39], [8, 0, 59]], [[-36, 0, 13], [-36, 0, 35]], [[34, 0, 4], [33, 0, 25]]],
+				"routines": [
+					{"role":"shopkeeper","route":[[-8.1,0,39],[-8.1,0,48]],"hours":[630,1210],"activity":"browse"},
+					{"role":"student_female","route":[[7,0,41],[7,0,57]],"hours":[925,1160],"activity":"browse"},
+					{"role":"student_male","route":[[9,0,43],[9,0,56]],"hours":[945,1155],"activity":"wait"},
+					{"role":"volunteer","route":[[33,0,7],[33,0,22]],"hours":[850,1240],"activity":"inspect"},
+					{"role":"shopkeeper","route":[[-35,0,15],[-35,0,30]],"hours":[1050,1310],"activity":"shift"}
+				],
 				"vending": [{"pos": [13.5, 0, 31], "yaw": -1.570796}, {"pos": [-14.5, 0, 31], "yaw": 1.570796}]
 			}
 		},
@@ -74,6 +81,13 @@
 				"event_sites": [[-15, 0, -19], [10, 0, -31], [26, 0, -55], [-18, 0, -62], [-58, 0, -18], [70, 0, -49], [66, 0, 22], [40, 0, 59], [-48, 0, 59], [12, 0, 74], [6, 0, -76], [-66, 0, -102], [24, 0, 100]],
 				"walker_cast": ["port_engineer", "researcher", "port_engineer", "port_engineer"],
 				"walkers": [[[-12, 0, 30], [-12, 0, 47]], [[20, 0, 30], [20, 0, 45]], [[32, 0, -17], [49, 0, -17]], [[-19, 0, -63], [5, 0, -63]]],
+				"routines": [
+					{"role":"port_engineer","route":[[-11,0,32],[-11,0,45]],"hours":[1050,210],"activity":"shift"},
+					{"role":"port_engineer","route":[[9.5,0,36],[9.5,0,47]],"hours":[1090,200],"activity":"inspect"},
+					{"role":"researcher","route":[[20.8,0,32],[20.8,0,43]],"hours":[850,1120],"activity":"inspect"},
+					{"role":"port_engineer","route":[[33,0,-16],[47,0,-16]],"hours":[1100,240],"activity":"shift"},
+					{"role":"port_engineer","route":[[-17,0,-63.8],[2,0,-63.8]],"hours":[1050,180],"activity":"shift"}
+				],
 				"vending": [{"pos": [13, 0, 34], "yaw": 0, "build": true}]
 			}
 		},
@@ -92,6 +106,13 @@
 				"event_sites": [[-36, 0, 27], [29, 0, 23], [48, 0, 8], [-61, 0, 52], [48, 0, 63], [-48, 0, -48], [50, 0, -36], [25, 0, -75], [-39, 0, -71], [61, 0, -77], [4, 0, 84], [-98, 0, 6], [79, 0, 93], [92, 0, -55]],
 				"walker_cast": ["researcher", "volunteer", "researcher", "volunteer", "port_engineer"],
 				"walkers": [[[-8, 0, 46], [-9, 0, 70]], [[26, 0, 16], [47, 0, 16]], [[-60, 0, -37], [-41, 0, -37]], [[-31, 0.20, -9], [-31, 0.20, -26]]],
+				"routines": [
+					{"role":"researcher","route":[[-7.4,0,48],[-8.1,0,67]],"hours":[510,1000],"activity":"inspect"},
+					{"role":"volunteer","route":[[-9.8,0,50],[-10.2,0,66]],"hours":[670,1170],"activity":"inspect"},
+					{"role":"researcher","route":[[29,0,15.2],[44,0,15.2]],"hours":[820,1080],"activity":"inspect"},
+					{"role":"volunteer","route":[[29,0,16.9],[45,0,16.9]],"hours":[720,1060],"activity":"wait"},
+					{"role":"researcher","route":[[-57,0,-36.2],[-44,0,-36.2]],"hours":[1000,1290],"activity":"inspect"}
+				],
 				"vending": [{"pos": [11, 0, 53], "yaw": 0, "build": true}]
 			}
 		},
@@ -110,6 +131,12 @@
 				"event_sites": [[-20, 0, 31], [12.5, 0, -14], [7.9, 0, 20], [-25, 0, 3]],
 				"walker_cast": ["shopkeeper", "port_engineer", "student_male"],
 				"walkers": [[[12.5, 0, -12], [12.5, 0, 4.0]], [[-24, 0, -12], [-24, 0, -2]], [[-4.6, 0, 34], [5.9, 0, 34]]],
+				"routines": [
+					{"role":"shopkeeper","route":[[12,0,-11],[12,0,2]],"hours":[475,1140],"activity":"browse"},
+					{"role":"shopkeeper","route":[[13.2,0,-10],[13.2,0,1]],"hours":[515,980],"activity":"inspect"},
+					{"role":"port_engineer","route":[[-23,0,-12],[-23,0,-7]],"hours":[690,1170],"activity":"shift"},
+					{"role":"student_male","route":[[-4,0,33],[5,0,33]],"hours":[960,1160],"activity":"wait"}
+				],
 				"vending": [{"pos":[-11.5,0,34.0],"build":true}]
 			}
 		},
@@ -127,7 +154,13 @@
 			"street": {
 				"event_sites": [[5.8, 0, -34], [-5.8, 0, 31], [11, 0, 45]],
 				"walker_cast": ["researcher", "shopkeeper", "student_male"],
-				"walkers": [[[5.1, 0, -8], [5.1, 0, 29]], [[-5.6, 0, 16], [-5.6, 0, 32]], [[5.9, 0, -31], [5.9, 0, -17]]]
+				"walkers": [[[5.1, 0, -8], [5.1, 0, 29]], [[-5.6, 0, 16], [-5.6, 0, 32]], [[5.9, 0, -31], [5.9, 0, -17]]],
+				"routines": [
+					{"role":"researcher","route":[[5.8,0,-5],[5.8,0,16]],"hours":[1020,1380],"activity":"head_home"},
+					{"role":"shopkeeper","route":[[-5,0,18],[-5,0,31]],"hours":[630,1160],"activity":"browse"},
+					{"role":"student_female","route":[[4.5,0,1],[4.5,0,25]],"hours":[900,1130],"activity":"head_home"},
+					{"role":"student_male","route":[[5.3,0,-30],[5.3,0,-19]],"hours":[925,1150],"activity":"head_home"}
+				]
 			}
 		},
 		{
@@ -145,6 +178,13 @@
 				"event_sites": [[-31, 0, 54], [38, 0, 55], [-31, 0, 87], [35, 0, 89], [61, 0, 23], [-57, 0, 18], [-50, 0, -47], [39, 0, -91], [3, 3.6, 19], [20, 3.6, -20], [8, 3.6, -31], [-98, 0, 41], [14, 0, 108]],
 				"walker_cast": ["student_female", "researcher", "volunteer", "student_male", "researcher"],
 				"walkers": [[[-8, 0, 68], [-8, 0, 81]], [[18, 3.6, -17], [18, 3.6, 17]], [[-26, 3.6, -19], [-12, 3.6, -19]], [[34, 0, 58], [34, 0, 83]], [[-16, 7.55, -41.5], [13, 7.55, -41.5]]],
+				"routines": [
+					{"role":"student_female","route":[[-7.1,0,70],[-7.1,0,80]],"hours":[875,1170],"activity":"head_home"},
+					{"role":"volunteer","route":[[-8.9,0,69],[-8.9,0,80]],"hours":[670,1080],"activity":"inspect"},
+					{"role":"researcher","route":[[17.5,3.6,-14],[17.5,3.6,14]],"hours":[640,1060],"activity":"inspect"},
+					{"role":"student_male","route":[[34.8,0,61],[34.8,0,80]],"hours":[910,1160],"activity":"head_home"},
+					{"role":"researcher","route":[[-24,3.6,-18.4],[-14,3.6,-18.4]],"hours":[840,1100],"activity":"inspect"}
+				],
 				"vending": [{"pos": [13, 0, 81], "yaw": 0, "build": true}]
 			}
 		}

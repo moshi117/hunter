@@ -9,6 +9,8 @@ const City := preload("res://world/city_props.gd")
 const CitySurfaces := preload("res://world/city_surfaces.gd")
 const Writer := preload("res://world/city_event_writer.gd")
 const Encounters := preload("res://world/city_encounters.gd")
+const Commissions := preload("res://world/street_commissions.gd")
+var generated_commission: Dictionary = {}
 
 func _initialize() -> void:
 	call_deferred("_run_all")
@@ -132,7 +134,7 @@ func exercise_campus(scene: Node, gs: Node) -> bool:
 		return false
 	if not expect(hub.anchors.size() == 3 and hub.collectibles.size() == 4 and hub.jump_pads.size() == 2 and hub.trials.size() == 1 and scene.combat_zones.is_empty(), "campus registers anchors, intel, wind fields, time trial without mock combat pads"):
 		return false
-	if not expect(hub.street_population.routes.size() == 5 and hub.street_events.district_events.size() >= 7, "campus warms local cast and events"):
+	if not expect(hub.street_population.routes.size() == 10 and hub.street_events.district_events.size() >= 7, "campus warms local cast and events"):
 		return false
 	var batches := 0
 	for item in scene.art.find_children("City_*", "MultiMeshInstance3D", false, false):
@@ -287,11 +289,14 @@ func exercise_city_encounters(scene: Node, gs: Node) -> bool:
 	return await exercise_city_writer(event, origin)
 
 func exercise_city_writer(event: Node, origin: Vector3) -> bool:
-	var recipe := {"genre": "text", "title": "临时观测日志", "line": "临时气象站记下了今天第一朵云。你愿意听我念一段吗？",
-		"options": [{"label": "我听着", "reply": "那朵云正好悬在车站上方。"}], "follow_up": "昨天连廊上那朵云还真像一座桥。"}
+	var recipe := {"genre": "commission", "title": "临时观测日志", "line": "食品街观察员手上有两版云量记录。能先找他对一下，再把确认后的版本给港口吗？",
+		"options": [{"label": "我接下了", "reply": "请先核对观测时间。"}, {"label": "稍后再来", "reply": "那么我就在这里等你。"}],
+		"follow_up": "昨天的云量记录已经收到，港口今天按新的版本登记。",
+		"plan": {"route": 1, "method": "verify", "steps": ["早班记录以站钟为准，午后的则用个人手表。", "我找到对应的时段了，现在可以归档。"], "quick_follow_up": "有人说两份记录正在等待补签。"}}
 	var serialized := JSON.stringify({"choices":[{"message":{"content":JSON.stringify(recipe)}}]})
 	var bad := serialized.replace("临时观测日志", "暗部")
-	if not expect(Writer.decode_response(bad).is_empty(), "generated public text rejects guarded story terms"):
+	var invalid_route := serialized.replace("\\\"route\\\":1", "\\\"route\\\":42")
+	if not expect(Writer.decode_response(bad).is_empty() and Writer.decode_response(invalid_route).is_empty(), "generated recipes reject guarded terms and unsupported route numbers"):
 		return false
 	var listener := TCPServer.new()
 	if not expect(listener.listen(0, "127.0.0.1") == OK, "mock completion endpoint binds"):
@@ -299,7 +304,8 @@ func exercise_city_writer(event: Node, origin: Vector3) -> bool:
 	var env: String = event._context()
 	var port := listener.get_local_port()
 	var config := {"base_url": "http://127.0.0.1:%d/v1" % port, "api_key": "local-test", "model": "fixture"}
-	var request: Error = event.writer.prepare(env, "第七学区", "09-18", "傍晚", "晴朗", event.city_definitions, config)
+	var recent: Array[String] = ["昨日的风车"]
+	var request: Error = event.writer.prepare(env, "第七学区", "09-18", "傍晚", "晴朗", event.city_definitions, config, "", Commissions.route_context(7), recent)
 	if not expect(request == OK, "HTTP generation requests the configured endpoint"):
 		return false
 	var peer: StreamPeerTCP
@@ -316,7 +322,7 @@ func exercise_city_writer(event: Node, origin: Vector3) -> bool:
 			if ready > 0:
 				incoming.append_array(peer.get_data(ready)[1])
 				received = incoming.get_string_from_utf8()
-				if received.contains("第七学区") and received.contains("POST /v1/chat/completions") and received.to_lower().contains("authorization: bearer local-test"):
+				if received.contains("第七学区") and received.contains("昨日的风车") and received.contains("食品街站外服务点") and received.contains("POST /v1/chat/completions") and received.to_lower().contains("authorization: bearer local-test"):
 					var body := serialized.to_utf8_buffer()
 					var response := ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % body.size()).to_utf8_buffer()
 					response.append_array(body)
@@ -335,8 +341,91 @@ func exercise_city_writer(event: Node, origin: Vector3) -> bool:
 	gs._story_day = day
 	if not expect(spawned and event.current["definition"].get("source") == "api" and event.current["definition"]["title"] == recipe["title"], "a valid HTTP recipe is selected by the real street spawn path"):
 		return false
+	generated_commission = event.current["definition"].duplicate(true)
 	event.retire("")
 	return true
+
+func exercise_commission_journey(gs: Node) -> bool:
+	gs.save_chapter_checkpoint({"scene": "city", "flags": {"day": 2}}, "qa_street_commission", "跨区委托测试")
+	gs.city_calendar.restore({"day": 2, "minute": 960})
+	gs.street_commission.clear()
+	gs.open_district(7)
+	await scene_changed
+	await tick(4)
+	var origin_scene := current_scene
+	origin_scene.override_control = true
+	var street: Node = origin_scene.hub.street_events
+	var recipe := generated_commission.duplicate(true)
+	var origin := Vector3(5, 0, 4)
+	gs.recent_city_events.assign(["临时观测日志"])
+	Writer._cache[street._context()] = recipe
+	if not expect(street.spawn_near(origin) and street.current["definition"].get("source") != "api", "online draft matching the saved recent title falls back to another event"):
+		return false
+	street.retire("")
+	gs.recent_city_events.clear()
+	Writer._cache[street._context()] = recipe
+	if not expect(street.spawn_near(origin) and street.current["definition"].get("source") == "api", "unique online commission is offered on the street"):
+		return false
+	origin_scene.puppet.recover_platform(street.actor.position + Vector3(0.0, 0.05, 1.0))
+	if not expect(street.interact(origin_scene.puppet), "commission opens with the street interaction"):
+		return false
+	origin_scene.hub.street_dialogue.select(0)
+	origin_scene.hub.street_dialogue.close()
+	var active: Dictionary = gs.active_street_commission()
+	if not expect(active.get("stage") == 0 and active["plan"]["method"] == "verify" and Commissions.point(active)["district"] == 4, "accepting preserves the generated method and selected two-stop route"):
+		return false
+	origin_scene.hub.open_map(origin_scene.puppet)
+	var has_route := false
+	for button: Button in origin_scene.hub.map_layer.find_children("*", "Button", true, false):
+		if button.text == "街头委托 · 1 / 2":
+			has_route = true
+			button.pressed.emit()
+			break
+	if not expect(has_route and is_instance_valid(origin_scene.hub.street_dialogue), "map opens route and rail navigation for accepted commission"):
+		return false
+	origin_scene.hub.street_dialogue.select(0)
+	if not expect(origin_scene.hub.transit_in_progress, "the commission route button boards an interdistrict train"):
+		return false
+	await scene_changed
+	await tick(5)
+	var pickup := current_scene
+	pickup.override_control = true
+	var point := Commissions.point(gs.active_street_commission())
+	pickup.puppet.recover_platform(point["pos"] + Vector3(0.0, 0.06, 0.4))
+	if not expect(pickup.hub._build_map_pins().any(func(pin: Dictionary) -> bool: return pin["id"] == Commissions.PIN_ID) \
+			and pickup.hub.interact_street(pickup.puppet) and pickup.hub.street_dialogue.text_label.text == active["plan"]["steps"][0], "pickup arrival creates the contact, generated dialogue, and district map pin"):
+		return false
+	pickup.hub.street_dialogue.select(0)
+	pickup.hub.street_dialogue.close()
+	var before_save: Dictionary = gs.active_street_commission().duplicate(true)
+	if not expect(before_save.get("stage") == 1 and before_save.get("verified") == true and gs.save_to_slot(1, true, 4, pickup.puppet.global_position) == OK, "verified pickup advances the commission and can be written to disk"):
+		return false
+	gs.street_commission.clear()
+	gs.recent_city_events.clear()
+	if not expect(gs.load_from_slot(1) and gs.active_street_commission() == before_save and "临时观测日志" in gs.recent_city_events, "real save load restores the second stop, generated text and recent titles"):
+		return false
+	await scene_changed
+	await tick(4)
+	pickup = current_scene
+	if not expect(pickup.hub.travel_to_district(11, true), "restored second leg can be travelled"):
+		return false
+	await scene_changed
+	await tick(5)
+	var delivery := current_scene
+	delivery.override_control = true
+	point = Commissions.point(gs.active_street_commission())
+	var before_cash: int = gs.trade.credits
+	delivery.puppet.recover_platform(point["pos"] + Vector3(0.0, 0.06, 0.4))
+	if not expect(delivery.hub.interact_street(delivery.puppet) and delivery.hub.street_dialogue.text_label.text == active["plan"]["steps"][1], "second stop presents its distinct generated dialogue"):
+		return false
+	delivery.hub.street_dialogue.select(0)
+	delivery.hub.street_dialogue.close()
+	gs.delete_slot(1)
+	if not expect(gs.active_street_commission().is_empty() and gs.trade.credits == before_cash + 165 and not gs.street_commission_available() \
+			and not gs.advance_street_commission(before_save, point["pos"], true)["ok"], "final delivery pays once and the finished job cannot be replayed"):
+		return false
+	gs.city_calendar.wait_minutes(1440)
+	return expect(gs.street_follow_up(11) == active["follow_up"], "generated commission creates a next-day rumor at its destination")
 
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
@@ -789,6 +878,8 @@ func _run_all() -> void:
 	if not expect(not arena.fighter.perfect_counter_ready and arena.damage_numbers.items.size() > 0 and arena.hud.rank_panel.visible, "Empowered counter consumes buff, spawns DamageNumbers, and reveals Combo Rank badge"):
 		return
 
+	if not await exercise_commission_journey(gs):
+		return
 	gs.unlocked_anchors = prev_anchors
 	gs.collected_world_nodes = prev_nodes
 	gs.completed_trials = prev_trials
@@ -797,7 +888,7 @@ func _run_all() -> void:
 	gs.trade.restore(prev_rpg["trade"])
 	gs.bonds.restore(prev_rpg["bonds"])
 	gs.exploration_points = prev_points
-	print("OPEN_WORLD_CHECK_OK: rail traversal, weather quotes, trade profit, gifts, bond stories, RPG saves and existing roam/combat verified")
+	print("OPEN_WORLD_CHECK_OK: rail traversal, weather quotes, trade profit, gifts, bond stories, RPG saves, generated commissions and existing roam/combat verified")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	quit()

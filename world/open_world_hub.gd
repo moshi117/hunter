@@ -13,6 +13,7 @@ const TimeTrialScript = preload("res://world/time_trial.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const StreetPopulation = preload("res://world/street_population.gd")
 const StreetEvents = preload("res://world/street_events.gd")
+const Commissions := preload("res://world/street_commissions.gd")
 const Weather = preload("res://world/weather_controller.gd")
 const RpgInteractions := preload("res://world/rpg_interactions.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
@@ -105,6 +106,9 @@ var transit_in_progress := false
 var _city_activity_id: String = ""
 var _city_marker: Label3D
 var _city_readout: Label3D
+var _commission_actor: Node3D
+var _commission_pin: Dictionary = {}
+var _commission_marker: Label3D
 var _case_marker: Label3D
 var _case_pin: Dictionary = {}
 var _case_calendar_day := -1
@@ -170,6 +174,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	toast_panel.z_index = 3
 	toast_panel.hide()
 	_setup_street(reg)
+	_refresh_commission_contact()
 	_city_activity_id = CityLife.at_district(district_id, GameSession.city_calendar, GameSession.city_completed)
 	_setup_city_life_point()
 	_refresh_city_case()
@@ -283,6 +288,84 @@ func _setup_city_life_point() -> void:
 	_city_readout.visibility_range_end = 12.0
 	world_root.add_child(_city_readout)
 	_refresh_city_life_point()
+
+func _refresh_commission_contact() -> void:
+	var point := Commissions.point(GameSession.active_street_commission())
+	if not point.is_empty() and int(point["district"]) != district_id:
+		point = {}
+	if point == _commission_pin:
+		return
+	_commission_pin = point
+	if _commission_pin.is_empty():
+		if is_instance_valid(_commission_actor):
+			_commission_actor.hide()
+			StreetPopulation.player_of(_commission_actor).active = false
+			_commission_marker.hide()
+		if tracked_pin_id == Commissions.PIN_ID:
+			clear_waypoint()
+		return
+	# 每个学区复用一个已加载的职业模型，交接完成后仅隐藏。
+	if not is_instance_valid(_commission_actor):
+		_commission_actor = StreetPopulation.make_cast(point["role"], &"Idle")
+		world_root.add_child(_commission_actor)
+		_commission_marker = Label3D.new()
+		_commission_marker.text = "◆ 委托联系人"
+		_commission_marker.font = font
+		_commission_marker.font_size = 26
+		_commission_marker.pixel_size = 0.005
+		_commission_marker.outline_size = 6
+		_commission_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_commission_marker.modulate = Color("dfb5ff")
+		_commission_marker.visibility_range_end = 36.0
+		_commission_actor.add_child(_commission_marker)
+		_commission_marker.position = Vector3.UP * 2.02
+	_commission_actor.position = point["pos"]
+	_commission_actor.reset_physics_interpolation()
+	StreetPopulation.player_of(_commission_actor).active = true
+	_commission_actor.show()
+	_commission_marker.show()
+
+func _commission_near(at: Vector3) -> bool:
+	return not _commission_pin.is_empty() and at.distance_squared_to(_commission_pin["pos"]) <= Commissions.REACH_SQUARED
+
+func _open_commission_contact() -> void:
+	var active: Dictionary = GameSession.active_street_commission().duplicate(true)
+	if active.is_empty():
+		return
+	var role: String = _commission_pin["role"]
+	var labels: Array = Commissions.FIRST_OPTIONS[active["plan"]["method"]]
+	var options: Array = [{"label": labels[0]}, {"label": labels[1]}, {"label": "稍后再来"}]
+	if active["stage"] == 1:
+		options = [{"label": Commissions.STEP_LABELS[active["plan"]["method"]][1]}, {"label": "稍后再来"}]
+	var player: CharacterBody3D = world_root.puppet
+	_open_street_dialogue({"title": active["title"], "speaker": _commission_pin["place"], "portrait_id": role,
+		"line": _commission_pin["line"], "options": options,
+		"choose": func(index: int) -> Dictionary:
+			if index == options.size() - 1:
+				return {}
+			return GameSession.advance_street_commission(active, player.global_position, index == 0),
+	}, _commission_actor)
+
+func _open_commission_route() -> void:
+	var active: Dictionary = GameSession.active_street_commission()
+	if active.is_empty():
+		return
+	var point := Commissions.point(active)
+	var destination: int = point["district"]
+	var nearby := destination == district_id
+	var next := "在地图上追踪" if nearby else "乘车去 %02d 区" % destination
+	var line := "第 %d / 2 站 · %02d 区%s\n%s" % [int(active["stage"]) + 1, destination, point["place"], point["label"].get_slice(" · ", 0)]
+	close_map()
+	_open_street_dialogue({"title": active["title"], "speaker": "街头委托", "line": line,
+		"options": [{"label": next}, {"label": "返回街区"}],
+		"choose": func(index: int) -> Dictionary:
+			if index == 0:
+				if nearby:
+					set_waypoint(Commissions.PIN_ID, point["label"], point["pos"])
+				else:
+					travel_to_district(destination)
+			return {},
+	}, null, false)
 
 func _city_point_title() -> String:
 	if _city_activity_id.is_empty():
@@ -843,6 +926,8 @@ func street_prompt(player_pos: Vector3) -> String:
 		return sample_point["label"]
 	if _city_case_near(player_pos):
 		return _case_pin["label"]
+	if _commission_near(player_pos):
+		return _commission_pin["label"]
 	if _city_point_near(player_pos):
 		return _city_point_title()
 	var event_prompt := street_events.prompt_at(player_pos)
@@ -872,6 +957,9 @@ func interact_street(player: CharacterBody3D) -> bool:
 		return true
 	if _city_case_near(player.global_position):
 		_open_city_case()
+		return true
+	if _commission_near(player.global_position):
+		_open_commission_contact()
 		return true
 	if _city_point_near(player.global_position):
 		_open_city_life_point()
@@ -928,6 +1016,7 @@ func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool =
 func _close_street_dialogue() -> void:
 	street_dialogue = null
 	street_events.close_conversation()
+	_refresh_commission_contact()
 	street_population.dialogue_focus = Vector3.INF
 	street_population.dialogue_actor = null
 	ui_parent.show()
@@ -1057,6 +1146,7 @@ func _on_weather_changed(weather_id: String) -> void:
 	GameSession.audio.set_weather_ambience(world_root, weather_id)
 
 func _sync_city_clock() -> void:
+	_refresh_commission_contact()
 	_appointment_minute = GameSession.city_calendar.minute
 	if tracked_pin_id.begins_with(Appointments.PIN_PREFIX):
 		var id := tracked_pin_id.trim_prefix(Appointments.PIN_PREFIX)
@@ -1433,6 +1523,8 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	var daily_pin: Dictionary = _city_point_pin()
 	if not daily_pin.is_empty():
 		pois.append(daily_pin)
+	if not _commission_pin.is_empty():
+		pois.append(_commission_pin)
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pois.append(event_pin)
@@ -1593,6 +1685,8 @@ func _build_map_pins() -> Array[Dictionary]:
 	var daily_pin: Dictionary = _city_point_pin()
 	if not daily_pin.is_empty():
 		pins.append(daily_pin)
+	if not _commission_pin.is_empty():
+		pins.append(_commission_pin)
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pins.append(event_pin)
@@ -1690,6 +1784,9 @@ func open_map(player: CharacterBody3D) -> void:
 			open_map(player)
 		, _show_residences)
 
+	var street_job: Dictionary = GameSession.active_street_commission()
+	if not street_job.is_empty():
+		UI.glass_button(card, "街头委托 · %d / 2" % (int(street_job["stage"]) + 1), Rect2(187, 602, 167, 24), _open_commission_route, true)
 	UI.porcelain_label(card, "城市时间  " + GameSession.city_calendar.label(), Rect2(540, 91, 245, 23), 16)
 	var bulletin := CityLife.bulletin_entry(GameSession.city_calendar)
 	if not bulletin.is_empty():

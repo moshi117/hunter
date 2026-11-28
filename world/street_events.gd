@@ -7,6 +7,8 @@ const Encounters := preload("res://world/city_encounters.gd")
 const EventWriter := preload("res://world/city_event_writer.gd")
 const Registry := preload("res://world/world_registry.gd")
 const CityLife := preload("res://world/city_life.gd")
+const Commissions := preload("res://world/street_commissions.gd")
+const COMMISSION_DRAW_ODDS := 0.20
 const RUNNER_SPEED := 2.75
 const CITY_TOUCH_RADIUS := 2.35
 const CITY_ACT_SECONDS := 72.0
@@ -167,16 +169,22 @@ func spawn_near(player_pos: Vector3, requested_id: String = "") -> bool:
 			continue
 		if (requested_id.is_empty() or key == requested_id) and eligible(definition) and now >= int(GameSession.street_event_revisit.get(key, 0)):
 			queue.append(definition)
-	if queue.is_empty():
+	if queue.is_empty() and requested_id != ("commission_%d" % district):
 		return false
 	for index in range(queue.size() - 1, 0, -1):
 		var swap := rng.randi_range(0, index)
 		var entry := queue[index]
 		queue[index] = queue[swap]
 		queue[swap] = entry
+	if GameSession.street_commission_available():
+		var local := Commissions.local_offer(district, rng.randi_range(0, Commissions.stop(district).get("routes", [0]).size() - 1))
+		if not local.is_empty() and now >= int(GameSession.street_event_revisit.get(local["id"], 0)) \
+				and (requested_id == local["id"] or (requested_id.is_empty() and rng.randf() < COMMISSION_DRAW_ODDS)):
+			queue.push_front(local)
 	if requested_id.is_empty() and GameSession.city_life_unlocked():
 		var online := writer.take(_context())
-		if not online.is_empty():
+		if not online.is_empty() and (online["genre"] != "commission" or GameSession.street_commission_available()) \
+				and not Encounters.is_repeat(online["title"], GameSession.recent_city_events):
 			queue.push_front(_online_definition(online))
 	for definition: Dictionary in queue:
 		var spawn_sites: Array[Vector3] = sites
@@ -226,6 +234,7 @@ func _spawn(definition: Dictionary, ground: Vector3, player_pos: Vector3, target
 	_set_figure_active(actor, true)
 	_place_beacon(ground, 2.05)
 	if definition["kind"] == "city":
+		GameSession.remember_city_event(definition["title"])
 		_begin_city(definition, ground)
 	discovered.emit(definition["title"])
 
@@ -307,8 +316,12 @@ func interact(player: CharacterBody3D) -> bool:
 			options = [{"label": data["prompt"]}]
 		options.append({"label": "稍后再来"})
 	blocked = true
+	var line: String = data["line"]
+	if data.get("genre") == "commission":
+		var route: Array = Commissions.stop(district)["routes"][int(data["plan"]["route"])]
+		line += "\n路线 · %02d 区 → %02d 区" % [int(route[0]), int(route[1])]
 	conversation_requested.emit({"title": data["title"], "speaker": Catalog.role(role)["name"], "portrait_id": role,
-		"line": data["line"], "options": options, "choose": select.bind(player, current["id"])}, actor)
+		"line": line, "options": options, "choose": select.bind(player, current["id"])}, actor)
 	return true
 
 func select(index: int, player: CharacterBody3D, pin: String) -> Dictionary:
@@ -352,7 +365,8 @@ func _prepare_online() -> void:
 	var school: Dictionary = Registry.get_district(district)
 	var bulletin := CityLife.bulletin_entry(GameSession.city_calendar)
 	writer.prepare(_context(), str(school.get("name", station_name)), GameSession.city_calendar.date_label(GameSession.city_calendar.day_offset),
-		Registry.get_time_label(market_time), Registry.weather_name(weather), city_definitions, {}, str(bulletin.get("title", "")))
+		Registry.get_time_label(market_time), Registry.weather_name(weather), city_definitions, {}, str(bulletin.get("title", "")),
+		Commissions.route_context(district) if GameSession.street_commission_available() else "", GameSession.recent_city_events)
 
 func _online_definition(recipe: Dictionary) -> Dictionary:
 	return recipe.merged({"id": "city_generated", "kind": "city", "min_day": 2, "districts": [float(district)],
@@ -364,7 +378,7 @@ static func _city_point(coords: Array) -> Vector3:
 
 func _city_targets(definition: Dictionary, ground: Vector3) -> Array[Vector3]:
 	var mode: String = definition["genre"]
-	if mode in ["text", "choice"]:
+	if mode in ["text", "choice", "commission"]:
 		return []
 	var goal: Array = definition.get("goal", [])
 	if not goal.is_empty():
@@ -405,7 +419,7 @@ func _begin_city(data: Dictionary, ground: Vector3) -> void:
 func _tick_city(delta: float, player_pos: Vector3) -> void:
 	var data: Dictionary = current["definition"]
 	if remaining <= 0.0 or player_pos.distance_squared_to(current["pos"]) > 120.0 * 120.0:
-		_settle_city("missed")
+		leave_district()
 		return
 	if data["genre"] == "pursuit":
 		var points: Array = current["targets"]
@@ -462,6 +476,14 @@ func _choose_city(index: int) -> Dictionary:
 				_settle_city("reported" if index == 1 else "missed")
 				if reply.is_empty() and index == 1 and data["id"] == "station_bag":
 					reply = "我去找站务说清楚发生了什么。你愿意留这会儿，我已经安心多了。"
+		"commission":
+			if index == 0:
+				var result := GameSession.accept_street_commission(data)
+				if not result["ok"]:
+					return result
+				retire("已接下跨区委托 · 在学区导航查看路线")
+				if reply.is_empty():
+					reply = "我已把两站的交接信息给你，地图上可以看当前该去哪一站。"
 		"search", "delivery":
 			if index == 0:
 				_start_city_task(genre)
@@ -524,7 +546,10 @@ func _cleanup_city() -> void:
 
 func leave_district() -> void:
 	if current.get("kind") == "city":
-		_settle_city("missed")
+		if current["definition"]["genre"] == "commission":
+			retire("")
+		else:
+			_settle_city("missed")
 
 func _start_challenge() -> void:
 	var data: Dictionary = current["definition"]

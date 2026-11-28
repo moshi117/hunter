@@ -2,6 +2,7 @@ extends RefCounted
 
 const Journal := preload("res://world/city_journal.gd")
 const Encounters := preload("res://world/city_encounters.gd")
+const Commissions := preload("res://world/street_commissions.gd")
 const Calendar = preload("res://world/city_calendar.gd")
 const DATA_PATH := "res://data/world/city_life.json"
 const INTERACT_RADIUS_SQUARED := 3.24
@@ -79,7 +80,9 @@ static func sanitize(raw: Dictionary, flags: Dictionary, slot: String) -> Dictio
 					receipts[id] = true
 	return {"clock": clock, "completed": completed, "cafe_rest_day": mini(rest, int(clock["day"]) + 1),
 		"receipts": receipts, "journal_archive": Journal.archive_choice(data.get("journal_archive")),
-		"street_records": Encounters.sanitize_records(data.get("street_records"), int(clock["day"]))}
+		"street_records": Encounters.sanitize_records(data.get("street_records"), int(clock["day"])),
+		"street_commission": Commissions.sanitize(data.get("street_commission"), int(clock["day"])),
+		"recent_city_events": Encounters.sanitize_recent(data.get("recent_city_events"))}
 
 static func window_label(spec: Dictionary) -> String:
 	return "%s–%s" % [Calendar.clock_label(int(spec["opens"])), Calendar.clock_label(int(spec["closes"]))]

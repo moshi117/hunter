@@ -13,6 +13,7 @@ const CityCalendar = preload("res://world/city_calendar.gd")
 const CityJournal := preload("res://world/city_journal.gd")
 const CityLife = preload("res://world/city_life.gd")
 const CityEncounters := preload("res://world/city_encounters.gd")
+const StreetCommissions := preload("res://world/street_commissions.gd")
 const Appointments = preload("res://world/appointments.gd")
 const SampleCase = preload("res://world/sample_case.gd")
 const CityCase = preload("res://world/city_case.gd")
@@ -65,6 +66,8 @@ var open_world_time_slot := ""
 var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
 var street_records: Dictionary = {}
+var street_commission: Dictionary = {}
+var recent_city_events: Array[String] = []
 var city_receipts: Dictionary = {}
 var journal_archive := -1
 var city_case_catalog := CityCase.load_catalog()
@@ -165,6 +168,8 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_calendar.restore(null)
 	city_completed.clear()
 	street_records.clear()
+	street_commission.clear()
+	recent_city_events.clear()
 	city_receipts.clear()
 	journal_archive = -1
 	city_case_progress.clear()
@@ -435,6 +440,8 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	city_calendar.restore(life["clock"])
 	city_completed = life["completed"]
 	street_records = life["street_records"]
+	street_commission = life["street_commission"]
+	recent_city_events = life["recent_city_events"]
 	city_receipts = life["receipts"]
 	journal_archive = life["journal_archive"]
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
@@ -516,7 +523,8 @@ func _update_city_clock_for_chapter(flags: Dictionary) -> void:
 func _city_life_snapshot() -> Dictionary:
 	return {"clock": city_calendar.snapshot(), "completed": city_completed.duplicate(),
 		"cafe_rest_day": cafe_daily_rest_day, "receipts": city_receipts.duplicate(), "journal_archive": journal_archive,
-		"street_records": street_records.duplicate(true)}
+		"street_records": street_records.duplicate(true), "street_commission": StreetCommissions.sanitize(street_commission, city_calendar.day_offset),
+		"recent_city_events": recent_city_events.duplicate()}
 
 func tick_city_clock(delta: float) -> bool:
 	if not city_life_unlocked():
@@ -1068,6 +1076,80 @@ func buy_street_offer(offer: Dictionary) -> Dictionary:
 		_save_exploration()
 		trade_updated.emit()
 	return result
+
+func remember_city_event(title: String) -> void:
+	var clean := CityEncounters.safe_text(title, 22)
+	if clean.is_empty():
+		return
+	recent_city_events.erase(clean)
+	recent_city_events.append(clean)
+	if recent_city_events.size() > CityEncounters.RECENT_LIMIT:
+		recent_city_events.pop_front()
+
+func active_street_commission() -> Dictionary:
+	var active: Dictionary = street_commission.get("active", {})
+	if not active.is_empty() and city_calendar.day_offset < int(active["day"]) + int(StreetCommissions.data()["duration_days"]):
+		return active
+	return {}
+
+func street_commission_available() -> bool:
+	return city_life_unlocked() and active_street_commission().is_empty() \
+		and int(street_commission.get("last_done", -1)) != city_calendar.day_offset
+
+func accept_street_commission(offer: Dictionary) -> Dictionary:
+	if not street_commission_available():
+		return {"ok": false, "message": "今天的委托已排满，可在学区导航查看当前进度。"}
+	var previous := street_commission
+	var candidate := offer.merged({"origin": current_open_district, "day": city_calendar.day_offset, "stage": 0}, true)
+	var next := StreetCommissions.sanitize({"active": candidate, "last_done": previous.get("last_done", -1)}, city_calendar.day_offset)
+	if next["active"].is_empty():
+		return {"ok": false, "message": "这份委托资料不齐，请稍后再试。"}
+	street_commission = next
+	if _save_exploration(true) != OK:
+		street_commission = previous
+		return {"ok": false, "message": "暂未存下委托，可以再试一次。"}
+	return {"ok": true}
+
+func advance_street_commission(expected: Dictionary, player_pos: Vector3, verified: bool) -> Dictionary:
+	var active := active_street_commission()
+	var point := StreetCommissions.point(active)
+	if active.is_empty() or active != expected or point["district"] != current_open_district \
+			or not player_pos.is_finite() or player_pos.distance_squared_to(point["pos"]) > StreetCommissions.REACH_SQUARED:
+		return {"ok": false, "message": "请到地图上标记的当前交接点。"}
+	var before := street_commission.duplicate(true)
+	var final_step: bool = active["stage"] == 1
+	var cash_before: int = trade.credits
+	var points_before := exploration_points
+	var records_before := street_records.duplicate(true)
+	var cash := 0
+	var points := 0
+	# 委托进度、报酬与回访记录作为同一笔存档提交，失败时一起恢复。
+	if final_step:
+		var reward: Dictionary = StreetCommissions.data()["reward"]
+		cash = mini(int(reward["credits"]) + int(reward["verified_bonus"]) * int(active["verified"]), Trade.MAX_CREDITS - trade.credits)
+		points = SaveManager.sanitize_exploration_points(exploration_points + int(reward["points"])) - exploration_points
+		trade.credits += cash
+		exploration_points += points
+		street_commission = {"active": {}, "last_done": city_calendar.day_offset}
+		if not street_outcome_today(current_open_district, "station_bag"):
+			var key := CityEncounters.record_key(current_open_district, city_calendar.day_offset)
+			var follow_up: String = active["follow_up"] if active["verified"] else active["plan"].get("quick_follow_up", active["follow_up"])
+			street_records[key] = {"id": "street_commission", "line": follow_up}
+			street_records = CityEncounters.sanitize_records(street_records, city_calendar.day_offset)
+	else:
+		active["stage"] = 1
+		active["verified"] = verified
+	if _save_exploration(true) != OK:
+		street_commission = before
+		trade.credits = cash_before
+		exploration_points = points_before
+		street_records = records_before
+		return {"ok": false, "message": "暂未保存交接，请稍后再试。"}
+	if final_step:
+		trade_updated.emit()
+		return {"ok": true, "reply": "交接完成 · 学园币 +¥%d · 探索点 +%d" % [cash, points]}
+	var next := StreetCommissions.point(active)
+	return {"ok": true, "reply": "已登记。下一站是 %02d 区的%s。" % [next["district"], next["place"]]}
 
 func street_follow_up(district: int) -> String:
 	var entry: Dictionary = street_records.get(CityEncounters.record_key(district, city_calendar.day_offset - 1), {})

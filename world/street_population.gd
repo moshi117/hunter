@@ -5,10 +5,12 @@ const CEL := preload("res://world/street_cast.gdshader")
 const Catalog := preload("res://world/street_catalog.gd")
 const CULL_METERS := 52.0
 const CULL_INTERVAL := 0.28
-const ROUTINE_STOPS := {"head_home": 1.5, "browse": 5.5, "wait": 9.0}
+const ROUTINE_STOPS := {"head_home": 1.5, "browse": 5.5, "wait": 9.0, "shift": 3.5, "inspect": 7.0}
 const ROUTINE_LINES := {
 	"head_home": "今天下课晚了一点。我去车站看看，还赶得上这一班。",
 	"browse": "趁人还少，我想顺着这边的店铺慢慢逛一圈。",
+	"shift": "快到交班时间了。我去看一眼外面的交接点，再回来把记录给下一班。",
+	"inspect": "我在巡一圈公开过道。等客人都到了，就按现在标出来的路线走。",
 	"wait": "我在等下一班车。你先走吧，我还想吹一会儿风。",
 	"shelter": "我在这儿等雨小一点。雨棚里面还有位置。",
 }

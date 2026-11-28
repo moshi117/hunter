@@ -2,6 +2,7 @@ extends RefCounted
 
 const PATH := "res://data/world/city_encounters.json"
 const Calendar := preload("res://world/city_calendar.gd")
+const RECENT_LIMIT := 12
 const GENRES := ["text", "choice", "search", "delivery", "pursuit"]
 const PUBLIC_TERMS := ["hunter", "lv.5", "level 5", "暗部", "理事长", "亚雷斯塔", "没有窗户的大楼", "测定报告", "克隆体", "妹妹们"]
 const OUTCOMES := {
@@ -50,6 +51,8 @@ static func options(definition: Dictionary) -> Array:
 			return [{"label": "跟上去看看"}, {"label": "先把线索交给附近的人"}, {"label": "继续赶路"}]
 		"delivery":
 			return [{"label": "顺路带过去"}, {"label": "稍后再来"}]
+		"commission":
+			return [{"label": "接下跨区委托"}, {"label": "稍后再来"}]
 		"search":
 			return [{"label": "到附近找找"}, {"label": "稍后再来"}]
 	return [
@@ -76,6 +79,29 @@ static func safe_text(value: Variant, limit: int) -> String:
 		if codepoint < 32 or (codepoint >= 0x202a and codepoint <= 0x202e) or (codepoint >= 0x2066 and codepoint <= 0x2069):
 			return ""
 	return line
+
+static func sanitize_recent(value: Variant) -> Array[String]:
+	var recent: Array[String] = []
+	if value is Array:
+		for index in range(maxi(0, value.size() - RECENT_LIMIT), value.size()):
+			var title := safe_text(value[index], 22)
+			if not title.is_empty():
+				recent.append(title)
+	return recent
+
+static func is_repeat(title: String, recent: Array[String]) -> bool:
+	var candidate := _title_key(title)
+	for seen: String in recent:
+		var key := _title_key(seen)
+		if candidate == key or (mini(candidate.length(), key.length()) >= 5 and (candidate in key or key in candidate)):
+			return true
+	return false
+
+static func _title_key(title: String) -> String:
+	var key := title.to_lower()
+	for mark: String in [" ", "·", "，", "。", "？", "！", "、", "「", "」", "（", "）", "?", "!"]:
+		key = key.replace(mark, "")
+	return key
 
 static func sanitize_records(value: Variant, day: int) -> Dictionary:
 	var records: Dictionary = {}
