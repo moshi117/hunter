@@ -29,6 +29,12 @@ func _run() -> void:
 	await frames(22)
 	if not expect(current_scene.puppet.is_on_floor(), "sample spawns on the real station sidewalk"):
 		return
+	if "--render-cel-preview" in args:
+		var face := current_scene.puppet.figure.find_child("Face", true, false) as MeshInstance3D
+		var shade := face.get_surface_override_material(0) as ShaderMaterial if face != null else null
+		if not expect(shade != null and shade.shader.resource_path == "res://art/render/character_cel.gdshader",
+				"the cel preview uses the new character shader"):
+			return
 	if not video:
 		await _shoot_exterior()
 		if not await _check_foliage_weather():

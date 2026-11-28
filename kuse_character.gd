@@ -5,6 +5,7 @@ const Model = preload("res://art/characters/kuse_ritsu_refined.glb")
 const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
 const VisualToon := preload("res://art/render/visual_character.gdshader")
+const CharacterCel := preload("res://art/render/character_cel.gdshader")
 const VisualOutline := preload("res://art/render/visual_outline.gdshader")
 const ShowWay := preload("res://art/render/kuse_show_way.tres")
 const Exploration := preload("res://art/render/kuse_exploration.tres")
@@ -19,6 +20,7 @@ const VISUAL_MODEL := "res://art/characters/kuse_ritsu_visual.glb"
 static var material_cache: Dictionary = {}
 static var visual_material_cache: Dictionary = {}
 static var visual_sample := "--render-baseline" not in OS.get_cmdline_user_args()
+static var cel_preview := "--render-cel-preview" in OS.get_cmdline_user_args()
 static var use_original_mesh := "--render-original-model" in OS.get_cmdline_user_args()
 
 var animations: AnimationPlayer
@@ -31,7 +33,7 @@ var _model: Node3D
 var _refined_roam := false
 var _playing_roam := false
 var staff: MeshInstance3D
-var _face_surface: MeshInstance3D
+var _head_surfaces: Array[MeshInstance3D] = []
 var _face_skeleton: Skeleton3D
 var _head_bone := -1
 
@@ -55,15 +57,19 @@ func _ready() -> void:
 		_face_skeleton = _model.find_child("Skeleton3D", true, false) as Skeleton3D
 		if _face_skeleton != null:
 			_head_bone = _face_skeleton.find_bone("head")
-	set_process(_head_bone >= 0 and _face_surface != null)
+	set_process(_head_bone >= 0 and not _head_surfaces.is_empty())
 	play_motion("Idle")
 
 func _process(_delta: float) -> void:
 	var head := _face_skeleton.global_transform * _face_skeleton.get_bone_global_pose(_head_bone)
-	_face_surface.set_instance_shader_parameter(&"head_forward", head.basis.z.normalized())
-	_face_surface.set_instance_shader_parameter(&"head_right", head.basis.x.normalized())
-	_face_surface.set_instance_shader_parameter(&"head_up", head.basis.y.normalized())
-	_face_surface.set_instance_shader_parameter(&"head_center", head.origin)
+	var forward := head.basis.z.normalized()
+	var right := head.basis.x.normalized()
+	var up := head.basis.y.normalized()
+	for surface in _head_surfaces:
+		surface.set_instance_shader_parameter(&"head_forward", forward)
+		surface.set_instance_shader_parameter(&"head_right", right)
+		surface.set_instance_shader_parameter(&"head_up", up)
+		surface.set_instance_shader_parameter(&"head_center", head.origin)
 
 func play_show_way() -> bool:
 	if animations == null or current != "Idle" or not visual_sample or warehouse_armor_model_loaded:
@@ -163,12 +169,14 @@ func style_meshes(node: Node) -> void:
 			var outline_kind := 2 if part == "Face" else int(part.replace(" ", "_").contains("Hair_foundation") or part.contains("Sleeve"))
 			if visual_sample:
 				var kind := _visual_surface_kind(part, source.resource_name)
+				if cel_preview and source.resource_name in ["Trousers", "Night_Jacket"]:
+					outline_kind = maxi(outline_kind, 1)
 				var visual_key := Vector3i(source.get_instance_id(), outline_kind, kind)
 				if not visual_material_cache.has(visual_key):
 					visual_material_cache[visual_key] = _make_visual_shade(source, kind, outline_kind)
 				model.set_surface_override_material(index, visual_material_cache[visual_key])
-				if kind == 1:
-					_face_surface = model
+				if (kind == 1 or (cel_preview and kind in [2, 4])) and not _head_surfaces.has(model):
+					_head_surfaces.append(model)
 			else:
 				var key := Vector2i(source.get_instance_id(), outline_kind)
 				if not material_cache.has(key):
@@ -182,9 +190,9 @@ func style_meshes(node: Node) -> void:
 func _visual_surface_kind(part: String, id: String) -> int:
 	if part == "Face":
 		return 1
-	if part.begins_with("Hair") and not part.replace(" ", "_").contains("foundation"):
+	if part.begins_with("Hair") and (cel_preview or not part.replace(" ", "_").contains("foundation")):
 		return 2
-	if id.begins_with("Coat") or id.begins_with("Night_") or id.begins_with("Knit"):
+	if id.begins_with("Coat") or id.begins_with("Night_") or id.begins_with("Knit") or (cel_preview and id == "Trousers"):
 		return 3
 	if part == "Eyes":
 		return 4
@@ -192,7 +200,7 @@ func _visual_surface_kind(part: String, id: String) -> int:
 
 func _make_visual_shade(source: StandardMaterial3D, kind: int, outline_kind: int) -> ShaderMaterial:
 	var shade := ShaderMaterial.new()
-	shade.shader = VisualToon
+	shade.shader = CharacterCel if cel_preview else VisualToon
 	var tone := source.albedo_color
 	var id := source.resource_name
 	var shadow := Color("8f9bbb")
@@ -210,6 +218,18 @@ func _make_visual_shade(source: StandardMaterial3D, kind: int, outline_kind: int
 		edge = 0.49
 	elif kind == 4:
 		edge = 0.29
+	if cel_preview:
+		match kind:
+			1:
+				shadow = Color("bf9ab5")
+			2:
+				shadow = Color("7785a6")
+				shade.set_shader_parameter(&"strand_tint", Color("4d5e80"))
+			3:
+				shadow = Color("939fc9")
+			4:
+				const EYE_LAYERS := {"Iris deep": 1, "Iris blue": 1, "Pupil": 2, "Eye highlight": 3}
+				shade.set_shader_parameter(&"eye_layer", int(EYE_LAYERS.get(id, 0)))
 	shade.set_shader_parameter(&"pigment", tone)
 	shade.set_shader_parameter(&"shade_tint", shadow)
 	shade.set_shader_parameter(&"light_cut", edge)
@@ -220,7 +240,8 @@ func _make_visual_shade(source: StandardMaterial3D, kind: int, outline_kind: int
 	if outline_kind > 0:
 		var ink := ShaderMaterial.new()
 		ink.shader = VisualOutline
-		ink.set_shader_parameter(&"stroke_pixels", 0.85 if outline_kind == 2 else 1.1)
+		var width := 0.85 if outline_kind == 2 else 1.1
+		ink.set_shader_parameter(&"stroke_pixels", width + (0.15 if cel_preview else 0.0))
 		ink.set_shader_parameter(&"ink", Color("55414a") if outline_kind == 2 else Color("283243"))
 		shade.next_pass = ink
 	return shade
