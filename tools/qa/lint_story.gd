@@ -178,6 +178,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 	var errors := lint_bundle(bundle)
 	if data_root == "res://data/story":
 		_lint_rpg(bundle, errors)
+		_scan_rpg_text(preload("res://world/conversation_topics.gd").data(), "conversation_topics.json", errors)
 		_lint_street_catalog(errors)
 		_lint_city_encounters(errors)
 		_lint_commissions(errors)

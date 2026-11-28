@@ -10,6 +10,7 @@ const Trade := preload("res://world/trade_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
 const AiConfig := preload("res://world/ai_config.gd")
 const AiChatClient := preload("res://world/ai_chat_client.gd")
+const Topics := preload("res://world/conversation_topics.gd")
 const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
 
 signal closed
@@ -42,6 +43,16 @@ var chat_input: LineEdit
 var chat_send_btn: Button
 var chat_emotion := "neutral"
 var pending_chat_text := ""
+var reply_choices: Array[String] = []
+var reply_strip: Control
+var topic_choices: Array[Dictionary] = []
+var topic: Dictionary = {}
+var topic_follow: Dictionary = {}
+var topic_page := 0
+var topic_card: Label
+var topic_reply: Label
+var topic_suffix: Label
+var topic_buttons: Control
 
 func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -> void:
 	char_id = p_char_id
@@ -172,6 +183,11 @@ func _set_mode(next_mode: String) -> void:
 	chat_status = null
 	chat_input = null
 	chat_send_btn = null
+	reply_strip = null
+	var expanded := mode in ["topics", "ai_chat"]
+	card.position.y = 350.0 if expanded else 446.0
+	card.size.y = 338.0 if expanded else 242.0
+	content_box.size.y = card.size.y - 50.0
 	story_speaker = null
 	story_text = null
 	story_next_btn = null
@@ -179,6 +195,8 @@ func _set_mode(next_mode: String) -> void:
 	match mode:
 		"hub":
 			_build_hub()
+		"topics":
+			_build_topics()
 		"story":
 			_render_story_ui()
 		"ai_chat":
@@ -191,11 +209,19 @@ func _set_mode(next_mode: String) -> void:
 			_build_appointment()
 
 func _build_hub() -> void:
-	var msg := UI.porcelain_label(content_box, _greeting_text(), Rect2(26, 6, 932, 98), 18, UI.INK)
+	var msg := UI.porcelain_label(content_box, _greeting_text(), Rect2(26, 6, 932, 66), 17, UI.INK)
 	msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	msg.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 
-	var talk_btn := UI.glass_button(content_box, "日常交谈", Rect2(26, 134, 146, 40), _start_story.bind(1, true), true)
+	var talk_btn := UI.glass_button(content_box, "找个话题", Rect2(26, 134, 146, 40), _open_topics, true)
+	var entry_topics := _local_topics()
+	var first_topic: Button
+	for index in mini(3, entry_topics.size()):
+		var entry: Dictionary = entry_topics[index]
+		var option := UI.glass_button(content_box, entry["label"], Rect2(26 + index * 254, 82, 242, 38), _open_direct_topic.bind(entry))
+		if index == 0:
+			first_topic = option
+	UI.glass_button(content_box, "日常交谈", Rect2(788, 82, 170, 38), _start_story.bind(1, true))
 	UI.glass_button(content_box, "AI 自由对话", Rect2(184, 134, 152, 40), func() -> void:
 		confirm_break = false
 		_set_mode("ai_chat")
@@ -241,7 +267,99 @@ func _build_hub() -> void:
 	if not confirm_break and pts > -20 and GameSession.city_life_unlocked() and not Appointments.contact(char_id).is_empty():
 		var booked := not Appointments.booking(GameSession.appointments, char_id).is_empty()
 		UI.glass_button(content_box, "改期" if booked else "约个时间", Rect2(744, 134, 138, 40), _set_mode.bind("appointment"))
-	talk_btn.grab_focus()
+	if is_instance_valid(first_topic):
+		first_topic.grab_focus()
+	else:
+		talk_btn.grab_focus()
+
+func _local_topics() -> Array[Dictionary]:
+	return Topics.available(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
+		weather_id, GameSession.city_calendar.time_slot())
+
+func _open_topics() -> void:
+	confirm_break = false
+	topic_choices = _local_topics()
+	topic = {}
+	topic_follow = {}
+	topic_page = 0
+	_set_mode("topics")
+
+func _open_direct_topic(entry: Dictionary) -> void:
+	confirm_break = false
+	topic_choices = _local_topics()
+	topic = entry
+	topic_follow = {}
+	topic_page = 1
+	_set_mode("topics")
+
+func _build_topics() -> void:
+	topic_suffix = UI.porcelain_label(content_box, "", Rect2(26, 2, 926, 24), 13, UI.SOFT_INK)
+	topic_card = UI.porcelain_label(content_box, "", Rect2(26, 27, 932, 25), 15, UI.SOFT_INK)
+	topic_reply = UI.porcelain_label(content_box, "", Rect2(26, 56, 932, 65), 18, UI.INK)
+	topic_reply.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	topic_reply.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	topic_buttons = Control.new()
+	topic_buttons.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_box.add_child(topic_buttons)
+	_draw_topic_turn()
+
+func _draw_topic_turn() -> void:
+	_clear_children(topic_buttons)
+	topic_suffix.text = "话题" if topic_page == 0 else str(topic["label"])
+	topic_card.text = ""
+	var options: Array[Dictionary] = []
+	match topic_page:
+		0:
+			topic_reply.text = "想从哪件事聊起？"
+			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
+			for entry in topic_choices:
+				options.append({"label": entry["player"], "action": _begin_topic.bind(entry)})
+		1:
+			topic_card.text = "久世律  ·  " + str(topic["player"])
+			topic_reply.text = topic["reply"]
+			for next: Dictionary in topic["follows"]:
+				options.append({"label": next["player"], "action": _follow_topic.bind(next)})
+		2:
+			topic_card.text = "久世律  ·  " + str(topic_follow["player"])
+			topic_reply.text = topic_follow["reply"]
+			options.append({"label": "继续听", "action": _finish_topic})
+		_:
+			topic_reply.text = topic_follow["end"]
+	if topic_page > 0:
+		_show_idle_portraits(Art.infer_emotion(topic_reply.text))
+	var first: Button
+	for index in options.size():
+		var option := UI.glass_button(topic_buttons, "%d  %s" % [index + 1, options[index]["label"]],
+			Rect2(26, 125 + index * 41, 932, 35), options[index]["action"], index == 0)
+		if index == 0:
+			first = option
+	var change := UI.glass_button(topic_buttons, "换个话题", Rect2(26, 251, 132, 34), _open_topics)
+	change.disabled = topic_page == 0
+	var back := UI.glass_button(topic_buttons, "返回人物交谈", Rect2(676, 251, 132, 34), func() -> void:
+		_show_idle_portraits()
+		_set_mode("hub")
+	)
+	UI.glass_button(topic_buttons, "告别", Rect2(820, 251, 138, 34), close)
+	if is_instance_valid(first):
+		first.grab_focus()
+	elif topic_page > 0:
+		change.grab_focus()
+	else:
+		back.grab_focus()
+
+func _begin_topic(entry: Dictionary) -> void:
+	topic = entry
+	topic_page = 1
+	_draw_topic_turn()
+
+func _follow_topic(entry: Dictionary) -> void:
+	topic_follow = entry
+	topic_page = 2
+	_draw_topic_turn()
+
+func _finish_topic() -> void:
+	topic_page = 3
+	_draw_topic_turn()
 
 func _build_appointment() -> void:
 	var options: Array[Dictionary] = GameSession.appointment_options(char_id)
@@ -406,27 +524,34 @@ func _build_ai_chat() -> void:
 		chat_client.failed.connect(_on_ai_failed)
 		add_child(chat_client)
 
+	var starters: Array[String] = []
+	for entry in _local_topics():
+		starters.append(entry["player"])
+	if reply_choices.is_empty():
+		reply_choices = Topics.suggested_replies(starters)
 	var cname := str(_person().get("name", char_id))
-	var log_frame := UI.glass(content_box, Rect2(26, 2, 932, 102), false, 12)
+	var log_frame := UI.glass(content_box, Rect2(26, 2, 932, 132), true, 12)
+	log_frame.add_theme_stylebox_override("panel", UI.style(Color("f7fbfafa"), Color("b9ccce"), 12, 1, 0.0))
 	chat_log = RichTextLabel.new()
 	chat_log.bbcode_enabled = true
 	chat_log.scroll_following = true
 	chat_log.selection_enabled = true
 	chat_log.position = Vector2(12, 6)
-	chat_log.size = Vector2(908, 90)
+	chat_log.size = Vector2(908, 120)
 	chat_log.add_theme_color_override("default_color", UI.INK)
 	chat_log.add_theme_font_size_override("normal_font_size", 14)
 	log_frame.add_child(chat_log)
 
-	chat_status = UI.porcelain_label(content_box, "", Rect2(26, 108, 932, 22), 12, UI.SOFT_INK)
+	chat_status = UI.porcelain_label(content_box, "", Rect2(26, 136, 932, 22), 12, UI.SOFT_INK)
 	if not AiConfig.is_configured():
 		chat_status.text = "尚未配置 API Key，请先点击右下角「接口设置」填入密钥与接口地址。"
 	else:
 		chat_status.text = "当前模型：%s · 对话将结合人设与关系网实时影响好感度" % str(AiConfig.load_config().get("model", ""))
 
 	chat_input = LineEdit.new()
-	chat_input.position = Vector2(26, 134)
+	chat_input.position = Vector2(26, 236)
 	chat_input.size = Vector2(580, 40)
+	chat_input.max_length = 600
 	chat_input.placeholder_text = "输入想对%s说的话（回车发送）…" % cname
 	var s_norm := UI.style(Color("fffffffa"), Color("8fb8ba"), 9, 1, 0.0)
 	s_norm.content_margin_left = 10
@@ -443,12 +568,45 @@ func _build_ai_chat() -> void:
 	chat_input.text_submitted.connect(func(_t: String) -> void: _send_ai_chat())
 	content_box.add_child(chat_input)
 
-	chat_send_btn = UI.glass_button(content_box, "发送", Rect2(616, 134, 98, 40), _send_ai_chat, true)
-	UI.glass_button(content_box, "接口设置", Rect2(724, 134, 114, 40), _open_ai_settings)
-	UI.glass_button(content_box, "返回", Rect2(848, 134, 110, 40), _close_ai_chat)
+	chat_send_btn = UI.glass_button(content_box, "发送", Rect2(616, 236, 98, 40), _send_ai_chat, true)
+	UI.glass_button(content_box, "接口设置", Rect2(724, 236, 114, 40), _open_ai_settings)
+	UI.glass_button(content_box, "返回", Rect2(848, 236, 110, 40), _close_ai_chat)
 
+	reply_strip = Control.new()
+	reply_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	content_box.add_child(reply_strip)
+	_refresh_reply_choices()
 	_populate_chat_log(cname)
 	chat_input.grab_focus()
+
+func _refresh_reply_choices() -> void:
+	if not is_instance_valid(reply_strip):
+		return
+	_clear_children(reply_strip)
+	for index in reply_choices.size():
+		var choice: String = reply_choices[index]
+		var button := UI.glass_button(reply_strip, choice, Rect2(26, 159 + index * 25, 932, 23),
+			_send_suggested_reply.bind(choice))
+		button.add_theme_font_size_override("font_size", 14)
+		button.disabled = not pending_chat_text.is_empty()
+
+func _send_suggested_reply(line: String) -> void:
+	if not is_instance_valid(chat_input) or not pending_chat_text.is_empty():
+		return
+	if not chat_input.text.strip_edges().is_empty():
+		chat_input.grab_focus()
+		chat_status.text = "输入框已有草稿。发出或清空后，就能选一句接着聊。"
+		return
+	chat_input.text = line
+	_send_ai_chat()
+
+func _append_chat_turn(speaker: String, line: String, color: Color) -> void:
+	chat_log.push_color(color)
+	chat_log.push_bold()
+	chat_log.add_text(speaker + (" " if speaker == "好感" else "："))
+	chat_log.pop()
+	chat_log.add_text(line + "\n")
+	chat_log.pop()
 
 func _close_ai_chat() -> void:
 	_show_idle_portraits()
@@ -460,9 +618,7 @@ func _populate_chat_log(cname: String) -> void:
 	chat_log.clear()
 	var history := GameSession.bonds.get_chat(char_id)
 	if history.is_empty():
-		var persona_info := AiChatClient.persona(char_id)
-		var speech := str(persona_info.get("speech_style", ""))
-		chat_log.append_text("[color=#55707a]（自由对话已准备 · %s：%s）[/color]\n" % [cname, speech if not speech.is_empty() else "可直接输入想聊的话题。"])
+		_append_chat_turn(cname, "选一句开场，或者用你自己的话聊。", UI.SOFT_INK)
 		return
 	for turn in history:
 		if not (turn is Dictionary):
@@ -470,9 +626,9 @@ func _populate_chat_log(cname: String) -> void:
 		var role := str(turn.get("role", "user"))
 		var txt := str(turn.get("content", ""))
 		if role == "user":
-			chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % txt)
+			_append_chat_turn("久世律", txt, Color("1d6b66"))
 		else:
-			chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, txt])
+			_append_chat_turn(cname, txt, UI.INK)
 
 func _open_ai_settings() -> void:
 	if is_instance_valid(ai_modal):
@@ -518,7 +674,8 @@ func _send_ai_chat() -> void:
 	chat_input.editable = false
 	chat_send_btn.disabled = true
 	chat_status.text = "正在等待 %s 回应…" % cname
-	chat_log.append_text("[color=#1d6b66][b]久世律：[/b][/color]%s\n" % text)
+	_append_chat_turn("久世律", text, Color("1d6b66"))
+	_refresh_reply_choices()
 	var err: Error = chat_client.send_message(char_id, text, ctx, history)
 	if err != OK:
 		_on_ai_failed("请求发送失败 (%s)" % error_string(err))
@@ -539,11 +696,11 @@ func _on_ai_replied(result: Dictionary) -> void:
 	_rebuild_header()
 	_show_idle_portraits(emo)
 
-	chat_log.append_text("[color=#1f303c][b]%s：[/b][/color]%s\n" % [cname, reply])
+	_append_chat_turn(cname, reply, UI.INK)
 	if delta > 0:
-		chat_log.append_text("[color=#2d8f6f]  ▲ 好感 +%d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "交谈顺利"])
+		_append_chat_turn("好感", "+%d（%s）" % [delta, reason if not reason.is_empty() else "交谈顺利"], Color("2d8f6f"))
 	elif delta < 0:
-		chat_log.append_text("[color=#c94a4a]  ▼ 好感 %d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "触及忌讳"])
+		_append_chat_turn("好感", "%d（%s）" % [delta, reason if not reason.is_empty() else "触及忌讳"], Color("c94a4a"))
 
 	# 战斗由本地敌对状态与冷却判定，AI 的叙事情绪不会越过门槛。
 	var combat_tier := str(AiChatClient.persona(char_id).get("combat_tier", "civilian"))
@@ -561,6 +718,8 @@ func _on_ai_replied(result: Dictionary) -> void:
 	var total := int(GameSession.bonds.points.get(char_id, 0))
 	var movement := "本轮无变化" if delta == 0 else "本轮 %+d" % delta
 	chat_status.text = "好感 %+d / %+d · %s" % [total, Bonds.MAX_POINTS, movement]
+	reply_choices = Topics.suggested_replies(result.get("choices"))
+	_refresh_reply_choices()
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
 		chat_input.grab_focus()
@@ -573,7 +732,8 @@ func _on_ai_failed(message: String) -> void:
 	var draft := pending_chat_text
 	pending_chat_text = ""
 	chat_status.text = "连接异常：" + message
-	chat_log.append_text("[color=#c94a4a]（通讯中断：%s）[/color]\n" % message)
+	_append_chat_turn("通讯中断", message, Color("c94a4a"))
+	_refresh_reply_choices()
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
 		chat_input.text = draft
@@ -611,7 +771,7 @@ func handle_input(event: InputEvent) -> bool:
 		if mode == "story" and is_instance_valid(story_next_btn):
 			_next_story_line()
 			return true
-		elif mode == "hub" or mode == "appointment":
+		elif mode in ["hub", "appointment", "topics", "ai_chat"]:
 			var focus_btn := get_viewport().gui_get_focus_owner() as Button if get_viewport() != null else null
 			if is_instance_valid(focus_btn) and focus_btn.is_inside_tree() and not focus_btn.disabled:
 				focus_btn.pressed.emit()

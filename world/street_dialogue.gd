@@ -38,6 +38,9 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	tray = Control.new()
 	tray.z_index = 1
 	card.add_child(tray)
+	_show_choices(spec)
+
+func _show_choices(spec: Dictionary) -> void:
 	choose = spec.get("choose", Callable())
 	options = spec.get("options", [])
 	if options.is_empty():
@@ -69,16 +72,25 @@ func select(index: int) -> void:
 	if not result.get("ok", true):
 		text_label.text = result.get("message", "")
 		return
+	if result.has("turn"):
+		var turn: Dictionary = result["turn"]
+		_clear_tray()
+		text_label.text = turn["line"]
+		_show_choices(turn)
+		return
 	reply = str(result.get("reply", ""))
 	options = []
 	if reply.is_empty():
 		close()
 		return
-	for node in tray.get_children():
-		node.hide()
-		node.queue_free()
+	_clear_tray()
 	text_label.text = reply
 	_continue_button("完成", close)
+
+func _clear_tray() -> void:
+	for node in tray.get_children():
+		tray.remove_child(node)
+		node.queue_free()
 
 func handle_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):

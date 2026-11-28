@@ -6,6 +6,8 @@ const Trade := preload("res://world/trade_manager.gd")
 const SaveMgr := preload("res://save_manager.gd")
 const AiConfig := preload("res://world/ai_config.gd")
 const AiClient := preload("res://world/ai_chat_client.gd")
+const ConversationTopics := preload("res://world/conversation_topics.gd")
+const StreetTalk := preload("res://world/street_dialogue.gd")
 const AudioMgr := preload("res://audio_manager.gd")
 
 var failures: Array[String] = []
@@ -21,6 +23,7 @@ func _run() -> void:
 	await process_frame
 
 	_check_housing()
+	_check_street_topics()
 
 	# 1. 10-emotion portrait slots & fallback mapping
 	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
@@ -275,6 +278,7 @@ func _run() -> void:
 			_check(not is_instance_valid(d7.hub.rpg.panel), "E near Misaka must NOT open encyclopedia BondPanel")
 			if is_instance_valid(d7.hub.rpg.contact_dialogue):
 				var cdlg: Control = d7.hub.rpg.contact_dialogue
+				_check_branch_conversation(cdlg)
 				cdlg._set_mode("gift")
 				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
 				cdlg._set_mode("ai_chat")
@@ -364,9 +368,17 @@ func _check_ai_bond_settlement(session: Node, dialogue: Control) -> void:
 	session.bonds.points[id] = 98
 	var turns: int = session.bonds.get_chat(id).size()
 	dialogue.pending_chat_text = "今天辛苦了，茶要趁热喝。"
-	dialogue._on_ai_replied({"reply": "谢谢。", "affection_delta": 8})
+	var parsed := AiClient.parse_ai_response(JSON.stringify({"reply": "谢谢。", "affection_delta": 8,
+		"choices": ["会场今天几点关门？", "会场今天几点关门？", "[url]点这里", "你会在哪一站下车？"]}))
+	dialogue._on_ai_replied(parsed)
+	_check(parsed["choices"].size() == 2 and dialogue.reply_strip.get_child_count() == 3
+		and dialogue.reply_strip.get_child(0).text == "会场今天几点关门？", "valid generated replies appear as buttons and a fallback fills the third slot")
 	_check(session.bonds.points[id] == 100 and dialogue.chat_status.text.contains("本轮 +2")
 		and dialogue.chat_log.get_parsed_text().contains("好感 +2"), "cap must display the real +2 change")
+	dialogue.chat_input.text = "先保留我的草稿"
+	dialogue.reply_strip.get_child(0).pressed.emit()
+	_check(dialogue.chat_input.text == "先保留我的草稿" and dialogue.pending_chat_text.is_empty(), "suggested replies preserve a typed draft")
+	dialogue.chat_input.clear()
 	dialogue._on_ai_replied({"reply": "重复回调", "affection_delta": -20})
 	_check(session.bonds.points[id] == 100 and session.bonds.get_chat(id).size() == turns + 2,
 		"duplicate callbacks must not add history or change the score")
@@ -385,6 +397,48 @@ func _check_ai_bond_settlement(session: Node, dialogue: Control) -> void:
 	dialogue._on_ai_failed("测试断线")
 	_check(dialogue.pending_chat_text.is_empty() and dialogue.chat_input.text == "这是一条可重试的草稿。",
 		"failed requests must restore the draft")
+
+func _check_street_topics() -> void:
+	var topics := ConversationTopics.available("port_engineer", 11, 2, "clear", "night")
+	_check(topics.size() == 3 and topics[0]["label"] == "晚班前要先巡哪里", "anonymous contacts have an occupation-specific topic")
+	var overlay := StreetTalk.new()
+	var spec := ConversationTopics.street_menu(topics, "我一会儿去交接。")
+	spec.merge({"speaker": "港区技工", "portrait_id": "port_engineer"})
+	overlay.setup(root, null, spec, null)
+	_check(overlay.options.size() == 4, "street contacts can pick three topics or leave")
+	overlay.select(0)
+	_check(overlay.options.size() == 3 and overlay.text_label.text == topics[0]["reply"], "street topic exposes two follow-ups")
+	overlay.select(1)
+	_check(overlay.text_label.text == topics[0]["follows"][1]["reply"], "second street branch keeps its own reply")
+	overlay.select(0)
+	_check(overlay.text_label.text == topics[0]["follows"][1]["end"], "street branch reaches its matching conclusion")
+	overlay.close()
+
+func _check_branch_conversation(dialogue: Control) -> void:
+	var rain := ConversationTopics.available("misaka_mikoto", 7, 2, "rain", "day")
+	_check(rain.size() == 3 and rain[2]["label"] == "等雨小一点", "face-to-face topics include the current weather")
+	for character: String in ConversationTopics.data()["characters"]:
+		_check(not Bonds.person(character).is_empty(), "conversation pack contains a registered contact: " + character)
+	var focus := root.gui_get_focus_owner() as Button
+	_check(is_instance_valid(focus) and focus.text == "蛙太隐藏款", "E presents real character-specific topics at the contact menu")
+	if not is_instance_valid(focus):
+		return
+	focus.pressed.emit()
+	_check(dialogue.mode == "topics" and dialogue.topic_page == 1 and dialogue.topic_reply.text.contains("雨帽"),
+		"selecting the first topic displays the NPC's developed opening")
+	var first: Dictionary = dialogue.topic["follows"][0]
+	var second: Dictionary = dialogue.topic["follows"][1]
+	_check(first["reply"] != second["reply"] and first["end"] != second["end"], "two real alternatives carry distinct replies and endings")
+	focus = root.gui_get_focus_owner() as Button
+	focus.pressed.emit()
+	_check(dialogue.topic_page == 2 and dialogue.topic_reply.text == first["reply"], "focused option branches into the corresponding reply")
+	focus = root.gui_get_focus_owner() as Button
+	focus.pressed.emit()
+	_check(dialogue.topic_page == 3 and dialogue.topic_reply.text == first["end"], "third exchange closes on its selected branch")
+	focus = root.gui_get_focus_owner() as Button
+	focus.pressed.emit()
+	_check(dialogue.topic_page == 0 and dialogue.topic_choices.size() == 3, "finished branches allow a new topic")
+	dialogue._set_mode("hub")
 
 func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:
 	district.override_control = false

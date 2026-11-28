@@ -18,6 +18,7 @@ const Weather = preload("res://world/weather_controller.gd")
 const RpgInteractions := preload("res://world/rpg_interactions.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
+const ConversationTopics := preload("res://world/conversation_topics.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
 const CityLife := preload("res://world/city_life.gd")
 const HousingCatalog := preload("res://world/housing_manager.gd")
@@ -976,8 +977,11 @@ func interact_street(player: CharacterBody3D) -> bool:
 		if route.is_empty():
 			return false
 		var role: String = route["role"]
-		_open_street_dialogue({"speaker": street_population.talk_name(route), "portrait_id": role,
-			"line": street_population.talk_line(route, district_id, GameSession.street_follow_up(district_id))}, route["figure"])
+		var line: String = street_population.talk_line(route, district_id, GameSession.street_follow_up(district_id))
+		var topics := ConversationTopics.available(role, district_id, GameSession.city_calendar.day_offset, weather.current, current_time_slot)
+		var spec := ConversationTopics.street_menu(topics, line)
+		spec.merge({"speaker": street_population.talk_name(route), "portrait_id": role})
+		_open_street_dialogue(spec, route["figure"])
 		return true
 	var heal := mini(DRINK_HEAL, player.MAX_HEALTH - player.health)
 	if heal <= 0:

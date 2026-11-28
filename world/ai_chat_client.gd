@@ -4,6 +4,7 @@ const PERSONA_PATH := "res://data/rpg/ai_personas.json"
 const AiConfig := preload("res://world/ai_config.gd")
 const Art := preload("res://art_library.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const Topics := preload("res://world/conversation_topics.gd")
 const MIN_AFFECTION_CHANGE := -20
 const MAX_AFFECTION_CHANGE := 10
 
@@ -52,7 +53,7 @@ func send_message(character_id: String, user_text: String, ctx: Dictionary, hist
 		"model": str(cfg["model"]),
 		"messages": messages,
 		"temperature": float(cfg.get("temperature", 0.8)),
-		"max_tokens": 360,
+		"max_tokens": 1000,
 	})
 	_req.cancel_request()
 	return _req.request(url, headers, HTTPClient.METHOD_POST, payload)
@@ -81,9 +82,10 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +100）%s
 战斗倾向：%s。%s
 
-请完全沉浸在角色口吻中回应玩家的最后一句话（回复简练自然，60～130字为宜），并根据玩家态度决定本轮好感度变化与情绪。
+请完全沉浸在角色口吻中回应玩家的最后一句话（90～220 字为宜。延续玩家刚说的内容，补一个贴合人物的具体观察、动作或经历，再留下可追问的一点），并根据玩家态度决定本轮好感度变化与情绪。
 必须严格只输出一个 JSON 对象，不要附加任何解释或多余文字：
-{"reply":"角色台词","emotion":"从[neutral,smile,laugh,smug,surprise,serious,angry,shy,think,sweat]选一个","affection_delta":整数(-20到+10),"intent":"normal或warn或hostile或ambush","reason":"3到8字好感变化原因"}
+{"reply":"角色台词","emotion":"从[neutral,smile,laugh,smug,surprise,serious,angry,shy,think,sweat]选一个","affection_delta":整数(-20到+10),"intent":"normal或warn或hostile或ambush","reason":"3到8字好感变化原因","choices":["顺着具体细节追问的一句话","就同件事提出另一种看法","自然换一个有关联的话题"]}
+choices 每项是久世律可以直接说出口的中文，8～32 字，彼此语义不同。不编造任务奖励、主线进度、关系变动或玩家已经做过的事。
 判定准则：
 - 尊重友善、投其所好：affection_delta +2 到 +8，intent 为 normal。
 - 普通寒暄：affection_delta 0 到 +2，intent 为 normal。连续重复或无明确态度时记 0。
@@ -149,6 +151,7 @@ static func parse_ai_response(raw_content: String) -> Dictionary:
 				"affection_delta": delta,
 				"intent": intent,
 				"reason": str(data.get("reason", "")).strip_edges().substr(0, 16),
+				"choices": Topics.clean_replies(data.get("choices")),
 			}
 	return {
 		"reply": cleaned,
@@ -156,6 +159,7 @@ static func parse_ai_response(raw_content: String) -> Dictionary:
 		"affection_delta": 0,
 		"intent": "normal",
 		"reason": "",
+		"choices": [],
 	}
 
 static func affection_change(value: Variant) -> int:
