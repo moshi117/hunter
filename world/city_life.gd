@@ -6,6 +6,8 @@ const INTERACT_RADIUS_SQUARED := 3.24
 const RAIL_MINUTES := 25
 const MAX_WAIT_MINUTES := 2 * Calendar.MINUTES_PER_DAY
 const REST_WAKE_MINUTE := 510
+const DAYS_PER_WEEK := 7
+const START_WEEKDAY := 6 # 项目日历从 2000-09-16（周六）开始，周日为 0。
 static var _data: Dictionary
 
 static func catalog() -> Dictionary:
@@ -55,19 +57,28 @@ static func status(id: String, clock: RefCounted, completed: Dictionary) -> Dict
 	var spec: Dictionary = activity(id)
 	var first: int = int(spec["opens"])
 	var last_day: bool = int(completed.get(id, -1)) == clock.day_offset
-	var next_day: int = clock.day_offset + int(last_day or clock.minute >= int(spec["closes"]))
-	if not last_day:
+	var weekdays: Array = spec.get("weekdays", [])
+	var scheduled := _runs_on(weekdays, clock.day_offset)
+	if scheduled and not last_day:
 		for option: Dictionary in spec["options"]:
 			if fits(spec, clock.minute, int(option["minutes"])):
 				return {"code": "available", "label": "可参加"}
-		if clock.minute >= first:
-			next_day = clock.day_offset + 1
+	# 活动开始后才发现来迟，则寻找下一个可开课的日期。
+	var next_day: int = clock.day_offset + int(last_day or clock.minute >= first)
+	for _day in range(DAYS_PER_WEEK):
+		if _runs_on(weekdays, next_day):
+			break
+		next_day += 1
 	var next_at: String = "%s %s" % [Calendar.date_label(next_day), Calendar.clock_label(first)]
 	return {
 		"code": "done" if last_day else "closed",
 		"wait": (next_day - clock.day_offset) * Calendar.MINUTES_PER_DAY + first - clock.minute,
 		"label": "%s · 下次 %s" % ["今日已完成" if last_day else "当前未开放", next_at],
 	}
+
+static func _runs_on(weekdays: Array, day: int) -> bool:
+	var weekday := (day + START_WEEKDAY) % DAYS_PER_WEEK
+	return weekdays.is_empty() or weekdays.any(func(value: Variant) -> bool: return int(value) == weekday)
 
 static func bulletin(clock: RefCounted) -> String:
 	# 一次性的筹备和开幕公告只匹配故事开头这一年。

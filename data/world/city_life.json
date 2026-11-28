@@ -82,6 +82,37 @@
         }
       ]
     },
+    "teaching": {
+      "district": 7,
+      "title": "公开实验课",
+      "location": "常盘台外围实验栋 · 公开检定台",
+      "speaker": "白峰栞",
+      "portrait_id": "shiramine_shiori",
+      "contact": "shiramine_shiori",
+      "weekdays": [2, 5],
+      "weekday_label": "周二、周五",
+      "opens": 870,
+      "closes": 990,
+      "line": "公开课的器材已摆好。大家记录的是同一组砝码，读数却对不上。您想先带他们找测量误差，还是从复测记录教起？",
+      "options": [
+        {
+          "label": "让学生交换量具复测",
+          "minutes": 35,
+          "credits": 120,
+          "points": 1,
+          "bond": 2,
+          "reply": "交换量具后，偏差跟着一把标尺走。学生找到了松动的零点卡扣，并把校准写进下一组的操作流程。"
+        },
+        {
+          "label": "指导学生保留原始读数",
+          "minutes": 50,
+          "credits": 120,
+          "points": 1,
+          "bond": 2,
+          "reply": "学生把原始读数和复测值并排登记，发现看刻度的角度会影响结果。白峰把这张表留给下一组参考。"
+        }
+      ]
+    },
     "supply": {
       "district": 15,
       "title": "大霸星祭器材签收",

@@ -278,7 +278,6 @@ func _city_point_pin() -> Dictionary:
 		"pos": CityLife.position(CityLife.activity(_city_activity_id)), "label": title}
 
 func _open_city_life_point() -> void:
-	var activity: Dictionary = CityLife.activity(_city_activity_id)
 	if not GameSession.city_life_unlocked():
 		var lesson: Dictionary = CityLife.catalog()["prologue"]
 		var entry: Dictionary = CityStory.new().get_dialogue_by_id(str(lesson["dialogue"]))
@@ -296,21 +295,33 @@ func _open_city_life_point() -> void:
 		_open_street_dialogue(prologue_dialogue, _city_marker, false)
 		return
 
-	var status: Dictionary = GameSession.city_activity_status(_city_activity_id)
+	_open_city_activity(_city_activity_id)
+
+func _open_city_activity(id: String) -> void:
+	var activity: Dictionary = CityLife.activity(id)
+	var status: Dictionary = GameSession.city_activity_status(id)
 	var spec: Dictionary = {
 		"speaker": activity["speaker"], "portrait_id": activity["portrait_id"],
 		"title": "%s · %s" % [activity["title"], CityLife.window_label(activity)],
 		"line": activity["line"] if status["code"] == "available" else status["label"],
 	}
+	var options: Array[Dictionary] = []
 	if status["code"] == "available":
-		var options: Array[Dictionary] = []
 		for option: Dictionary in activity["options"]:
 			var error: String = GameSession.city_activity_option_error(activity, option)
 			var detail: String = "%d 分钟 · ¥%d" % [option["minutes"], option["credits"]] if error.is_empty() else error
 			options.append({"label": "%s（%s）" % [option["label"], detail], "disabled": not error.is_empty()})
-		spec["options"] = options
-		spec["choose"] = func(index: int) -> Dictionary:
-			return GameSession.complete_city_activity(_city_activity_id, index)
+	var service_count := options.size()
+	var can_teach: bool = id == "research" and GameSession.city_activity_status("teaching")["code"] == "available"
+	if can_teach:
+		options.append({"label": "去上公开实验课"})
+	spec["options"] = options
+	spec["choose"] = func(index: int) -> Dictionary:
+		if can_teach and index == service_count:
+			# 原对话先关闭，让玩家在同一检定台选择上课方式。
+			_open_city_activity.call_deferred("teaching")
+			return {"ok": true}
+		return GameSession.complete_city_activity(id, index)
 	_open_street_dialogue(spec, _city_marker, false)
 
 func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
@@ -337,6 +348,11 @@ func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 		Rect2(540, 508, 392, 25), 15, UI.INK)
 	var extra: String = (" · " + bulletin) if not bulletin.is_empty() else ""
 	UI.porcelain_label(card, str(status["label"]) + extra, Rect2(540, 538, 415, 25), 13, UI.SOFT_INK)
+	if _city_activity_id == "research":
+		var teaching: Dictionary = CityLife.activity("teaching")
+		var lesson_status: Dictionary = GameSession.city_activity_status("teaching")
+		var lesson_line := "%s %s · %s" % [teaching["title"], teaching["weekday_label"], lesson_status["label"]]
+		UI.porcelain_label(card, lesson_line, Rect2(540, 558, 540, 17), 12, UI.SOFT_INK)
 	var waypoint: Dictionary = _city_point_pin()
 	UI.glass_button(card, "追踪日程", Rect2(950, 502, 130, 31), func() -> void:
 		set_waypoint(str(waypoint["id"]), str(waypoint["label"]), waypoint["pos"])
@@ -1192,8 +1208,13 @@ func open_map(player: CharacterBody3D) -> void:
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 460, 36), 25)
 	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 500, 22), 14, UI.SOFT_INK)
+	if district_id == 7 and GameSession.city_life_unlocked() and GameSession.housing.owns(GameSession.STATION_HOME):
+		UI.glass_button(card, "追踪住所", Rect2(370, 20, 134, 35), func() -> void:
+			set_waypoint("home_07", "二日庭公寓", GameSession.HOME_ENTRANCE)
+			close_map()
+		)
 	var track_now: String = GameSession.audio.current_track_title()
-	var walkman_text := "♪ " + (track_now if not track_now.is_empty() else "内置配乐")
+	var walkman_text := "♪ " + (track_now if not track_now.is_empty() else "未播放")
 	if walkman_text.length() > 14:
 		walkman_text = walkman_text.substr(0, 13) + "…"
 	UI.porcelain_label(card, "%s · %s" % [walkman_text, "随身听开" if GameSession.audio.is_walkman_mode() else "学区配乐"], Rect2(540, 56, 540, 22), 13, UI.SOFT_INK)

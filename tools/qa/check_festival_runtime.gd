@@ -222,7 +222,10 @@ func _trace_case_pin(step_id: String) -> bool:
 
 func _open_current() -> Control:
 	var status: Dictionary = session.city_case_status()
-	if not expect(await place(status["position"]), "stood on " + str(status["id"])):
+	if "--walk" in OS.get_cmdline_user_args():
+		if not await _walk_to_case(status["position"], int(status["district"])):
+			return null
+	elif not expect(await place(status["position"]), "stood on " + str(status["id"])):
 		return null
 	press_interact()
 	var hub: Node = current_scene.hub
@@ -233,6 +236,23 @@ func _open_current() -> Control:
 			and dialogue.options.size() == status["step"]["choices"].size(), "the current step shows its own speaker and choices"):
 		return null
 	return dialogue
+
+func _walk_to_case(target: Vector3, district_id: int) -> bool:
+	var pawn: CharacterBody3D = current_scene.puppet
+	if pawn.global_position.distance_to(target) < 0.75:
+		return true
+	var route: Array[Vector3] = []
+	if district_id == 7:
+		route.assign([Vector3(4.8, 0, 45.8), Vector3(-18, 0, 46.5), Vector3(-33, 0, 53.5)])
+	elif district_id == 4:
+		route.assign([Vector3(0.3, 0, 12.8), Vector3(-5, 0, -9.0)])
+	elif district_id == 15:
+		route.assign([Vector3(5.5, 0, 28.4), Vector3(16.3, 0, 35.4)])
+	route.append(target)
+	for point in route:
+		if not await walk_to(point):
+			return false
+	return true
 
 func _travel_to_target() -> bool:
 	var status: Dictionary = session.city_case_status()

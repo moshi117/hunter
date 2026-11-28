@@ -63,6 +63,32 @@ func place(at: Vector3) -> bool:
 	pawn.recover_platform(at + Vector3.UP * 0.075)
 	return await until(func() -> bool: return pawn.is_on_floor(), 38)
 
+# 走路验证使用正常输入，让碰撞和镜头仍由实际场景处理。
+func walk_to(at: Vector3, stop: float = 0.65) -> bool:
+	var pawn: CharacterBody3D = current_scene.puppet
+	var keys: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
+	var hit_point := false
+	for _frame in range(1100):
+		var offset := at - pawn.global_position
+		offset.y = 0.0
+		if offset.length() <= stop:
+			hit_point = pawn.is_on_floor()
+			break
+		var yaw: float = current_scene.get("yaw") if current_scene.get("yaw") != null else current_scene.get("_yaw")
+		var local := offset.rotated(Vector3.UP, -yaw)
+		for i in keys.size():
+			var heading: Vector3 = [Vector3.LEFT, Vector3.RIGHT, Vector3.FORWARD, Vector3.BACK][i]
+			var value := clampf(local.dot(heading) / maxf(offset.length(), 0.001), 0.0, 1.0)
+			if value > 0.08:
+				Input.action_press(keys[i], value)
+			else:
+				Input.action_release(keys[i])
+		await physics_frame
+	for key in keys:
+		Input.action_release(key)
+	await frames(4)
+	return expect(hit_point, "walked from live spawn to %s (position %s)" % [at, pawn.global_position])
+
 func at_activity(id: String) -> Node:
 	if not expect(await place(CityLife.position(CityLife.activity(id))), "grounded at the %s service point" % id):
 		return null
@@ -98,6 +124,47 @@ func shot(name: String) -> void:
 	for _frame in 7:
 		await RenderingServer.frame_post_draw
 	expect(root.get_texture().get_image().save_png(shots.path_join(name + ".png")) == OK, "captured " + name)
+
+func walk_home() -> bool:
+	var district: Node = current_scene
+	district.hub.open_map(district.puppet)
+	var track: Button = button_at(district.hub.map_layer, "追踪住所")
+	if not expect(is_instance_valid(track), "the first free-roam visit can find home on the map"):
+		return false
+	track.pressed.emit()
+	if not expect(district.hub.tracked_pin_id == "home_07", "home points to the same physical entrance"):
+		return false
+	if not await walk_to(Vector3(8.65, 0.0, 1.8)):
+		return false
+	for corner: Vector3 in [Vector3(9.82, 0.0, -18.6), Vector3(9.82, 0.0, -22.2)]:
+		if not await walk_to(corner, 0.13):
+			return false
+	if not await walk_to(session.HOME_ENTRANCE):
+		return false
+	press_interact()
+	if not expect(await until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.STATION_RESIDENCE, 180),
+		"the normal E input enters home after walking from the station arrival"):
+		return false
+	if not await walk_to(Vector3(0.1, 0.04, 4.3)):
+		return false
+	if not await walk_to(Vector3(3.8, 0.04, 2.1)):
+		return false
+	if not await walk_to(current_scene.get_marker(&"concierge").position):
+		return false
+	press_interact()
+	if not expect(await until(func() -> bool: return is_instance_valid(current_scene.parcel_dialogue), 32),
+		"the first home visit discovers the parcel from the lobby on foot"):
+		return false
+	current_scene.parcel_dialogue.close()
+	if not await walk_to(Vector3(3.8, 0.04, 2.1)):
+		return false
+	if not await walk_to(Vector3(0.1, 0.04, 4.3)):
+		return false
+	if not await walk_to(current_scene.get_marker(&"entry").position):
+		return false
+	press_interact()
+	return expect(await until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.DISTRICT, 180),
+		"walking out of the lobby returns to the street")
 
 func _run() -> void:
 	session = root.get_node("GameSession")
@@ -179,6 +246,8 @@ func _run() -> void:
 	await frames(5)
 
 	if not await ride(7, true):
+		return
+	if not await walk_home():
 		return
 	current_scene.hub.open_map(current_scene.puppet)
 	var schedule: Node = current_scene.hub.map_layer
@@ -341,7 +410,61 @@ func _run() -> void:
 	if not expect(int(roaming_save["city_life"]["clock"]["minute"]) == session.city_calendar.minute,
 			"roaming clock progress is saved on the next tick"):
 		return
+	if not await check_teaching_week(checkpoint):
+		return
 	session.delete_slot(1)
 	session.save_manager.delete_save(checkpoint)
 	print("CITY_LIFE_CHECK_PASS")
 	quit(1 if failures else 0)
+
+func check_teaching_week(checkpoint: String) -> bool:
+	if not await ride(7, true):
+		return false
+	var district := current_scene
+	district.hub.open_map(district.puppet)
+	var labels: Array[Node] = district.hub.map_layer.find_children("*", "Label", true, false)
+	if not expect(labels.any(func(label: Label) -> bool: return label.text.contains("周二、周五") and label.text.contains("09-19 14:30")), "map shows the first teaching shift and both weekdays"):
+		return false
+	await shot("city-life-teaching-schedule")
+	district.hub.close_map()
+	var tuesday: Dictionary = session.city_activity_status("teaching")
+	if not expect(tuesday["code"] == "closed" and int(tuesday["wait"]) > 0,
+		"teaching rejects early arrivals without closing ordinary research"):
+		return false
+	session.advance_city_time(int(tuesday["wait"]))
+	var lab: Control = await at_activity("research")
+	if lab == null:
+		return false
+	if not expect(lab.options.size() == 3 and lab.options[2]["label"] == "去上公开实验课",
+		"the real lab offers teaching alongside daily research"):
+		return false
+	var lab_id := lab.get_instance_id()
+	lab.select(2)
+	if not expect(await until(func() -> bool: return is_instance_valid(district.hub.street_dialogue) and district.hub.street_dialogue.get_instance_id() != lab_id, 32), "the same workbench opens the class"):
+		return false
+	var lesson: Control = district.hub.street_dialogue
+	await shot("city-life-teaching-method")
+	var money: int = session.trade.credits
+	lesson.select(0)
+	if not expect(lesson.reply.contains("零点卡扣") and session.city_calendar.minute == 905
+		and session.trade.credits == money + 120 and session.city_activity_status("research")["code"] == "available",
+		"teaching method produces a classroom result, and daily research remains available"):
+		return false
+	lesson.close()
+	if not expect(session.continue_from_save(checkpoint), "reload after the classroom result"):
+		return false
+	await scene_changed
+	await frames(5)
+	var friday: Dictionary = session.city_activity_status("teaching")
+	if not expect(friday["code"] == "done" and str(friday["label"]).contains("09-22 14:30")
+		and not session.complete_city_activity("teaching", 1)["ok"], "reload prevents repeat teaching and shows the Friday shift"):
+		return false
+	session.advance_city_time(Calendar.MINUTES_PER_DAY)
+	if not expect(session.city_activity_status("teaching")["code"] == "closed"
+		and str(session.city_activity_status("teaching")["label"]).contains("09-22 14:30"), "Wednesday remains a normal research day"):
+		return false
+	session.advance_city_time(2 * Calendar.MINUTES_PER_DAY - (session.city_calendar.minute - 870))
+	var result: Dictionary = session.complete_city_activity("teaching", 1)
+	return expect(result["ok"] and str(result["reply"]).contains("角度")
+		and str(session.city_activity_status("teaching")["label"]).contains("09-26 14:30"),
+		"Friday lets players choose a different teaching method and advances the weekly schedule")
