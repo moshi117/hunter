@@ -4,6 +4,14 @@ const ArtLib = preload("res://art_library.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
+const RECEIPT_PATH := "res://data/world/festival_receipt_display.json"
+const RECEIPT_STAND := Vector3(21.0, 0.0, 37.8)
+const RECEIPT_POINT := RECEIPT_STAND + Vector3(0.0, 0.0, 1.3)
+
+var _receipt_config: Dictionary
+var _receipt_paper: StandardMaterial3D
+var _receipt_title: Label3D
+var _receipt_line := ""
 
 func _configure_district() -> void:
 	district_id = 15
@@ -150,7 +158,50 @@ func _build_reflection_plaza(paving: Material, shell: Material) -> void:
 		solid_box(Vector3(x + side*5.3, 1.21, 100), Vector3(0.6, 2.43, 0.6), shell, false)
 	add_word(art, "南街水景广场", Vector3(0, 2.9, 100.35), 0.33, "ffe9ce")
 
+func _setup_receipt_stand() -> void:
+	if not FileAccess.file_exists(RECEIPT_PATH):
+		return
+	var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(RECEIPT_PATH))
+	if not raw is Dictionary or not raw.get("pending") is Dictionary or not raw.get("routes") is Dictionary:
+		return
+	_receipt_config = raw
+	var frame := material("40545c", 0.55, 0.25)
+	var at := RECEIPT_STAND
+	for dx: float in [-0.80, 0.80]:
+		piece(art, at + Vector3(dx, 0.88, 0), Vector3(0.065, 1.76, 0.12), frame, "box", false)
+		piece(art, at + Vector3(dx, 0.045, 0.02), Vector3(0.26, 0.09, 0.48), frame, "box", false)
+	solid_box(at + Vector3.UP * 1.42, Vector3(1.83, 0.64, 0.13), frame, false)
+	_receipt_paper = StandardMaterial3D.new()
+	_receipt_paper.roughness = 0.81
+	piece(art, at + Vector3(0, 1.42, 0.084), Vector3(1.69, 0.52, 0.034), _receipt_paper, "box", false)
+	_receipt_title = add_word(art, "", at + Vector3(0, 1.43, 0.11), 0.114, "263840")
+	_receipt_title.outline_size = 0
+	_receipt_title.no_depth_test = false
+	# 保留室外步行通道。交接点和查阅点分开，避免登记前抢占 E 操作。
+	_refresh_receipt()
+	portals.append({"pos": RECEIPT_POINT, "prompt": "查看休息点回执", "callback": func() -> void:
+		hub.open_notice(_receipt_title.text, _receipt_line)
+	})
+	hub.city_case_step_committed.connect(_on_receipt_step)
+
+func _on_receipt_step(step_id: String) -> void:
+	if _receipt_config["routes"].has(step_id):
+		_refresh_receipt()
+
+func _refresh_receipt() -> void:
+	var choices: Dictionary = GameSession.city_case_progress.get("choices", {})
+	var routes: Dictionary = _receipt_config["routes"]
+	var record: Dictionary = _receipt_config["pending"]
+	for step_id: String in routes:
+		if choices.has(step_id):
+			record = routes[step_id]
+			break
+	_receipt_title.text = str(record.get("title", "交接回执"))
+	_receipt_paper.albedo_color = Color.from_string("#" + str(record.get("color", "")), Color("e3ebe5"))
+	_receipt_line = str(record.get("line", ""))
+
 func _populate_open_world() -> void:
+	_setup_receipt_stand()
 	add_rail_station_kiosk(Vector3(0.0, 0.0, 34.0), "钻石商业站")
 	add_wind_turbine(Vector3(-74.0, 0.0, -68.0), 40.0, 0.65)
 	add_wind_turbine(Vector3(74.0, 0.0, -64.0), 36.0, 0.80)

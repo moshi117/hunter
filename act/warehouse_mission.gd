@@ -897,12 +897,16 @@ func finish() -> void:
 		"moves_used": move_names,
 		"zones_cleared": 4,
 	}
+	var body: String = zone_defs[3].finish_body
 	if GameSession.mission and not ("--smoke" in OS.get_cmdline_user_args()):
 		GameSession.mark_encounter_cleared(zone_defs[3].id, false)
-		if not GameSession.complete_warehouse_prologue():
+		if GameSession.complete_warehouse_prologue():
+			var map_key: String = GameSession.input.get_action_hint("open_map", "", true)
+			body = "自由生活已开放 · 按 %s 查看学区日程" % map_key
+		else:
 			GameSession.mark_encounter_cleared(zone_defs[3].id, true)
 	set_halted(true)
-	hud.show_modal(zone_defs[3].finish_title, zone_defs[3].finish_body, false, true)
+	hud.show_modal(zone_defs[3].finish_title, body, false, true)
 
 func update_objective() -> void:
 	if not is_instance_valid(hud):

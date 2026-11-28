@@ -2,6 +2,9 @@ extends "res://tools/qa/check_city_life.gd"
 
 const Case := preload("res://world/city_case.gd")
 const SLOT := 2
+const RECEIPTS_PATH := "res://data/world/festival_receipt_display.json"
+
+var using_production_case := false
 
 func _run() -> void:
 	var catalog_path := Case.DATA_PATH
@@ -12,6 +15,7 @@ func _run() -> void:
 	if not expect(not FileAccess.file_exists(session.save_manager.slot_path(SLOT)),
 			"manual QA slot is empty; use an isolated APPDATA directory"):
 		return
+	using_production_case = catalog_path == Case.DATA_PATH
 	var catalog := Case.load_catalog(catalog_path)
 	if not expect(not catalog.is_empty(), "festival data loads at " + catalog_path):
 		return
@@ -103,10 +107,22 @@ func _play_route(catalog: Dictionary, route: int) -> String:
 	# 在午夜前提交，确保等到的是结算后的次日。
 	session.city_calendar.wait_minutes(Calendar.MINUTES_PER_DAY - session.city_calendar.minute - 1)
 	var starting_day: int = session.city_calendar.day_offset
-	var handoff_minutes: int = session.city_case_status()["step"]["choices"][0]["minutes"]
+	var handoff_status: Dictionary = session.city_case_status()
+	var handoff_id: String = handoff_status["id"]
+	var handoff_minutes: int = handoff_status["step"]["choices"][0]["minutes"]
 	_commit(dialogue, 0)
 	if failures:
 		return ""
+	if using_production_case:
+		if not await _verify_receipt(handoff_id, route):
+			return ""
+		var receipt_title: String = current_scene._receipt_title.text
+		if not expect(session.continue_from_save(checkpoint), "the completed handoff can reload in District 15"):
+			return ""
+		await scene_changed
+		await frames(5)
+		if not expect(current_scene._receipt_title.text == receipt_title, "returning to the district restores the visible route receipt"):
+			return ""
 	status = session.city_case_status()
 	var expected_day := starting_day + 1 + int(handoff_minutes > 0)
 	if not expect(not status["ready"] and status["available_day"] == expected_day and not _has_case_pin(status["id"]),
@@ -164,6 +180,28 @@ func _play_route(catalog: Dictionary, route: int) -> String:
 	session.delete_slot(SLOT)
 	session.save_manager.delete_save(checkpoint)
 	return reply
+
+func _verify_receipt(step_id: String, route: int) -> bool:
+	var catalog: Variant = JSON.parse_string(FileAccess.get_file_as_string(RECEIPTS_PATH))
+	if not expect(catalog is Dictionary and catalog["routes"].has(step_id), "the local receipt has a record for the chosen route"):
+		return false
+	var expected: Dictionary = catalog["routes"][step_id]
+	var scene := current_scene
+	var old_wallet: int = session.trade.credits
+	if not expect(scene._receipt_title.text == expected["title"]
+		and scene._receipt_paper.albedo_color.is_equal_approx(Color.html(expected["color"])),
+		"submitting the handoff changes the actual receipt stand in the scene"):
+		return false
+	if not expect(await place(scene.RECEIPT_POINT), "the receipt stand can be reached on foot"):
+		return false
+	await shot("festival-stand-%d" % route)
+	press_interact()
+	if not expect(await until(func() -> bool: return is_instance_valid(scene.hub.street_dialogue), 32)
+		and scene.hub.street_dialogue.text_label.text == expected["line"], "E opens the correct route record at the stand"):
+		return false
+	await shot("festival-receipt-%d" % route)
+	scene.hub.street_dialogue.close()
+	return expect(session.trade.credits == old_wallet, "reading the receipt does not grant another reward")
 
 func _has_case_pin(step_id: String) -> bool:
 	for pin: Dictionary in current_scene.hub._build_map_pins():

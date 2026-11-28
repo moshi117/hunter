@@ -38,6 +38,7 @@ const DRINKS := [
 
 signal fast_traveled(anchor_id: String, target_pos: Vector3)
 signal time_of_day_changed(time_id: String)
+signal city_case_step_committed(step_id: String)
 
 var district_id := 7
 var district_title := "第七学区"
@@ -404,6 +405,7 @@ func _submit_city_case(index: int, step_id: String) -> Dictionary:
 	var result: Dictionary = GameSession.submit_city_case_step(step_id, index)
 	if result.get("ok", false):
 		_sync_city_clock()
+		city_case_step_committed.emit(step_id)
 	return result
 
 func _map_city_case(card: Control, player: CharacterBody3D) -> void:
@@ -496,6 +498,9 @@ func interact_street(player: CharacterBody3D) -> bool:
 		show_toast("%s +%d HP · %s" % [drink[0], heal, drink[1]], 3.4)
 		_refresh_points()
 	return true
+
+func open_notice(title: String, details: String) -> void:
+	_open_street_dialogue({"title": title, "speaker": "休息点登记", "line": details}, null, false)
 
 func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool = true) -> void:
 	if is_instance_valid(street_dialogue):

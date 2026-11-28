@@ -170,6 +170,10 @@ func _run() -> void:
 	if not expect(await until(func() -> bool: return warehouse.outcome) and session.city_life_unlocked()
 			and session.city_calendar.label() == "09-18  13:30", "original extraction unlocks city life on 09-18"):
 		return
+	var hint_text := "自由生活已开放 · 按 %s 查看学区日程" % session.input.get_action_hint("open_map", "", true)
+	if not expect(warehouse.hud.modal.find_children("*", "Label", true, false).any(
+		func(node: Node) -> bool: return node.text == hint_text), "prologue result directs the player to the current map binding"):
+		return
 	warehouse.leave()
 	await scene_changed
 	await frames(5)
