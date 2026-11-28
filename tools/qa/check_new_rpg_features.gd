@@ -427,8 +427,8 @@ func _check_contact_topic_library() -> void:
 		var district := int(profile.get("district", 7))
 		var slot := "night" if profile.get("schedule") == "night" else "day"
 		var normal := ConversationTopics.available(id, district, 4, "clear", slot)
-		_check(authored.size() >= 2 and normal.size() == ConversationTopics.MENU_CHOICES and normal[0] in authored,
-			"contact has a persistent dedicated topic and exactly three quick picks: " + id)
+		_check(authored.size() >= 3 and normal.size() == ConversationTopics.MENU_CHOICES and normal[0] in authored,
+			"contact has at least three authored topics and exactly three quick picks: " + id)
 		for topic: Dictionary in authored:
 			var follows: Array = topic.get("follows", [])
 			_check(str(topic.get("label", "")).length() <= 14 and not str(topic.get("player", "")).is_empty()
