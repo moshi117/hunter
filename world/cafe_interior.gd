@@ -16,11 +16,16 @@ const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
 const BondPanel := preload("res://world/bond_panel.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const CafeMenuPanel := preload("res://world/cafe_menu_panel.gd")
+const Appointments := preload("res://world/appointments.gd")
+const CastAvatarLoader := preload("res://world/cast_avatar_loader.gd")
+const StreetDialogue := preload("res://world/street_dialogue.gd")
+const Art := preload("res://art_library.gd")
 const CityLife := preload("res://world/city_life.gd")
 
 const COUNTER_POINT := Vector3(0.0, 0.0, -2.0)
 const WINDOW_SEAT_POINT := Vector3(3.0, 0.0, 1.8)
 const EXIT_POINT := Vector3(0.0, 0.0, 4.1)
+const APPOINTMENT_GUEST := "aihara"
 
 var art: Node3D
 var colliders_root: Node3D
@@ -45,6 +50,10 @@ var preview: Panel
 var action_label: Label
 var footer_hint: Label
 
+var appointment_guest: Node3D
+var appointment_marker: Label3D
+var appointment_position := Vector3.ZERO
+var appointment_dialogue: StreetDialogue
 var active_modal_layer: ColorRect
 var active_modal_kind := ""
 var menu_panel: Panel
@@ -71,6 +80,7 @@ func _ready() -> void:
 	_build_interior()
 	_spawn_player()
 	_build_hud()
+	_build_appointment_guest()
 	_apply_time_lighting(current_time_slot)
 	GameSession.bond_feedback.connect(show_toast)
 	GameSession.trade_updated.connect(_refresh_hud_stats)
@@ -437,7 +447,63 @@ func near_window_seat() -> bool:
 func near_exit() -> bool:
 	return puppet.position.distance_squared_to(EXIT_POINT) < 4.0
 
+func _build_appointment_guest() -> void:
+	var spec := Appointments.contact(APPOINTMENT_GUEST)
+	appointment_position = Appointments.position(spec)
+	appointment_guest = CastAvatarLoader.instantiate_avatar(APPOINTMENT_GUEST, &"Idle")
+	if appointment_guest == null:
+		appointment_guest = StreetPopulation.make_cast("researcher", &"Idle")
+	appointment_guest.position = appointment_position
+	appointment_guest.rotation.y = -PI * 0.5
+	add_child(appointment_guest)
+	appointment_marker = Label3D.new()
+	appointment_marker.font = font
+	appointment_marker.text = "赴约 · " + str(spec["name"])
+	appointment_marker.position = appointment_position + Vector3.UP * 2.0
+	appointment_marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	appointment_marker.font_size = 25
+	appointment_marker.pixel_size = 0.006
+	appointment_marker.outline_size = 6
+	appointment_marker.modulate = Color("ffe1a8")
+	add_child(appointment_marker)
+	_refresh_appointment_guest()
+
+func _refresh_appointment_guest() -> void:
+	var available: bool = GameSession.appointment_phase(APPOINTMENT_GUEST) == "due" or is_instance_valid(appointment_dialogue)
+	if appointment_guest.visible == available and appointment_marker.visible == available:
+		return
+	appointment_guest.visible = available
+	appointment_marker.visible = available
+	appointment_guest.process_mode = Node.PROCESS_MODE_INHERIT if available else Node.PROCESS_MODE_DISABLED
+
+func _near_appointment_guest() -> bool:
+	return appointment_guest.visible and puppet.global_position.distance_squared_to(appointment_position) \
+		<= Appointments.REACH_METERS * Appointments.REACH_METERS
+
+func _open_appointment_guest() -> void:
+	var facing := puppet.global_position - appointment_position
+	if Vector2(facing.x, facing.z).length_squared() > 0.04:
+		appointment_guest.rotation.y = atan2(facing.x, facing.z)
+	puppet.desire = Vector3.ZERO
+	puppet.velocity.x = 0.0
+	puppet.velocity.z = 0.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	hud.hide()
+	appointment_dialogue = StreetDialogue.new()
+	var backdrop: Texture2D
+	if not GameSession.display_settings.live_dialogue:
+		backdrop = Art.get_scene_backdrop("cafe")
+	appointment_dialogue.setup(panels, hud.theme,
+		Appointments.meeting_dialogue(APPOINTMENT_GUEST, GameSession.complete_appointment.bind(APPOINTMENT_GUEST)), backdrop)
+	appointment_dialogue.closed.connect(func() -> void:
+		appointment_dialogue = null
+		hud.show()
+		_refresh_appointment_guest()
+	)
+
 func current_prompt_label() -> String:
+	if _near_appointment_guest():
+		return "赴约 · 相原"
 	if near_counter():
 		return "点单 / 购买外带甜点"
 	if near_window_seat():
@@ -449,7 +515,9 @@ func current_prompt_label() -> String:
 func interact() -> void:
 	if is_modal_open():
 		return
-	if near_counter():
+	if _near_appointment_guest():
+		_open_appointment_guest()
+	elif near_counter():
 		open_counter_menu()
 	elif near_window_seat():
 		open_window_rest()
@@ -457,7 +525,7 @@ func interact() -> void:
 		GameSession.exit_cafe_interior()
 
 func is_modal_open() -> bool:
-	return is_instance_valid(active_modal_layer) or is_instance_valid(pause_layer) or is_instance_valid(settings_sub_layer) or is_instance_valid(settings_panel) or is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel)
+	return is_instance_valid(appointment_dialogue) or is_instance_valid(active_modal_layer) or is_instance_valid(pause_layer) or is_instance_valid(settings_sub_layer) or is_instance_valid(settings_panel) or is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel)
 
 func _mount_modal(kind: String, panel_node: Panel, area: Rect2) -> void:
 	close_active_modal()
@@ -650,6 +718,10 @@ func _close_settings_sub_menu() -> void:
 		settings_sub_layer = null
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(appointment_dialogue):
+		appointment_dialogue.handle_input(event)
+		get_viewport().set_input_as_handled()
+		return
 	if is_instance_valid(rebind_panel) or is_instance_valid(ai_settings_panel):
 		return
 	if is_instance_valid(settings_panel):
@@ -742,6 +814,7 @@ func _update_camera(delta: float, snap: bool = false) -> void:
 	camera.follow(anchor, anchor, yaw, pitch, 0.0, delta)
 
 func _process(delta: float) -> void:
+	_refresh_appointment_guest()
 	if not is_modal_open() and GameSession.tick_city_clock(delta):
 		if current_time_slot == GameSession.open_world_time_slot:
 			_refresh_hud_stats()

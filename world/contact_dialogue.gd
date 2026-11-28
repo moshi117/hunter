@@ -4,6 +4,7 @@ const UI := preload("res://interface.gd")
 const Stage := preload("res://dialogue_stage.gd")
 const Art := preload("res://art_library.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const Appointments := preload("res://world/appointments.gd")
 const CityLife := preload("res://world/city_life.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
@@ -82,6 +83,7 @@ func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -
 	_rebuild_header()
 	_set_mode("hub")
 
+
 func _exit_tree() -> void:
 	if is_instance_valid(chat_client):
 		chat_client.cancel()
@@ -145,8 +147,10 @@ func _greeting_text() -> String:
 	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
 	if pts <= -20:
 		return "%s正冷眼打量着你。此刻双方气氛紧张，适合先递交赔礼缓和关系，或保持距离。" % cname
-	var life := preload("res://world/city_life.gd")
-	var job: Dictionary = life.activity("research")
+	var memory := Appointments.summary(GameSession.appointments, char_id)
+	if not memory.is_empty():
+		return "%s\n%s" % [Appointments.contact(char_id)["after"], memory]
+	var job: Dictionary = CityLife.activity("research")
 	if GameSession.city_life_unlocked() and char_id == str(job.get("contact", "")):
 		var state: Dictionary = GameSession.city_activity_status("research")
 		var feedback: Dictionary = job["feedback"]
@@ -183,6 +187,8 @@ func _set_mode(next_mode: String) -> void:
 			_build_gift()
 		"episodes":
 			_build_episodes()
+		"appointment":
+			_build_appointment()
 
 func _build_hub() -> void:
 	var msg := UI.porcelain_label(content_box, _greeting_text(), Rect2(26, 6, 932, 98), 18, UI.INK)
@@ -232,7 +238,36 @@ func _build_hub() -> void:
 			_set_mode("hub")
 		)
 
+	if not confirm_break and pts > -20 and GameSession.city_life_unlocked() and not Appointments.contact(char_id).is_empty():
+		var booked := not Appointments.booking(GameSession.appointments, char_id).is_empty()
+		UI.glass_button(content_box, "改期" if booked else "约个时间", Rect2(744, 134, 138, 40), _set_mode.bind("appointment"))
 	talk_btn.grab_focus()
+
+func _build_appointment() -> void:
+	var options: Array[Dictionary] = GameSession.appointment_options(char_id)
+	var spec := Appointments.contact(char_id)
+	var current := Appointments.booking(GameSession.appointments, char_id)
+	var line: String = spec["invite"]
+	if not current.is_empty():
+		line = "原约在 %s · %s" % [Appointments.label(spec, current), spec["location"]]
+	if options.is_empty():
+		line += "\n暂时没有合适的空档。"
+	var desc := UI.porcelain_label(content_box, line, Rect2(26, 6, 932, 76), 18, UI.INK)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var back := UI.glass_button(content_box, "返回", Rect2(807, 134, 151, 40), _set_mode.bind("hub"))
+	var first := back
+	for index in options.size():
+		var slot := options[index]
+		var x := 26 + (index % 2) * 383
+		var y := 90 + floori(float(index) / 2.0) * 44
+		var button := UI.glass_button(content_box, slot["label"], Rect2(x, y, 366, 40), func() -> void:
+			var result: Dictionary = GameSession.schedule_appointment(char_id, slot["day"], slot["minute"])
+			reaction_line = str(result.get("reply", result.get("message", "")))
+			_set_mode("hub")
+		, index == 0)
+		if index == 0:
+			first = button
+	first.grab_focus()
 
 func _start_story(tier: int, is_daily: bool) -> void:
 	var entry := GameSession.bonds.story_entry(char_id, tier, GameSession.public_story_day(), true)
@@ -466,6 +501,9 @@ func _send_ai_chat() -> void:
 	var summary: String = GameSession.sample_public_summary(char_id)
 	if not summary.is_empty():
 		social += "\n你亲历或核对过的街区记录：" + summary
+	var memory := Appointments.summary(GameSession.appointments, char_id)
+	if not memory.is_empty():
+		social += "\n你与久世律上次见面的回忆：" + memory
 	var ctx := {
 		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
 		"time_label": GameSession.city_calendar.label(),
@@ -573,7 +611,7 @@ func handle_input(event: InputEvent) -> bool:
 		if mode == "story" and is_instance_valid(story_next_btn):
 			_next_story_line()
 			return true
-		elif mode == "hub":
+		elif mode == "hub" or mode == "appointment":
 			var focus_btn := get_viewport().gui_get_focus_owner() as Button if get_viewport() != null else null
 			if is_instance_valid(focus_btn) and focus_btn.is_inside_tree() and not focus_btn.disabled:
 				focus_btn.pressed.emit()

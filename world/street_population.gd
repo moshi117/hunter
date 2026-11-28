@@ -61,6 +61,16 @@ func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: boo
 		"figure": figure, "animation": animation, "nearby": false, "role": role, "talk_index": index,
 		"stationary": stationary, "chat": chat})
 
+func set_stop_active(at: Vector3, enabled: bool) -> void:
+	for route: Dictionary in routes:
+		if route["stationary"] and route["a"] == at:
+			route["unavailable"] = not enabled
+			if not enabled:
+				route["figure"].hide()
+				route["animation"].active = false
+			cull_timer = 0.0
+			return
+
 func nearby(at: Vector3) -> Dictionary:
 	var closest := 2.35 * 2.35
 	var result := {}
@@ -105,6 +115,8 @@ func tick(delta: float, player_pos: Vector3) -> void:
 	if update_cull:
 		cull_timer = CULL_INTERVAL
 	for route in routes:
+		if route.get("unavailable", false):
+			continue
 		var figure: Node3D = route["figure"]
 		var animation: AnimationPlayer = route["animation"]
 		var a: Vector3 = route["a"]

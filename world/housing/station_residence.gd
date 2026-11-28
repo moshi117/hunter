@@ -3,6 +3,7 @@ extends "res://world/housing/apartment07/apartment07.gd"
 const Trade := preload("res://world/trade_manager.gd")
 const Calendar := preload("res://world/city_calendar.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
+const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
 const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
 
@@ -53,7 +54,7 @@ func _process(delta: float) -> void:
 		var key: String = GameSession.get_action_hint("interact", "", true)
 		if not status.is_empty() and status["ready"] and marker == StringName(status["step"].get("marker", "")):
 			_prompt.text = "%s　%s" % [key, status["title"]]
-		elif marker == &"neighbor_day" and not GameSession.sample_neighbor_phase().is_empty():
+		elif marker == &"neighbor_day" and GameSession.city_life_unlocked():
 			_prompt.text = "%s　和藤原聊聊" % key
 		elif marker == &"neighbor_evening" and is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
 			_prompt.text = "%s　小野门口" % key
@@ -63,6 +64,7 @@ func _residence_status() -> String:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(parcel_dialogue):
+		parcel_dialogue.handle_input(event)
 		get_viewport().set_input_as_handled()
 		return
 	if is_instance_valid(storage_ui):
@@ -93,6 +95,9 @@ func interact(id: StringName) -> void:
 				"options": [{"label": entry["accept"] if phase == "hint" else "说说回执结果"}],
 				"choose": func(index: int) -> Dictionary: return GameSession.submit_sample_step(phase, index),
 			})
+			return
+		if GameSession.city_life_unlocked():
+			_show_parcel_dialogue({"title": "邻里闲聊", "speaker": "藤原", "line": Appointments.data()["fujiwara_hint"]})
 			return
 	match id:
 		&"entry":

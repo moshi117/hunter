@@ -11,6 +11,7 @@ const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityLife = preload("res://world/city_life.gd")
+const Appointments = preload("res://world/appointments.gd")
 const SampleCase = preload("res://world/sample_case.gd")
 const CityCase = preload("res://world/city_case.gd")
 const DISTRICT := "res://district.tscn"
@@ -64,6 +65,7 @@ var city_case_catalog := CityCase.load_catalog()
 var city_case_progress: Dictionary = {}
 var apartment_case_catalog := CityCase.load_catalog(CityCase.PARCEL_DATA_PATH)
 var apartment_case_progress: Dictionary = {}
+var appointments: Dictionary = {}
 var sample_case_progress: Dictionary = {}
 var sample_encounter_active := false
 var district_weather: Dictionary = {}
@@ -139,6 +141,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_case_progress.clear()
 	apartment_case_progress.clear()
 	sample_case_progress.clear()
+	appointments.clear()
 	sample_encounter_active = false
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
@@ -247,6 +250,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"city_case": city_case_progress,
 		"apartment_case_progress": apartment_case_progress,
 		"sample_case": sample_case_progress,
+		"appointments": appointments,
 		"district_weather": district_weather.duplicate(),
 		"rpg": _rpg_snapshot(),
 	})
@@ -389,6 +393,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
 	apartment_case_progress = CityCase.sanitize(payload.get("apartment_case_progress"))
 	sample_case_progress = SampleCase.sanitize(payload.get("sample_case"))
+	appointments = Appointments.sanitize(payload.get("appointments"))
 	sample_encounter_active = false
 	cafe_daily_rest_day = life["cafe_rest_day"]
 	if city_life_unlocked() or open_world_time_slot.is_empty():
@@ -600,6 +605,57 @@ func _commit_case_step(status: Dictionary, index: int, catalog: Dictionary, prev
 	return {"ok": true, "reply": reply}
 
 
+
+func appointment_phase(id: String) -> String:
+	if not city_life_unlocked():
+		return ""
+	return Appointments.phase(appointments, id, city_calendar.day_offset, city_calendar.minute)
+
+func appointment_options(id: String) -> Array[Dictionary]:
+	if not city_life_unlocked():
+		return []
+	return Appointments.choices(appointments, id, city_calendar.day_offset, city_calendar.minute)
+
+func schedule_appointment(id: String, day: int, minute: int) -> Dictionary:
+	for slot: Dictionary in appointment_options(id):
+		if slot["day"] == day and slot["minute"] == minute:
+			var previous := appointments
+			appointments = Appointments.sanitize(appointments)
+			appointments["bookings"][id] = {"day": day, "minute": minute}
+			if _save_exploration(true) != OK:
+				appointments = previous
+				return {"ok": false, "message": "存档写入失败，请重试。"}
+			return {"ok": true, "reply": "约好了 · %s。出发前可在地图查看地点。" % slot["label"]}
+	return {"ok": false, "message": "这个时间已变动，请重新选择。"}
+
+func complete_appointment(index: int, id: String) -> Dictionary:
+	if appointment_phase(id) != "due":
+		return {"ok": false, "message": "此刻不在约定时段，可以在地图改期。"}
+	var spec := Appointments.contact(id)
+	var venue: Node = get_tree().current_scene
+	var expected: String = CAFE_INTERIOR if spec["scene"] == "cafe" else WorldRegistry.get_district(int(spec["district"]))["scene"]
+	if venue == null or venue.scene_file_path != expected or current_open_district != int(spec["district"]) \
+			or venue.puppet.global_position.distance_squared_to(Appointments.position(spec)) > pow(Appointments.REACH_METERS, 2.0):
+		return {"ok": false, "message": "请到约定地点见面。"}
+	var options: Array = spec["options"]
+	if index < 0 or index >= options.size():
+		return {"ok": false, "message": "请从当前的交流话题中选择。"}
+	var previous := appointments
+	var bond_before: Dictionary = bonds.snapshot()
+	var option: Dictionary = options[index]
+	appointments = Appointments.sanitize(appointments)
+	appointments["bookings"].erase(id)
+	appointments["memories"][id] = {"day": city_calendar.day_offset, "option": index}
+	var favor := bonds.add_points(id, int(option["bond"]))
+	bonds.log_event(id, _story_day, favor, option["memory"])
+	# 同一份存档提交赴约状态、回忆与羁绊，失败时全部回滚。
+	if _save_exploration(true) != OK:
+		appointments = previous
+		bonds.restore(bond_before)
+		return {"ok": false, "message": "存档写入失败，请重试。"}
+	if favor > 0:
+		bond_feedback.emit("%s · 好感 +%d" % [spec["name"], favor])
+	return {"ok": true, "reply": option["reply"]}
 
 func sample_case_targets() -> Array:
 	if not city_life_unlocked():
@@ -1030,6 +1086,7 @@ func _save_exploration(atomic: bool = false) -> Error:
 	payload["city_case"] = city_case_progress
 	payload["apartment_case_progress"] = apartment_case_progress
 	payload["sample_case"] = sample_case_progress
+	payload["appointments"] = appointments
 	payload["district_weather"] = district_weather.duplicate()
 	payload["rpg"] = _rpg_snapshot()
 	payload["exploration_points"] = exploration_points

@@ -1,6 +1,7 @@
 extends Node3D
 
 const UI := preload("res://interface.gd")
+const Appointments := preload("res://world/appointments.gd")
 const CityLife := preload("res://world/city_life.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
@@ -25,6 +26,7 @@ const CONTACT_ROLES := {
 
 var district_id: int
 var hud: Control
+var population: Node3D
 var layer: Control
 var shop_position := Vector3.INF
 var shop_name := ""
@@ -35,9 +37,10 @@ var pins: Array[Dictionary] = []
 var panel: Panel
 var contact_dialogue: Control
 
-func setup(district: int, hud_root: Control) -> void:
+func setup(district: int, hud_root: Control, street_cast: Node3D = null) -> void:
 	district_id = district
 	hud = hud_root
+	population = street_cast
 	var market := Trade.shop(district)
 	if not market.is_empty():
 		shop_position = _position(market["position"])
@@ -78,6 +81,8 @@ func _spawn_catalog(district: int, people: Dictionary, default_schedule: String,
 		contacts.append({
 			"id": id,
 			"pos": at,
+			"home": at,
+			"reuse_actor": bool(profile.get("reuse_actor", false)),
 			"schedule": schedule,
 			"active": true,
 			"figure": figure,
@@ -97,6 +102,17 @@ func apply_time_slot(time_id: String) -> void:
 			is_active = active_time_slot == "night"
 		var date_hold := CityLife.date_hold("contacts", entry["id"], GameSession.city_calendar.day_offset)
 		is_active = is_active and date_hold.is_empty()
+		var original: Vector3 = entry["home"]
+		var target := original
+		var spec := Appointments.contact(entry["id"])
+		var booked: bool = not spec.is_empty() and GameSession.appointment_phase(entry["id"]) == "due"
+		if booked and spec["scene"] == "street":
+			target = Appointments.position(spec)
+		var away: bool = booked and spec["scene"] == "cafe"
+		if entry["reuse_actor"] and away != bool(entry.get("away", false)) and is_instance_valid(population):
+			population.set_stop_active(original, not away)
+		entry["away"] = away
+		is_active = is_active and not away
 		entry["active"] = is_active
 		var figure: Node3D = entry.get("figure")
 		if is_instance_valid(figure):
@@ -105,6 +121,15 @@ func apply_time_slot(time_id: String) -> void:
 		var marker: Label3D = entry.get("marker")
 		if is_instance_valid(marker):
 			marker.visible = is_active
+		if target != entry["pos"]:
+			entry["pos"] = target
+			entry["pin"]["pos"] = target
+			if is_instance_valid(figure):
+				figure.position = target
+				figure.reset_physics_interpolation()
+			if is_instance_valid(marker):
+				marker.position = target + Vector3.UP * 1.97
+				marker.reset_physics_interpolation()
 
 func active_pins() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []

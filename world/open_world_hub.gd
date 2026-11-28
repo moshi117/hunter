@@ -19,6 +19,7 @@ const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
 const StreetSpar := preload("res://world/street_spar_partner.gd")
 const CityLife := preload("res://world/city_life.gd")
+const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
 const CityCase := preload("res://world/city_case.gd")
 const CityStory := preload("res://story_runtime.gd")
@@ -89,6 +90,9 @@ var toast_timer := 0.0
 var _sample_markers: Dictionary = {}
 var _sample_pins: Array[Dictionary] = []
 var _preferred_case := ""
+var _show_appointments := false
+var _selected_appointment := ""
+var _appointment_minute := -1
 var _show_itinerary := false
 var map_layer: Control
 var save_panel: Control
@@ -167,7 +171,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	_refresh_city_case()
 	rpg = RpgInteractions.new()
 	world_root.add_child(rpg)
-	rpg.setup(district_id, ui_parent)
+	rpg.setup(district_id, ui_parent, street_population)
 	rpg.apply_time_slot(current_time_slot)
 	hostility = HostilityDirectorScript.new()
 	hostility.name = "HostilityDirector"
@@ -365,6 +369,83 @@ func _open_city_activity(id: String) -> void:
 		var current_weather: String = weather.current if is_instance_valid(weather) else "clear"
 		return GameSession.complete_city_activity(id, index, current_weather)
 	_open_street_dialogue(spec, _city_marker, false)
+
+func _local_appointment_pins() -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var bookings: Dictionary = GameSession.appointments.get("bookings", {})
+	for id: String in bookings:
+		var spec := Appointments.contact(id)
+		if int(spec["district"]) == district_id and GameSession.appointment_phase(id) in ["upcoming", "due"]:
+			result.append({"id": Appointments.PIN_PREFIX + id, "kind": "daily",
+				"label": "赴约 · " + str(spec["name"]), "pos": Appointments.position(spec, "map_position")})
+	return result
+
+func _appointment_at(point: Vector3) -> String:
+	var bookings: Dictionary = GameSession.appointments.get("bookings", {})
+	for id: String in bookings:
+		var spec := Appointments.contact(id)
+		if spec["scene"] == "street" and int(spec["district"]) == district_id \
+				and GameSession.appointment_phase(id) == "due" \
+				and point.distance_squared_to(Appointments.position(spec)) <= Appointments.REACH_METERS * Appointments.REACH_METERS:
+			return id
+	return ""
+
+func _open_appointment_edit(id: String) -> void:
+	var slots: Array[Dictionary] = GameSession.appointment_options(id)
+	var choose := func(index: int) -> Dictionary:
+		return GameSession.schedule_appointment(id, slots[index]["day"], slots[index]["minute"])
+	_open_street_dialogue(Appointments.booking_dialogue(GameSession.appointments, id, slots, choose), null, false)
+
+func _map_appointments(card: Control) -> void:
+	var bookings: Dictionary = GameSession.appointments.get("bookings", {})
+	if bookings.is_empty():
+		UI.porcelain_label(card, "约定", Rect2(540, 468, 370, 17), 14, UI.INK)
+		UI.porcelain_label(card, "在第七学区和相原或白峰栞交谈，可约个时间再见。", Rect2(540, 486, 545, 18), 13, UI.SOFT_INK)
+		return
+	var ids: Array = bookings.keys()
+	var picker := OptionButton.new()
+	picker.name = "AppointmentContacts"
+	picker.position = Vector2(540, 468)
+	picker.size = Vector2(122, 31)
+	picker.add_theme_stylebox_override("normal", UI.style(UI.PORCELAIN, UI.GLASS_EDGE, 15, 1, 0.07))
+	picker.add_theme_color_override("font_color", UI.INK)
+	picker.add_theme_font_size_override("font_size", 14)
+	card.add_child(picker)
+	for id: String in ids:
+		picker.add_item(Appointments.contact(id)["name"])
+	picker.select(maxi(0, ids.find(_selected_appointment)))
+	var time := UI.porcelain_label(card, "", Rect2(674, 468, 229, 17), 14, UI.INK)
+	var place := UI.porcelain_label(card, "", Rect2(674, 486, 229, 17), 13, UI.SOFT_INK)
+	place.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	place.mouse_filter = Control.MOUSE_FILTER_PASS
+	var track := UI.glass_button(card, "追踪", Rect2(912, 468, 82, 31), func() -> void:
+		var id: String = ids[picker.selected]
+		var spec := Appointments.contact(id)
+		var destination: int = int(spec["district"])
+		if destination != district_id:
+			travel_to_district(destination)
+		else:
+			set_waypoint(Appointments.PIN_PREFIX + id, "赴约 · " + str(spec["name"]), Appointments.position(spec, "map_position"))
+			close_map()
+	)
+	UI.glass_button(card, "改期", Rect2(1000, 468, 80, 31), func() -> void:
+		var id: String = ids[picker.selected]
+		close_map()
+		_open_appointment_edit(id)
+	)
+	var refresh := func(index: int) -> void:
+		var id: String = ids[index]
+		_selected_appointment = id
+		var spec := Appointments.contact(id)
+		var phase: String = GameSession.appointment_phase(id)
+		var phase_text: String = {"upcoming": "", "due": "可赴约 · ", "missed": "已错过 · "}.get(phase, "")
+		time.text = phase_text + Appointments.label(spec, bookings[id])
+		place.text = spec["location"]
+		place.tooltip_text = place.text
+		track.disabled = phase == "missed"
+		track.text = "追踪" if int(spec["district"]) == district_id else "去 %02d 区" % int(spec["district"])
+	picker.item_selected.connect(refresh)
+	refresh.call(picker.selected)
 
 func _map_city_itinerary(card: Control, player: CharacterBody3D, id: String) -> void:
 	var itinerary: Dictionary = CityLife.catalog()["itinerary"]
@@ -651,6 +732,9 @@ func _map_city_case(card: Control, player: CharacterBody3D) -> void:
 func street_prompt(player_pos: Vector3) -> String:
 	if transit_in_progress or is_instance_valid(active_trial()):
 		return ""
+	var id := _appointment_at(player_pos)
+	if not id.is_empty():
+		return "赴约 · " + str(Appointments.contact(id)["name"])
 	var sample_point := _near_sample_point(player_pos)
 	if not sample_point.is_empty():
 		return sample_point["label"]
@@ -674,6 +758,11 @@ func interact_street(player: CharacterBody3D) -> bool:
 		return false
 	if _case_calendar_day != GameSession.city_calendar.day_offset:
 		_refresh_city_case()
+	var preferred := _appointment_at(player.global_position)
+	if not preferred.is_empty():
+		var subject: Node3D = rpg.contact_figure(preferred)
+		_open_street_dialogue(Appointments.meeting_dialogue(preferred, GameSession.complete_appointment.bind(preferred)), subject, is_instance_valid(subject))
+		return true
 	var sample_point := _near_sample_point(player.global_position)
 	if not sample_point.is_empty():
 		_open_sample_case(sample_point)
@@ -865,6 +954,11 @@ func _on_weather_changed(weather_id: String) -> void:
 	GameSession.audio.set_weather_ambience(world_root, weather_id)
 
 func _sync_city_clock() -> void:
+	_appointment_minute = GameSession.city_calendar.minute
+	if tracked_pin_id.begins_with(Appointments.PIN_PREFIX):
+		var id := tracked_pin_id.trim_prefix(Appointments.PIN_PREFIX)
+		if GameSession.appointment_phase(id) not in ["upcoming", "due"]:
+			clear_waypoint()
 	_refresh_city_case()
 	_refresh_city_life_point()
 	var slot: String = GameSession.open_world_time_slot
@@ -872,6 +966,8 @@ func _sync_city_clock() -> void:
 		set_time_of_day(slot, false, false)
 	else:
 		_refresh_atmosphere_label()
+		if district_id == 7:
+			_refresh_contact_roster(current_time_slot)
 
 func _refresh_atmosphere_label() -> void:
 	var current: String = weather.current if is_instance_valid(weather) else "clear"
@@ -1206,7 +1302,9 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	_beacon_clock += delta
 	var clock_ticked: bool = roaming and not is_modal_open() and not transit_in_progress and GameSession.tick_city_clock(delta)
 	var slot: String = GameSession.open_world_time_slot
-	if clock_ticked or _case_calendar_day != GameSession.city_calendar.day_offset or (not slot.is_empty() and slot != current_time_slot):
+	if clock_ticked or _case_calendar_day != GameSession.city_calendar.day_offset \
+			or (district_id == 7 and _appointment_minute != GameSession.city_calendar.minute) \
+			or (not slot.is_empty() and slot != current_time_slot):
 		_sync_city_clock()
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
@@ -1228,6 +1326,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 	if not _case_pin.is_empty():
 		pois.append(_case_pin)
 	pois.append_array(_sample_pins)
+	pois.append_array(_local_appointment_pins())
 	var daily_pin: Dictionary = _city_point_pin()
 	if not daily_pin.is_empty():
 		pois.append(daily_pin)
@@ -1386,6 +1485,7 @@ func _build_map_pins() -> Array[Dictionary]:
 	if not _case_pin.is_empty():
 		pins.append(_case_pin)
 	pins.append_array(_sample_pins)
+	pins.append_array(_local_appointment_pins())
 	var daily_pin: Dictionary = _city_point_pin()
 	if not daily_pin.is_empty():
 		pins.append(daily_pin)
@@ -1425,7 +1525,15 @@ func open_map(player: CharacterBody3D) -> void:
 	var card := UI.glass(map_layer, Rect2(84, 46, 1112, 628), true, 20)
 	card.mouse_filter = Control.MOUSE_FILTER_STOP
 	UI.porcelain_label(card, "学区导航", Rect2(28, 17, 460, 36), 25)
-	UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 500, 22), 14, UI.SOFT_INK)
+	var help := UI.porcelain_label(card, "%s   /   点击锚点传送，点击其他标记追踪" % district_title.get_slice("（", 0), Rect2(28, 56, 368, 22), 14, UI.SOFT_INK)
+	help.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	if GameSession.city_life_unlocked():
+		UI.glass_button(card, "约定", Rect2(399, 54, 104, 27), func() -> void:
+			_show_appointments = not _show_appointments
+			_show_itinerary = false
+			close_map()
+			open_map(player)
+		, _show_appointments)
 	if district_id == 7 and GameSession.city_life_unlocked() and GameSession.housing.owns(GameSession.STATION_HOME):
 		UI.glass_button(card, "追踪住所", Rect2(370, 20, 134, 35), func() -> void:
 			set_waypoint("home_07", "二日庭公寓", GameSession.HOME_ENTRANCE)
@@ -1543,6 +1651,7 @@ func open_map(player: CharacterBody3D) -> void:
 	if itinerary_available:
 		UI.glass_button(card, "观展" if not show_itinerary else "观展 ✓", Rect2(144, 20, 76, 35), func() -> void:
 			_show_itinerary = not _show_itinerary
+			_show_appointments = false
 			close_map()
 			open_map(player)
 		)
@@ -1550,10 +1659,13 @@ func open_map(player: CharacterBody3D) -> void:
 		UI.glass_button(card, "补给交接" if show_sample else "失温样本", Rect2(229, 20, 132, 35), func() -> void:
 			_preferred_case = "delivery" if show_sample else "sample"
 			_show_itinerary = false
+			_show_appointments = false
 			close_map()
 			open_map(player)
 		)
-	if show_itinerary:
+	if _show_appointments:
+		_map_appointments(card)
+	elif show_itinerary:
 		_map_city_itinerary(card, player, itinerary_step)
 	elif show_sample:
 		_map_sample_case(card)

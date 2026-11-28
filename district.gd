@@ -1343,6 +1343,10 @@ func interact() -> void:
 		return
 	var at_notice := near_notice()
 	var at_assistant := near_assistant()
+	if at_assistant and not at_notice and GameSession.city_life_unlocked() and is_instance_valid(hub) \
+			and hub.rpg.nearby_contact(puppet.global_position) == "aihara":
+		hub.interact_street(puppet)
+		return
 	if not at_notice and not at_assistant:
 		if near_residence_portal():
 			GameSession.enter_station_residence()
@@ -1512,7 +1516,7 @@ func near_notice() -> bool:
 	return puppet.position.distance_squared_to(NOTICE_POINT) < 8.0
 
 func near_assistant() -> bool:
-	return puppet.position.distance_squared_to(ASSISTANT_POINT) < 4.4
+	return puppet.position.distance_squared_to(ASSISTANT_POINT) < 4.4 and GameSession.appointment_phase("aihara") != "due"
 
 func near_residence_portal() -> bool:
 	return puppet.position.distance_squared_to(GameSession.HOME_ENTRANCE) < 2.1
