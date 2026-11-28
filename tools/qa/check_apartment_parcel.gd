@@ -86,6 +86,7 @@ func _play_route(route: int, catalog: Dictionary) -> String:
 	if dialogue == null:
 		return ""
 	var fork: Dictionary = session.apartment_case_status()
+	await shot("parcel-choice-%d" % route)
 	_commit(dialogue, route)
 	if failures:
 		return ""
@@ -156,7 +157,8 @@ func _play_route(route: int, catalog: Dictionary) -> String:
 func _check_evening(hours: Array, path: String) -> bool:
 	var home: Node = current_scene
 	var status: Dictionary = session.apartment_case_status()
-	if not expect(not status["ready"] and status["next_minute"] == int(hours[0]), "daytime shows the next neighbor shift"):
+	if not expect(not status["ready"] and status["next_minute"] == int(hours[0]) and not home._neighbor_spot.visible,
+		"daytime shows the next shift and the evening neighbor is visibly away"):
 		return false
 	if not await _place_at_marker(&"parcel"):
 		return false
@@ -197,6 +199,10 @@ func _check_evening(hours: Array, path: String) -> bool:
 	var waited: bool = session.city_calendar.day_offset == missed["next_day"] \
 		and session.city_calendar.minute == int(hours[0]) and session.apartment_case_status()["ready"]
 	desk.close()
+	await frames(5)
+	if not expect(home._neighbor_spot.visible, "the evening neighbor appears at the start of his shift"):
+		return false
+	await shot("parcel-evening-wait")
 	return expect(waited and session.apartment_case_progress == progress,
 		"confirming the wait goes to the next shift without committing the encounter")
 

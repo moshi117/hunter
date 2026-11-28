@@ -12,6 +12,24 @@ var storage_ui: Control
 var storage_list: ItemList
 var stow_button: Button
 var take_button: Button
+var _neighbor_hours: Array = []
+@onready var _neighbor_spot := get_node_or_null(^"ResidentSpots/NeighborEvening") as Node3D
+
+func _ready() -> void:
+	super()
+	if not _parcel_case_enabled():
+		return
+	for step: Dictionary in GameSession.apartment_case_catalog.get("steps", {}).values():
+		if step.get("marker") == "neighbor_evening" and step.has("availability"):
+			_neighbor_hours = step["availability"]
+			break
+	_refresh_neighbor()
+
+func _refresh_neighbor() -> void:
+	if not is_instance_valid(_neighbor_spot) or _neighbor_hours.is_empty():
+		return
+	var minute: int = GameSession.city_calendar.minute
+	_neighbor_spot.visible = minute >= int(_neighbor_hours[0]) and minute < int(_neighbor_hours[1])
 
 func _physics_process(delta: float) -> void:
 	if is_instance_valid(storage_ui) or is_instance_valid(parcel_dialogue):
@@ -27,9 +45,15 @@ func _process(delta: float) -> void:
 		_prompt.text = ""
 	elif _parcel_case_enabled():
 		GameSession.tick_city_clock(delta)
+		_refresh_neighbor()
+		var nearest := _nearest_interaction()
+		var marker: StringName = nearest[0] if not nearest.is_empty() else &""
 		var status := GameSession.apartment_case_status()
-		if not status.is_empty() and status["ready"] and is_at_apartment_point(StringName(status["step"].get("marker", ""))):
-			_prompt.text = "%s　%s" % [GameSession.get_action_hint("interact", "", true), status["title"]]
+		var key: String = GameSession.get_action_hint("interact", "", true)
+		if not status.is_empty() and status["ready"] and marker == StringName(status["step"].get("marker", "")):
+			_prompt.text = "%s　%s" % [key, status["title"]]
+		elif marker == &"neighbor_evening" and is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
+			_prompt.text = "%s　小野门口" % key
 
 func _residence_status() -> String:
 	return "自家公寓　·　%s" % ("二楼" if puppet.global_position.y > 2.8 else "大堂")
@@ -74,6 +98,11 @@ func interact(id: StringName) -> void:
 			_notice("休息好了　·　" + GameSession.city_calendar.label())
 		&"storage":
 			_open_storage()
+		&"neighbor_evening":
+			if is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
+				_notice("小野这会儿不在走廊。晚班回来后，通常会在门口坐一会儿。")
+			else:
+				super(id)
 		_:
 			super(id)
 
