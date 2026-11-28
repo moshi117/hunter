@@ -276,6 +276,29 @@ func _run() -> void:
 				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
 				cdlg._set_mode("ai_chat")
 				_check(cdlg.mode == "ai_chat", "ContactDialogue ai_chat mode failed")
+				_check(root.gui_get_focus_owner() == cdlg.chat_input, "AI chat should focus its composer")
+				var typed := InputEventKey.new()
+				typed.keycode = KEY_M
+				typed.physical_keycode = KEY_M
+				typed.unicode = 109
+				typed.pressed = true
+				root.push_input(typed)
+				_check(cdlg.chat_input.text == "m", "the M key must reach the AI composer as text")
+				var open_map := InputEventAction.new()
+				open_map.action = &"open_map"
+				open_map.pressed = true
+				root.push_input(open_map)
+				_check(not d7.hub.is_map_open(), "a map shortcut left unhandled by the text editor must stop at AI chat")
+				if d7.hub.is_map_open():
+					d7.hub.close_map()
+					cdlg.chat_input.grab_focus()
+				var cancel := InputEventAction.new()
+				cancel.action = &"pause"
+				cancel.pressed = true
+				root.push_input(cancel)
+				_check(cdlg.mode == "ai_chat" and not cdlg.chat_input.has_focus(), "Esc first releases the composer")
+				root.push_input(cancel)
+				_check(cdlg.mode == "hub", "second Esc returns to the contact menu")
 				cdlg._set_mode("episodes")
 				_check(cdlg.mode == "episodes", "ContactDialogue episodes mode failed")
 				cdlg._set_mode("hub")

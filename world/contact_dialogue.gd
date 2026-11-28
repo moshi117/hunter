@@ -440,6 +440,8 @@ func _open_ai_settings() -> void:
 		return
 	ai_modal = AiSettingsPanel.open_in(self, func() -> void:
 		ai_modal = null
+		if is_instance_valid(chat_input) and chat_input.editable:
+			chat_input.grab_focus()
 		if is_instance_valid(chat_status):
 			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击「接口设置」填入 API Key。"
 	)
@@ -539,8 +541,8 @@ func handle_input(event: InputEvent) -> bool:
 	if focused_edit is LineEdit:
 		if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 			focused_edit.release_focus()
-			return true
-		return false
+		# 走到这里时 GUI 已收到按键，余下事件不能再落到街区快捷键。
+		return true
 
 	if event.is_action_pressed("pause") or event.is_action_pressed("ui_cancel"):
 		if mode == "ai_chat":
