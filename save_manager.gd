@@ -4,6 +4,7 @@ const CityLife = preload("res://world/city_life.gd")
 
 const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
 const Trade := preload("res://world/trade_manager.gd")
+const Housing := preload("res://world/housing_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 
 const SCHEMA_VERSION := 1
@@ -420,4 +421,8 @@ func delete_save(path: String = "") -> Error:
 
 static func _sanitize_rpg(value: Variant) -> Dictionary:
 	var data: Dictionary = value if value is Dictionary else {}
-	return {"trade": Trade.sanitize(data.get("trade")), "bonds": Bonds.sanitize(data.get("bonds"))}
+	return {
+		"trade": Trade.sanitize(data.get("trade")),
+		"bonds": Bonds.sanitize(data.get("bonds")),
+		"housing": Housing.sanitize(data.get("housing")),
+	}

@@ -1,0 +1,38 @@
+{
+  "start_bank": 4800000,
+  "initial_home": "d07_station_residence",
+  "properties": [
+    {
+      "id": "d07_station_residence",
+      "district": 7,
+      "name": "二日站职员公寓",
+      "price": 0,
+      "entry": "station_residence",
+      "origin": "hunter_original"
+    },
+    {
+      "id": "d08_faculty_home",
+      "district": 8,
+      "name": "老街教职员住宅",
+      "price": 2600000,
+      "entry": "faculty_home",
+      "origin": "hunter_original"
+    },
+    {
+      "id": "d18_workshop_flat",
+      "district": 18,
+      "name": "坡道工作间公寓",
+      "price": 4200000,
+      "entry": "workshop_flat",
+      "origin": "hunter_original"
+    },
+    {
+      "id": "d15_upper_residence",
+      "district": 15,
+      "name": "商业上层住宅",
+      "price": 7500000,
+      "entry": "upper_residence",
+      "origin": "hunter_original"
+    }
+  ]
+}

@@ -6,6 +6,7 @@ const InputConfigScript = preload("res://input_config.gd")
 const SaveManager = preload("res://save_manager.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const Trade = preload("res://world/trade_manager.gd")
+const Housing = preload("res://world/housing_manager.gd")
 const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
@@ -60,6 +61,7 @@ var display_settings: Node
 var audio: AudioManager
 var save_manager: Node
 var trade := Trade.new()
+var housing := Housing.new()
 var bonds := Bonds.new()
 var _quest_story: StoryRuntime
 var _story_day := 1
@@ -67,9 +69,11 @@ var street_event_revisit: Dictionary = {}
 
 signal bond_feedback(message: String)
 signal trade_updated
+signal housing_updated
 
 func _ready() -> void:
 	trade.restore({})
+	housing.restore({})
 	bonds.restore({})
 	display_settings = DisplaySettings.new()
 	add_child(display_settings)
@@ -122,6 +126,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_completed.clear()
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
+	housing.restore({})
 	pending_load_save = {}
 	pending_open_world_pos = Vector3.INF
 	pending_warehouse_zone = ""
@@ -367,10 +372,31 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 		open_world_time_slot = city_calendar.time_slot()
 	var rpg: Dictionary = payload.get("rpg", {})
 	trade.restore(rpg.get("trade"))
+	housing.restore(rpg.get("housing"))
 	bonds.restore(rpg.get("bonds"))
 
 func _rpg_snapshot() -> Dictionary:
-	return {"trade": trade.snapshot(), "bonds": bonds.snapshot()}
+	return {"trade": trade.snapshot(), "bonds": bonds.snapshot(), "housing": housing.snapshot()}
+
+func purchase_home(id: String) -> Error:
+	var result := housing.purchase(id)
+	if result == OK:
+		_save_exploration()
+		housing_updated.emit()
+	return result
+
+func transfer_housing_cash(amount: int, to_bank: bool) -> Error:
+	return _notify_housing_transfer(housing.transfer_cash(trade, amount, to_bank))
+
+func transfer_housing_item(id: String, item_id: String, amount: int, into_home: bool) -> Error:
+	return _notify_housing_transfer(housing.transfer_item(trade, id, item_id, amount, into_home))
+
+func _notify_housing_transfer(result: Error) -> Error:
+	if result == OK:
+		_save_exploration()
+		housing_updated.emit()
+		trade_updated.emit()
+	return result
 
 func public_story_day() -> int:
 	return _story_day

@@ -20,6 +20,8 @@ func _initialize() -> void:
 func _run() -> void:
 	await process_frame
 
+	_check_housing()
+
 	# 1. 10-emotion portrait slots & fallback mapping
 	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
 	for e in ["neutral", "smile", "laugh", "smug", "surprise", "serious", "angry", "shy", "think", "sweat"]:
@@ -318,3 +320,53 @@ func _run() -> void:
 		for f in failures:
 			printerr("FAIL: ", f)
 		quit(1)
+
+
+func _check_housing() -> void:
+	var session: Node = root.get_node("GameSession")
+	var sm: Node = session.save_manager
+	var path: String = "user://__qa_housing_%d.json" % OS.get_process_id()
+	sm.set_isolated_save_path(path)
+	session.start_new_chapter(false)
+	session.trade.restore({"credits": 2300})
+	var housing: RefCounted = session.housing
+	var wallet: RefCounted = session.trade
+	var base := "d07_station_residence"
+	var second := "d08_faculty_home"
+
+	var migrated: Dictionary = sm.migrate_save({"version": 1, "scene": "city", "flags": {"day": 2}, "rpg": {"trade": {"credits": 2300}}})
+	_check(migrated["rpg"]["housing"]["bank"] == 4800000 and migrated["rpg"]["housing"]["owned"] == [base],
+			"old save receives the initial bank balance and home")
+	_check(migrated["rpg"]["trade"]["credits"] == 2300, "housing migration preserves wallet")
+	_check(housing.owns(base) and housing.bank == 4800000 and wallet.credits == 2300, "home and bank are separate at start")
+	_check(session.purchase_home(second) == OK and housing.owns(second) and housing.bank == 2200000, "property purchase debits bank")
+	_check(session.purchase_home(second) == ERR_ALREADY_EXISTS and housing.bank == 2200000, "duplicate purchase leaves bank intact")
+	_check(session.purchase_home("d15_upper_residence") == ERR_UNAVAILABLE, "price above bank balance is rejected")
+	_check(session.transfer_housing_cash(600, false) == OK and wallet.credits == 2900 and housing.bank == 2199400, "bank withdrawal updates both balances")
+	_check(session.transfer_housing_cash(600, true) == OK, "wallet deposit is supported")
+	_check(session.transfer_housing_cash(0, true) == ERR_INVALID_PARAMETER, "nonpositive transfer is rejected")
+
+	var milk := "milk_roll"
+	_check(wallet.purchase(milk, 95)["ok"] and wallet.purchase(milk, 96)["ok"], "test groceries acquired")
+	_check(session.transfer_housing_item("d15_upper_residence", milk, 1, true) == ERR_DOES_NOT_EXIST, "unowned residence rejects storage")
+	_check(session.transfer_housing_item(base, milk, 1, true) == OK and wallet.quantity(milk) == 1, "store a grocery at home")
+	_check(housing.stored_items(base).get(milk, {}).get("cost") == 95, "stored grocery retains share of cost")
+	var persisted: Dictionary = sm.load_from(path).get("rpg", {})
+	var saved_housing: Dictionary = persisted.get("housing", {})
+	_check(saved_housing.get("bank") == 2200000 and second in saved_housing.get("owned", []), "property and bank are written to disk")
+	_check(saved_housing.get("storage", {}).get(base, {}).get(milk, {}).get("qty") == 1, "stored inventory is written to disk")
+	var saved_wallet: Dictionary = persisted.get("trade", {})
+	housing.restore({})
+	wallet.restore({})
+	housing.restore(saved_housing)
+	wallet.restore(saved_wallet)
+	_check(housing.owns(second) and housing.bank == 2200000 and wallet.quantity(milk) == 1,
+			"restored balances and properties match the persisted state")
+	_check(session.transfer_housing_item(base, milk, 1, false) == OK and wallet.quantity(milk) == 2, "take grocery from home")
+	_check(wallet.inventory.get(milk, {}).get("cost") == 191 and housing.stored_items(base).is_empty(),
+			"roundtrip storage preserves cost basis")
+	var known: Dictionary = sm.migrate_save({"version": 1, "scene": "city", "flags": {}, "rpg": {"housing": {"bank": 0, "owned": [base, second, second, "invalid"]}}})
+	_check(known["rpg"]["housing"]["bank"] == 0 and known["rpg"]["housing"]["owned"] == [base, second],
+			"known zero remains zero and invalid titles are discarded")
+	sm.delete_save(path)
+	sm.reset_save_path()
