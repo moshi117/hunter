@@ -5,6 +5,13 @@ const CEL := preload("res://world/street_cast.gdshader")
 const Catalog := preload("res://world/street_catalog.gd")
 const CULL_METERS := 52.0
 const CULL_INTERVAL := 0.28
+const ROUTINE_STOPS := {"head_home": 1.5, "browse": 5.5, "wait": 9.0}
+const ROUTINE_LINES := {
+	"head_home": "今天下课晚了一点。我去车站看看，还赶得上这一班。",
+	"browse": "趁人还少，我想顺着这边的店铺慢慢逛一圈。",
+	"wait": "我在等下一班车。你先走吧，我还想吹一会儿风。",
+	"shelter": "我在这儿等雨小一点。雨棚里面还有位置。",
+}
 
 var routes: Array[Dictionary] = []
 var cull_timer := 0.0
@@ -44,7 +51,7 @@ static func play(actor: Node3D, gait: StringName, blend: float = 0.0) -> void:
 		if animation.current_animation != gait:
 			animation.play(gait, blend)
 
-func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: bool = true) -> void:
+func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: bool = true, routine: Dictionary = {}) -> void:
 	var index := routes.size()
 	var stationary := a.is_equal_approx(b)
 	var speed := 0.0 if stationary else 0.91 + float(index % 4) * 0.11
@@ -59,7 +66,8 @@ func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: boo
 	add_child(figure)
 	routes.append({"a": a, "b": b, "rate": speed / maxf(a.distance_to(b), 0.1), "phase": phase,
 		"figure": figure, "animation": animation, "nearby": false, "role": role, "talk_index": index,
-		"stationary": stationary, "chat": chat})
+		"stationary": stationary, "chat": chat, "routine": routine, "wait": 0.0,
+		"routine_pos": figure.position, "activity": ""})
 
 func set_stop_active(at: Vector3, enabled: bool) -> void:
 	for route: Dictionary in routes:
@@ -82,7 +90,16 @@ func nearby(at: Vector3) -> Dictionary:
 			result = route
 	return result
 
-func talk_line(route: Dictionary, district_id: int) -> String:
+func talk_name(route: Dictionary) -> String:
+	return route["routine"].get("name", Catalog.role(route["role"])["name"])
+
+func talk_line(route: Dictionary, district_id: int, follow_up: String = "") -> String:
+	if not follow_up.is_empty() and (route["routine"].has("name") or (district_id != 7 and int(route["talk_index"]) % 3 == 0)):
+		route["talk_index"] = int(route["talk_index"]) + 1
+		return follow_up
+	var activity: String = route["activity"]
+	if ROUTINE_LINES.has(activity):
+		return ROUTINE_LINES[activity]
 	var lines: Dictionary = Catalog.role(route["role"])["lines"]
 	var local: Array = lines.get(str(district_id), lines.values()[0])
 	var index: int = route["talk_index"]
@@ -109,7 +126,7 @@ static func make_figure(tint: Color, gait: StringName) -> Node3D:
 static func _route_position(a: Vector3, b: Vector3, phase: float) -> Vector3:
 	return a.lerp(b, phase if phase <= 1.0 else 2.0 - phase)
 
-func tick(delta: float, player_pos: Vector3) -> void:
+func tick(delta: float, player_pos: Vector3, minute: int = 810, weather: String = "clear", roaming: bool = false) -> void:
 	cull_timer -= delta
 	var update_cull := cull_timer <= 0.0
 	if update_cull:
@@ -119,6 +136,9 @@ func tick(delta: float, player_pos: Vector3) -> void:
 			continue
 		var figure: Node3D = route["figure"]
 		var animation: AnimationPlayer = route["animation"]
+		if not route["routine"].is_empty():
+			_tick_routine(route, player_pos, minute, weather, roaming, delta, update_cull)
+			continue
 		var a: Vector3 = route["a"]
 		var b: Vector3 = route["b"]
 		var cycle: float = route["phase"]
@@ -148,6 +168,58 @@ func tick(delta: float, player_pos: Vector3) -> void:
 			figure.position = desired
 			var direction := (b - a) if cycle <= 1.0 else (a - b)
 			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(direction.x, direction.z), 1.0 - exp(-delta * 9.0))
+
+func _tick_routine(route: Dictionary, player_pos: Vector3, minute: int, weather: String, roaming: bool, delta: float, update_cull: bool) -> void:
+	var profile: Dictionary = route["routine"]
+	var hours: Array = profile["hours"]
+	var scheduled: bool = roaming and posmod(minute - int(hours[0]), 1440) < posmod(int(hours[1]) - int(hours[0]), 1440)
+	var figure: Node3D = route["figure"]
+	var animation: AnimationPlayer = route["animation"]
+	var speaking := figure == dialogue_actor
+	if not scheduled and not speaking:
+		figure.hide()
+		animation.active = false
+		return
+	var at: Vector3 = route["routine_pos"]
+	var paused := speaking or (dialogue_focus.is_finite() and at.distance_squared_to(dialogue_focus) <= 16.0)
+	var shelter: Array = profile.get("rain", [])
+	var sheltering := weather == "rain" and not shelter.is_empty()
+	var a: Vector3 = route["a"]
+	var b: Vector3 = route["b"]
+	var phase: float = route["phase"]
+	var destination: Vector3 = b if phase < 1.0 else a
+	var activity: String = profile["activity"]
+	if sheltering:
+		destination = Vector3(shelter[0], shelter[1], shelter[2])
+		activity = "shelter"
+	var offset := destination - at
+	var distance := offset.length()
+	var moving: bool = not paused and distance > 0.05 and (sheltering or route["wait"] <= 0.0)
+	if moving:
+		# 切换天气时保留当前位置，沿人行道走向雨棚。
+		at = at.move_toward(destination, delta * float(route["rate"]) * a.distance_to(b))
+	elif not paused and not sheltering:
+		if distance <= 0.05 and route["wait"] <= 0.0:
+			route["phase"] = 1.0 if phase < 1.0 else 0.0
+			route["wait"] = ROUTINE_STOPS[activity]
+		else:
+			route["wait"] = maxf(0.0, float(route["wait"]) - delta)
+	route["activity"] = activity
+	route["routine_pos"] = at
+	if update_cull:
+		route["nearby"] = player_pos.distance_squared_to(at) < CULL_METERS * CULL_METERS
+	var visible_now: bool = speaking or (route["nearby"] and not (paused and _blocks_dialogue(at)))
+	var newly_visible := visible_now and not figure.visible
+	figure.visible = visible_now
+	animation.active = visible_now
+	if not visible_now:
+		return
+	figure.position = at
+	play(figure, &"Walk" if moving else &"Idle", 0.18)
+	if newly_visible:
+		figure.reset_physics_interpolation()
+	if moving:
+		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(offset.x, offset.z), 1.0 - exp(-delta * 9.0))
 
 func _blocks_dialogue(at: Vector3) -> bool:
 	if not dialogue_camera.is_finite():

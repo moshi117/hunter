@@ -11,6 +11,8 @@ var model_edit: LineEdit
 var status_label: Label
 var test_req: HTTPRequest
 var test_btn: Button
+var city_profile := false
+var profile_button: Button
 
 static func open_in(parent: Control, on_close: Callable) -> Control:
 	var panel: Control = (load("res://world/ai_settings_panel.gd") as GDScript).new()
@@ -47,8 +49,8 @@ func _ready() -> void:
 	card.offset_top = -238
 	card.offset_bottom = 238
 
-	UI.porcelain_label(card, "AI 对话接口配置（OpenAI 兼容）", Rect2(28, 20, 560, 38), 24)
-	UI.porcelain_label(card, "配置仅保存在本地 user://ai_api_config.json，不进入版本库", Rect2(28, 58, 560, 22), 13, UI.SOFT_INK)
+	UI.porcelain_label(card, "AI 接口配置（OpenAI 兼容）", Rect2(28, 20, 560, 38), 24)
+	UI.porcelain_label(card, "自由对话与街头事件各自保存接口设置", Rect2(28, 58, 560, 22), 13, UI.SOFT_INK)
 	UI.glass_button(card, "返回  Esc", Rect2(616, 24, 114, 34), close)
 
 	var cfg := AiConfig.load_config()
@@ -68,7 +70,7 @@ func _ready() -> void:
 
 	UI.glass_button(card, "保存配置", Rect2(28, 398, 184, 44), _save_now, true)
 	test_btn = UI.glass_button(card, "测试连接", Rect2(228, 398, 184, 44), _test_connection)
-	UI.glass_button(card, "关闭", Rect2(548, 398, 184, 44), close)
+	profile_button = UI.glass_button(card, "切到街头事件设置", Rect2(490, 398, 242, 44), _switch_profile)
 
 	test_req = HTTPRequest.new()
 	test_req.timeout = 18.0
@@ -108,13 +110,28 @@ func _current_form() -> Dictionary:
 		"model": model_edit.text.strip_edges(),
 	}
 
+func _profile_path() -> String:
+	return AiConfig.CITY_PATH if city_profile else AiConfig.SAVE_PATH
+
+func _switch_profile() -> void:
+	test_req.cancel_request()
+	test_btn.disabled = false
+	city_profile = not city_profile
+	var cfg := AiConfig.load_config(_profile_path())
+	base_edit.text = cfg["base_url"]
+	key_edit.text = cfg["api_key"]
+	key_edit.secret = true
+	model_edit.text = cfg["model"]
+	profile_button.text = "切回自由对话设置" if city_profile else "切到街头事件设置"
+	status_label.text = "街头事件接口 · 填写大肥鱼的 Base URL、模型和 Key，保存后在开放学区后台生成事件。清空 Key 可切回本地事件。" if city_profile else "自由对话接口 · 用于和常驻角色面对面交谈。"
+
 func _save_now() -> void:
-	var err := AiConfig.save_config(_current_form())
-	status_label.text = "配置已保存到本地（可在羁绊界面直接自由对话）" if err == OK else "保存失败：错误码 %d" % err
+	var err := AiConfig.save_config(_current_form(), _profile_path())
+	status_label.text = "当前接口配置已保存到本地" if err == OK else "保存失败（错误码 %d）" % err
 
 func _test_connection() -> void:
 	var form := _current_form()
-	AiConfig.save_config(form)
+	AiConfig.save_config(form, _profile_path())
 	if str(form["api_key"]).is_empty() or str(form["base_url"]).is_empty():
 		status_label.text = "请先填写 Base URL 与 API Key"
 		return

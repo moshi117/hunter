@@ -1,6 +1,7 @@
 extends RefCounted
 
 const SAVE_PATH := "user://ai_api_config.json"
+const CITY_PATH := "user://city_event_api_config.json"
 
 static func defaults() -> Dictionary:
 	return {
@@ -11,11 +12,13 @@ static func defaults() -> Dictionary:
 		"timeout_sec": 30.0,
 	}
 
-static func load_config() -> Dictionary:
+static func load_config(path: String = SAVE_PATH) -> Dictionary:
 	var cfg := defaults()
-	if not FileAccess.file_exists(SAVE_PATH):
+	if path == CITY_PATH:
+		cfg.merge({"base_url": "", "model": ""}, true)
+	if not FileAccess.file_exists(path):
 		return cfg
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 	if not parsed is Dictionary:
 		return cfg
 	var src: Dictionary = parsed
@@ -31,14 +34,17 @@ static func load_config() -> Dictionary:
 		cfg["timeout_sec"] = clampf(float(src["timeout_sec"]), 5.0, 120.0)
 	return cfg
 
-static func save_config(raw: Dictionary) -> Error:
+static func load_city_config() -> Dictionary:
+	return load_config(CITY_PATH)
+
+static func save_config(raw: Dictionary, path: String = SAVE_PATH) -> Error:
 	var cfg := defaults()
 	cfg["base_url"] = str(raw.get("base_url", cfg["base_url"])).strip_edges()
 	cfg["api_key"] = str(raw.get("api_key", "")).strip_edges()
 	cfg["model"] = str(raw.get("model", cfg["model"])).strip_edges()
 	cfg["temperature"] = clampf(float(raw.get("temperature", 0.8)), 0.0, 1.5)
 	cfg["timeout_sec"] = clampf(float(raw.get("timeout_sec", 30.0)), 5.0, 120.0)
-	var f := FileAccess.open(SAVE_PATH, FileAccess.WRITE)
+	var f := FileAccess.open(path, FileAccess.WRITE)
 	if f == null:
 		return FileAccess.get_open_error()
 	f.store_string(JSON.stringify(cfg, "\t"))

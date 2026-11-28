@@ -202,6 +202,9 @@ func _setup_street(reg: Dictionary) -> void:
 	for index in walkers.size():
 		var route: Array = walkers[index]
 		street_population.add_route(_street_point(route[0]), _street_point(route[1]), cast[index % cast.size()])
+	for routine: Dictionary in street.get("routines", []):
+		var points: Array = routine["route"]
+		street_population.add_route(_street_point(points[0]), _street_point(points[1]), routine["role"], 0.0, true, routine)
 	for standing: Dictionary in street.get("standers", []):
 		var at := _street_point(standing["pos"])
 		street_population.add_route(at, at, standing["role"], float(standing["yaw"]), bool(standing.get("chat", true)))
@@ -212,7 +215,10 @@ func _setup_street(reg: Dictionary) -> void:
 	street_events.name = "StreetEvents"
 	world_root.add_child(street_events)
 	street_events.configure(world_root, district_id, str(reg.get("station", "电车站")), sites, ambient_life)
-	street_events.discovered.connect(func(title: String) -> void: show_toast("附近突发事件 · " + title))
+	street_events.discovered.connect(func(title: String) -> void:
+		if street_events.current["definition"].get("genre") != "pursuit":
+			show_toast("附近突发事件 · " + title)
+	)
 	street_events.resolved.connect(_resolve_street_event)
 	street_events.conversation_requested.connect(_open_street_dialogue)
 	street_spar = StreetSpar.new()
@@ -236,7 +242,8 @@ func _refresh_points() -> void:
 func _resolve_street_event(id: String, text: String) -> void:
 	if tracked_pin_id == id:
 		clear_waypoint()
-	show_toast(text, 3.4)
+	if not text.is_empty():
+		show_toast(text, 3.4)
 
 func _vending_at(player_pos: Vector3) -> int:
 	for index in range(vending_points.size()):
@@ -847,7 +854,7 @@ func street_prompt(player_pos: Vector3) -> String:
 	if _vending_at(player_pos) >= 0:
 		return "购买饮料 · 1 探索点"
 	var route := street_population.nearby(player_pos)
-	return "和%s聊聊" % StreetCatalog.role(route["role"])["name"] if not route.is_empty() else ""
+	return "和%s聊聊" % street_population.talk_name(route) if not route.is_empty() else ""
 
 func interact_street(player: CharacterBody3D) -> bool:
 	if transit_in_progress or is_modal_open() or is_instance_valid(active_trial()):
@@ -881,8 +888,8 @@ func interact_street(player: CharacterBody3D) -> bool:
 		if route.is_empty():
 			return false
 		var role: String = route["role"]
-		_open_street_dialogue({"speaker": StreetCatalog.role(role)["name"], "portrait_id": role,
-			"line": street_population.talk_line(route, district_id)}, route["figure"])
+		_open_street_dialogue({"speaker": street_population.talk_name(route), "portrait_id": role,
+			"line": street_population.talk_line(route, district_id, GameSession.street_follow_up(district_id))}, route["figure"])
 		return true
 	var heal := mini(DRINK_HEAL, player.MAX_HEALTH - player.health)
 	if heal <= 0:
@@ -1382,7 +1389,7 @@ func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3
 			if is_instance_valid(cam) and cam.has_method("kick_fov"):
 				cam.kick_fov(4.5)
 			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
-	if not transit_in_progress and not is_instance_valid(active_trial()):
+	if not transit_in_progress and not is_instance_valid(active_trial()) and not is_modal_open():
 		street_events.market_time = current_time_slot
 		street_events.weather = weather.current
 		street_events.tick_roam(delta, player.global_position)
@@ -1404,7 +1411,7 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 		_sync_city_clock()
 	_last_player_pos = player_pos
 	_last_player_yaw = player_yaw
-	street_population.tick(delta, player_pos)
+	street_population.tick(delta, player_pos, GameSession.city_calendar.minute, weather.current, GameSession.city_life_unlocked())
 	if is_instance_valid(weather):
 		weather.tick(delta, player_pos, cam, ui_parent.is_visible_in_tree() and not is_modal_open() and not transit_in_progress)
 
@@ -1558,6 +1565,7 @@ func travel_to_district(target_district_id: int, instant: bool = false) -> bool:
 		show_toast("当前已在 " + str(target_info["short"]))
 		return true
 	transit_in_progress = true
+	street_events.leave_district()
 	close_map()
 	var from_label := str(current_info.get("station", district_title))
 	var to_label := "%s %s" % [str(target_info["short"]), str(target_info["station"])]

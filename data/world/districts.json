@@ -16,6 +16,20 @@
 				"event_sites": [[-34, 0, -1], [31, 0, 17], [-25, 0, 47], [41, 0, 75], [-79, 0, 66], [-62, 0, -5], [34, 0, -49], [-40, 0, -66], [48, 0, -84], [42, 0, -19], [-86, 0, -39], [29, 0, 97], [108, 0, 34], [135, 0, 13], [121, 0, 85], [-127, 0, 64], [-92, 0, 116], [-26, 0, -136]],
 				"walker_cast": ["student_female", "student_male", "researcher", "student_female", "student_male", "shopkeeper"],
 				"walkers": [[[-32, 0, 12], [-25, 0, -12]], [[-48, 0, 48], [-26, 0, 48]], [[34, 0, 12], [34, 0, 40]], [[53, 0, -33], [52, 0, -9]], [[4.4, -0.195, 4], [4.4, -0.195, -13]], [[111, 0, 12], [111, 0, 45]], [[-104, 0, 63], [-104, 0, 104]]],
+				"routines": [
+					{"role":"student_female","route":[[6.7,0,-28],[6.7,0,-5]],"hours":[900,1140],"activity":"head_home","rain":[5.4,0,-17.25]},
+					{"role":"student_male","route":[[7.5,0,-32],[7.5,0,1]],"hours":[900,1120],"activity":"head_home","rain":[6.3,0,-18.6]},
+					{"role":"student_female","route":[[8.1,0,-26],[8.1,0,-4]],"hours":[855,1090],"activity":"head_home","rain":[6,0,-16.4]},
+					{"role":"student_male","route":[[8.65,0,-31],[8.65,0,-8]],"hours":[900,1160],"activity":"head_home"},
+					{"role":"volunteer","route":[[7.3,0,-24],[7.3,0,-11]],"hours":[780,1180],"activity":"browse"},
+					{"role":"shopkeeper","route":[[8.8,0,-8.6],[8.8,0,-14.8]],"hours":[650,1210],"activity":"browse","name":"面包店的藤井"},
+					{"role":"researcher","route":[[7.65,0,-23],[7.65,0,-33]],"hours":[1020,1380],"activity":"wait","rain":[6.75,0,-19.2],"name":"研究员井上"},
+					{"role":"researcher","route":[[7.9,0,-22],[7.9,0,-9]],"hours":[1200,270],"activity":"wait"},
+					{"role":"student_female","route":[[113,0,10],[113,0,37]],"hours":[900,1200],"activity":"browse"},
+					{"role":"student_male","route":[[117,0,44],[117,0,14]],"hours":[900,1135],"activity":"browse"},
+					{"role":"shopkeeper","route":[[116.3,0,14],[116.3,0,43]],"hours":[720,1230],"activity":"browse"},
+					{"role":"researcher","route":[[114.3,0,18],[114.3,0,37]],"hours":[1000,1380],"activity":"wait"}
+				],
 				"standers": [
 					{"pos": [4.5, 0, -10.1], "role": "student_female", "yaw": 2.0},
 					{"pos": [8.8, 0, -3], "role": "student_male", "yaw": -1.0, "chat": false},

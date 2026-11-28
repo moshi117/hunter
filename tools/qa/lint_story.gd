@@ -5,6 +5,7 @@ const Trade := preload("res://world/trade_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 const Registry := preload("res://world/world_registry.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
+const CityEncounters := preload("res://world/city_encounters.gd")
 const Art := preload("res://art_library.gd")
 
 const CLASSIFIED_PUBLIC_TERMS := [
@@ -177,6 +178,7 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 	if data_root == "res://data/story":
 		_lint_rpg(bundle, errors)
 		_lint_street_catalog(errors)
+		_lint_city_encounters(errors)
 		_lint_city_schedule(errors)
 		_scan_rpg_text(preload("res://world/city_journal.gd").data(), "city_journal.json", errors)
 		_scan_rpg_text(preload("res://world/appointments.gd").data(), "appointments.json", errors)
@@ -194,6 +196,36 @@ static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) 
 	elif value is Array:
 		for entry in value:
 			_scan_rpg_text(entry, path, errors)
+
+static func _lint_city_encounters(errors: Array[String]) -> void:
+	var data := CityEncounters.data()
+	_scan_rpg_text(data, "city_encounters.json", errors)
+	_scan_rpg_text(CityEncounters.OUTCOMES, "city encounter outcomes", errors)
+	_scan_rpg_text(preload("res://world/street_population.gd").ROUTINE_LINES, "street routines", errors)
+	var titles: Array[String] = []
+	var genres: Array[String] = []
+	var districts := Registry.get_playable_districts().map(func(area: Dictionary) -> float: return float(area["id"]))
+	for group: Dictionary in data.get("groups", []):
+		if StreetCatalog.role(str(group.get("role", ""))).is_empty() or group.get("districts", []).is_empty() or group["districts"].any(func(id: Variant) -> bool: return id not in districts):
+			errors.append("city_encounters.json: unexpected area or cast in " + str(group.get("id", "")))
+		for row: Array in group.get("scenes", []):
+			if row.size() < 2 or row.size() > 3:
+				errors.append("city_encounters.json: malformed seed")
+				continue
+			var genre: String = row[2] if row.size() == 3 else "choice"
+			if row[0] in titles or CityEncounters.safe_text(row[0], 22).is_empty() or CityEncounters.safe_text(row[1], 105).is_empty() or genre not in CityEncounters.GENRES:
+				errors.append("city_encounters.json: invalid or duplicate seed " + str(row[0]))
+			titles.append(row[0])
+			if genre not in genres:
+				genres.append(genre)
+	if titles.size() < 100 or genres.size() != CityEncounters.GENRES.size():
+		errors.append("city_encounters.json: expected 100 unique seeds covering all genres")
+	for area: Dictionary in Registry.get_playable_districts():
+		for routine: Dictionary in area["street"].get("routines", []):
+			if StreetCatalog.role(str(routine.get("role", ""))).is_empty() or routine.get("activity") not in ["head_home", "browse", "wait"] \
+					or routine.get("hours", []).size() != 2 or routine.get("route", []).size() != 2:
+				errors.append("districts.json: malformed NPC routine")
+			_scan_rpg_text(routine, "districts.json.routines", errors)
 
 static func _lint_city_schedule(errors: Array[String]) -> void:
 	var city: Dictionary = preload("res://world/city_life.gd").catalog()

@@ -7,6 +7,8 @@ const Population := preload("res://world/street_population.gd")
 const Linter := preload("res://tools/qa/lint_story.gd")
 const City := preload("res://world/city_props.gd")
 const CitySurfaces := preload("res://world/city_surfaces.gd")
+const Writer := preload("res://world/city_event_writer.gd")
+const Encounters := preload("res://world/city_encounters.gd")
 
 func _initialize() -> void:
 	call_deferred("_run_all")
@@ -199,6 +201,143 @@ func exercise_campus(scene: Node, gs: Node) -> bool:
 	hub.street_dialogue.close()
 	return expect(hub.street_events.current.is_empty() and gs.trade.quantity("clock_bookmark") > 0, "campus weather event resolves and grants its specialty reward")
 
+func exercise_city_encounters(scene: Node, gs: Node) -> bool:
+	var event: Node = scene.hub.street_events
+	var crowd: Node = scene.hub.street_population
+	var before_day: int = gs._story_day
+	var before_clock: Dictionary = gs.city_calendar.snapshot()
+	var before_points: int = gs.exploration_points
+	var before_records: Dictionary = gs.street_records.duplicate(true)
+	gs._story_day = 2
+	gs.city_calendar.restore({"day": 2, "minute": 970})
+	gs.street_records.clear()
+	var origin := Vector3(5, 0, 4)
+	var station := Vector3(6, 0, -18)
+	var routines: Array = crowd.routes.filter(func(route: Dictionary) -> bool: return not route["routine"].is_empty())
+	crowd.tick(0.31, station, 970, "clear", true)
+	var day_count := routines.filter(func(route: Dictionary) -> bool: return route["figure"].visible).size()
+	crowd.tick(0.31, station, 1350, "clear", true)
+	var night_count := routines.filter(func(route: Dictionary) -> bool: return route["figure"].visible).size()
+	crowd.tick(16.0, station, 970, "rain", true)
+	var shelter: Vector3 = routines[0]["routine_pos"]
+	if not expect(routines.size() == 12 and day_count >= 5 and night_count < day_count and shelter.is_equal_approx(Vector3(5.4, 0, -17.25)), "late classes, night shift and rain shelter change the same district crowd"):
+		return false
+
+	event.retire("")
+	event.last_site = Vector3.INF
+	gs.street_event_revisit.clear()
+	if not expect(event.spawn_near(origin, "station_bag"), "station bag event can spawn on the real station-to-street sidewalk"):
+		return false
+	var actor: Node3D = event.city_partner
+	var before_move := actor.position
+	event.tick_roam(0.6, origin)
+	if not expect(actor.position.distance_to(before_move) > 0.4, "runner continues moving without input"):
+		return false
+	scene.puppet.recover_platform(event.actor.position + Vector3(0.0, 0.05, 1.0))
+	if not expect(event.interact(scene.puppet) and is_instance_valid(scene.hub.street_dialogue), "station witness opens the existing street dialogue"):
+		return false
+	scene.hub.street_dialogue.select(0)
+	if not expect(event.city_phase == "follow" and event.map_pin()["pos"] == actor.position, "pursuit moves the pin to the second actor"):
+		return false
+	scene.puppet.recover_platform(actor.position + Vector3(0.5, 0.05, 0.0))
+	if not expect(event.interact(scene.puppet) and event.current.is_empty() and gs.exploration_points == before_points + 3 and not actor.visible, "intercepting completes the street encounter and recycles its runner"):
+		return false
+	var saved: Dictionary = gs._city_life_snapshot()
+	var restored := Encounters.sanitize_records(saved["street_records"], 3)
+	gs.city_calendar.restore({"day": 3, "minute": 970})
+	if not expect(restored.has("7:2") and gs.street_follow_up(7).contains("找回来了"), "the station outcome round-trips through save sanitization and becomes tomorrow's gossip"):
+		return false
+	gs.street_event_revisit.clear()
+	if not expect(event.spawn_near(origin, "station_bag"), "station scenario can recur on another date"):
+		return false
+	scene.puppet.recover_platform(event.actor.position + Vector3(0.0, 0.05, 1.0))
+	if not expect(event.interact(scene.puppet), "station witness opens the report branch"):
+		return false
+	scene.hub.street_dialogue.select(1)
+	scene.hub.street_dialogue.close()
+	gs.city_calendar.restore({"day": 4, "minute": 970})
+	if not expect(gs.street_follow_up(7).contains("托大家向"), "reporting produces a separate next-day outcome"):
+		return false
+	gs.street_event_revisit.clear()
+	if not expect(event.spawn_near(origin, "station_bag"), "station encounter arms independently on a new date"):
+		return false
+	event.tick_roam(event.remaining + 0.1, origin)
+	gs.city_calendar.restore({"day": 5, "minute": 970})
+	if not expect(event.current.is_empty() and gs.street_follow_up(7).contains("另外补了一张车票"), "an ignored event finishes independently with a different next-day outcome"):
+		return false
+	for target_id: String in ["city_station_02", "city_station_01"]:
+		if not expect(event.spawn_near(origin, target_id), "local investigation or commission gets a playable site"):
+			return false
+		scene.puppet.recover_platform(event.actor.position + Vector3(0.0, 0.05, 1.0))
+		if not expect(event.interact(scene.puppet), "local job can be accepted from its on-street dialogue"):
+			return false
+		scene.hub.street_dialogue.select(0)
+		var steps := 2 if target_id.ends_with("02") else 1
+		for _step in steps:
+			scene.puppet.recover_platform(event._city_destination() + Vector3(0.25, 0.05, 0.0))
+			if not expect(event.interact(scene.puppet), "marker accepts the current clue or handover"):
+				return false
+		if not expect(event.current.is_empty(), "investigation or handover retires the event after its last step"):
+			return false
+	gs._story_day = before_day
+	gs.city_calendar.restore(before_clock)
+	gs.street_records = before_records
+	gs.exploration_points = before_points
+	gs.street_event_revisit.clear()
+	return await exercise_city_writer(event, origin)
+
+func exercise_city_writer(event: Node, origin: Vector3) -> bool:
+	var recipe := {"genre": "text", "title": "临时观测日志", "line": "临时气象站记下了今天第一朵云。你愿意听我念一段吗？",
+		"options": [{"label": "我听着", "reply": "那朵云正好悬在车站上方。"}], "follow_up": "昨天连廊上那朵云还真像一座桥。"}
+	var serialized := JSON.stringify({"choices":[{"message":{"content":JSON.stringify(recipe)}}]})
+	var bad := serialized.replace("临时观测日志", "暗部")
+	if not expect(Writer.decode_response(bad).is_empty(), "generated public text rejects guarded story terms"):
+		return false
+	var listener := TCPServer.new()
+	if not expect(listener.listen(0, "127.0.0.1") == OK, "mock completion endpoint binds"):
+		return false
+	var env: String = event._context()
+	var port := listener.get_local_port()
+	var config := {"base_url": "http://127.0.0.1:%d/v1" % port, "api_key": "local-test", "model": "fixture"}
+	var request: Error = event.writer.prepare(env, "第七学区", "09-18", "傍晚", "晴朗", event.city_definitions, config)
+	if not expect(request == OK, "HTTP generation requests the configured endpoint"):
+		return false
+	var peer: StreamPeerTCP
+	var sent := false
+	var incoming := PackedByteArray()
+	var received := ""
+	var timeout := Time.get_ticks_msec() + 3000
+	while Time.get_ticks_msec() < timeout and not Writer._cache.has(env):
+		if peer == null and listener.is_connection_available():
+			peer = listener.take_connection()
+		if peer != null and not sent:
+			peer.poll()
+			var ready := peer.get_available_bytes()
+			if ready > 0:
+				incoming.append_array(peer.get_data(ready)[1])
+				received = incoming.get_string_from_utf8()
+				if received.contains("第七学区") and received.contains("POST /v1/chat/completions") and received.to_lower().contains("authorization: bearer local-test"):
+					var body := serialized.to_utf8_buffer()
+					var response := ("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: %d\r\nConnection: close\r\n\r\n" % body.size()).to_utf8_buffer()
+					response.append_array(body)
+					peer.put_data(response)
+					sent = true
+		await process_frame
+	if peer != null:
+		peer.disconnect_from_host()
+	listener.stop()
+	if not expect(sent and Writer._cache.has(env), "background HTTP recipe is validated and cached"):
+		return false
+	var gs := root.get_node("GameSession")
+	var day: int = gs._story_day
+	gs._story_day = 2
+	var spawned: bool = event.spawn_near(origin)
+	gs._story_day = day
+	if not expect(spawned and event.current["definition"].get("source") == "api" and event.current["definition"]["title"] == recipe["title"], "a valid HTTP recipe is selected by the real street spawn path"):
+		return false
+	event.retire("")
+	return true
+
 func _run_all() -> void:
 	var gs := root.get_node("GameSession")
 	var Moves: GDScript = load("res://act/moves.gd")
@@ -280,6 +419,8 @@ func _run_all() -> void:
 	for route: Dictionary in d7.hub.street_population.routes:
 		if not expect(is_instance_valid(route["figure"]), "all walker routes have preconstructed actors"):
 			return
+	if not await exercise_city_encounters(d7, gs):
+		return
 	var roof_trace := PhysicsRayQueryParameters3D.create(Vector3(5.58, 5.0, -19.7), Vector3(5.58, 2.4, -19.7), 1)
 	if not expect(not d7.get_world_3d().direct_space_state.intersect_ray(roof_trace).is_empty(), "Futsuka station canopy has camera collision"):
 		return

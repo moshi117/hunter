@@ -12,6 +12,7 @@ const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityJournal := preload("res://world/city_journal.gd")
 const CityLife = preload("res://world/city_life.gd")
+const CityEncounters := preload("res://world/city_encounters.gd")
 const Appointments = preload("res://world/appointments.gd")
 const SampleCase = preload("res://world/sample_case.gd")
 const CityCase = preload("res://world/city_case.gd")
@@ -63,6 +64,7 @@ var exploration_points := 0
 var open_world_time_slot := ""
 var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
+var street_records: Dictionary = {}
 var city_receipts: Dictionary = {}
 var journal_archive := -1
 var city_case_catalog := CityCase.load_catalog()
@@ -162,6 +164,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	_story_day = 1
 	city_calendar.restore(null)
 	city_completed.clear()
+	street_records.clear()
 	city_receipts.clear()
 	journal_archive = -1
 	city_case_progress.clear()
@@ -431,6 +434,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	var life: Dictionary = CityLife.sanitize(payload, flags, open_world_time_slot)
 	city_calendar.restore(life["clock"])
 	city_completed = life["completed"]
+	street_records = life["street_records"]
 	city_receipts = life["receipts"]
 	journal_archive = life["journal_archive"]
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
@@ -511,7 +515,8 @@ func _update_city_clock_for_chapter(flags: Dictionary) -> void:
 
 func _city_life_snapshot() -> Dictionary:
 	return {"clock": city_calendar.snapshot(), "completed": city_completed.duplicate(),
-		"cafe_rest_day": cafe_daily_rest_day, "receipts": city_receipts.duplicate(), "journal_archive": journal_archive}
+		"cafe_rest_day": cafe_daily_rest_day, "receipts": city_receipts.duplicate(), "journal_archive": journal_archive,
+		"street_records": street_records.duplicate(true)}
 
 func tick_city_clock(delta: float) -> bool:
 	if not city_life_unlocked():
@@ -1063,6 +1068,24 @@ func buy_street_offer(offer: Dictionary) -> Dictionary:
 		_save_exploration()
 		trade_updated.emit()
 	return result
+
+func street_follow_up(district: int) -> String:
+	var entry: Dictionary = street_records.get(CityEncounters.record_key(district, city_calendar.day_offset - 1), {})
+	return str(entry.get("line", ""))
+
+func street_outcome_today(district: int, event_id: String) -> bool:
+	var entry: Dictionary = street_records.get(CityEncounters.record_key(district, city_calendar.day_offset), {})
+	return entry.get("id") == event_id
+
+func record_street_outcome(district: int, event_id: String, reply: String, reward: Dictionary) -> String:
+	if not street_outcome_today(district, "station_bag"):
+		var key := CityEncounters.record_key(district, city_calendar.day_offset)
+		street_records[key] = {"id": event_id, "line": reply}
+		street_records = CityEncounters.sanitize_records(street_records, city_calendar.day_offset)
+	var changes := reward_street_event(reward)
+	if changes.is_empty():
+		_save_exploration()
+	return changes
 
 func reward_street_event(reward: Dictionary) -> String:
 	var changes := PackedStringArray()
