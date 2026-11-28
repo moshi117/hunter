@@ -676,8 +676,11 @@ func appointment_phase(id: String) -> String:
 		return ""
 	return Appointments.phase(appointments, id, city_calendar.day_offset, city_calendar.minute)
 
+func can_book_appointment(id: String) -> bool:
+	return city_life_unlocked() and Appointments.can_book(appointments, id, bonds.level(id))
+
 func appointment_options(id: String) -> Array[Dictionary]:
-	if not city_life_unlocked():
+	if not can_book_appointment(id):
 		return []
 	return Appointments.choices(appointments, id, city_calendar.day_offset, city_calendar.minute)
 

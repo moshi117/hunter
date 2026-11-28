@@ -267,7 +267,7 @@ func _build_hub() -> void:
 			_set_mode("hub")
 		)
 
-	if not confirm_break and pts > -20 and GameSession.city_life_unlocked() and not Appointments.contact(char_id).is_empty():
+	if not confirm_break and pts > -20 and GameSession.can_book_appointment(char_id):
 		var booked := not Appointments.booking(GameSession.appointments, char_id).is_empty()
 		UI.glass_button(content_box, "改期" if booked else "约个时间", Rect2(744, 134, 138, 40), _set_mode.bind("appointment"))
 	if is_instance_valid(first_topic):
@@ -276,7 +276,8 @@ func _build_hub() -> void:
 		talk_btn.grab_focus()
 
 func _topic_progress() -> Dictionary:
-	return {"bond_level": GameSession.bonds.level(char_id), "records": GameSession.contact_revisits}
+	return {"bond_level": GameSession.bonds.level(char_id), "records": GameSession.contact_revisits,
+		"appointments": GameSession.appointments.get("memories", {})}
 
 func _local_topics() -> Array[Dictionary]:
 	var choices := Topics.available(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,

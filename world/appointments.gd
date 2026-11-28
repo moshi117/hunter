@@ -21,6 +21,11 @@ static func data() -> Dictionary:
 static func contact(id: String) -> Dictionary:
 	return data().get("contacts", {}).get(id, {})
 
+static func can_book(state: Dictionary, id: String, bond_level: int) -> bool:
+	var spec := contact(id)
+	return not spec.is_empty() and bond_level >= int(spec.get("bond_level", 1)) \
+		and not (spec.get("one_shot", false) and state.get("memories", {}).has(id))
+
 static func position(spec: Dictionary, key: String = "position") -> Vector3:
 	var values: Array = spec[key]
 	return Vector3(values[0], values[1], values[2])
@@ -114,8 +119,19 @@ static func meeting_dialogue(id: String, on_choose: Callable) -> Dictionary:
 	var options: Array[Dictionary] = []
 	for option: Dictionary in spec["options"]:
 		options.append({"label": option["label"]})
-	return {"title": "赴约", "speaker": spec["name"], "portrait_id": id,
-		"line": spec["line"], "options": options, "choose": on_choose}
+	return {"title": spec.get("title", "赴约"), "speaker": spec["name"], "portrait_id": id,
+		"line": spec["line"], "options": options, "choose": _preview_meeting.bind(id, on_choose)}
+
+static func _preview_meeting(index: int, id: String, on_choose: Callable) -> Dictionary:
+	var option: Dictionary = contact(id)["options"][index]
+	if not option.has("proposal"):
+		return on_choose.call(index)
+	# 先听完角色对做法的回应，只有确认才结算原有的邀约。
+	return {"turn": {"line": option["proposal"],
+		"options": [{"label": "就照这个做"}, {"label": "再想想另一种做法"}],
+		"choose": func(choice: int) -> Dictionary:
+			return on_choose.call(index) if choice == 0 else {"turn": meeting_dialogue(id, on_choose)}
+	}}
 
 static func booking_dialogue(state: Dictionary, id: String, options: Array[Dictionary], on_choose: Callable) -> Dictionary:
 	var spec := contact(id)

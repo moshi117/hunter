@@ -3,6 +3,10 @@ extends "res://tools/qa/check_city_life.gd"
 const Visits := preload("res://world/appointments.gd")
 const CAFE_GUEST := "aihara"
 const SCHOOL_GUEST := "shiramine_shiori"
+const SEAT_HOST := "shokuhou_misaki"
+const SEAT_FOLLOWUP := "wannai_kinuho"
+const Topics := preload("res://world/conversation_topics.gd")
+const Bonds := preload("res://world/bond_manager.gd")
 var save_path := "user://__qa_appointments_%d.json" % OS.get_process_id()
 
 func _run() -> void:
@@ -84,9 +88,97 @@ func _run() -> void:
 			"the next street conversation remembers the completed meeting"):
 		return
 	contact.close()
+	await frames(3)
+	if not await check_public_seat():
+		return
 	session.save_manager.delete_save(save_path)
 	print("APPOINTMENTS_CHECK_OK")
 	quit()
+
+func check_public_seat() -> bool:
+	var available_times := Visits.choices({}, SEAT_HOST, 2, 950)
+	if not expect(not available_times.is_empty() and not available_times.any(func(entry: Dictionary) -> bool:
+			return entry["day"] in [3, 4]), "the public appointment respects the canon schedule"):
+		return false
+	if not expect(not session.can_book_appointment(SEAT_HOST), "the offer is hidden before familiarity"):
+		return false
+	session.bonds.add_points(SEAT_HOST, 12)
+	var host_spot := Visits.position(Visits.contact(SEAT_HOST))
+	var hub: Node = current_scene.hub
+	if not await place(host_spot + Vector3.LEFT):
+		return false
+	press_interact()
+	if not await until(func() -> bool: return is_instance_valid(hub.rpg.contact_dialogue), 60):
+		return expect(false, "the host is reachable on the public street")
+	var contact: Control = hub.rpg.contact_dialogue
+	var invite := button_at(contact, "约个时间")
+	if not expect(contact.char_id == SEAT_HOST and is_instance_valid(invite), "familiarity unlocks the actual booking button"):
+		return false
+	invite.pressed.emit()
+	var slot: Dictionary = session.appointment_options(SEAT_HOST)[0]
+	var slot_button := button_at(contact, slot["label"])
+	if not expect(is_instance_valid(slot_button), "the public meeting has a genuine selectable slot"):
+		return false
+	slot_button.pressed.emit()
+	contact.close()
+	await advance_to(slot["day"], slot["minute"])
+	if not await place(host_spot + Vector3.LEFT):
+		return false
+	press_interact()
+	if not expect(await until(func() -> bool: return is_instance_valid(hub.street_dialogue), 60)
+			and hub.street_dialogue.speaker_label.text == "食蜂操祈", "the scheduled meeting opens on the existing walkway"):
+		return false
+	var panel: Control = hub.street_dialogue
+	panel.select(0)
+	if not expect(panel.text_label.text.contains("帆风") and session.appointment_phase(SEAT_HOST) == "due"
+			and Visits.summary(session.appointments, SEAT_HOST).is_empty(), "previewing a plan leaves the booking and memory untouched"):
+		return false
+	panel.select(1)
+	if not expect(panel.text_label.text.contains("有位观众"), "the other proposal can be previewed before confirming"):
+		return false
+	panel.select(1)
+	panel.select(0)
+	if not expect(panel.reply.contains("湾内") and Visits.summary(session.appointments, SEAT_HOST).contains("座位的朝向")
+			and not session.can_book_appointment(SEAT_HOST), "confirmation records the chosen solution once"):
+		return false
+	panel.close()
+	await frames(3)
+	if not expect(session.continue_from_save(save_path), "reload the completed public appointment"):
+		return false
+	await scene_changed
+	await frames(6)
+	var ctx := {"appointments": session.appointments["memories"]}
+	var other := Topics.library("hokaze_junko", 18, slot["day"], "clear", "day", ctx)
+	if not expect(not other.any(func(entry: Dictionary) -> bool: return entry["label"] == "第一位看完新告示的人"),
+			"the other outcome remains locked after reload"):
+		return false
+	if not await ride(18, true):
+		return false
+	var profile := Bonds.person(SEAT_FOLLOWUP)
+	var raw_position: Array = profile["position"]
+	var target := Vector3(raw_position[0], raw_position[1], raw_position[2])
+	if not await place(target + Vector3.LEFT):
+		return false
+	press_interact()
+	hub = current_scene.hub
+	if not expect(await until(func() -> bool: return is_instance_valid(hub.rpg.contact_dialogue), 60),
+			"the outcome contact is reachable after the rail ride"):
+		return false
+	contact = hub.rpg.contact_dialogue
+	var followup := button_at(contact, "接续 · 换过朝向的第一排座位")
+	if not expect(contact.char_id == SEAT_FOLLOWUP and followup != null, "the saved choice unlocks the matching real contact topic"):
+		return false
+	followup.pressed.emit()
+	if not expect(contact.topic_reply.text.contains("斜角"), "the chosen continuation shows the result on-site"):
+		return false
+	contact._follow_topic(contact.topic["follows"][0])
+	contact._step_topic_extra(0)
+	contact._finish_topic()
+	var quick: Array[Dictionary] = contact._local_topics()
+	var finished := expect(not quick.any(func(entry: Dictionary) -> bool: return entry["label"] == "换过朝向的第一排座位"),
+		"finishing the outcome frees the shortcut for other topics")
+	contact.close()
+	return finished
 
 func advance_to(day: int, minute: int) -> void:
 	var delay: int = (day - session.city_calendar.day_offset) * Calendar.MINUTES_PER_DAY + minute - session.city_calendar.minute

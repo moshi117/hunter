@@ -80,7 +80,7 @@ static func is_extended(topic: Dictionary) -> bool:
 
 static func _priority(topic: Dictionary) -> int:
 	var rule: Dictionary = topic.get("when", {})
-	if rule.has("after_topic"):
+	if rule.has("after_topic") or rule.has("after_appointment"):
 		return PRIORITY_STORY
 	if rule.has("bond_level"):
 		return PRIORITY_BOND
@@ -105,7 +105,8 @@ static func _character_topics(character: String, day: int, weather: String, slot
 		if day >= int(current.get("from_day", day)) and day <= int(current.get("through_day", topic.get("through_day", day))) \
 			and weather == current.get("weather", weather) and slot == current.get("slot", slot) \
 			and int(progress.get("bond_level", 1)) >= int(current.get("bond_level", 1)) \
-			and _meets_story_link(current.get("after_topic", {}), progress.get("records", {}), day):
+			and _meets_story_link(current.get("after_topic", {}), progress.get("records", {}), day) \
+			and _meets_appointment_link(current.get("after_appointment", {}), progress.get("appointments", {}), day):
 			eligible.append(topic)
 	return eligible
 
@@ -119,6 +120,12 @@ static func _meets_story_link(link: Dictionary, records: Dictionary, day: int) -
 	var contact_records: Dictionary = records.get(link["character"], {})
 	var record: Dictionary = contact_records.get(link["id"], {})
 	return not record.is_empty() and int(record["day"]) <= day and int(record["branch"]) == int(link.get("branch", record["branch"]))
+
+static func _meets_appointment_link(link: Dictionary, memories: Dictionary, day: int) -> bool:
+	if link.is_empty():
+		return true
+	var record: Dictionary = memories.get(link["character"], {})
+	return not record.is_empty() and int(record["day"]) <= day and int(record["option"]) == int(link["option"])
 
 static func revisit_source(character: String, id: String) -> Dictionary:
 	if id.is_empty():
