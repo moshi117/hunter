@@ -118,6 +118,7 @@ func _apply_outfit_override() -> void:
 		if figure.dark_outfit != want_dark and not figure.warehouse_armor_model_loaded:
 			figure.dark_outfit = want_dark
 			figure.style_meshes(figure)
+			figure.set_roam_visual(current_mode == Mode.ROAM)
 
 func set_mode(next_mode: int) -> void:
 	if next_mode != Mode.ROAM and next_mode != Mode.COMBAT:
@@ -151,6 +152,8 @@ func set_mode(next_mode: int) -> void:
 	else:
 		if is_instance_valid(weapon):
 			weapon.visible = style == 1
+	if is_instance_valid(figure):
+		figure.set_roam_visual(current_mode == Mode.ROAM)
 	_refresh_state()
 
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:

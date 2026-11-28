@@ -6,6 +6,10 @@ const Toon = preload("res://character_toon.gdshader")
 const Outline = preload("res://character_outline.gdshader")
 const VisualToon := preload("res://art/render/visual_character.gdshader")
 const CharacterCel := preload("res://art/render/character_cel.gdshader")
+const PaperFigure := preload("res://art/render/kuse_paper.gd")
+const PAPER_ATLAS := "res://art/render/kuse_paper.png"
+const PAPER_HEIGHT_PX := 950.0
+const PAPER_FOOT_ROW := 961.0
 const VisualOutline := preload("res://art/render/visual_outline.gdshader")
 const ShowWay := preload("res://art/render/kuse_show_way.tres")
 const Exploration := preload("res://art/render/kuse_exploration.tres")
@@ -21,6 +25,7 @@ static var material_cache: Dictionary = {}
 static var visual_material_cache: Dictionary = {}
 static var visual_sample := "--render-baseline" not in OS.get_cmdline_user_args()
 static var cel_preview := "--render-cel-preview" in OS.get_cmdline_user_args()
+static var paper_preview := "--render-paper-preview" in OS.get_cmdline_user_args()
 static var use_original_mesh := "--render-original-model" in OS.get_cmdline_user_args()
 
 var animations: AnimationPlayer
@@ -30,6 +35,7 @@ var dark_outfit := false
 var use_warehouse_armor := false
 var warehouse_armor_model_loaded := false
 var _model: Node3D
+var _paper_figure: Sprite3D
 var _refined_roam := false
 var _playing_roam := false
 var staff: MeshInstance3D
@@ -70,6 +76,24 @@ func _process(_delta: float) -> void:
 		surface.set_instance_shader_parameter(&"head_right", right)
 		surface.set_instance_shader_parameter(&"head_up", up)
 		surface.set_instance_shader_parameter(&"head_center", head.origin)
+
+func set_roam_visual(roaming: bool) -> void:
+	if not paper_preview or _model == null:
+		return
+	var show_paper := roaming and not dark_outfit and not use_warehouse_armor
+	if show_paper and _paper_figure == null:
+		var atlas := load(PAPER_ATLAS) as Texture2D
+		if atlas == null:
+			return
+		var paper := PaperFigure.new()
+		paper.name = "PaperFigure"
+		paper.configure(atlas, PAPER_HEIGHT_PX, PAPER_FOOT_ROW)
+		add_child(paper)
+		_paper_figure = paper
+	if _paper_figure != null:
+		_paper_figure.visible = show_paper
+		_paper_figure.set_process(show_paper)
+		_model.visible = not show_paper
 
 func play_show_way() -> bool:
 	if animations == null or current != "Idle" or not visual_sample or warehouse_armor_model_loaded:

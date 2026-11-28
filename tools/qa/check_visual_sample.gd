@@ -9,12 +9,14 @@ const RUN_PROBE_SPEED := 5.5
 var preview_camera: Camera3D
 var video := false
 var static_dialogue := false
+var paper_preview := false
 var save_path := "user://__visual_sample_%d.json" % OS.get_process_id()
 
 func _run() -> void:
 	var args := OS.get_cmdline_user_args()
 	video = "--visual-route" in args
 	static_dialogue = "--visual-static-dialogue" in args
+	paper_preview = "--render-paper-preview" in args
 	session = root.get_node("GameSession")
 	session.display_settings.live_dialogue = not static_dialogue
 	session.start_new_chapter(false)
@@ -44,6 +46,8 @@ func _run() -> void:
 	if not video:
 		await _shoot_interior()
 	if not await _open_cafe_conversation():
+		return
+	if paper_preview and not _check_paper_preview():
 		return
 	session.save_manager.delete_save(save_path)
 	print("VISUAL_SAMPLE_OK")
@@ -151,6 +155,11 @@ func _shoot_interior() -> void:
 	await _capture_camera("face-cafe-profile", p + Vector3(0.76, 1.66, 0.15), head, 34.0)
 	await _capture_camera("cafe-wide", Vector3(-1.85, 2.22, 3.25), Vector3(1.4, 1.25, -0.8), 65.0)
 	await _capture_camera("cafe-counter", Vector3(0.0, 2.11, -0.63), Vector3(0.0, 1.33, -3.35), 59.0)
+	if paper_preview:
+		var target := p + Vector3.UP * 0.91
+		await _capture_camera("paper-front", p + Vector3(0.0, 1.42, 2.80), target, 42.0)
+		await _capture_camera("paper-profile", p + Vector3(2.80, 1.42, 0.02), target, 42.0)
+		await _capture_camera("paper-back", p + Vector3(0.0, 1.42, -2.80), target, 42.0)
 	if pawn.figure.play_show_way():
 		await frames(29)
 		await _capture_camera("kuse-gesture", p + Vector3(-1.20, 1.69, 1.80), p + Vector3(-0.05, 1.38, 0.13), 43.0)
@@ -205,6 +214,18 @@ func _open_cafe_conversation() -> bool:
 		if not expect(cafe.appointment_guest.current == expected, "the guest returns to idle after the conversation"):
 			return false
 	return await walk_to(CAFE_STAND)
+
+func _check_paper_preview() -> bool:
+	var pawn: CharacterBody3D = current_scene.puppet
+	var sprite := pawn.figure.get_node_or_null("PaperFigure") as Sprite3D
+	if not expect(sprite != null and sprite.visible and sprite.hframes == 3, "casual roaming uses the paper figure"):
+		return false
+	var modes: Dictionary = pawn.get_script().get_script_constant_map()["Mode"]
+	pawn.set_mode(modes["COMBAT"])
+	if not expect(not sprite.visible, "combat restores the animated mesh"):
+		return false
+	pawn.set_mode(modes["ROAM"])
+	return expect(sprite.visible, "leaving combat restores the paper figure")
 
 func _check_live_appointment_frame(cafe: Node) -> bool:
 	var cam: Camera3D = cafe.camera
