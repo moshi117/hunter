@@ -43,10 +43,21 @@ static func available(character: String, district: int, day: int, weather: Strin
 
 static func library(character: String, district: int, day: int, weather: String, slot: String) -> Array[Dictionary]:
 	var featured := available(character, district, day, weather, slot)
+	var remaining: Array[Dictionary] = []
 	for topic in _character_topics(character, day):
 		if not featured.has(topic):
+			remaining.append(topic)
+	for topic in remaining:
+		if is_extended(topic):
+			featured.append(topic)
+	for topic in remaining:
+		if not is_extended(topic):
 			featured.append(topic)
 	return featured
+
+static func is_extended(topic: Dictionary) -> bool:
+	var follows: Array = topic.get("follows", [])
+	return follows.any(func(follow: Dictionary) -> bool: return not follow.get("extra", []).is_empty())
 
 static func _character_topics(character: String, day: int) -> Array[Dictionary]:
 	var authored: Array = data().get("characters", {}).get(character, data().get("roles", {}).get(character, []))

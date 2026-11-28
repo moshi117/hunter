@@ -281,6 +281,7 @@ func _run() -> void:
 				var cdlg: Control = d7.hub.rpg.contact_dialogue
 				_check_branch_conversation(cdlg)
 				_check_contact_revisit(gs, cdlg)
+				_check_extended_topic(cdlg)
 				cdlg._set_mode("gift")
 				_check(cdlg.mode == "gift", "ContactDialogue gift mode failed")
 				cdlg._set_mode("ai_chat")
@@ -426,7 +427,7 @@ func _check_contact_topic_library() -> void:
 		var district := int(profile.get("district", 7))
 		var slot := "night" if profile.get("schedule") == "night" else "day"
 		var normal := ConversationTopics.available(id, district, 4, "clear", slot)
-		_check(not authored.is_empty() and normal.size() == ConversationTopics.MENU_CHOICES and normal[0] in authored,
+		_check(authored.size() >= 2 and normal.size() == ConversationTopics.MENU_CHOICES and normal[0] in authored,
 			"contact has a persistent dedicated topic and exactly three quick picks: " + id)
 		for topic: Dictionary in authored:
 			var follows: Array = topic.get("follows", [])
@@ -524,6 +525,29 @@ func _check_contact_revisit(session: Node, dialogue: Control) -> void:
 		"invalid or future revisit records are discarded")
 	session.contact_revisits.erase(CHARACTER)
 	session.city_calendar.restore(clock)
+	dialogue._set_mode("hub")
+
+func _check_extended_topic(dialogue: Control) -> void:
+	var library := ConversationTopics.library("misaka_mikoto", 7, 2, "clear", "day")
+	var authored := library.filter(ConversationTopics.is_extended)
+	_check(not authored.is_empty(), "the contact library contains authored extended topics")
+	if authored.is_empty():
+		return
+	var scene: Dictionary = authored[0]
+	dialogue._open_direct_topic(scene)
+	_check(dialogue.topic_suffix.text.begins_with("长谈"), "extended scenes are marked in the dialogue")
+	for branch: Dictionary in scene["follows"]:
+		dialogue._open_direct_topic(scene)
+		dialogue._follow_topic(branch)
+		var follow_button := root.gui_get_focus_owner() as Button
+		_check(follow_button.text.contains(branch["extra"][0]["player"]), "the extra continuation uses the chosen branch")
+		follow_button.pressed.emit()
+		_check(dialogue.topic_reply.text == branch["extra"][0]["reply"] and dialogue.topic_suffix.text.ends_with("3 / 4"),
+			"the player reads the additional exchange before the ending")
+		var finish_button := root.gui_get_focus_owner() as Button
+		finish_button.pressed.emit()
+		_check(dialogue.topic_reply.text == branch["end"] and dialogue.topic_suffix.text.ends_with("4 / 4"),
+			"each extra exchange reaches its own ending")
 	dialogue._set_mode("hub")
 
 func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:

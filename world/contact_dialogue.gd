@@ -50,6 +50,7 @@ var topic: Dictionary = {}
 var topic_follow: Dictionary = {}
 var topic_page := 0
 var topic_list_page := 0
+var topic_extra_index := -1
 var topic_card: Label
 var topic_reply: Label
 var topic_suffix: Label
@@ -320,13 +321,21 @@ func _draw_topic_turn() -> void:
 	topic_suffix.text = "话题" if topic_page == 0 else str(topic["label"])
 	topic_card.text = ""
 	var options: Array[Dictionary] = []
+	if topic_page > 0 and Topics.is_extended(topic):
+		var rounds: int = 3 + (topic_follow.get("extra", []) as Array).size()
+		var turn_index := clampi(topic_extra_index + 3, 1, rounds) if topic_page == 2 else (1 if topic_page == 1 else rounds)
+		if topic_page == 1:
+			topic_suffix.text = "长谈 · " + topic_suffix.text
+		else:
+			topic_suffix.text += "  ·  %d / %d" % [turn_index, rounds]
 	match topic_page:
 		0:
 			topic_reply.text = "想从哪件事聊起？"
 			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
 			var first_index := topic_list_page * Topics.MENU_CHOICES
 			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
-				options.append({"label": entry["player"], "action": _begin_topic.bind(entry)})
+				var prefix := "长谈 · " if Topics.is_extended(entry) else ""
+				options.append({"label": prefix + str(entry["player"]), "action": _begin_topic.bind(entry)})
 		1:
 			topic_card.text = "久世律  ·  " + str(topic["player"])
 			topic_reply.text = topic["reply"]
@@ -336,9 +345,15 @@ func _draw_topic_turn() -> void:
 				for next: Dictionary in topic["follows"]:
 					options.append({"label": next["player"], "action": _follow_topic.bind(next)})
 		2:
-			topic_card.text = "久世律  ·  " + str(topic_follow["player"])
-			topic_reply.text = topic_follow["reply"]
-			options.append({"label": "继续听", "action": _finish_topic})
+			var extra: Array = topic_follow.get("extra", [])
+			var turn: Dictionary = topic_follow if topic_extra_index < 0 else extra[topic_extra_index]
+			topic_card.text = "久世律  ·  " + str(turn["player"])
+			topic_reply.text = turn["reply"]
+			var next_index := topic_extra_index + 1
+			if next_index < extra.size():
+				options.append({"label": extra[next_index]["player"], "action": _step_topic_extra.bind(next_index)})
+			else:
+				options.append({"label": "继续听", "action": _finish_topic})
 		_:
 			topic_reply.text = topic_follow["end"]
 	if topic_page > 0:
@@ -382,7 +397,12 @@ func _begin_topic(entry: Dictionary) -> void:
 
 func _follow_topic(entry: Dictionary) -> void:
 	topic_follow = entry
+	topic_extra_index = -1
 	topic_page = 2
+	_draw_topic_turn()
+
+func _step_topic_extra(index: int) -> void:
+	topic_extra_index = index
 	_draw_topic_turn()
 
 func _finish_topic() -> void:
