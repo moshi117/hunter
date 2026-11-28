@@ -7,6 +7,14 @@ const Outline = preload("res://character_outline.gdshader")
 const VisualToon := preload("res://art/render/visual_character.gdshader")
 const VisualOutline := preload("res://art/render/visual_outline.gdshader")
 const ShowWay := preload("res://art/render/kuse_show_way.tres")
+const Exploration := preload("res://art/render/kuse_exploration.tres")
+const ROAM_LIBRARY := &"Exploration"
+# 与精修脚本中两次落脚的位移一致。
+const ROAM_WALK_CYCLE_METERS := 2.10
+const ROAM_RUN_CYCLE_METERS := 3.16
+const ROAM_MOVING_SPEED := 0.2236068
+const ROAM_WALK_ENTRY_PHASE := 0.24
+const ROAM_RUN_ENTRY_PHASE := 0.16
 const VISUAL_MODEL := "res://art/characters/kuse_ritsu_visual.glb"
 static var material_cache: Dictionary = {}
 static var visual_material_cache: Dictionary = {}
@@ -20,6 +28,8 @@ var dark_outfit := false
 var use_warehouse_armor := false
 var warehouse_armor_model_loaded := false
 var _model: Node3D
+var _refined_roam := false
+var _playing_roam := false
 var staff: MeshInstance3D
 var _face_surface: MeshInstance3D
 var _face_skeleton: Skeleton3D
@@ -33,6 +43,7 @@ func _ready() -> void:
 		var asset := Model
 		if visual_sample and not use_original_mesh and ResourceLoader.exists(VISUAL_MODEL):
 			asset = load(VISUAL_MODEL) as PackedScene
+			_refined_roam = not use_warehouse_armor
 		_model = asset.instantiate() as Node3D
 	add_child(_model)
 	animations = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
@@ -68,7 +79,8 @@ func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:
 	# 普通移动可即时打断手势；静止帧保持到收势，避免闲置动画抢占。
 	if clip == "Idle" and current == "ShowWay" and animations.is_playing():
 		return
-	if current != clip:
+	if current != clip or _playing_roam:
+		_playing_roam = false
 		current = clip
 		var available_clip: String = clip
 		if warehouse_armor_model_loaded and not animations.has_animation(clip):
@@ -77,6 +89,38 @@ func play_motion(clip: String, speed: float = 1.0, blend: float = 0.21) -> void:
 			animations.seek(0.0, true)
 		animations.play(available_clip, blend)
 	animations.speed_scale = speed
+
+func roam_step_distance(sprinting: bool) -> float:
+	if not _refined_roam:
+		return 0.0
+	return 0.5 * (ROAM_RUN_CYCLE_METERS if sprinting else ROAM_WALK_CYCLE_METERS)
+
+func roam_entry_phase(sprinting: bool) -> float:
+	return ROAM_RUN_ENTRY_PHASE if sprinting else ROAM_WALK_ENTRY_PHASE
+
+func play_roam_locomotion(sprinting: bool, speed: float) -> void:
+	var clip := "Run" if sprinting else "Walk"
+	if speed <= ROAM_MOVING_SPEED:
+		play_motion("Idle", 1.0, 0.16 if _playing_roam and current == "Run" else 0.15)
+		return
+	if not _refined_roam:
+		play_motion(clip, 1.0, 0.15)
+		return
+
+	if not animations.has_animation_library(ROAM_LIBRARY):
+		animations.add_animation_library(ROAM_LIBRARY, Exploration)
+	var key := StringName("%s/%s" % [ROAM_LIBRARY, clip])
+	var duration := animations.get_animation(key).length
+	if not _playing_roam or current != clip:
+		var phase := roam_entry_phase(sprinting)
+		if _playing_roam:
+			# 双周期的左右落脚相位一致，切换速度时沿用当前的支撑脚。
+			phase = fposmod(animations.current_animation_position / animations.current_animation_length, 1.0)
+		current = clip
+		_playing_roam = true
+		animations.play(key, 0.12)
+		animations.seek(phase * duration)
+	animations.speed_scale = speed * duration / (2.0 * roam_step_distance(sprinting))
 
 func attach_staff() -> MeshInstance3D:
 	if is_instance_valid(staff):

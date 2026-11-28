@@ -27,6 +27,8 @@ const WorldRegistry = preload("res://world/world_registry.gd")
 const D7RenderLook := preload("res://world/d7_render_look.gd")
 const CafeEntryTrim := preload("res://art/city/cafe_entry_trim.glb")
 const CafeStreetFacade := preload("res://art/city/cafe_street_facade.glb")
+const FutsukaStationShelter := preload("res://art/city/futsuka_station_shelter.glb")
+const FutsukaStationPylon := preload("res://art/city/futsuka_station_pylon.glb")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
 const City := preload("res://world/city_props.gd")
@@ -605,17 +607,23 @@ func notice_board(point: Vector3) -> void:
 
 func station_canopy(point: Vector3) -> void:
 	var center := point + Vector3(1.55, 0, -1.86)
-	City.place(art, "station_shelter", center, 0.0, Vector3(0.8, 0.91, 1.23))
+	var refined := D7RenderLook.enabled()
+	if refined:
+		node_at(art, center).add_child(FutsukaStationShelter.instantiate())
+	else:
+		City.place(art, "station_shelter", center, 0.0, Vector3(0.8, 0.91, 1.23))
 	# Keep the chase camera outside the canopy and rear glazing.
 	City.collider(colliders_root, center + Vector3.UP * 3.01, Vector3(4.86, 0.20, 4.20))
 	City.collider(colliders_root, center + Vector3(0, 1.26, -1.49), Vector3(4.58, 2.25, 0.14))
-	word(art, "二日站  /  入口", center + Vector3(0, 2.76, 1.77), 0.19, "e6f4dd")
+	var caption := "入口" if refined else "二日站  /  入口"
+	word(art, caption, center + Vector3(0, 2.76, 1.77), 0.19, "e6f4dd")
 
 func gather_batches(node: Node3D, batches: Dictionary) -> void:
 	for child in node.get_children():
 		if child is MeshInstance3D:
 			var mesh_node := child as MeshInstance3D
-			if mesh_node.mesh is TorusMesh:
+			# 自带多个材质槽的 Blender 网格单独绘制，保留玻璃和灯罩属性。
+			if mesh_node.material_override == null or mesh_node.mesh is TorusMesh:
 				continue
 			var point := mesh_node.global_position
 			var tile := Vector2i(floori(point.x / 7.0), floori(point.z / 12.0))
@@ -698,15 +706,18 @@ func draw_planter(point: Vector3, width: float) -> void:
 
 func sign_station(point: Vector3) -> void:
 	var unit := node_at(art, point, -0.11)
-	var structure := material("496a73", 0.51, 0.24)
-	part(unit, 0, 1.42, 0, 1.17, 2.84, 0.27, structure)
-	part(unit, 0, 2.39, 0.147, 1.01, 0.62, 0.034, material("acdfcf", 0.46, 0.0, 0.19), false)
+	if D7RenderLook.enabled():
+		unit.add_child(FutsukaStationPylon.instantiate())
+	else:
+		var structure := material("496a73", 0.51, 0.24)
+		part(unit, 0, 1.42, 0, 1.17, 2.84, 0.27, structure)
+		part(unit, 0, 2.39, 0.147, 1.01, 0.62, 0.034, material("acdfcf", 0.46, 0.0, 0.19), false)
+		part(unit, 0, 0.9, 0.152, 0.84, 1.04, 0.045, material("e5e5d5"), false)
+		for index in range(4):
+			part(unit, 0, 1.17 - index * 0.13, 0.181, 0.56 - index * 0.04, 0.034, 0.015, material("8da89f"), false)
 	word(unit, "M", Vector3(0, 2.43, 0.179), 0.57, "27494c")
 	word(unit, "二日站", Vector3(0, 1.87, 0.151), 0.24, "edf7e8")
 	word(unit, "FUTSUKA", Vector3(0, 1.64, 0.151), 0.115, "bddfcd")
-	part(unit, 0, 0.9, 0.152, 0.84, 1.04, 0.045, material("e5e5d5"), false)
-	for index in range(4):
-		part(unit, 0, 1.17 - index * 0.13, 0.181, 0.56 - index * 0.04, 0.034, 0.015, material("8da89f"), false)
 
 func bench(point: Vector3, angle: float) -> void:
 	City.place(art, "bench", point, angle)

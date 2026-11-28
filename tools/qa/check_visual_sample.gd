@@ -3,6 +3,9 @@ extends "res://tools/qa/check_city_life.gd"
 const GUEST := "aihara"
 const CAFE_STAND := Vector3(0, 0, 0.75)
 const STREET_START := Vector3(7.25, 0, -14.80)
+const STREET_CROSSING := Vector3(-7.9, 0, -5.12)
+const CAFE_APPROACH := Vector3(-9.42, 0, -2.85)
+const RUN_PROBE_SPEED := 5.5
 var preview_camera: Camera3D
 var video := false
 var save_path := "user://__visual_sample_%d.json" % OS.get_process_id()
@@ -41,6 +44,7 @@ func _shoot_exterior() -> void:
 	await frames(20)
 	var p := pawn.global_position
 	await _capture_camera("street-day", p + Vector3(1.40, 2.35, 3.40), p + Vector3(-2.20, 1.20, 12.0), 60.0)
+	await _capture_camera("futsuka-station", Vector3(7.40, 2.20, -13.2), Vector3(6.45, 1.68, -19.41), 63.0)
 	await _capture_street_portrait("kuse-day", p)
 	var clock: Dictionary = session.city_calendar.snapshot()
 	session.city_calendar.preview_slot("night")
@@ -68,10 +72,13 @@ func _capture_street_portrait(name: String, p: Vector3) -> void:
 func _walk_route() -> bool:
 	current_scene.camera.make_current()
 	await frames(20)
-	for point: Vector3 in [Vector3(7.20, 0, -11.0), Vector3(6.50, 0, -6.60),
-			Vector3(2.2, 0, -6.60), Vector3(-7.9, 0, -5.12), Vector3(-9.42, 0, -2.85)]:
+	for point: Vector3 in [Vector3(7.20, 0, -11.0), Vector3(6.50, 0, -6.60), Vector3(2.2, 0, -6.60)]:
 		if not await walk_to(point, 0.78):
 			return false
+	if not await _run_across_street():
+		return false
+	if not await walk_to(CAFE_APPROACH, 0.78):
+		return false
 	await frames(8)
 	if not video:
 		await _capture_camera("cafe-exterior", Vector3(-6.5, 2.0, -5.5), Vector3(-11.45, 1.95, -2.85), 50.0)
@@ -82,6 +89,22 @@ func _walk_route() -> bool:
 		return expect(false, "the sample must use the café's real entrance")
 	await frames(30)
 	return expect(current_scene.puppet.is_on_floor(), "entered the café through the live portal")
+
+func _run_across_street() -> bool:
+	var pawn: CharacterBody3D = current_scene.puppet
+	var observed := {"running": false}
+	var check_stride := func() -> void:
+		var speed := pawn.get_real_velocity()
+		if pawn.figure.current == "Run" and Vector2(speed.x, speed.z).length() >= RUN_PROBE_SPEED:
+			observed["running"] = true
+	physics_frame.connect(check_stride)
+	Input.action_press(&"dash")
+	var reached := await walk_to(STREET_CROSSING, 0.78)
+	Input.action_release(&"dash")
+	physics_frame.disconnect(check_stride)
+	if not reached:
+		return false
+	return expect(observed["running"] and pawn.figure.current == "Idle", "ran across the street and settled to idle")
 
 func _shoot_interior() -> void:
 	if not await place(CAFE_STAND):

@@ -74,6 +74,7 @@ var hitstop := 0.0
 var stagger := 0.0
 var dash_direction := Vector3.FORWARD
 var _step_distance := 0.0
+var _step_stride := 0.0
 var _step_variant := 0
 var _stepping := false
 var can_air_burst := true
@@ -435,11 +436,17 @@ func _update_footsteps(delta: float) -> void:
 	if not is_on_floor() or desire.length_squared() < 0.01 or speed < 0.75 or dash_left > 0.0 or stagger > 0.0 or not attack.is_empty():
 		_stepping = false
 		return
-	var fast := speed > 4.65
-	var stride := 1.88 if fast else 1.4
+	var roam_stride: float = figure.roam_step_distance(sprint_held) if current_mode == Mode.ROAM else 0.0
+	var sync_steps := roam_stride > 0.0
+	var fast := sprint_held if sync_steps else speed > 4.65
+	var stride := roam_stride if sync_steps else (1.88 if fast else 1.4)
 	if not _stepping:
 		_stepping = true
-		_step_distance = 0.68 * stride
+		_step_distance = stride * (2.0 * figure.roam_entry_phase(sprint_held) if sync_steps else 0.68)
+	elif sync_steps and _step_stride != stride:
+		# 走跑切换时保留前一脚之后的进度，避免连响两次脚步。
+		_step_distance *= stride / _step_stride
+	_step_stride = stride
 	_step_distance += speed * delta
 	if _step_distance < stride:
 		return
@@ -494,9 +501,10 @@ func _process_roam_physics(delta: float) -> void:
 		elif not is_on_floor():
 			figure.play_motion("JumpRise" if velocity.y > 0.6 else "JumpFall", 1.0, 0.08)
 		else:
-			var horiz_speed_sq := Vector2(get_real_velocity().x, get_real_velocity().z).length_squared()
-			var moving := horiz_speed_sq > 0.05 and desire.length_squared() > 0.001
-			figure.play_motion(("Run" if sprint_held else "Walk") if moving else "Idle", 1.0, 0.15)
+			var displacement_speed := get_real_velocity()
+			var ground_speed := Vector2(displacement_speed.x, displacement_speed.z).length()
+			# 剩余惯性由物理消化，松键后让动作自然收步。
+			figure.play_roam_locomotion(sprint_held, ground_speed if desire.length_squared() > 0.001 else 0.0)
 	_refresh_state()
 
 func _physics_process(delta: float) -> void:
