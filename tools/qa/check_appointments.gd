@@ -156,6 +156,8 @@ func check_public_seat() -> bool:
 		return false
 	if not await check_rest_corner("座位任选\n通道请留空", 74.0, "靠东一组长椅", "rest-corner-seats"):
 		return false
+	if not await check_seated_wait():
+		return false
 	var profile := Bonds.person(SEAT_FOLLOWUP)
 	var raw_position: Array = profile["position"]
 	var target := Vector3(raw_position[0], raw_position[1], raw_position[2])
@@ -182,7 +184,69 @@ func check_public_seat() -> bool:
 	contact.close()
 	if not finished:
 		return false
-	return await check_other_rest_layouts()
+	if not await check_other_rest_layouts():
+		return false
+	return await check_overnight_wait()
+
+func check_seated_wait() -> bool:
+	var district: Node = current_scene
+	var hub: Node = district.hub
+	var before: Dictionary = session.city_calendar.snapshot()
+	var money: int = session.trade.credits
+	var points: int = session.exploration_points
+	var stand: Vector3 = district.puppet.global_position
+	press_interact()
+	if not await until(func() -> bool: return is_instance_valid(hub.street_dialogue), 40):
+		return expect(false, "E opens the rest seat selector")
+	var panel: Control = hub.street_dialogue
+	panel.select(1)
+	var east_view: Camera3D = district.rest_camera
+	if not expect(east_view != null and east_view.current and not district.puppet.visible
+			and (-east_view.global_basis.z).dot(Vector3.RIGHT) > 0.9
+			and panel.text_label.text.contains("挡风窗") and session.city_calendar.snapshot() == before,
+			"choosing the east seat uses its turned view and does not advance the clock"):
+		return false
+	await shot("rest-corner-seated")
+	panel.select(3)
+	await frames(3)
+	if not expect(district.camera.current and district.puppet.visible and not is_instance_valid(hub.street_dialogue)
+			and district.puppet.global_position.distance_to(stand) < 0.15 and session.city_calendar.snapshot() == before,
+			"leaving a seat restores the exploration view and position"):
+		return false
+	press_interact()
+	if not await until(func() -> bool: return is_instance_valid(hub.street_dialogue), 40):
+		return expect(false, "the seat can be used again")
+	panel = hub.street_dialogue
+	panel.select(2)
+	panel.select(0)
+	var after: Dictionary = session.city_calendar.snapshot()
+	var saved: Dictionary = session.save_manager.load_from()
+	if not expect(after["minute"] == before["minute"] + 15
+			and saved["city_life"]["clock"] == after and session.trade.credits == money and session.exploration_points == points
+			and panel.reply.contains("小憩结束"), "fifteen minutes are committed once as a saved, resource-free rest"):
+		return false
+	panel.close()
+	await frames(3)
+	return true
+
+func check_overnight_wait() -> bool:
+	var district: Node = current_scene
+	var hub: Node = district.hub
+	var day: int = session.city_calendar.day_offset
+	await advance_to(day, 1335)
+	press_interact()
+	if not await until(func() -> bool: return is_instance_valid(hub.street_dialogue), 40):
+		return expect(false, "the rest corner remains available at night")
+	var panel: Control = hub.street_dialogue
+	panel.select(0)
+	if not expect(panel.options[2]["label"].ends_with("06:00"), "the next slot choice shows the actual following morning"):
+		return false
+	panel.select(2)
+	panel.close()
+	await frames(3)
+	return expect(session.city_calendar.day_offset == day + 1 and session.city_calendar.minute == 360
+		and hub.current_time_slot == "day" and district.camera.current,
+		"waiting overnight updates the calendar, lighting and exploration camera")
 
 func check_other_rest_layouts() -> bool:
 	var saved: Dictionary = session.appointments.duplicate(true)

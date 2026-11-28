@@ -998,6 +998,13 @@ func interact_street(player: CharacterBody3D) -> bool:
 func open_notice(title: String, details: String, speaker: String = "休息点登记") -> void:
 	_open_street_dialogue({"title": title, "speaker": speaker, "line": details}, null, false)
 
+func open_ambient_interaction(title: String, details: String, options: Array[Dictionary], choose: Callable) -> StreetDialogue:
+	if is_modal_open() or transit_in_progress:
+		return null
+	_open_street_dialogue({"title": title, "speaker": "休息角", "line": details, "options": options,
+		"choose": choose, "ambient": true}, null, false)
+	return street_dialogue
+
 func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool = true) -> void:
 	if is_instance_valid(street_dialogue):
 		return
@@ -1010,7 +1017,7 @@ func _open_street_dialogue(spec: Dictionary, subject: Node3D, live_focus: bool =
 			subject.rotation.y = atan2(facing.x, facing.z)
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var backdrop: Texture2D
-	if not GameSession.display_settings.live_dialogue:
+	if not spec.get("ambient", false) and not GameSession.display_settings.live_dialogue:
 		backdrop = StreetArt.get_scene_backdrop("depot" if district_id == 11 else "city")
 	street_dialogue = StreetDialogue.new()
 	street_dialogue.setup(ui_parent.get_parent(), ui_parent.theme, spec, backdrop)

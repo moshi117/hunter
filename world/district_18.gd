@@ -7,12 +7,16 @@ const Surfaces := preload("res://world/city_surfaces.gd")
 
 const Residences := preload("res://world/housing_manager.gd")
 const Appointments := preload("res://world/appointments.gd")
+const Calendar := preload("res://world/city_calendar.gd")
 const REST_HOST := "shokuhou_misaki"
 const WORKSHOP_HOME := "d18_workshop_flat"
 const WORKSHOP_DOOR := Vector3(-27, 0, 77)
 
 const COURT := 3.60
 const BRIDGE := 7.55
+const REST_EYE_OFFSET := Vector3(0.0, 1.18, 0.12)
+var rest_camera: Camera3D
+var rest_avatar_visible := true
 
 func _configure_district() -> void:
 	district_id = 18
@@ -177,10 +181,13 @@ func _build_east_rest_corner() -> void:
 	piece(props, center + Vector3(0, 0.014, -0.68), Vector3(8.8, 0.028, 6.35), wood, "box", false)
 
 	# 两把前排长椅靠两侧，留出直行道。转向后的碰撞沿用同一个角度。
-	_rest_bench(props, solids, center + Vector3(-2.42, 0.028, -0.72), 0.0)
+	var west := center + Vector3(-2.42, 0.028, -0.72)
 	var east := center + Vector3(2.65, 0.028, -0.72)
-	_rest_bench(props, solids, east, deg_to_rad(float(outcome.get("rest_bench_yaw", 0.0))))
-	City.place(props, "sheltered_bench", center + Vector3(0, 0.028, -2.98))
+	var sheltered := center + Vector3(0, 0.028, -2.98)
+	var east_yaw := deg_to_rad(float(outcome.get("rest_bench_yaw", 0.0)))
+	_rest_bench(props, solids, west, 0.0)
+	_rest_bench(props, solids, east, east_yaw)
+	City.place(props, "sheltered_bench", sheltered)
 	City.collider(solids, center + Vector3(0, 0.34, -2.94), Vector3(2.45, 0.68, 0.70))
 	City.railing(props, solids, center + Vector3(4.05, 0.028, -1.33), 2.7, PI * 0.5)
 	var flowers := center + Vector3(3.05, 0.028, 1.56)
@@ -203,8 +210,67 @@ func _build_east_rest_corner() -> void:
 
 	var entry := center + Vector3(0, 0, 2.12)
 	# 复用街区交互提示，无须额外布置发光踏板。
-	portals.append({"pos": entry, "label": title, "prompt": "查看休息角告示", "callback": hub.open_notice.bind(title, details, "现场告示")})
+	var seats: Array[Dictionary] = [
+		{"label": "左侧长椅", "pos": west, "yaw": 0.0, "line": "左侧长椅面向公共步道，能看见从东站散步过来的人。"},
+		{"label": "东侧长椅", "pos": east, "yaw": east_yaw,
+			"line": "挡风窗把步道的声音隔远了一点。" if not is_zero_approx(east_yaw) else "东侧长椅朝向步道，前面有一块花坛。"},
+		{"label": "棚下长椅", "pos": sheltered, "yaw": 0.0, "line": "棚下这排靠后，抬眼可以看见两条分开的步道。"},
+	]
+	portals.append({"pos": entry, "label": title, "prompt": "休息角 · 看告示或选座",
+		"callback": _open_east_rest.bind(title, details, seats, layout["wait_minutes"])})
 	hub.add_static_poi(entry, "daily", title)
+
+func _open_east_rest(title: String, details: String, seats: Array[Dictionary], durations: Array) -> void:
+	if not GameSession.city_life_unlocked():
+		hub.open_notice(title, details, "现场告示")
+		return
+	var options: Array[Dictionary] = []
+	for seat: Dictionary in seats:
+		options.append({"label": seat["label"]})
+	rest_avatar_visible = puppet.visible
+	var dialogue: Control = hub.open_ambient_interaction(title, details, options, _select_rest_seat.bind(seats, durations))
+	if is_instance_valid(dialogue):
+		dialogue.closed.connect(_leave_rest_view)
+
+func _select_rest_seat(index: int, seats: Array[Dictionary], durations: Array) -> Dictionary:
+	var seat: Dictionary = seats[index]
+	var heading := Vector3.BACK.rotated(Vector3.UP, float(seat["yaw"]))
+	if not is_instance_valid(rest_camera):
+		rest_camera = Camera3D.new()
+		rest_camera.name = "EastRestView"
+		rest_camera.near = 0.085
+		rest_camera.far = camera.far
+		rest_camera.fov = 63.0
+		add_child(rest_camera)
+	rest_camera.position = seat["pos"] + REST_EYE_OFFSET.rotated(Vector3.UP, float(seat["yaw"]))
+	rest_camera.look_at(rest_camera.global_position + heading * 6.0 + Vector3.UP * 0.13)
+	# 单独用座位视角取景。角色站位与碰撞体保留给探索模式。
+	puppet.hide()
+	rest_camera.make_current()
+
+	var calendar := GameSession.city_calendar
+	var next := calendar.minutes_until_next_slot()
+	var limit := (Calendar.MAX_DAY - calendar.day_offset) * Calendar.MINUTES_PER_DAY + Calendar.MINUTES_PER_DAY - 1 - calendar.minute
+	var options: Array[Dictionary] = []
+	for duration: Variant in durations:
+		options.append({"label": "小憩 %d 分钟" % int(duration), "disabled": int(duration) > limit})
+	var minute := calendar.minute + next
+	var day := mini(calendar.day_offset + floori(float(minute) / Calendar.MINUTES_PER_DAY), Calendar.MAX_DAY)
+	options.append({"label": "等到 %s %s" % [Calendar.date_label(day), Calendar.clock_label(minute % Calendar.MINUTES_PER_DAY)],
+		"disabled": next > limit})
+	options.append({"label": "离开座位"})
+	return {"turn": {"line": "%s\n现在是 %s。" % [seat["line"], calendar.label()], "options": options,
+		"choose": func(choice: int) -> Dictionary:
+			if choice > durations.size():
+				return {}
+			return GameSession.wait_at_public_rest(int(durations[choice]) if choice < durations.size() else next)
+	}}
+
+func _leave_rest_view() -> void:
+	if not is_instance_valid(rest_camera):
+		return
+	camera.make_current()
+	puppet.visible = rest_avatar_visible
 
 func _rest_bench(props: Node3D, solids: Node3D, at: Vector3, yaw: float) -> void:
 	City.place(props, "bench", at, yaw)

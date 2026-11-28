@@ -21,12 +21,13 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	z_index = 12
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	stage = Stage.new()
-	stage.setup(self, backdrop)
 	var speaker: String = spec["speaker"]
-	var portrait := Art.get_portrait_for_line(speaker, spec["line"], false, "", str(spec.get("portrait_id", "")))
-	stage.show_speaker(speaker, portrait)
-	stage.present(0, Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.84)
+	if not spec.get("ambient", false):
+		stage = Stage.new()
+		stage.setup(self, backdrop)
+		var portrait := Art.get_portrait_for_line(speaker, spec["line"], false, "", str(spec.get("portrait_id", "")))
+		stage.show_speaker(speaker, portrait)
+		stage.present(0, Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.84)
 	var card := UI.glass(self, Rect2(148, 489, 984, 196), true, 18)
 	card.z_index = 1
 	card.add_theme_stylebox_override("panel", UI.style(Color("eef7f5f8"), UI.GLASS_EDGE, 18, 1, 0.14))

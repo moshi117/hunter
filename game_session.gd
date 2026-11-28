@@ -547,6 +547,20 @@ func advance_city_time(minutes: int, save_now: bool = true) -> void:
 	if save_now:
 		_save_exploration()
 
+func wait_at_public_rest(minutes: int) -> Dictionary:
+	if not city_life_unlocked() or minutes <= 0 or minutes > CityLife.MAX_WAIT_MINUTES:
+		return {"ok": false, "message": "这个时间暂时不可选。"}
+	var before := city_calendar.snapshot()
+	var slot_before := open_world_time_slot
+	advance_city_time(minutes, false)
+	if city_calendar.snapshot() == before:
+		return {"ok": false, "message": "今天已经到达可等候的时间上限。"}
+	if _save_exploration(true) != OK:
+		city_calendar.restore(before)
+		open_world_time_slot = slot_before
+		return {"ok": false, "message": "存档写入失败，可以再试一次。"}
+	return {"ok": true, "reply": "小憩结束。现在是 %s。" % city_calendar.label()}
+
 func choose_city_time_slot(slot: String) -> void:
 	if not CityCalendar.SLOT_MINUTES.has(slot):
 		return

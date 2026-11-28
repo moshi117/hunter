@@ -5,6 +5,9 @@ const MINUTES_PER_DAY := 1440
 const SECONDS_PER_MINUTE := 4.0
 const MAX_DAY := 36524
 const SLOT_MINUTES := {"day": 810, "evening": 1065, "night": 1335}
+const DAY_START := 360
+const EVENING_START := 1020
+const NIGHT_START := 1140
 
 var day_offset: int = 0
 var minute: int = 810
@@ -65,9 +68,15 @@ func preview_slot(slot: String) -> void:
 	_elapsed = 0.0
 
 func time_slot() -> String:
-	if minute < 360 or minute >= 1140:
+	if minute < DAY_START or minute >= NIGHT_START:
 		return "night"
-	return "evening" if minute >= 1020 else "day"
+	return "evening" if minute >= EVENING_START else "day"
+
+func minutes_until_next_slot() -> int:
+	for boundary in [DAY_START, EVENING_START, NIGHT_START]:
+		if minute < boundary:
+			return int(boundary) - minute
+	return MINUTES_PER_DAY - minute + DAY_START
 
 static func clock_label(at: int) -> String:
 	return "%02d:%02d" % [floori(float(at) / 60.0), at % 60]
