@@ -117,17 +117,22 @@ func _ready() -> void:
 
 	# Restore already cleared zones & starting checkpoint zone if continuing from save
 	var start_zone := 0
-	var pending_zone_id: String = GameSession.pending_warehouse_zone
-	GameSession.pending_warehouse_zone = ""
-	for i in range(zone_defs.size()):
-		var zid: String = zone_defs[i].id
-		if GameSession.cleared_encounters.has(zid):
+	if GameSession.sample_encounter_active:
+		start_zone = zone_defs.size() - 1
+		for i in range(start_zone):
 			cleared_zones[i] = true
-		if not pending_zone_id.is_empty() and zid == pending_zone_id:
-			start_zone = i
-	if pending_zone_id.is_empty():
-		while start_zone < zone_defs.size() - 1 and cleared_zones[start_zone]:
-			start_zone += 1
+	else:
+		var pending_zone_id: String = GameSession.pending_warehouse_zone
+		GameSession.pending_warehouse_zone = ""
+		for i in range(zone_defs.size()):
+			var zid: String = zone_defs[i].id
+			if GameSession.cleared_encounters.has(zid):
+				cleared_zones[i] = true
+			if not pending_zone_id.is_empty() and zid == pending_zone_id:
+				start_zone = i
+		if pending_zone_id.is_empty():
+			while start_zone < zone_defs.size() - 1 and cleared_zones[start_zone]:
+				start_zone += 1
 	checkpoint_zone_index = clampi(start_zone, 0, zone_defs.size() - 1)
 	encounter = zone_defs[checkpoint_zone_index]
 
@@ -161,7 +166,7 @@ func _ready() -> void:
 	hud.leave.connect(leave)
 	hud.resume.connect(toggle_pause)
 	add_child(hud)
-	hud.title.text = "第十一学区  /  夜色仓库 A–D"
+	hud.title.text = "第十一学区  /  装卸平台" if GameSession.sample_encounter_active else "第十一学区  /  夜色仓库 A–D"
 
 	camera = ChaseCamera.new()
 	add_child(camera)
@@ -874,7 +879,7 @@ func enemy_down(guard: CharacterBody3D) -> void:
 			if is_instance_valid(stage.finish_marker):
 				stage.finish_marker.show()
 			if guard.defeat_reason != "fall":
-				show_message("D 区已清空 · 前往东端接应技师")
+				show_message("前往东端交接标记" if GameSession.sample_encounter_active else "D 区已清空 · 前往东端接应技师")
 		else:
 			if guard.defeat_reason != "fall":
 				show_message("区段已清空 · 安全门已开启")
@@ -882,6 +887,16 @@ func enemy_down(guard: CharacterBody3D) -> void:
 
 func finish() -> void:
 	if phase != 1 or fighter.global_position.distance_to(exit_point) > 2.6:
+		return
+	if GameSession.sample_encounter_active:
+		var result: Dictionary = GameSession.finish_sample_encounter()
+		if not result["ok"]:
+			show_message(result["message"])
+			return
+		phase = 2
+		outcome = true
+		set_halted(true)
+		hud.show_modal("装卸平台 · 交接完成", result["reply"], false, true)
 		return
 	phase = 2
 	outcome = true
@@ -913,6 +928,12 @@ func update_objective() -> void:
 		return
 	var interact_key: String = GameSession.input.get_action_hint("interact", "", true)
 	var dash_key: String = GameSession.input.get_action_hint("dash", "", true)
+	if GameSession.sample_encounter_active and not combat_active:
+		if phase == 1:
+			hud.objective.text = "%s  核对交接并撤离" % interact_key if fighter.global_position.distance_to(exit_point) <= 2.6 else "前往东端绿色交接标记"
+		else:
+			hud.objective.text = "向东进入装卸平台"
+		return
 	if phase == 1:
 		if fighter.global_position.distance_to(exit_point) <= 2.6:
 			hud.objective.text = "%s  接应测定技师并撤离" % interact_key
@@ -964,7 +985,10 @@ func toggle_pause() -> void:
 		hud.hide_modal()
 
 func leave() -> void:
-	GameSession.return_from_act(outcome)
+	if GameSession.sample_encounter_active:
+		GameSession.leave_sample_encounter()
+	else:
+		GameSession.return_from_act(outcome)
 
 func dash_effect(direction: Vector3, airborne: bool) -> void:
 	sound.play_effect("air", fighter.global_position)

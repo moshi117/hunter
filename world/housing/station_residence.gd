@@ -3,6 +3,7 @@ extends "res://world/housing/apartment07/apartment07.gd"
 const Trade := preload("res://world/trade_manager.gd")
 const Calendar := preload("res://world/city_calendar.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
+const SampleCase := preload("res://world/sample_case.gd")
 const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
 
 @export var property_id := "d07_station_residence"
@@ -52,6 +53,8 @@ func _process(delta: float) -> void:
 		var key: String = GameSession.get_action_hint("interact", "", true)
 		if not status.is_empty() and status["ready"] and marker == StringName(status["step"].get("marker", "")):
 			_prompt.text = "%s　%s" % [key, status["title"]]
+		elif marker == &"neighbor_day" and not GameSession.sample_neighbor_phase().is_empty():
+			_prompt.text = "%s　和藤原聊聊" % key
 		elif marker == &"neighbor_evening" and is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
 			_prompt.text = "%s　小野门口" % key
 
@@ -80,11 +83,24 @@ func interact(id: StringName) -> void:
 		if id == &"parcel" or StringName(status["step"].get("marker", "")) == id:
 			_notice(_parcel_hint(status))
 			return
+	if id == &"neighbor_day" and is_at_apartment_point(id):
+		var phase: String = GameSession.sample_neighbor_phase()
+		if not phase.is_empty():
+			var entry: Dictionary = SampleCase.catalog()["neighbor"]
+			_show_parcel_dialogue({
+				"title": SampleCase.catalog()["title"], "speaker": entry["speaker"],
+				"line": entry["hint"] if phase == "hint" else entry["next"],
+				"options": [{"label": entry["accept"] if phase == "hint" else "说说回执结果"}],
+				"choose": func(index: int) -> Dictionary: return GameSession.submit_sample_step(phase, index),
+			})
+			return
 	match id:
 		&"entry":
 			GameSession.exit_station_residence()
 		&"desk":
 			var summary := "%s　·　零钱 ¥%d　·　存款 ¥%d" % [GameSession.city_calendar.label(), GameSession.trade.credits, GameSession.housing.bank]
+			if _parcel_case_enabled() and GameSession.sample_case_progress.get("result", "") == "c":
+				summary += "\n私人备忘 · 装卸平台留下现场关注记录。"
 			if _can_wait_for_neighbor(status) and is_at_apartment_point(&"desk"):
 				_offer_neighbor_wait(status, summary)
 			else:

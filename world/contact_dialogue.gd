@@ -14,6 +14,7 @@ signal closed
 signal ambush_requested(character_id: String, opener: String)
 
 var char_id := ""
+var weather_id := "clear"
 var mode := "hub"
 var reaction_line := ""
 var confirm_break := false
@@ -460,13 +461,17 @@ func _send_ai_chat() -> void:
 		return
 	var cname := str(_person().get("name", char_id))
 	var history := GameSession.bonds.get_chat(char_id)
+	var social: String = GameSession.bonds.build_ai_social_context(char_id)
+	var summary: String = GameSession.sample_public_summary(char_id)
+	if not summary.is_empty():
+		social += "\n你亲历或核对过的街区记录：" + summary
 	var ctx := {
 		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
-		"time_label": "深夜" if Bonds.is_night_contact(char_id) else "学园时段",
-		"weather_label": "清朗",
+		"time_label": GameSession.city_calendar.label(),
+		"weather_label": Registry.weather_name(weather_id),
 		"relation": GameSession.bonds.relation_label(char_id),
 		"points": GameSession.bonds.points.get(char_id, 0),
-		"social_context": GameSession.bonds.build_ai_social_context(char_id),
+		"social_context": social,
 	}
 	pending_chat_text = text
 	chat_input.text = ""

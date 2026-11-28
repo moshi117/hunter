@@ -58,7 +58,8 @@ static func status(id: String, clock: RefCounted, completed: Dictionary) -> Dict
 	var first: int = int(spec["opens"])
 	var last_day: bool = int(completed.get(id, -1)) == clock.day_offset
 	var weekdays: Array = spec.get("weekdays", [])
-	var scheduled := _runs_on(weekdays, clock.day_offset)
+	var excluded_days: Array = spec.get("excluded_days", []).map(func(day: Variant) -> int: return int(day))
+	var scheduled := _runs_on(weekdays, clock.day_offset) and not excluded_days.has(clock.day_offset)
 	if scheduled and not last_day:
 		for option: Dictionary in spec["options"]:
 			if fits(spec, clock.minute, int(option["minutes"])):
@@ -66,7 +67,7 @@ static func status(id: String, clock: RefCounted, completed: Dictionary) -> Dict
 	# 活动开始后才发现来迟，则寻找下一个可开课的日期。
 	var next_day: int = clock.day_offset + int(last_day or clock.minute >= first)
 	for _day in range(DAYS_PER_WEEK):
-		if _runs_on(weekdays, next_day):
+		if _runs_on(weekdays, next_day) and not excluded_days.has(next_day):
 			break
 		next_day += 1
 	var next_at: String = "%s %s" % [Calendar.date_label(next_day), Calendar.clock_label(first)]

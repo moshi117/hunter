@@ -11,6 +11,7 @@ const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityLife = preload("res://world/city_life.gd")
+const SampleCase = preload("res://world/sample_case.gd")
 const CityCase = preload("res://world/city_case.gd")
 const DISTRICT := "res://district.tscn"
 const STATION_RESIDENCE := "res://world/housing/station_residence.tscn"
@@ -63,6 +64,8 @@ var city_case_catalog := CityCase.load_catalog()
 var city_case_progress: Dictionary = {}
 var apartment_case_catalog := CityCase.load_catalog(CityCase.PARCEL_DATA_PATH)
 var apartment_case_progress: Dictionary = {}
+var sample_case_progress: Dictionary = {}
+var sample_encounter_active := false
 var district_weather: Dictionary = {}
 var current_open_district := 7
 var encounter_path := ""
@@ -135,6 +138,8 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	city_completed.clear()
 	city_case_progress.clear()
 	apartment_case_progress.clear()
+	sample_case_progress.clear()
+	sample_encounter_active = false
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
 	housing.restore({})
@@ -241,6 +246,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"city_life": _city_life_snapshot(),
 		"city_case": city_case_progress,
 		"apartment_case_progress": apartment_case_progress,
+		"sample_case": sample_case_progress,
 		"district_weather": district_weather.duplicate(),
 		"rpg": _rpg_snapshot(),
 	})
@@ -382,6 +388,8 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	city_completed = life["completed"]
 	city_case_progress = CityCase.sanitize(payload.get("city_case"))
 	apartment_case_progress = CityCase.sanitize(payload.get("apartment_case_progress"))
+	sample_case_progress = SampleCase.sanitize(payload.get("sample_case"))
+	sample_encounter_active = false
 	cafe_daily_rest_day = life["cafe_rest_day"]
 	if city_life_unlocked() or open_world_time_slot.is_empty():
 		open_world_time_slot = city_calendar.time_slot()
@@ -592,6 +600,103 @@ func _commit_case_step(status: Dictionary, index: int, catalog: Dictionary, prev
 	return {"ok": true, "reply": reply}
 
 
+
+func sample_case_targets() -> Array:
+	if not city_life_unlocked():
+		return []
+	return SampleCase.targets(sample_case_progress, city_calendar.day_offset, city_calendar.minute)
+
+func sample_neighbor_phase() -> String:
+	if not city_life_unlocked() or current_open_district != 7:
+		return ""
+	return SampleCase.neighbor_phase(sample_case_progress, city_calendar.day_offset)
+
+func submit_sample_step(id: String, index: int = 0) -> Dictionary:
+	var next := sample_case_progress.duplicate(true)
+	var data := SampleCase.catalog()
+	var reply := ""
+	if id in ["hint", "neighbor"]:
+		var scene := get_tree().current_scene
+		if sample_neighbor_phase() != id or index != 0 or scene == null \
+				or scene.scene_file_path != STATION_RESIDENCE or not scene.is_at_apartment_point(&"neighbor_day"):
+			return {"ok": false, "message": "请在公寓与藤原交谈。"}
+		next[id] = true
+		var neighbor: Dictionary = data["neighbor"]
+		reply = neighbor["accept_reply"] if id == "hint" else neighbor["reply"][next["result"]]
+	else:
+		var point := SampleCase.point(id)
+		if not sample_case_targets().has(id) or int(point["district"]) != current_open_district \
+				or index < 0 or index >= point["options"].size():
+			return {"ok": false, "message": "请查看地图上的当前目标。"}
+		if id == "lesson":
+			next["lesson"] = true
+			next["method"] = index
+			reply = "%s\n%s" % [data["lesson_accounts"][index], data["lesson_replies"][index]]
+			if bonds.level("shiramine_shiori") >= 2:
+				reply += "\n" + str(data["optional_hint"])
+		elif id in SampleCase.EVIDENCE:
+			var evidence: Array = next.get("evidence", [])
+			evidence.append(id)
+			next["evidence"] = evidence
+			reply = "已登记 %d / 2 份记录。%s" % [evidence.size(),
+				"18:30 后可办理交接。" if evidence.size() == 2 else "再核对一处即可。"]
+		elif id == "followup":
+			next["followup"] = true
+			reply = data["results"][next["result"]][1]
+		elif id == "fallback":
+			next["result"] = "late"
+			reply = data["results"]["late"][0]
+		else:
+			var route: String = SampleCase.ROUTES[id]
+			next["route"] = route
+			if route != "c":
+				next["result"] = route
+				reply = data["results"][route][0]
+	var result := _commit_sample_case(next, reply)
+	if result["ok"] and id == "route_c":
+		sample_encounter_active = true
+		mission = false
+		change(WAREHOUSE_MISSION)
+	return result
+
+func finish_sample_encounter() -> Dictionary:
+	if not sample_encounter_active or sample_case_progress.get("route") != "c" \
+			or not str(sample_case_progress.get("result", "")).is_empty():
+		return {"ok": false, "message": "这笔交接已处理。"}
+	var next := sample_case_progress.duplicate(true)
+	next["result"] = "c"
+	return _commit_sample_case(next, SampleCase.catalog()["results"]["c"][0])
+
+func leave_sample_encounter() -> void:
+	sample_encounter_active = false
+	pending_open_world_pos = SampleCase.point("route_c")["pos"] + Vector3(0, 0.05, 1.8)
+	open_district(11)
+
+func _commit_sample_case(next: Dictionary, reply: String) -> Dictionary:
+	var previous := sample_case_progress
+	var bond_before: Dictionary = {}
+	if next.get("followup", false) and not previous.get("followup", false):
+		bond_before = bonds.snapshot()
+		var relationship := 2 if next.get("result") != "late" else 1
+		var delta: int = bonds.add_points("shiramine_shiori", relationship)
+		bonds.log_event("shiramine_shiori", _story_day, delta, SampleCase.catalog()["results"][next["result"]][2])
+	sample_case_progress = SampleCase.sanitize(next)
+	if _save_exploration(true) != OK:
+		sample_case_progress = previous
+		if not bond_before.is_empty():
+			bonds.restore(bond_before)
+		return {"ok": false, "message": "存档写入失败，请重新办理。"}
+	return {"ok": true, "reply": reply}
+
+func sample_public_summary(contact: String) -> String:
+	var state := sample_case_progress
+	var result := str(state.get("result", ""))
+	if result.is_empty():
+		return ""
+	if (contact == "shiramine_shiori" and state.get("followup", false)) \
+			or (contact == "aihara" and state.get("evidence", []).has("evidence_07") and result == "a"):
+		return SampleCase.catalog()["results"][result][2]
+	return ""
 
 func city_activity_status(id: String) -> Dictionary:
 	if CityLife.activity(id).is_empty():
@@ -902,6 +1007,7 @@ func _save_exploration(atomic: bool = false) -> Error:
 	payload["city_life"] = _city_life_snapshot()
 	payload["city_case"] = city_case_progress
 	payload["apartment_case_progress"] = apartment_case_progress
+	payload["sample_case"] = sample_case_progress
 	payload["district_weather"] = district_weather.duplicate()
 	payload["rpg"] = _rpg_snapshot()
 	payload["exploration_points"] = exploration_points

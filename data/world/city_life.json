@@ -90,6 +90,7 @@
       "portrait_id": "shiramine_shiori",
       "contact": "shiramine_shiori",
       "weekdays": [2, 5],
+      "excluded_days": [3],
       "weekday_label": "周二、周五",
       "opens": 870,
       "closes": 990,

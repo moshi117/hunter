@@ -423,15 +423,17 @@ func check_teaching_week(checkpoint: String) -> bool:
 	var district := current_scene
 	district.hub.open_map(district.puppet)
 	var labels: Array[Node] = district.hub.map_layer.find_children("*", "Label", true, false)
-	if not expect(labels.any(func(label: Label) -> bool: return label.text.contains("周二、周五") and label.text.contains("09-19 14:30")), "map shows the first teaching shift and both weekdays"):
+	if not expect(labels.any(func(label: Label) -> bool: return label.text.contains("周二、周五") and label.text.contains("09-22 14:30")), "map shows regular weekdays and the teaching schedule after opening day"):
 		return false
 	await shot("city-life-teaching-schedule")
 	district.hub.close_map()
-	var tuesday: Dictionary = session.city_activity_status("teaching")
-	if not expect(tuesday["code"] == "closed" and int(tuesday["wait"]) > 0,
-		"teaching rejects early arrivals without closing ordinary research"):
+	var opening_day: Dictionary = session.city_activity_status("teaching")
+	if not expect(opening_day["code"] == "closed" and int(opening_day["wait"]) > 2 * Calendar.MINUTES_PER_DAY,
+		"festival opening suspends the normal Tuesday lesson"):
 		return false
-	session.advance_city_time(int(tuesday["wait"]))
+	var until_friday := int(opening_day["wait"])
+	session.advance_city_time(2 * Calendar.MINUTES_PER_DAY)
+	session.advance_city_time(until_friday - 2 * Calendar.MINUTES_PER_DAY)
 	var lab: Control = await at_activity("research")
 	if lab == null:
 		return false
@@ -455,16 +457,17 @@ func check_teaching_week(checkpoint: String) -> bool:
 		return false
 	await scene_changed
 	await frames(5)
-	var friday: Dictionary = session.city_activity_status("teaching")
-	if not expect(friday["code"] == "done" and str(friday["label"]).contains("09-22 14:30")
-		and not session.complete_city_activity("teaching", 1)["ok"], "reload prevents repeat teaching and shows the Friday shift"):
+	var completed_shift: Dictionary = session.city_activity_status("teaching")
+	if not expect(completed_shift["code"] == "done" and str(completed_shift["label"]).contains("09-26 14:30")
+		and not session.complete_city_activity("teaching", 1)["ok"], "reload prevents repeat teaching and shows the Tuesday shift"):
 		return false
 	session.advance_city_time(Calendar.MINUTES_PER_DAY)
 	if not expect(session.city_activity_status("teaching")["code"] == "closed"
-		and str(session.city_activity_status("teaching")["label"]).contains("09-22 14:30"), "Wednesday remains a normal research day"):
+		and str(session.city_activity_status("teaching")["label"]).contains("09-26 14:30"), "Saturday remains a normal research day"):
 		return false
-	session.advance_city_time(2 * Calendar.MINUTES_PER_DAY - (session.city_calendar.minute - 870))
+	session.advance_city_time(2 * Calendar.MINUTES_PER_DAY)
+	session.advance_city_time(Calendar.MINUTES_PER_DAY - (session.city_calendar.minute - 870))
 	var result: Dictionary = session.complete_city_activity("teaching", 1)
 	return expect(result["ok"] and str(result["reply"]).contains("角度")
-		and str(session.city_activity_status("teaching")["label"]).contains("09-26 14:30"),
-		"Friday lets players choose a different teaching method and advances the weekly schedule")
+		and str(session.city_activity_status("teaching")["label"]).contains("09-29 14:30"),
+		"Tuesday lets players choose a different teaching method and advances the weekly schedule")

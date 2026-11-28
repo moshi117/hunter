@@ -159,7 +159,7 @@ func interact(player: CharacterBody3D, time_id: String, weather_id: String) -> b
 	var id := nearby_contact(at)
 	if id.is_empty():
 		return false
-	open_contact_dialogue(player, id)
+	open_contact_dialogue(player, id, weather_id)
 	return true
 
 func is_open() -> bool:
@@ -191,17 +191,20 @@ func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) ->
 		return true
 	return false
 
-func open_contact_dialogue(player: CharacterBody3D, id: String) -> void:
+func contact_figure(id: String) -> Node3D:
+	for entry: Dictionary in contacts:
+		if entry["id"] == id and entry.get("active", true):
+			return entry.get("figure")
+	return null
+
+func open_contact_dialogue(player: CharacterBody3D, id: String, weather_id: String = "clear") -> void:
 	if is_open():
 		return
-	for entry in contacts:
-		if str(entry.get("id", "")) == id:
-			var fig: Node3D = entry.get("figure")
-			if is_instance_valid(fig):
-				var facing := player.global_position - fig.global_position
-				if Vector2(facing.x, facing.z).length_squared() > 0.04:
-					fig.rotation.y = atan2(facing.x, facing.z)
-			break
+	var fig := contact_figure(id)
+	if is_instance_valid(fig):
+		var facing := player.global_position - fig.global_position
+		if Vector2(facing.x, facing.z).length_squared() > 0.04:
+			fig.rotation.y = atan2(facing.x, facing.z)
 	# 对话可能在走路时打开。立即清掉漫游驱动，重力仍由角色处理。
 	player.desire = Vector3.ZERO
 	player.sprint_held = false
@@ -215,6 +218,7 @@ func open_contact_dialogue(player: CharacterBody3D, id: String) -> void:
 		close()
 		ambush_requested.emit(char_id, opener)
 	)
+	dlg.weather_id = weather_id
 	dlg.setup(hud, id, close)
 
 func _on_contact_dialogue_closed() -> void:
