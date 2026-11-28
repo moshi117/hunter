@@ -1,6 +1,7 @@
 extends Node
 
 const CityLife = preload("res://world/city_life.gd")
+const CityCase = preload("res://world/city_case.gd")
 
 const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
 const Trade := preload("res://world/trade_manager.gd")
@@ -194,6 +195,7 @@ static func _migrate_v0(raw: Dictionary) -> Dictionary:
 		"encounter_checkpoint": enc_cp,
 		"unlocked_challenges": unlocked,
 		"city_life": CityLife.sanitize(raw, flags, str(raw.get("open_world_time_slot", ""))),
+		"city_case": CityCase.sanitize(raw.get("city_case")),
 		"rpg": _sanitize_rpg(raw.get("rpg")),
 	}
 
@@ -300,6 +302,7 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
 		"city_life": CityLife.sanitize(raw, flags, ow_time),
+		"city_case": CityCase.sanitize(raw.get("city_case")),
 		"open_world_mode": bool(raw.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(raw.get("open_world_pos", [])),
@@ -371,6 +374,7 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"completed_trials": trials,
 		"open_world_time_slot": ow_time,
 		"city_life": CityLife.sanitize(params, flags, ow_time),
+		"city_case": CityCase.sanitize(params.get("city_case")),
 		"open_world_mode": bool(params.get("open_world_mode", false)),
 		"open_world_district": ow_district,
 		"open_world_pos": _sanitize_open_world_pos(params.get("open_world_pos", [])),
@@ -379,22 +383,38 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),
 	}
 
-func save_to(path: String = "", data: Dictionary = {}) -> Error:
+func save_to(path: String = "", data: Dictionary = {}, atomic: bool = false) -> Error:
 	var resolved := active_save_path if path.is_empty() else path
 	var normalized := migrate_save(data) if not data.is_empty() else {}
 	if normalized.is_empty():
 		return ERR_INVALID_DATA
-	var file := FileAccess.open(resolved, FileAccess.WRITE)
-	if file == null:
-		return FileAccess.get_open_error()
-	file.store_string(JSON.stringify(normalized, "\t"))
-	return OK
+	var json := JSON.stringify(normalized, "\t")
+	if not atomic:
+		return _write_save(resolved, json)
+	# 案件进度与奖励同写一份临时档，写完后再替换正式档。
+	var temp := resolved + ".tmp"
+	var result := _write_save(temp, json)
+	if result == OK:
+		result = DirAccess.rename_absolute(temp, resolved)
+	if result != OK and FileAccess.file_exists(temp):
+		DirAccess.remove_absolute(temp)
+	return result
 
-func auto_save(data: Dictionary, path: String = "") -> Error:
+func auto_save(data: Dictionary, path: String = "", atomic: bool = false) -> Error:
 	var resolved := active_save_path if path.is_empty() else path
 	if should_skip_auto_save(resolved):
 		return OK
-	return save_to(resolved, data)
+	return save_to(resolved, data, atomic)
+
+
+func _write_save(path: String, json: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	if not file.store_string(json):
+		return file.get_error()
+	file.flush()
+	return file.get_error()
 
 func load_from(path: String = "") -> Dictionary:
 	var resolved := active_save_path if path.is_empty() else path

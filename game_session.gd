@@ -11,6 +11,7 @@ const Bonds = preload("res://world/bond_manager.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityLife = preload("res://world/city_life.gd")
+const CityCase = preload("res://world/city_case.gd")
 const DISTRICT := "res://district.tscn"
 const STATION_RESIDENCE := "res://world/housing/station_residence.tscn"
 const STATION_HOME := "d07_station_residence"
@@ -58,6 +59,8 @@ var exploration_points := 0
 var open_world_time_slot := ""
 var city_calendar := CityCalendar.new()
 var city_completed: Dictionary = {}
+var city_case_catalog := CityCase.load_catalog()
+var city_case_progress: Dictionary = {}
 var district_weather: Dictionary = {}
 var current_open_district := 7
 var encounter_path := ""
@@ -128,6 +131,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	_story_day = 1
 	city_calendar.restore(null)
 	city_completed.clear()
+	city_case_progress.clear()
 	cafe_daily_rest_day = 0
 	open_world_time_slot = ""
 	housing.restore({})
@@ -232,6 +236,7 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"exploration_points": exploration_points,
 		"open_world_time_slot": open_world_time_slot,
 		"city_life": _city_life_snapshot(),
+		"city_case": city_case_progress,
 		"district_weather": district_weather.duplicate(),
 		"rpg": _rpg_snapshot(),
 	})
@@ -371,6 +376,7 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	var life: Dictionary = CityLife.sanitize(payload, flags, open_world_time_slot)
 	city_calendar.restore(life["clock"])
 	city_completed = life["completed"]
+	city_case_progress = CityCase.sanitize(payload.get("city_case"))
 	cafe_daily_rest_day = life["cafe_rest_day"]
 	if city_life_unlocked() or open_world_time_slot.is_empty():
 		open_world_time_slot = city_calendar.time_slot()
@@ -467,6 +473,71 @@ func choose_city_time_slot(slot: String) -> void:
 		# 首日仍可用原学区时段预览，日期和日程锁保持首日。
 		city_calendar.preview_slot(slot)
 		open_world_time_slot = slot
+
+func city_case_status() -> Dictionary:
+	if not city_life_unlocked():
+		return {}
+	return CityCase.status(city_case_catalog, city_case_progress, _story_day, city_calendar.day_offset)
+
+func submit_city_case_step(expected_step: String, index: int) -> Dictionary:
+	var status := city_case_status()
+	if status.is_empty() or status["id"] != expected_step or not status["ready"] \
+			or status["district"] != current_open_district:
+		return {"ok": false, "message": "请按地图上的当前目标办理"}
+	var step: Dictionary = status["step"]
+	var options: Array = step["choices"]
+	var previous: Dictionary = city_case_progress
+	var completed: Dictionary = previous.get("choices", {}).duplicate() if previous.get("id") == city_case_catalog["id"] else {}
+	if index < 0 or index >= options.size() or completed.has(expected_step):
+		return {"ok": false, "message": "这项选择已失效"}
+	var option: Dictionary = options[index]
+	var clock_before: Dictionary = city_calendar.snapshot()
+	var slot_before := open_world_time_slot
+	var cash_before: int = trade.credits
+	var contact: String = option.get("bond_id", "")
+	var bond_delta: int = int(option.get("bond", 0))
+	var bond_before: Dictionary = bonds.snapshot() if not contact.is_empty() and bond_delta != 0 else {}
+	var favor: int = 0
+	if not bond_before.is_empty():
+		favor = bonds.add_delta(contact, bond_delta)
+		if favor != 0:
+			bonds.log_event(contact, _story_day, favor, status["title"])
+
+	var cash: int = int(option.get("credits", 0))
+	trade.credits = clampi(cash_before + cash, 0, Trade.MAX_CREDITS)
+	var minutes: int = maxi(0, int(option["minutes"]))
+	if minutes > 0:
+		city_calendar.wait_minutes(minutes)
+		open_world_time_slot = city_calendar.time_slot()
+	completed[expected_step] = index
+	var next_day := bool(option.get("next_day", false))
+	# 先扣除用时，再按实际结算日期安排次日回访。当前步骤和收益共用一次存档。
+	city_case_progress = {"id": city_case_catalog["id"], "step": option["next"], "choices": completed,
+		"available_day": mini(CityCalendar.MAX_DAY, city_calendar.day_offset + int(next_day))}
+	if _save_exploration(true) != OK:
+		city_case_progress = previous
+		city_calendar.restore(clock_before)
+		open_world_time_slot = slot_before
+		trade.credits = cash_before
+		if not bond_before.is_empty():
+			bonds.restore(bond_before)
+		return {"ok": false, "message": "存档写入失败，请重试当前选项"}
+
+	if trade.credits != cash_before:
+		trade_updated.emit()
+	var receipt := PackedStringArray()
+	if minutes > 0:
+		receipt.append("%d 分钟" % minutes)
+	if trade.credits != cash_before:
+		receipt.append("现金 %+d" % (trade.credits - cash_before))
+	if favor != 0:
+		receipt.append("好感 %+d" % favor)
+	var reply: String = option["reply"]
+	if not receipt.is_empty():
+		reply += "\n" + " · ".join(receipt)
+	return {"ok": true, "reply": reply}
+
+
 
 func city_activity_status(id: String) -> Dictionary:
 	if CityLife.activity(id).is_empty():
@@ -755,9 +826,9 @@ func spend_exploration_points(amount: int) -> bool:
 	_save_exploration()
 	return true
 
-func _save_exploration() -> void:
+func _save_exploration(atomic: bool = false) -> Error:
 	if save_manager.should_skip_auto_save():
-		return
+		return OK
 	var payload: Dictionary = save_manager.load_from()
 	if payload.is_empty():
 		payload = _build_save_payload("open_world_entry", "开放漫游 · 探索记录", false)
@@ -775,10 +846,11 @@ func _save_exploration() -> void:
 	payload["completed_trials"] = completed_trials.duplicate(true)
 	payload["open_world_time_slot"] = open_world_time_slot
 	payload["city_life"] = _city_life_snapshot()
+	payload["city_case"] = city_case_progress
 	payload["district_weather"] = district_weather.duplicate()
 	payload["rpg"] = _rpg_snapshot()
 	payload["exploration_points"] = exploration_points
-	save_manager.auto_save(payload)
+	return save_manager.auto_save(payload, "", atomic)
 
 func open_district(district_id: int) -> void:
 	var entry := WorldRegistry.get_district(district_id)
