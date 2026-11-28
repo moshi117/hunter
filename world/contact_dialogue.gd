@@ -49,6 +49,7 @@ var topic_choices: Array[Dictionary] = []
 var topic: Dictionary = {}
 var topic_follow: Dictionary = {}
 var topic_page := 0
+var topic_list_page := 0
 var topic_card: Label
 var topic_reply: Label
 var topic_suffix: Label
@@ -278,7 +279,9 @@ func _local_topics() -> Array[Dictionary]:
 
 func _open_topics() -> void:
 	confirm_break = false
-	topic_choices = _local_topics()
+	topic_choices = Topics.library(char_id, GameSession.current_open_district, GameSession.city_calendar.day_offset,
+		weather_id, GameSession.city_calendar.time_slot())
+	topic_list_page = 0
 	topic = {}
 	topic_follow = {}
 	topic_page = 0
@@ -286,7 +289,6 @@ func _open_topics() -> void:
 
 func _open_direct_topic(entry: Dictionary) -> void:
 	confirm_break = false
-	topic_choices = _local_topics()
 	topic = entry
 	topic_follow = {}
 	topic_page = 1
@@ -312,7 +314,8 @@ func _draw_topic_turn() -> void:
 		0:
 			topic_reply.text = "想从哪件事聊起？"
 			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
-			for entry in topic_choices:
+			var first_index := topic_list_page * Topics.MENU_CHOICES
+			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
 				options.append({"label": entry["player"], "action": _begin_topic.bind(entry)})
 		1:
 			topic_card.text = "久世律  ·  " + str(topic["player"])
@@ -335,6 +338,14 @@ func _draw_topic_turn() -> void:
 			first = option
 	var change := UI.glass_button(topic_buttons, "换个话题", Rect2(26, 251, 132, 34), _open_topics)
 	change.disabled = topic_page == 0
+	if topic_page == 0 and topic_choices.size() > Topics.MENU_CHOICES:
+		var pages := ceili(float(topic_choices.size()) / Topics.MENU_CHOICES)
+		var previous := UI.glass_button(topic_buttons, "上一页", Rect2(170, 251, 104, 34), _step_topic_list.bind(-1))
+		previous.disabled = topic_list_page == 0
+		var page := UI.porcelain_label(topic_buttons, "%d / %d" % [topic_list_page + 1, pages], Rect2(278, 251, 74, 34), 14)
+		page.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var next := UI.glass_button(topic_buttons, "下一页", Rect2(356, 251, 104, 34), _step_topic_list.bind(1))
+		next.disabled = topic_list_page == pages - 1
 	var back := UI.glass_button(topic_buttons, "返回人物交谈", Rect2(676, 251, 132, 34), func() -> void:
 		_show_idle_portraits()
 		_set_mode("hub")
@@ -346,6 +357,10 @@ func _draw_topic_turn() -> void:
 		change.grab_focus()
 	else:
 		back.grab_focus()
+
+func _step_topic_list(direction: int) -> void:
+	topic_list_page += direction
+	_draw_topic_turn()
 
 func _begin_topic(entry: Dictionary) -> void:
 	topic = entry

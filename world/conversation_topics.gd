@@ -2,6 +2,7 @@ extends RefCounted
 
 const PATH := "res://data/rpg/conversation_topics.json"
 const Encounters := preload("res://world/city_encounters.gd")
+const MENU_CHOICES := 3
 const FALLBACK_REPLIES := [
 	"后来怎么样了？",
 	"你自己是怎么想的？",
@@ -18,12 +19,15 @@ static func data() -> Dictionary:
 
 static func available(character: String, district: int, day: int, weather: String, slot: String) -> Array[Dictionary]:
 	var topics: Array[Dictionary] = []
-	var tailored: Array = data().get("characters", {}).get(character, data().get("roles", {}).get(character, []))
+	var eligible := _character_topics(character, day)
 	var shared: Array = data().get("shared", [])
 	if shared.size() < 6:
-		return topics
-	for topic: Dictionary in tailored:
-		topics.append(topic)
+		return eligible.slice(0, MENU_CHOICES)
+	if not eligible.is_empty():
+		topics.append(eligible[0])
+	# 保留角色主话题，每天轮换另一个，给天气或公共话题留出第三格。
+	if eligible.size() > 1:
+		topics.append(eligible[1 + posmod(day + district, eligible.size() - 1)])
 	if weather == "rain":
 		topics.append(shared[3])
 	elif slot == "night":
@@ -31,10 +35,25 @@ static func available(character: String, district: int, day: int, weather: Strin
 	var rotation: int = posmod(int(hash(character)) + day + district, 4)
 	var common := [0, 1, 2, 4]
 	for i in common.size():
-		if topics.size() >= 3:
+		if topics.size() >= MENU_CHOICES:
 			break
 		topics.append(shared[common[(rotation + i) % common.size()]])
 	return topics
+
+static func library(character: String, district: int, day: int, weather: String, slot: String) -> Array[Dictionary]:
+	var featured := available(character, district, day, weather, slot)
+	for topic in _character_topics(character, day):
+		if not featured.has(topic):
+			featured.append(topic)
+	return featured
+
+static func _character_topics(character: String, day: int) -> Array[Dictionary]:
+	var authored: Array = data().get("characters", {}).get(character, data().get("roles", {}).get(character, []))
+	var eligible: Array[Dictionary] = []
+	for topic: Dictionary in authored:
+		if day <= int(topic.get("through_day", day)):
+			eligible.append(topic)
+	return eligible
 
 static func street_menu(topics: Array[Dictionary], line: String) -> Dictionary:
 	var options: Array[Dictionary] = []

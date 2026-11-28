@@ -24,6 +24,7 @@ func _run() -> void:
 
 	_check_housing()
 	_check_street_topics()
+	_check_contact_topic_library()
 
 	# 1. 10-emotion portrait slots & fallback mapping
 	_check(ArtLib.EMOTIONS.size() == 10, "expected 10 emotions in ArtLib")
@@ -414,17 +415,44 @@ func _check_street_topics() -> void:
 	_check(overlay.text_label.text == topics[0]["follows"][1]["end"], "street branch reaches its matching conclusion")
 	overlay.close()
 
+func _check_contact_topic_library() -> void:
+	var authors: Dictionary = ConversationTopics.data()["characters"]
+	var registered := Bonds.all_people()
+	_check(authors.size() == registered.size(), "every registered day, night and hospital contact has authored topics")
+	for id: String in registered:
+		var profile: Dictionary = registered[id]
+		var authored: Array = authors.get(id, [])
+		var district := int(profile.get("district", 7))
+		var slot := "night" if profile.get("schedule") == "night" else "day"
+		var normal := ConversationTopics.available(id, district, 4, "clear", slot)
+		_check(not authored.is_empty() and normal.size() == ConversationTopics.MENU_CHOICES and normal[0] in authored,
+			"contact has a persistent dedicated topic and exactly three quick picks: " + id)
+		for topic: Dictionary in authored:
+			var follows: Array = topic.get("follows", [])
+			_check(str(topic.get("label", "")).length() <= 14 and not str(topic.get("player", "")).is_empty()
+				and str(topic.get("reply", "")).length() in range(20, 107) and follows.size() == 2,
+				"topic fits the face-to-face layout: " + id)
+			if follows.size() == 2:
+				_check(not str(follows[0].get("player", "")).is_empty() and not str(follows[1].get("player", "")).is_empty()
+					and follows[0].get("reply") != follows[1].get("reply") and follows[0].get("end") != follows[1].get("end"),
+					"topic includes two distinct continuations: " + id)
+
 func _check_branch_conversation(dialogue: Control) -> void:
 	var rain := ConversationTopics.available("misaka_mikoto", 7, 2, "rain", "day")
 	_check(rain.size() == 3 and rain[2]["label"] == "等雨小一点", "face-to-face topics include the current weather")
+	var before_festival := ConversationTopics.available("uiharu_kazari", 7, 2, "clear", "day")
+	var opening := ConversationTopics.available("uiharu_kazari", 7, 3, "clear", "day")
+	_check(before_festival[0]["label"] == "漏掉信息的临时导览图" and opening[0]["label"] == "放错格子的意见卡",
+		"festival-preparation conversation rotates out on the opening date")
+	_check(rain[1]["label"] != ConversationTopics.available("misaka_mikoto", 7, 4, "clear", "day")[1]["label"], "the character-specific secondary topic rotates on a later date")
 	for character: String in ConversationTopics.data()["characters"]:
 		_check(not Bonds.person(character).is_empty(), "conversation pack contains a registered contact: " + character)
 	var focus := root.gui_get_focus_owner() as Button
-	_check(is_instance_valid(focus) and focus.text == "蛙太隐藏款", "E presents real character-specific topics at the contact menu")
+	_check(is_instance_valid(focus) and focus.text == "摆错的限定蛙太徽章", "E presents real character-specific topics at the contact menu")
 	if not is_instance_valid(focus):
 		return
 	focus.pressed.emit()
-	_check(dialogue.mode == "topics" and dialogue.topic_page == 1 and dialogue.topic_reply.text.contains("雨帽"),
+	_check(dialogue.mode == "topics" and dialogue.topic_page == 1 and dialogue.topic_reply.text.contains("塑料挂钩"),
 		"selecting the first topic displays the NPC's developed opening")
 	var first: Dictionary = dialogue.topic["follows"][0]
 	var second: Dictionary = dialogue.topic["follows"][1]
@@ -437,7 +465,11 @@ func _check_branch_conversation(dialogue: Control) -> void:
 	_check(dialogue.topic_page == 3 and dialogue.topic_reply.text == first["end"], "third exchange closes on its selected branch")
 	focus = root.gui_get_focus_owner() as Button
 	focus.pressed.emit()
-	_check(dialogue.topic_page == 0 and dialogue.topic_choices.size() == 3, "finished branches allow a new topic")
+	_check(dialogue.topic_page == 0 and dialogue.topic_choices.size() >= 4, "finished branches allow a new topic")
+	dialogue._step_topic_list(1)
+	var later := root.gui_get_focus_owner() as Button
+	_check(dialogue.topic_list_page == 1 and is_instance_valid(later) and later.text.contains(dialogue.topic_choices[3]["player"]),
+		"authored topics beyond the quick menu remain reachable on the next page")
 	dialogue._set_mode("hub")
 
 func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:
