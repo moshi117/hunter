@@ -552,6 +552,8 @@ func _open_appointment_guest() -> void:
 			figure.rotation.y = atan2(puppet.aim.x, puppet.aim.z)
 		figure.play_motion("Idle", 1.0, 0.08)
 		figure.call("play_show_way")
+	if D7RenderLook.enabled() and appointment_guest.has_method("play_motion"):
+		appointment_guest.call("play_motion", "Talk")
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	hud.hide()
 	appointment_dialogue = StreetDialogue.new()
@@ -562,6 +564,8 @@ func _open_appointment_guest() -> void:
 		Appointments.meeting_dialogue(APPOINTMENT_GUEST, GameSession.complete_appointment.bind(APPOINTMENT_GUEST)), backdrop)
 	appointment_dialogue.closed.connect(func() -> void:
 		appointment_dialogue = null
+		if D7RenderLook.enabled() and appointment_guest.has_method("play_motion"):
+			appointment_guest.call("play_motion", "Idle")
 		hud.show()
 		_refresh_appointment_guest()
 	)

@@ -1142,6 +1142,7 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 func _apply_d7_render_look() -> void:
 	if district_id == 7 and is_instance_valid(world_env_ref):
 		D7RenderLook.apply_street(world_env_ref.environment, sun_ref, current_time_slot)
+		D7RenderLook.apply_street_fixtures(world_root, current_time_slot)
 
 func _rebase_weather() -> void:
 	if is_instance_valid(weather):

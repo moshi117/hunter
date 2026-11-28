@@ -26,6 +26,7 @@ const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const D7RenderLook := preload("res://world/d7_render_look.gd")
 const CafeEntryTrim := preload("res://art/city/cafe_entry_trim.glb")
+const CafeStreetFacade := preload("res://art/city/cafe_street_facade.glb")
 const OpenWorldHub = preload("res://world/open_world_hub.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
 const City := preload("res://world/city_props.gd")
@@ -387,6 +388,7 @@ func build_street() -> void:
 			for i in range(12):
 				for line in range(2):
 					piece(art, Vector3(x - 0.075 + line * 0.15, 0.042, crossing - 1.36 + i * 0.245), Vector3(0.065, 0.023, 0.069), material("c2a15d"), "sphere", false)
+	var cafe_building: Node3D
 	for side in [-1, 1]:
 		for i in range(6):
 			var length := 11.8 + (i % 2) * 2.2
@@ -398,6 +400,8 @@ func build_street() -> void:
 			if side < 0 and i == 1:
 				name = "家庭餐厅"
 			var building := node_at(art, point, -PI * 0.5 if side > 0 else PI * 0.5)
+			if name == "家庭餐厅":
+				cafe_building = building
 			if side < 0 and i == 2:
 				science_pavilion(building)
 			else:
@@ -427,16 +431,24 @@ func build_street() -> void:
 		for level in range(1, roundi(height)):
 			part(distant, 0, level, 2.33, 3.5, 0.24, 0.10, material("809da9"), false)
 	batch_street()
-	_add_cafe_storefront()
+	_add_cafe_storefront(cafe_building)
 	bus(Vector3(-6.4, 0.0, -15.7))
 	add_elevated_train()
 
-func _add_cafe_storefront() -> void:
+func _add_cafe_storefront(building: Node3D) -> void:
 	var refined := D7RenderLook.enabled()
 	var frame := material("523a2c", 0.52, 0.18)
 	var warm_glow := material("ad8c68", 0.38, 0.0, 0.28) if refined else material("ffdfa8", 0.35, 0.0, 0.72)
 	var board := material("274440", 0.65)
 	var brass := material("d9b37c", 0.38, 0.35)
+	if refined:
+		# Blender 模型自带材质槽，在街景批处理后挂入，保留完整窗框与檐口。
+		building.add_child(CafeStreetFacade.instantiate())
+		# 与 build_cafe_street_facade.py 底层窗框对齐，窗景嵌在窗框内侧。
+		var pane_centers: Array[float] = [-5.32, -2.70, 2.70, 5.32]
+		var backdrop_panels: Array[int] = [2, 1, 0, 1]
+		for index in range(pane_centers.size()):
+			store_interior(building, Vector3(pane_centers[index], 1.46, 0.208), 2.25, backdrop_panels[index])
 	# Recessed doorway & warm light portal flush against west storefront
 	part(art, -11.45, 1.25, -2.85, 0.14, 2.45, 1.9, warm_glow, false)
 	part(art, -11.40, 2.52, -2.85, 0.32, 0.16, 2.35, frame, false)
@@ -450,10 +462,11 @@ func _add_cafe_storefront() -> void:
 		part(art, -11.365, 1.33, -2.85, 0.04, 1.94, 0.04, frame, false)
 		part(art, -11.335, 1.14, -2.72, 0.08, 0.46, 0.045, brass, false)
 		part(art, -11.335, 1.14, -2.98, 0.08, 0.46, 0.045, brass, false)
-	# Compact sidewalk menu A-frame stand outside doorway
-	part(art, -11.2, 0.52, -1.1, 0.34, 0.96, 0.54, frame, false)
-	part(art, -11.02, 0.58, -1.1, 0.04, 0.66, 0.44, board, false)
-	part(art, -11.02, 0.98, -1.1, 0.06, 0.06, 0.48, brass, false)
+	else:
+		# Compact sidewalk menu A-frame stand outside doorway
+		part(art, -11.2, 0.52, -1.1, 0.34, 0.96, 0.54, frame, false)
+		part(art, -11.02, 0.58, -1.1, 0.04, 0.66, 0.44, board, false)
+		part(art, -11.02, 0.98, -1.1, 0.06, 0.06, 0.48, brass, false)
 	if DisplayServer.get_name() != "headless":
 		var entry_sign := Label3D.new()
 		entry_sign.font = font
@@ -474,6 +487,11 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 	var ivory := material("ede0c8")
 	part(unit, 0, height / 2.0, -3.6, width, height, 7.2, shell)
 	part(unit, 0, height + 0.11, -3.6, width + 0.22, 0.23, 7.45, ivory)
+	part(unit, -width * 0.31, height + 0.54, -2.77, 2.0, 0.72, 1.21, material("7c9296"))
+	for vent in range(7):
+		part(unit, -width * 0.31 - 0.75 + vent * 0.23, height + 0.53, -2.15, 0.075, 0.4, 0.06, frame, false)
+	if name == "家庭餐厅" and D7RenderLook.enabled():
+		return
 	part(unit, 0, 0.27, 0.052, width + 0.012, 0.56, 0.107, accent)
 	var count := int(width / 2.55)
 	var bay := (width - 0.8) / count
@@ -489,14 +507,13 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 			part(unit, x, level - 0.795, 0.19, bay - 0.19, 0.096, 0.39, ivory, false)
 			if variant == 2 and index % 2 == 0:
 				part(unit, x - 0.62, level + 0.078, 0.23, 0.38, 1.28, 0.16, accent, false)
-	var cafe := name == "家庭餐厅" and D7RenderLook.enabled()
 	for index in range(count):
 		var x := -width / 2.0 + 0.4 + (index + 0.5) * bay
 		var opening := bay - 0.23
 		part(unit, x, 1.44, 0.105, opening, 2.5, 0.22, accent)
 		part(unit, x, 1.45, 0.232, opening - 0.19, 2.27, 0.068, inner, false)
 		if interiors and index != count - 1 and ResourceLoader.exists(BOOKSHOP):
-			store_interior(unit, Vector3(x, 1.45, 0.275), opening - 0.23, index % 3 if cafe else -1)
+			store_interior(unit, Vector3(x, 1.45, 0.275), opening - 0.23)
 			for offset in [-0.34, 0.34]:
 				part(unit, x + offset, 1.48, 0.288, 0.028, 2.2, 0.027, frame, false)
 		else:
@@ -504,19 +521,15 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 				var dx := (panel_index - 1) * (opening - 0.22) / 3.0
 				part(unit, x + dx, 1.49, 0.281, (opening - 0.22) / 3.0 - 0.055, 2.06, 0.047, glazing(["516c66", "646a53", "436679"][(index + panel_index) % 3]), false)
 		part(unit, x, 0.935, 0.311, opening - 0.19, 0.044, 0.067, frame, false)
-		if index % 2 == 0 and not cafe:
+		if index % 2 == 0:
 			part(unit, x - 0.37, 1.77, 0.314, 0.27, 0.34, 0.05, material(["e5c48c", "98bcb7", "d99c87"][index % 3]), false)
 	part(unit, 0, 3.37, 0.159, width - 0.3, 0.53, 0.33, accent)
 	part(unit, 0, 3.07, 0.22, width - 0.24, 0.06, 0.35, material("fce6b5", 0.63, 0, 0.45), false)
-	if not cafe:
-		word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
-	if variant != 2 and not cafe:
+	word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
+	if variant != 2:
 		City.span(art, "shop_awning", art.to_local(unit.to_global(Vector3(0, 0.23, 0.29))), width - 0.58, unit.rotation.y)
 	for x in [-width / 2.0 + 0.36, width / 2.0 - 0.36]:
 		part(unit, x, height * 0.5, 0.17, 0.11, height - 0.26, 0.13, ivory, false)
-	part(unit, -width * 0.31, height + 0.54, -2.77, 2.0, 0.72, 1.21, material("7c9296"))
-	for vent in range(7):
-		part(unit, -width * 0.31 - 0.75 + vent * 0.23, height + 0.53, -2.15, 0.075, 0.4, 0.06, frame, false)
 
 func store_interior(unit: Node3D, at: Vector3, width: float, cafe_panel: int = -1) -> void:
 	var key := "shop" if cafe_panel < 0 else "cafe_glass_%d" % cafe_panel

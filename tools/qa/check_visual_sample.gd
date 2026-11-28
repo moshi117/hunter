@@ -41,17 +41,29 @@ func _shoot_exterior() -> void:
 	await frames(20)
 	var p := pawn.global_position
 	await _capture_camera("street-day", p + Vector3(1.40, 2.35, 3.40), p + Vector3(-2.20, 1.20, 12.0), 60.0)
-	await _capture_camera("kuse-day", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	await _capture_street_portrait("kuse-day", p)
 	var clock: Dictionary = session.city_calendar.snapshot()
 	session.city_calendar.preview_slot("night")
 	session.open_world_time_slot = "night"
 	current_scene.hub.set_time_of_day("night", false, false)
 	await frames(26)
-	await _capture_camera("kuse-night", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
+	await _capture_street_portrait("kuse-night", p)
 	session.city_calendar.restore(clock)
 	session.open_world_time_slot = "day"
 	current_scene.hub.set_time_of_day("day", false, false)
 	current_scene.camera.make_current()
+
+func _capture_street_portrait(name: String, p: Vector3) -> void:
+	var eye := p + Vector3(0.70, 1.66, 1.63)
+	var subject := p + Vector3(0.0, 1.51, 0.03)
+	var crowd: Node = current_scene.hub.street_population
+	# 复用实景对话的退让逻辑，以免夜间换班路人遮住特写。
+	crowd.dialogue_focus = subject
+	crowd.dialogue_camera = eye
+	await frames(12)
+	await _capture_camera(name, eye, subject, 38.0)
+	crowd.dialogue_camera = Vector3.INF
+	crowd.dialogue_focus = Vector3.INF
 
 func _walk_route() -> bool:
 	current_scene.camera.make_current()
@@ -63,6 +75,7 @@ func _walk_route() -> bool:
 	await frames(8)
 	if not video:
 		await _capture_camera("cafe-exterior", Vector3(-6.5, 2.0, -5.5), Vector3(-11.45, 1.95, -2.85), 50.0)
+		await _capture_camera("cafe-block", Vector3(1.50, 3.18, -9.8), Vector3(-11.45, 4.2, -2.85), 55.0)
 		current_scene.camera.make_current()
 	press_interact()
 	if not await until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.CAFE_INTERIOR, 120):
@@ -79,6 +92,10 @@ func _shoot_interior() -> void:
 	var p := pawn.global_position
 	await _capture_camera("kuse-cafe", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
 	await _capture_camera("cafe-wide", Vector3(-1.85, 2.22, 3.25), Vector3(1.4, 1.25, -0.8), 65.0)
+	if pawn.figure.play_show_way():
+		await frames(29)
+		await _capture_camera("kuse-gesture", p + Vector3(-1.20, 1.69, 1.80), p + Vector3(-0.05, 1.38, 0.13), 43.0)
+		await frames(65)
 	current_scene.camera.make_current()
 
 func _open_cafe_conversation() -> bool:
@@ -93,11 +110,16 @@ func _open_cafe_conversation() -> bool:
 	if "--render-baseline" not in OS.get_cmdline_user_args():
 		if not await until(func() -> bool: return cafe.puppet.figure.current == "ShowWay", 24):
 			return expect(false, "the sample plays the new gesture at the normal dialogue entry")
+		if cafe.appointment_guest.has_method("play_motion"):
+			if not expect(cafe.appointment_guest.current == "Talk", "the guest responds with the existing talk clip"):
+				return false
 	await frames(19)
 	await shot("cafe-dialogue")
 	await frames(68 if video else 8)
 	cafe.appointment_dialogue.close()
 	await frames(10)
+	if cafe.appointment_guest.has_method("play_motion"):
+		return expect(cafe.appointment_guest.current == "Idle", "the guest returns to idle after the conversation")
 	return true
 
 func _capture_camera(name: String, position: Vector3, look: Vector3, fov: float) -> void:

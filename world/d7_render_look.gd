@@ -12,9 +12,9 @@ const STREET := {
 		"fog": Color("bfa8ba"), "fog_density": 0.00190,
 	},
 	"night": {
-		"ambient": Color("819ec9"), "ambient_energy": 0.30, "sky": 0.18,
-		"sun": Color("bfd7ff"), "sun_energy": 0.64, "sun_angle": Vector3(-35.0, -48.0, 0.0),
-		"fog": Color("293b59"), "fog_density": 0.00210,
+		"ambient": Color("7b91b1"), "ambient_energy": 0.16, "sky": 0.10,
+		"sun": Color("b9cceb"), "sun_energy": 0.33, "sun_angle": Vector3(-35.0, -48.0, 0.0),
+		"fog": Color("25334e"), "fog_density": 0.00210,
 	},
 }
 const CAFE := {
@@ -35,6 +35,13 @@ const CAFE := {
 	},
 }
 
+# 站台棚口低饱和暖光，餐厅门头用更暖的局部灯，帮助夜间看清入口。
+const STREET_FIXTURES := {
+	"StationEntranceLamp": {"position": Vector3(7.02, 2.56, -17.92), "color": Color("ffe5bc"), "radius": 5.8},
+	"CafeEntranceLamp": {"position": Vector3(-10.75, 2.73, -2.85), "color": Color("ffd39f"), "radius": 4.6},
+}
+const FIXTURE_ENERGY := {"day": 0.0, "evening": 0.68, "night": 1.30}
+
 static func enabled() -> bool:
 	return "--render-baseline" not in OS.get_cmdline_user_args()
 
@@ -50,6 +57,25 @@ static func apply_street(environment: Environment, sun: DirectionalLight3D, slot
 	environment.fog_density = profile["fog_density"]
 	environment.fog_sky_affect = 0.0
 	environment.volumetric_fog_emission_energy = 0.06
+
+static func apply_street_fixtures(world: Node3D, slot: String) -> void:
+	if not enabled():
+		return
+	var energy: float = FIXTURE_ENERGY.get(slot, 0.0)
+	for fixture_id: String in STREET_FIXTURES:
+		var light := world.get_node_or_null(fixture_id) as OmniLight3D
+		if light == null:
+			var spec: Dictionary = STREET_FIXTURES[fixture_id]
+			light = OmniLight3D.new()
+			light.name = fixture_id
+			light.position = spec["position"]
+			light.light_color = spec["color"]
+			light.omni_range = spec["radius"]
+			light.omni_attenuation = 1.45
+			light.shadow_enabled = false
+			world.add_child(light)
+		light.light_energy = energy
+		light.visible = energy > 0.0
 
 static func apply_cafe(environment: Environment, sun: DirectionalLight3D, slot: String) -> Dictionary:
 	if not enabled():
