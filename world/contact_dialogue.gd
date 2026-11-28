@@ -38,6 +38,7 @@ var chat_status: Label
 var chat_input: LineEdit
 var chat_send_btn: Button
 var chat_emotion := "neutral"
+var pending_chat_text := ""
 
 func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -> void:
 	char_id = p_char_id
@@ -156,6 +157,9 @@ func _greeting_text() -> String:
 	return "与%s打了个照面，可以日常交谈、自由对话或送出一份合适的小礼物。" % cname
 
 func _set_mode(next_mode: String) -> void:
+	if mode == "ai_chat" and is_instance_valid(chat_client):
+		chat_client.cancel()
+	pending_chat_text = ""
 	mode = next_mode
 	_clear_children(content_box)
 	chat_log = null
@@ -410,8 +414,6 @@ func _build_ai_chat() -> void:
 	chat_input.grab_focus()
 
 func _close_ai_chat() -> void:
-	if is_instance_valid(chat_client):
-		chat_client.cancel()
 	_show_idle_portraits()
 	_set_mode("hub")
 
@@ -447,7 +449,7 @@ func _open_ai_settings() -> void:
 	)
 
 func _send_ai_chat() -> void:
-	if not is_instance_valid(chat_input) or not is_instance_valid(chat_send_btn):
+	if not is_instance_valid(chat_input) or not is_instance_valid(chat_send_btn) or not pending_chat_text.is_empty():
 		return
 	var text := chat_input.text.strip_edges()
 	if text.is_empty():
@@ -466,7 +468,7 @@ func _send_ai_chat() -> void:
 		"points": GameSession.bonds.points.get(char_id, 0),
 		"social_context": GameSession.bonds.build_ai_social_context(char_id),
 	}
-	chat_input.set_meta("pending_user_text", text)
+	pending_chat_text = text
 	chat_input.text = ""
 	chat_input.editable = false
 	chat_send_btn.disabled = true
@@ -477,21 +479,16 @@ func _send_ai_chat() -> void:
 		_on_ai_failed("请求发送失败 (%s)" % error_string(err))
 
 func _on_ai_replied(result: Dictionary) -> void:
-	if mode != "ai_chat" or not is_instance_valid(chat_log):
+	if mode != "ai_chat" or not is_instance_valid(chat_log) or pending_chat_text.is_empty():
 		return
 	var cname := str(_person().get("name", char_id))
-	var user_text := str(chat_input.get_meta("pending_user_text", "")) if is_instance_valid(chat_input) else ""
+	var user_text := pending_chat_text
+	pending_chat_text = ""
 	var reply := str(result.get("reply", "……"))
 	var emo := str(result.get("emotion", "neutral"))
-	var delta := int(result.get("affection_delta", 0))
-	var intent := str(result.get("intent", "normal"))
+	var suggested := AiChatClient.affection_change(result.get("affection_delta"))
 	var reason := str(result.get("reason", ""))
-
-	if not user_text.is_empty():
-		GameSession.bonds.append_chat(char_id, "user", user_text)
-	GameSession.bonds.append_chat(char_id, "assistant", reply)
-	if delta != 0:
-		GameSession.adjust_bond_points(char_id, delta, reason)
+	var delta: int = GameSession.record_ai_bond_turn(char_id, user_text, reply, suggested, reason)
 
 	chat_emotion = emo
 	_rebuild_header()
@@ -503,16 +500,22 @@ func _on_ai_replied(result: Dictionary) -> void:
 	elif delta < 0:
 		chat_log.append_text("[color=#c94a4a]  ▼ 好感 %d（%s）[/color]\n" % [delta, reason if not reason.is_empty() else "触及忌讳"])
 
-	var hostile_ambush: bool = (intent == "ambush") or (delta < 0 and GameSession.bonds.is_hostile(char_id) and GameSession.bonds.is_ambush_ready(char_id))
+	# 战斗由本地敌对状态与冷却判定，AI 的叙事情绪不会越过门槛。
+	var combat_tier := str(AiChatClient.persona(char_id).get("combat_tier", "civilian"))
+	var hostile_ambush: bool = delta < 0 and combat_tier != "civilian" \
+		and GameSession.bonds.is_hostile(char_id) and GameSession.bonds.is_ambush_ready(char_id)
 	if hostile_ambush:
 		chat_status.text = "⚠ 对方杀意已起，准备迎战！"
 		var target_id := char_id
+		var composer := chat_input
 		await get_tree().create_timer(0.85).timeout
-		if is_instance_valid(self) and is_inside_tree():
+		if is_inside_tree() and visible and is_instance_valid(composer) and chat_input == composer:
 			ambush_requested.emit(target_id, reply)
 		return
 
-	chat_status.text = "情绪：%s · 好感 %+d" % [emo, int(GameSession.bonds.points.get(char_id, 0))]
+	var total := int(GameSession.bonds.points.get(char_id, 0))
+	var movement := "本轮无变化" if delta == 0 else "本轮 %+d" % delta
+	chat_status.text = "好感 %+d / %+d · %s" % [total, Bonds.MAX_POINTS, movement]
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
 		chat_input.grab_focus()
@@ -522,10 +525,15 @@ func _on_ai_replied(result: Dictionary) -> void:
 func _on_ai_failed(message: String) -> void:
 	if mode != "ai_chat" or not is_instance_valid(chat_log):
 		return
+	var draft := pending_chat_text
+	pending_chat_text = ""
 	chat_status.text = "连接异常：" + message
 	chat_log.append_text("[color=#c94a4a]（通讯中断：%s）[/color]\n" % message)
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
+		chat_input.text = draft
+		chat_input.caret_column = draft.length()
+		chat_input.grab_focus()
 	if is_instance_valid(chat_send_btn):
 		chat_send_btn.disabled = false
 
@@ -568,6 +576,7 @@ func handle_input(event: InputEvent) -> bool:
 func close() -> void:
 	if not is_inside_tree() and not visible:
 		return
+	pending_chat_text = ""
 	hide()
 	queue_free()
 	closed.emit()

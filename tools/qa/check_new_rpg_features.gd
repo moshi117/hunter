@@ -47,6 +47,9 @@ func _run() -> void:
 	_check(parsed.get("emotion", "") == "laugh", "parsed emotion mismatch")
 	_check(int(parsed.get("affection_delta", 0)) == 10, "affection_delta clamp failed")
 
+	_check(AiClient.affection_change({"amount": 10}) == 0 and AiClient.affection_change(" -250 ") == -20,
+		"malformed AI deltas must safely stay neutral and numeric strings must be bounded")
+
 	# 3. Negative affection (-100..+60), hostility, ambush cooldown, chat history
 	var bm := Bonds.new()
 	bm.restore({})
@@ -300,6 +303,7 @@ func _run() -> void:
 				_check(cdlg.mode == "ai_chat" and not cdlg.chat_input.has_focus(), "Esc first releases the composer")
 				root.push_input(cancel)
 				_check(cdlg.mode == "hub", "second Esc returns to the contact menu")
+				_check_ai_bond_settlement(gs, cdlg)
 				cdlg._set_mode("episodes")
 				_check(cdlg.mode == "episodes", "ContactDialogue episodes mode failed")
 				cdlg._set_mode("hub")
@@ -353,6 +357,34 @@ func _run() -> void:
 			printerr("FAIL: ", f)
 		quit(1)
 
+
+func _check_ai_bond_settlement(session: Node, dialogue: Control) -> void:
+	var id: String = dialogue.char_id
+	dialogue._set_mode("ai_chat")
+	session.bonds.points[id] = 98
+	var turns: int = session.bonds.get_chat(id).size()
+	dialogue.pending_chat_text = "今天辛苦了，茶要趁热喝。"
+	dialogue._on_ai_replied({"reply": "谢谢。", "affection_delta": 8})
+	_check(session.bonds.points[id] == 100 and dialogue.chat_status.text.contains("本轮 +2")
+		and dialogue.chat_log.get_parsed_text().contains("好感 +2"), "cap must display the real +2 change")
+	dialogue._on_ai_replied({"reply": "重复回调", "affection_delta": -20})
+	_check(session.bonds.points[id] == 100 and session.bonds.get_chat(id).size() == turns + 2,
+		"duplicate callbacks must not add history or change the score")
+	dialogue.pending_chat_text = "我先看一眼时刻表。"
+	dialogue._on_ai_replied({"reply": "嗯。", "affection_delta": 0, "intent": "ambush"})
+	var saved: Dictionary = session.save_manager.load_from()
+	var history: Dictionary = saved.get("rpg", {}).get("bonds", {}).get("chat_history", {})
+	_check(history.get(id, []).size() == turns + 4 and dialogue.chat_status.text.contains("本轮无变化")
+		and not dialogue.chat_status.text.contains("准备迎战"), "neutral turns must save and cannot trigger combat from model intent")
+	session.bonds.set_ambush_cooldown(id, 200.0)
+	session.bonds.points[id] = -98
+	dialogue.pending_chat_text = "这件事我不同意。"
+	dialogue._on_ai_replied({"reply": "那就先到这里。", "affection_delta": -10})
+	_check(session.bonds.points[id] == -100 and dialogue.chat_status.text.contains("本轮 -2"), "floor must display the real -2 change")
+	dialogue.pending_chat_text = "这是一条可重试的草稿。"
+	dialogue._on_ai_failed("测试断线")
+	_check(dialogue.pending_chat_text.is_empty() and dialogue.chat_input.text == "这是一条可重试的草稿。",
+		"failed requests must restore the draft")
 
 func _check_chat_movement_keys(district: Node, dialogue: Control) -> void:
 	district.override_control = false

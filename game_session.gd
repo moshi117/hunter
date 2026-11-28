@@ -558,6 +558,17 @@ func give_bond_gift(person_id: String, item_id: String) -> bool:
 	bond_feedback.emit(msg)
 	return true
 
+func record_ai_bond_turn(person_id: String, user_text: String, reply: String, delta: int, reason: String) -> int:
+	if not bonds.contact_available(person_id, _story_day) or user_text.strip_edges().is_empty() or reply.strip_edges().is_empty():
+		return 0
+	bonds.append_chat(person_id, "user", user_text)
+	bonds.append_chat(person_id, "assistant", reply)
+	if delta != 0:
+		return adjust_bond_points(person_id, delta, reason)
+	# 中性对话也需要落盘，让下一轮上下文与读档一致。
+	_save_exploration()
+	return 0
+
 func adjust_bond_points(person_id: String, delta: int, reason: String = "", allow_ripple: bool = true) -> int:
 	if Bonds.person(person_id).is_empty() or delta == 0:
 		return 0
