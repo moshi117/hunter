@@ -168,13 +168,13 @@ func _setup_receipt_stand() -> void:
 	var frame := material("40545c", 0.55, 0.25)
 	var at := RECEIPT_STAND
 	for dx: float in [-0.80, 0.80]:
-		piece(art, at + Vector3(dx, 0.88, 0), Vector3(0.065, 1.76, 0.12), frame, "box", false)
+		solid_box(at + Vector3(dx, 1.14, 0), Vector3(0.065, 2.28, 0.12), frame, false)
 		piece(art, at + Vector3(dx, 0.045, 0.02), Vector3(0.26, 0.09, 0.48), frame, "box", false)
-	solid_box(at + Vector3.UP * 1.42, Vector3(1.83, 0.64, 0.13), frame, false)
+	solid_box(at + Vector3.UP * 1.93, Vector3(1.83, 0.64, 0.13), frame, false)
 	_receipt_paper = StandardMaterial3D.new()
 	_receipt_paper.roughness = 0.81
-	piece(art, at + Vector3(0, 1.42, 0.084), Vector3(1.69, 0.52, 0.034), _receipt_paper, "box", false)
-	_receipt_title = add_word(art, "", at + Vector3(0, 1.43, 0.11), 0.114, "263840")
+	piece(art, at + Vector3(0, 1.93, 0.084), Vector3(1.69, 0.52, 0.034), _receipt_paper, "box", false)
+	_receipt_title = add_word(art, "", at + Vector3(0, 1.93, 0.11), 0.16, "263840")
 	_receipt_title.outline_size = 0
 	_receipt_title.no_depth_test = false
 	# 保留室外步行通道。交接点和查阅点分开，避免登记前抢占 E 操作。
