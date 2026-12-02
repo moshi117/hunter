@@ -4,8 +4,20 @@ const ColdChainHall := preload("res://art/districts/d04/cold_chain_hall.glb")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 const Scenic := preload("res://world/scenic_kit.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
+const CANAL_WEST := 29.0
+const CANAL_EAST := 34.0
+const CANAL_NORTH := -39.0
+const CANAL_SOUTH := 36.0
 const STATION := Vector3(0, 0, 44)
 const LOADING_HALL := Vector3(-13, 0, -22)
+
+func _ready() -> void:
+	super._ready()
+	var tree_light := get_node_or_null("CanalWalk") as OmniLight3D
+	if tree_light != null:
+		tree_light.shadow_enabled = true
+		tree_light.distance_fade_shadow = 28.0
 
 func _configure_district() -> void:
 	district_id = 4
@@ -33,8 +45,7 @@ func _build_world_geometry() -> void:
 	var cold := material("4b887d", 0.61)
 	var metal := material("495f68", 0.52, 0.20)
 	var paint := material("f1e9d3", 0.92)
-	var extent := world_half_extent * 2.0
-	solid_box(Vector3(0, -0.26, 0), Vector3(extent, 0.44, extent), green, false)
+	_build_canal(green, paver, metal)
 	solid_box(Vector3(0, -0.09, 4), Vector3(14, 0.12, 93), asphalt, false)
 	solid_box(Vector3(-18, -0.09, -11), Vector3(38, 0.12, 31), asphalt, false)
 	solid_box(Vector3(14, -0.14, 5), Vector3(14, 0.28, 52), paver, false)
@@ -57,31 +68,63 @@ func _build_world_geometry() -> void:
 	for x: float in [-23.5, -18.7]:
 		_stack_bins(Vector3(x, 0, -4.75), cold, paint, metal)
 
-	_build_market(walls, cold, metal, paint)
+	_build_market(walls, cold, metal)
 	for z: float in [26, 15, 3, -9, -20, -33]:
 		City.place(art, "lamp", Vector3(6.28, 0, z))
-	for z: float in [31, 22, 11]:
-		Scenic.add_scenic_tree(art, Vector3(20.9, 0, z), "green", 0.89)
-		City.place(art, "flowerbed", Vector3(20.9, 0, z))
+	for z: float in [29, 18, 5, -10]:
+		var tree_at := Vector3(26.1, 0, z)
+		Scenic.add_scenic_tree(art, tree_at, "emerald", 0.89)
+		City.collider(colliders, tree_at + Vector3.UP * 0.17, Vector3(1.58, 0.34, 1.58))
 	City.place(art, "sheltered_bench", Vector3(-12.0, 0, 39))
 	var glass := Scenic.make_curtain_wall("5e919c", "e1e7dc", "efcca0", 0.12)
 	for z: float in [-44, -20, 5, 27]:
-		Scenic.add_anime_tower(art, colliders, Vector3(42, 0, z), 15, 15, 14.5 + rng.randf() * 7.5, glass, walls)
+		Scenic.add_anime_tower(art, colliders, Vector3(48, 0, z), 15, 15, 14.5 + rng.randf() * 7.5, glass, walls)
 	Scenic.add_horizon_skyline(art, 103, 15, glass, walls, "b2d5cd", 0.60)
 
-func _build_market(walls: Material, cold: Material, metal: Material, paint: Material) -> void:
-	solid_box(Vector3(20, 2.28, 1), Vector3(7.2, 4.56, 33), walls)
-	for z: float in [-12, -5, 2, 9, 16]:
-		Scenic.add_anime_shopfront_panel(art, Vector3(16.34, 1.51, z), 6.46, 3.05, -PI * 0.5)
+func _build_canal(lawn: Material, paving: Material, rim: Material) -> void:
+	var canal_x := (CANAL_EAST + CANAL_WEST) * 0.5
+	var canal_z := (CANAL_SOUTH + CANAL_NORTH) * 0.5
+	var width := CANAL_EAST - CANAL_WEST
+	var length := CANAL_SOUTH - CANAL_NORTH
+	var edge := world_half_extent
+	# 地基在渠口断开，渠底仍有浅水回收面，过桥路线保持连通。
+	for band: Vector2 in [Vector2(-edge, CANAL_WEST), Vector2(CANAL_EAST, edge)]:
+		solid_box(Vector3((band.x + band.y) * 0.5, -0.26, 0), Vector3(band.y - band.x, 0.44, 2 * edge), lawn, false)
+	for band: Vector2 in [Vector2(-edge, CANAL_NORTH), Vector2(CANAL_SOUTH, edge)]:
+		solid_box(Vector3(canal_x, -0.26, (band.x + band.y) * 0.5), Vector3(width, 0.44, band.y - band.x), lawn, false)
+	solid_box(Vector3(canal_x, -0.34, canal_z), Vector3(width, 0.16, length), paving, false)
+	var water := Scenic.make_water_material("729d9b", "385e73")
+	var ribbon := part(art, canal_x, -0.16, canal_z, width, 0.024, length, water, false)
+	ribbon.name = "MarketCanalWater"
+	for x: float in [26.5, 36.5]:
+		solid_box(Vector3(x, -0.13, canal_z), Vector3(5, 0.30, length), paving, false)
+	for x: float in [CANAL_WEST, CANAL_EAST]:
+		for band: Vector2 in [Vector2(CANAL_NORTH, -22.2), Vector2(-17.8, 21.5), Vector2(26.5, CANAL_SOUTH)]:
+			City.railing(art, colliders, Vector3(x, 0.02, (band.x + band.y) * 0.5), band.y - band.x, PI * 0.5)
+	for z: float in [-20, 24]:
+		solid_box(Vector3(canal_x, -0.05, z), Vector3(width + 0.25, 0.17, 4.35), paving, false)
+		for side: float in [-1, 1]:
+			part(art, canal_x, 0.084, z + side * 2.07, width + 0.25, 0.05, 0.11, rim, false)
+	for z: float in [-27, -13, 10, 32]:
+		City.place(art, "lamp", Vector3(28.45, 0.02, z), -PI * 0.5)
+
+func _build_market(walls: Material, cold: Material, metal: Material) -> void:
+	# 由橱窗自己的碰撞围住展示空间，主楼从陈列间后方封闭。
+	solid_box(Vector3(21.27, 2.28, 1), Vector3(4.64, 4.56, 33), walls)
+	solid_box(Vector3(17.68, 4.08, 1), Vector3(2.56, 0.96, 33), walls)
+	for index in 3:
+		var z := -10.0 + index * 11.0
+		var storefront := node_at(art, Vector3(16.35, 0, z), -PI * 0.5)
+		storefront.name = "MarketStorefront%d" % index
+		var caption: String = ["駅前ベーカリー", "杏糖甜品铺", "駅前ベーカリー"][index]
+		Storefront.build(storefront, self, 10.9, walls, caption, true)
 	# 保留檐下步行空间，雨棚和柱子单独处理碰撞。
 	solid_box(Vector3(13.70, 3.52, 1.0), Vector3(5.45, 0.26, 34.8), cold)
 	for z: float in [-15.95, -8.0, 0.0, 8.0, 17.85]:
 		solid_box(Vector3(10.98, 1.67, z), Vector3(0.25, 3.34, 0.25), metal, false)
-	for z: float in [-15, -10, -5, 0, 5, 10, 15]:
-		part(art, 10.89, 3.32, z, 0.12, 0.14, 2.60, paint, false)
+	part(art, 10.91, 3.41, 1, 0.17, 0.13, 34.8, metal, false)
 	add_word(art, "站前食品批发", Vector3(10.9, 3.6, 15.0), 0.39, "ffffea").rotation.y = -PI * 0.5
-	_stack_bins(Vector3(14.55, 0, 5.20), cold, paint, metal)
-	_stack_bins(Vector3(14.63, 0, -7.0), cold, paint, metal)
+
 
 func _stack_bins(at: Vector3, shell: Material, trim: Material, dark: Material) -> void:
 	solid_box(at + Vector3.UP * 0.12, Vector3(2.1, 0.24, 1.2), dark, false)

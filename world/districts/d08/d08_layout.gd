@@ -4,6 +4,10 @@ const City := preload("res://world/city_props.gd")
 const Scenic := preload("res://world/scenic_kit.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 const CC0 := preload("res://world/cc0_materials.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
+const ShopDisplay := preload("res://world/d7_shop_display.gd")
+const COMMUNITY_FRONT_X := 14.0
+const COMMUNITY_WIDTH := 9.2
 const ROOT := "res://art/districts/d08/"
 const HALF_EXTENT := Vector2(64.0, 72.0)
 const STATION_SPAWN := Vector3(0.0, 0.09, 43.0)
@@ -113,6 +117,38 @@ func _build_architecture() -> void:
 	_site_sign("教职员住宅", Vector3(8.50, 1.85, -15.8), -PI * 0.5)
 	_site_sign("第八学区站口", Vector3(6.4, 2.64, 41.2), PI)
 
+func build_community_frontage(district: Node) -> void:
+	var plaster := Surfaces.pbr("concrete", Color("e4dbcd"), 0.38)
+	var trim: Material = district.material("536c61", 0.57)
+	var wood := Surfaces.pbr("wood", Color("b98b64"), 0.46)
+	var glass := Storefront.window_glass()
+	var warm: Material = district.material("ffe0ab", 0.43, 0.0, 0.93)
+	for index in 2:
+		var z := 23.0 + index * COMMUNITY_WIDTH
+		var unit: Node3D = district.node_at(district.art, Vector3(COMMUNITY_FRONT_X, 0, z), -PI * 0.5)
+		unit.name = "CommunityShop" if index == 0 else "CommunityRoom"
+		Storefront.build_room(unit, district, COMMUNITY_WIDTH, plaster, wood, wood, true)
+		City.collider(unit, Vector3(0, 1.54, -2.69), Vector3(COMMUNITY_WIDTH, 3.08, 0.32))
+		district.part(unit, 0, 3.15, -1.35, COMMUNITY_WIDTH, 0.18, 2.82, plaster)
+		district.part(unit, 0, 0.22, 0.14, COMMUNITY_WIDTH, 0.44, 0.42, trim)
+		district.part(unit, 0, 2.70, 0.18, COMMUNITY_WIDTH, 0.14, 0.42, trim)
+		for bay in 4:
+			var x := (bay - 1.5) * 2.22
+			district.part(unit, x, 1.56, 0.25, 2.15, 2.16, 0.024, glass, false)
+			district.part(unit, x + 1.105, 1.55, 0.25, 0.14, 2.87, 0.33, trim)
+			district.part(unit, x, 2.89, -0.54, 1.69, 0.043, 0.093, warm, false)
+			ShopDisplay.place(unit, district, "community_goods" if index == 0 else "community_room", x, bay, trim)
+		City.collider(unit, Vector3(0, 1.48, 0.12), Vector3(COMMUNITY_WIDTH, 2.96, 0.27))
+		Storefront.add_display_light(unit, -1.85, Color("ffd5a0"), 4.2)
+		Storefront.add_display_light(unit, 1.85, Color("ffe2b1"), 4.2)
+		district.part(unit, 0, 2.90, 1.01, COMMUNITY_WIDTH, 0.15, 1.46, trim)
+		district.part(unit, 0, 2.79, 1.20, COMMUNITY_WIDTH, 0.04, 0.07, warm, false)
+		City.collider(unit, Vector3(0, 2.90, 1.01), Vector3(COMMUNITY_WIDTH, 0.15, 1.46))
+		district.part(unit, 0, 3.30, 0.22, 3.78, 0.48, 0.14, trim)
+		district.word(unit, "社区便民店" if index == 0 else "社区活动室", Vector3(0, 3.31, 0.30), 0.29, "fff0d1", 9)
+	# 店前步道与住宅出入口分开，树池不占用原来的返家路线。
+	district.solid_box(Vector3(12.2, -0.11, 27.6), Vector3(3.8, 0.27, 20.6), _paving, false)
+
 func _site_sign(value: String, at: Vector3, yaw: float) -> void:
 	var sign := Label3D.new()
 	sign.text = value
@@ -134,7 +170,7 @@ func _place_street_furniture() -> void:
 		City.place(art, "lamp", Vector3(-4.42, 0, z - 1.4), PI * 0.5)
 	for z: float in [-27, -5, 19, 30]:
 		Scenic.add_scenic_tree(art, Vector3(9.45, 0.01, z), "emerald", 0.79)
-		City.place(art, "flowerbed", Vector3(8.17, 0, z), PI * 0.5, Vector3(0.83, 0.83, 0.83))
+		City.collider(colliders, Vector3(9.45, 0.17, z), Vector3(1.48, 0.34, 1.48))
 	for x: float in [-14, -24, 19, 28]:
 		Scenic.add_scenic_tree(art, Vector3(x, 0.0, 39), "sakura", 0.93)
 	for x: float in [8.9, 16.4, 24.7, 34.5]:

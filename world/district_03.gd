@@ -5,6 +5,9 @@ const ScenicKit := preload("res://world/scenic_kit.gd")
 const Registry := preload("res://world/world_registry.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
+const STATION := Vector3(0, 0, 65)
+const WATERFRONT_FRONT := 5.5
 
 var exhibit: Node3D
 var recovery_wash: ColorRect
@@ -113,6 +116,52 @@ func _build_world_geometry() -> void:
 		ScenicKit.add_scenic_tree(art, pos, "emerald", 1.12)
 	ScenicKit.add_horizon_skyline(art, 172, 22, glass, shell, "a6dfed")
 	_build_west_terrace(timber, stone, shell)
+	_build_waterfront_shops(shell)
+	_build_waterfront_lamp_posts()
+
+func _build_waterfront_shops(shell: Material) -> void:
+	var gallery := node_at(art, Vector3(-55.5, 0, WATERFRONT_FRONT), PI)
+	gallery.name = "WaterfrontGallery"
+	Storefront.build(gallery, self, 11.0, shell, "橱窗展览室")
+	var cafe := node_at(art, Vector3(-43, 0, WATERFRONT_FRONT), PI)
+	cafe.name = "WaterfrontCafe"
+	Storefront.build_cafe(cafe, self, 14.0, shell)
+	var trim := material("37565a", 0.52)
+	var brass := material("ac885b", 0.46, 0.31)
+	var warm := material("ffe0ad", 0.44, 0.0, 0.93)
+	for x: float in [-5.32, -2.70, 2.70, 5.32]:
+		part(cafe, x, 1.57, 0.25, 2.55, 2.18, 0.025, Storefront.window_glass(), false)
+		part(cafe, x, 0.24, 0.20, 2.62, 0.48, 0.33, trim)
+		part(cafe, x, 2.68, 0.20, 2.62, 0.096, 0.39, trim)
+		part(cafe, x, 2.91, -0.58, 1.90, 0.045, 0.095, warm, false)
+	for x: float in [-6.83, -4.01, -1.37, 1.37, 4.01, 6.83]:
+		part(cafe, x, 1.54, 0.22, 0.16, 3.08, 0.40, trim)
+	part(cafe, 0, 1.47, 0.23, 2.71, 2.85, 0.036, Storefront.window_glass(), false)
+	City.collider(cafe, Vector3(0, 1.47, 0.15), Vector3(2.71, 2.94, 0.22))
+	part(cafe, 0, 3.14, 0.16, 14.0, 0.23, 0.37, trim)
+	part(cafe, 0, 3.42, 0.25, 4.1, 0.53, 0.22, trim)
+	part(cafe, 0, 3.23, 0.373, 3.91, 0.022, 0.02, brass, false)
+	word(cafe, "水岸咖啡", Vector3(0, 3.43, 0.39), 0.34, "fff0d1", 9)
+	# 共用飘檐单独设置顶棚碰撞，整条步道可从檐下通过。
+	var awning := node_at(art, Vector3(-49.25, 0, WATERFRONT_FRONT))
+	awning.name = "WaterfrontCanopy"
+	var canvas := material("608f8b", 0.84)
+	for strip in 21:
+		var x := (strip - 10) * 1.185
+		part(awning, x, 3.86, -0.61, 1.185, 0.08, 1.94, canvas if strip % 2 == 0 else shell)
+	part(awning, 0, 3.81, -1.59, 24.89, 0.13, 0.12, trim)
+	City.collider(awning, Vector3(0, 3.86, -0.61), Vector3(24.89, 0.13, 1.94))
+	# 水岸地面嵌条在白天保留材质，在夜间由同一条步廊的灯池照亮。
+	for x: float in [-55.5, -43.0]:
+		part(art, x, 0.034, 1.1, 11.0, 0.041, 6.0, Surfaces.pbr("paver", Color("d8ddd3"), 0.27), false)
+
+func _build_waterfront_lamp_posts() -> void:
+	for x: float in [-56, -44, -32, -18, 5, 25]:
+		City.place(art, "lamp", Vector3(x, 0.08, -4.30))
+	for z: float in [-28, -14, -8]:
+		City.place(art, "lamp", Vector3(-34.7, 0.20, z), PI * 0.5)
+	for x: float in [-3.4, 3.4]:
+		City.place(art, "lamp", STATION + Vector3(x, 0, -2.8))
 
 func _build_west_terrace(wood: Material, paving: Material, shell: Material) -> void:
 	solid_box(Vector3(-96, 0.52, -2), Vector3(31, 1.04, 10), wood, false)
@@ -153,7 +202,7 @@ func _build_exhibit(cyan: Material) -> void:
 	core.visibility_range_end = 105.0
 
 func _populate_open_world() -> void:
-	add_rail_station_kiosk(Vector3(0, 0, 65), "国际展馆站")
+	add_rail_station_kiosk(STATION, "国际展馆站")
 	recovery_wash = ColorRect.new()
 	recovery_wash.color = Color("203c4e00")
 	recovery_wash.mouse_filter = Control.MOUSE_FILTER_IGNORE
