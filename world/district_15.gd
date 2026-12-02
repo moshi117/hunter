@@ -4,6 +4,7 @@ const ArtLib = preload("res://art_library.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
 const RECEIPT_PATH := "res://data/world/festival_receipt_display.json"
 const RECEIPT_STAND := Vector3(21.0, 0.0, 37.8)
 const RECEIPT_POINT := RECEIPT_STAND + Vector3(0.0, 0.0, 1.3)
@@ -133,8 +134,23 @@ func _build_world_geometry() -> void:
 	ScenicKit.add_flowerbed_island(art, Vector3(10.0, 0.0, 40.0), 6.0)
 	ScenicKit.add_vending_and_kiosk(art, colliders, Vector3(13.5, 0.0, 31.0), -PI * 0.5)
 	ScenicKit.add_vending_and_kiosk(art, colliders, Vector3(-14.5, 0.0, 31.0), PI * 0.5)
-	ScenicKit.add_anime_shopfront_panel(art, Vector3(47.0, 2.2, -14.0), 16.0, 4.2, -PI * 0.5)
-	ScenicKit.add_anime_shopfront_panel(art, Vector3(-47.0, 2.2, -14.0), 16.0, 4.2, PI * 0.5)
+	var dessert := node_at(art, Vector3(-44.5, 0.02, -14.0), PI * 0.5)
+	dessert.name = "DessertStorefront"
+	Storefront.build(dessert, self, 11.6, facade_warm, "杏糖甜品铺")
+	var gallery := node_at(art, Vector3(44.5, 0.02, -14.0), -PI * 0.5)
+	gallery.name = "GalleryStorefront"
+	Storefront.build(gallery, self, 11.6, facade_cool, "橱窗展览室")
+	for z: float in [-7.55, 6.40, 12.25]:
+		City.place(art, "lamp", Vector3(-38.4, 0, z), PI * 0.5)
+	var alley := node_at(art, Vector3(-39.0, 0.02, 7.06), PI * 0.5)
+	var frame := material("344359", 0.59, 0.16)
+	part(alley, 0, 3.37, 0, 5.12, 0.48, 0.25, frame)
+	part(alley, 0, 3.60, 0.13, 4.9, 0.046, 0.048, material("fa82b0", 0.3, 0.0, 1.25), false)
+	part(alley, 0, 3.15, 0.13, 4.9, 0.045, 0.048, neon_cyan, false)
+	for x: float in [-2.42, 2.42]:
+		part(alley, x, 1.58, 0, 0.16, 3.16, 0.25, frame)
+		City.collider(alley, Vector3(x, 1.58, 0), Vector3(0.16, 3.16, 0.25))
+	word(alley, "西廊 · 夜间通道", Vector3(0, 3.38, 0.138), 0.23, "d2f6ff")
 
 	ScenicKit.add_ambient_particles(art, Vector3(0.0, 7.0, 6.0), Vector3(54.0, 6.0, 54.0), 44, "ffe0a6")
 	ScenicKit.add_horizon_skyline(art, 157.0, 22, glass_sunset, facade_cool, "ffbf69")

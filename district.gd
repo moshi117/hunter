@@ -625,10 +625,10 @@ func batch_street() -> void:
 		batch.multimesh = data
 		batch.material_override = reference.material_override
 		batch.cast_shadow = reference.cast_shadow
-		art.add_child(batch)
 		for i in range(copies.size()):
 			data.set_instance_transform(i, copies[i].global_transform)
 			copies[i].free()
+		art.add_child(batch)
 
 func tree(point: Vector3, refined: bool, cafe_pit: bool) -> void:
 	var unit := node_at(art, point, rng.randf_range(-0.9, 0.9))

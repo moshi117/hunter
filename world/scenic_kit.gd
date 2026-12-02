@@ -3,6 +3,7 @@ extends RefCounted
 const WaterShader = preload("res://shaders/anime_water.gdshader")
 const CurtainShader = preload("res://shaders/anime_curtain_wall.gdshader")
 const D7StreetTree := preload("res://art/city/d7_street_tree.glb")
+const StreetTreePit := preload("res://art/city/d7_street_tree_pit.glb")
 const D7RenderLook := preload("res://world/d7_render_look.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const LandmarkMesh = preload("res://world/landmark_mesh.gd")
@@ -381,16 +382,15 @@ static func add_anime_tower(art: Node3D, colliders: Node3D, pos: Vector3, w: flo
 	_add_part(art, pos + Vector3(w * 0.18, h + 8.45, 0.0), Vector3(0.32, 0.32, 0.32), accent_glow, "sphere", false, 240.0)
 
 static func add_scenic_tree(art: Node3D, pos: Vector3, variant: String = "sakura", scale_factor: float = 1.0) -> void:
-	var stone := _plain_mat("d6cfc2", 0.84)
-	var soil := _plain_mat("594c3d", 0.95)
-	var s := scale_factor
-	_add_part(art, pos + Vector3(0.0, 0.14, 0.0), Vector3(1.95 * s, 0.28, 1.95 * s), stone, "oct", true, 130.0)
-	_add_part(art, pos + Vector3(0.0, 0.27, 0.0), Vector3(1.62 * s, 0.06, 1.62 * s), soil, "oct", false, 120.0)
+	var pit := StreetTreePit.instantiate() as Node3D
+	pit.position = pos
+	pit.scale = Vector3.ONE * scale_factor
+	art.add_child(pit)
 	# 实体簇叶共享街树网格，保留逐叶的透光空隙和随风摆动。
 	var tree := D7StreetTree.instantiate() as Node3D
-	tree.position = pos + Vector3.UP * 0.21
+	tree.position = pos
 	tree.rotation.y = fposmod(pos.x * 0.27 + pos.z * 0.39, TAU)
-	tree.scale = Vector3.ONE * s
+	tree.scale = Vector3.ONE * scale_factor
 	for geometry: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
 		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		geometry.visibility_range_end = 165.0

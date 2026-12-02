@@ -218,13 +218,23 @@ func add_ramp(start_pos: Vector3, end_pos: Vector3, width: float, mat: Material)
 	var pitch_angle := -atan2(delta.y, maxf(horiz, 0.01))
 	solid_box(mid, Vector3(width, 0.28, length + 0.4), mat, true, Vector3(pitch_angle, yaw_angle, 0.0))
 
+func node_at(parent: Node3D, pos: Vector3, yaw: float = 0.0) -> Node3D:
+	var node := Node3D.new()
+	node.position = pos
+	node.rotation.y = yaw
+	parent.add_child(node)
+	return node
+
 func add_word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String) -> Label3D:
+	return word(parent, caption, p, width, hex)
+
+func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String, outline: int = 4) -> Label3D:
 	var text := Label3D.new()
 	text.font = font
 	text.text = caption
 	text.font_size = 76
 	text.pixel_size = width / 76.0
-	text.outline_size = 4
+	text.outline_size = outline
 	text.modulate = Color(hex)
 	text.position = p
 	parent.add_child(text)

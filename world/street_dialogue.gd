@@ -16,6 +16,7 @@ var button: Button
 var options: Array = []
 var reply := ""
 var choose: Callable
+var after_close: Callable
 var _choice_y := 137.0
 
 func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Texture2D,
@@ -89,17 +90,12 @@ func select(index: int) -> void:
 		var turn: Dictionary = result["turn"]
 		_clear_tray()
 		text_label.text = turn["line"]
+		_set_speaker(turn, turn["line"])
 		_show_choices(turn)
 		return
 	reply = str(result.get("reply", ""))
-	if result.has("speaker"):
-		var speaker: String = result["speaker"]
-		speaker_label.text = speaker
-		if is_instance_valid(stage):
-			var id: String = result.get("character_id", "")
-			var emotion: String = result.get("emotion", "smile")
-			var portrait := Art.get_portrait_for_line(speaker, reply, false, "", "", id, emotion, result.get("portrait", ""))
-			stage.show_speaker(speaker, portrait, emotion, id, 1)
+	_set_speaker(result, reply)
+	after_close = result.get("after_close", Callable())
 	options = []
 	if reply.is_empty():
 		close()
@@ -107,6 +103,16 @@ func select(index: int) -> void:
 	_clear_tray()
 	text_label.text = reply
 	_continue_button("完成", close)
+
+func _set_speaker(data: Dictionary, line: String) -> void:
+	if data.has("speaker"):
+		var speaker: String = data["speaker"]
+		speaker_label.text = speaker
+		if is_instance_valid(stage):
+			var id: String = data.get("character_id", "")
+			var emotion: String = data.get("emotion", "smile")
+			var portrait := Art.get_portrait_for_line(speaker, line, false, "", "", id, emotion, data.get("portrait", ""))
+			stage.show_speaker(speaker, portrait, emotion, id, 1)
 
 func _clear_tray() -> void:
 	for node in tray.get_children():
@@ -125,6 +131,10 @@ func handle_input(event: InputEvent) -> void:
 				focus.pressed.emit()
 
 func close() -> void:
+	if is_queued_for_deletion():
+		return
 	hide()
 	queue_free()
 	closed.emit()
+	if after_close.is_valid():
+		after_close.call_deferred()

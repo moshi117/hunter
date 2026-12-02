@@ -71,7 +71,7 @@ func get_marker(id: StringName) -> Marker3D:
 
 func _populate_landing() -> void:
 	StreetPopulation.warm_cast()
-	_add_resident("shopkeeper", $ResidentSpots/Concierge, 0.0)
+	_add_resident("iwase", $ResidentSpots/Concierge, 0.0)
 	_add_resident("researcher", $ResidentSpots/NeighborDay, PI * 0.5)
 	_add_resident("port_engineer", $ResidentSpots/NeighborEvening, PI * -0.5)
 

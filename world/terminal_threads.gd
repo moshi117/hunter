@@ -9,6 +9,7 @@ static var _catalog: Dictionary = {}
 
 var messages: Array = []
 var operations: Dictionary = {}
+var resolved_field_events: Dictionary = {}
 var openers: Dictionary = {}
 var invitations: Dictionary = {}
 var today: Dictionary = {}
@@ -22,7 +23,7 @@ static func catalog() -> Dictionary:
 
 static func sanitize(raw: Variant) -> Dictionary:
 	var data: Dictionary = raw if raw is Dictionary else {}
-	var result := {"messages": [], "operations": {}, "openers": {}, "invitations": {}, "today": {}}
+	var result := {"messages": [], "operations": {}, "resolved_field_events": {}, "openers": {}, "invitations": {}, "today": {}}
 	var entries: Variant = data.get("messages")
 	var seen: Dictionary = {}
 	if entries is Array:
@@ -44,6 +45,12 @@ static func sanitize(raw: Variant) -> Dictionary:
 		for id in catalog()["operations"]:
 			if _day(ops.get(id)) >= 0:
 				result["operations"][id] = _day(ops[id])
+	var field_events: Variant = data.get("resolved_field_events")
+	if field_events is Dictionary:
+		for id in catalog()["field_events"]:
+			var resolved_day := _day(field_events.get(id))
+			if resolved_day >= 0 and resolved_day <= int(result["operations"].get(id, -1)):
+				result["resolved_field_events"][id] = resolved_day
 	var saved_openers: Variant = data.get("openers")
 	if saved_openers is Dictionary:
 		for char_id in saved_openers:
@@ -89,13 +96,15 @@ func restore(raw: Variant) -> void:
 	var data := sanitize(raw)
 	messages = data["messages"]
 	operations = data["operations"]
+	resolved_field_events = data["resolved_field_events"]
 	openers = data["openers"]
 	invitations = data["invitations"]
 	today = data["today"]
 
 func snapshot() -> Dictionary:
 	return {"messages": messages.duplicate(true), "operations": operations.duplicate(), "openers": openers.duplicate(),
-		"invitations": invitations.duplicate(), "today": today.duplicate(true)}
+		"invitations": invitations.duplicate(), "today": today.duplicate(true),
+		"resolved_field_events": resolved_field_events.duplicate()}
 
 func day_record(day: int) -> Dictionary:
 	if int(today.get("day", -1)) != day:
@@ -135,6 +144,9 @@ func unread_count() -> int:
 
 func operation_used(id: String, day: int) -> bool:
 	return operations.has(id) and (not catalog()["operations"][id].get("daily", false) or int(operations[id]) >= day)
+
+func field_event_pending(id: String, day: int) -> bool:
+	return operation_used(id, day) and int(resolved_field_events.get(id, -1)) != int(operations[id])
 
 func opening_line(char_id: String) -> String:
 	if not openers.has(char_id):

@@ -5,6 +5,8 @@ const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
+const ShopDisplay := preload("res://world/d7_shop_display.gd")
 
 func _configure_district() -> void:
 	district_id = 11
@@ -120,6 +122,39 @@ func _build_world_geometry() -> void:
 	ScenicKit.add_ambient_particles(art, Vector3(0.0, 6.5, 0.0), Vector3(52.0, 5.5, 52.0), 44, "a8e8ff")
 	ScenicKit.add_horizon_skyline(art, 167.0, 29, night_glass, night_wall, "76f0c8")
 	_build_outer_berth(concrete, steel_dark, lamp_sodium)
+	_build_dispatch_booth(steel_dark, beacon_mint)
+	for at: Vector3 in [Vector3(41, 0, -26.5), Vector3(51, 0, -26.5), Vector3(-4, 0, 38),
+			Vector3(4, 0, 38), Vector3(28.9, 0, -57.0), Vector3(17.5, 0, -62), Vector3(6, 0, -99)]:
+		City.place(art, "lamp", at)
+
+func _build_dispatch_booth(metal: Material, beacon: Material) -> void:
+	var booth := node_at(art, Vector3(21.8, 0.02, -58.2))
+	booth.name = "HarborDispatchBooth"
+	var shell := material("5c7780", 0.62, 0.22)
+	var trim := material("253e48", 0.55, 0.25)
+	var lamp := material("ffe0a7", 0.4, 0.0, 1.45)
+	# 值班窗前方保留货箱通道，靠仓库侧设带把手的值班门。
+	part(booth, 0, 1.48, -2.80, 5.8, 2.96, 0.25, shell)
+	part(booth, 0, 0.075, -1.33, 5.8, 0.15, 3.14, metal)
+	part(booth, 0, 2.94, -1.15, 6.2, 0.23, 3.53, trim)
+	part(booth, 0, 3.13, 0.51, 5.57, 0.42, 0.26, shell)
+	part(booth, 0, 2.88, 0.54, 5.32, 0.048, 0.13, beacon, false)
+	part(booth, 0, 2.78, -0.58, 4.87, 0.05, 0.12, lamp, false)
+	for side: float in [-1, 1]:
+		part(booth, side * 2.79, 1.47, -1.33, 0.21, 2.94, 3.0, shell)
+	part(booth, -0.84, 0.57, 0.10, 3.87, 1.14, 0.24, shell)
+	var glass := part(booth, -0.84, 1.99, 0.18, 3.84, 1.61, 0.026, Storefront.window_glass(), false)
+	glass.name = "DispatchWindowGlass"
+	for x: float in [-2.75, -0.84, 1.09, 2.77]:
+		part(booth, x, 2.01, 0.21, 0.08, 1.75, 0.09, trim)
+	part(booth, 1.95, 1.43, 0.12, 1.53, 2.84, 0.18, trim)
+	part(booth, 1.95, 1.67, 0.22, 1.29, 2.11, 0.03, shell)
+	part(booth, 2.35, 1.15, 0.26, 0.085, 0.23, 0.06, metal)
+	for x: float in [-1.79, 0.06]:
+		ShopDisplay.place(booth, self, "counter", x, 1, trim)
+	Storefront.add_display_light(booth, -0.80, Color("ffdaa2"), 4.6)
+	word(booth, "北泊位 · 港湾调度", Vector3(0, 3.15, 0.647), 0.29, "fff1d6", 6)
+	City.collider(booth, Vector3(0, 1.5, -1.35), Vector3(5.8, 3.0, 3.0))
 
 func _build_outer_berth(concrete: Material, metal: Material, beacon: Material) -> void:
 	var timber := Surfaces.pbr("wood", Color("c8cec3"), 0.31)

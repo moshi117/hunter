@@ -63,7 +63,7 @@
 					{"role":"volunteer","route":[[33,0,7],[33,0,22]],"hours":[850,1240],"activity":"inspect"},
 					{"role":"shopkeeper","route":[[-35,0,15],[-35,0,30]],"hours":[1050,1310],"activity":"shift"}
 				],
-				"vending": [{"pos": [13.5, 0, 31], "yaw": -1.570796}, {"pos": [-14.5, 0, 31], "yaw": 1.570796}]
+				"vending": [{"pos": [13.5, 0, 31], "yaw": -1.570796}, {"pos": [-14.5, 0, 31], "yaw": 1.570796}, {"pos": [-41.5, 0, -8.5], "yaw": 1.570796, "build": true}]
 			}
 		},
 		{

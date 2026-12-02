@@ -65,11 +65,13 @@ var topic_reply: Label
 var topic_suffix: Label
 var topic_buttons: Control
 
-func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -> void:
+func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable(), inherited_theme: Theme = null) -> void:
 	char_id = p_char_id
 	close_cb = p_close_cb
 	parent.add_child(self)
-	if parent is Control and (parent as Control).theme != null:
+	if inherited_theme != null:
+		theme = inherited_theme
+	elif parent is Control and (parent as Control).theme != null:
 		theme = (parent as Control).theme
 	else:
 		var body_font := SystemFont.new()

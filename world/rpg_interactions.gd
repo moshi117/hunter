@@ -16,6 +16,7 @@ signal ambush_requested(character_id: String, opener: String)
 
 const SHOP_RADIUS_SQ := 1.35 * 1.35
 const TALK_RADIUS_SQ := 2.4 * 2.4
+const FIELD_STAGING_RADIUS_SQ := 10.0 * 10.0
 const CONTACT_ROLES := {
 	"misaka_mikoto": "student_female",
 	"saten_ruiko": "student_female",
@@ -36,6 +37,8 @@ var contacts: Array[Dictionary] = []
 var pins: Array[Dictionary] = []
 var panel: Panel
 var contact_dialogue: Control
+var field_cast: Array = []
+var field_focus := Vector3.INF
 
 func setup(district: int, hud_root: Control, street_cast: Node3D = null) -> void:
 	district_id = district
@@ -114,13 +117,16 @@ func apply_time_slot(time_id: String) -> void:
 		entry["away"] = away
 		is_active = is_active and not away
 		entry["active"] = is_active
+		# 实地演出保留两位交谈者，附近站位和常驻名牌在结束后随原日程恢复。
+		var on_field_stage := field_focus.is_finite() and target.distance_squared_to(field_focus) < FIELD_STAGING_RADIUS_SQ
+		var staged_visible: bool = is_active and (not on_field_stage or entry["id"] in field_cast)
 		var figure: Node3D = entry.get("figure")
 		if is_instance_valid(figure):
-			figure.visible = is_active
-			figure.process_mode = Node.PROCESS_MODE_INHERIT if is_active else Node.PROCESS_MODE_DISABLED
+			figure.visible = staged_visible
+			figure.process_mode = Node.PROCESS_MODE_INHERIT if staged_visible else Node.PROCESS_MODE_DISABLED
 		var marker: Label3D = entry.get("marker")
 		if is_instance_valid(marker):
-			marker.visible = is_active
+			marker.visible = is_active and not on_field_stage
 		if target != entry["pos"]:
 			entry["pos"] = target
 			entry["pin"]["pos"] = target
@@ -130,6 +136,11 @@ func apply_time_slot(time_id: String) -> void:
 			if is_instance_valid(marker):
 				marker.position = target + Vector3.UP * 1.97
 				marker.reset_physics_interpolation()
+
+func stage_field_dialogue(cast_ids: Array, focus: Vector3 = Vector3.INF) -> void:
+	field_cast = cast_ids
+	field_focus = focus
+	apply_time_slot(active_time_slot)
 
 func active_pins() -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
@@ -250,10 +261,13 @@ func open_contact_dialogue(player: CharacterBody3D, id: String, weather_id: Stri
 		ambush_requested.emit(char_id, opener)
 	)
 	dlg.weather_id = weather_id
-	dlg.setup(hud, id, close)
+	# 对话与漫游 HUD 同层挂载，收起地图、罗盘和底栏时卡片保持可见。
+	dlg.setup(hud.get_parent(), id, close, hud.theme)
+	hud.hide()
 
 func _on_contact_dialogue_closed() -> void:
 	contact_dialogue = null
+	hud.show()
 
 func open_bonds(player: CharacterBody3D, id: String = "") -> void:
 	if is_open():

@@ -34,6 +34,8 @@ const HostilityDirectorScript := preload("res://world/hostility_director.gd")
 const SaveLoadPanelScript := preload("res://save_load_panel.gd")
 const ContactTerminal := preload("res://world/contact_terminal.gd")
 const TerminalThreads := preload("res://world/terminal_threads.gd")
+const TerminalFieldEvents := preload("res://world/terminal_field_events.gd")
+const CityProps := preload("res://world/city_props.gd")
 const Trade := preload("res://world/trade_manager.gd")
 
 const DRINK_PRICE := 1
@@ -75,7 +77,9 @@ var street_dialogue: StreetDialogue
 var terminal: ContactTerminal
 var terminal_button: Button
 var terminal_badge: Label
-var _vending_broadcast: Label3D
+var _vending_broadcasts: Array[Node3D] = []
+var _vending_mounts: Array[Transform3D] = []
+var field_events: TerminalFieldEvents
 var street_target := Vector3.INF
 var street_blend := 0.0
 var street_lens: CameraAttributesPractical
@@ -187,6 +191,10 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	world_root.add_child(rpg)
 	rpg.setup(district_id, ui_parent, street_population)
 	rpg.apply_time_slot(current_time_slot)
+	field_events = TerminalFieldEvents.new()
+	field_events.name = "TerminalFieldEvents"
+	world_root.add_child(field_events)
+	field_events.setup(self, rpg, district_id)
 	hostility = HostilityDirectorScript.new()
 	hostility.name = "HostilityDirector"
 	world_root.add_child(hostility)
@@ -200,6 +208,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	GameSession.trade_updated.connect(_refresh_points)
 	GameSession.terminal_updated.connect(_refresh_terminal_badge)
 	GameSession.terminal_updated.connect(_refresh_vending_broadcast)
+	GameSession.terminal_updated.connect(field_events.refresh)
 
 func _setup_street(reg: Dictionary) -> void:
 	var street: Dictionary = reg.get("street", {})
@@ -240,6 +249,8 @@ func _setup_street(reg: Dictionary) -> void:
 		if bool(vending.get("build", false)):
 			ScenicKit.add_vending_and_kiosk(world_root, world_root.get_node_or_null("DistrictColliders"), origin, yaw)
 		vending_points.append(origin + Vector3(-0.68, 0, 1.15).rotated(Vector3.UP, yaw))
+		_vending_mounts.append(Transform3D(Basis(Vector3.UP, yaw), origin + Vector3(-0.68, 2.27, 0.24).rotated(Vector3.UP, yaw)))
+	CityProps.flush(world_root)
 
 static func _street_point(values: Array) -> Vector3:
 	return Vector3(float(values[0]), float(values[1]), float(values[2]))
@@ -258,22 +269,52 @@ func _refresh_terminal_hint(_device: String = "") -> void:
 
 func _refresh_vending_broadcast() -> void:
 	var broadcast: Dictionary = TerminalThreads.catalog()["operations"]["screen_taunt"]
-	if vending_points.is_empty() or district_id not in broadcast["districts"]:
+	var districts: Array = broadcast["districts"]
+	if _vending_mounts.is_empty() or not districts.any(func(id: Variant) -> bool: return int(id) == district_id):
 		return
 	var active: bool = GameSession.terminal_threads.operation_used("screen_taunt", GameSession.city_calendar.day_offset)
-	if active and not is_instance_valid(_vending_broadcast):
-		_vending_broadcast = Label3D.new()
-		_vending_broadcast.font = font
-		_vending_broadcast.text = broadcast["screen"]
-		_vending_broadcast.pixel_size = 0.007
-		_vending_broadcast.outline_size = 12
-		_vending_broadcast.modulate = Color("c7fff0")
-		_vending_broadcast.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		_vending_broadcast.visibility_range_end = 20.0
-		world_root.add_child(_vending_broadcast)
-		_vending_broadcast.position = vending_points[0] + Vector3.UP * 2.23
-	if is_instance_valid(_vending_broadcast):
-		_vending_broadcast.visible = active
+	if active and _vending_broadcasts.is_empty():
+		for mount in _vending_mounts:
+			_vending_broadcasts.append(_build_vending_screen(mount, broadcast["screen"]))
+	for screen in _vending_broadcasts:
+		screen.visible = active
+
+func _build_vending_screen(mount: Transform3D, caption: String) -> Node3D:
+	var screen := Node3D.new()
+	screen.name = "VendingBroadcast"
+	screen.transform = mount
+	world_root.add_child(screen, true)
+	var frame := MeshInstance3D.new()
+	var housing := BoxMesh.new()
+	housing.size = Vector3(1.68, 0.43, 0.15)
+	frame.mesh = housing
+	var metal := StandardMaterial3D.new()
+	metal.albedo_color = Color("243847")
+	frame.material_override = metal
+	screen.add_child(frame)
+	var screen_face := MeshInstance3D.new()
+	var panel_mesh := QuadMesh.new()
+	panel_mesh.size = Vector2(1.56, 0.335)
+	screen_face.mesh = panel_mesh
+	var display := StandardMaterial3D.new()
+	display.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	display.albedo_color = Color("163f4a")
+	display.emission_enabled = true
+	display.emission = Color("1d7e86")
+	display.emission_energy_multiplier = 0.42
+	screen_face.material_override = display
+	screen_face.position.z = 0.078
+	screen.add_child(screen_face)
+	var title := Label3D.new()
+	title.font = font
+	title.text = caption
+	title.font_size = 48
+	title.pixel_size = 0.0044
+	title.outline_size = 0
+	title.modulate = Color("e5fff4")
+	title.position.z = 0.084
+	screen.add_child(title)
+	return screen
 
 func open_terminal() -> void:
 	if is_modal_open() or transit_in_progress or world_root.combat_active or is_instance_valid(world_root.menu_layer):
@@ -985,6 +1026,9 @@ func street_prompt(player_pos: Vector3) -> String:
 		return _commission_pin["label"]
 	if _city_point_near(player_pos):
 		return _city_point_title()
+	var field_prompt := field_events.prompt_at(player_pos)
+	if not field_prompt.is_empty():
+		return field_prompt
 	var event_prompt := street_events.prompt_at(player_pos)
 	if not event_prompt.is_empty():
 		return event_prompt
@@ -1018,6 +1062,8 @@ func interact_street(player: CharacterBody3D) -> bool:
 		return true
 	if _city_point_near(player.global_position):
 		_open_city_life_point()
+		return true
+	if field_events.interact(player):
 		return true
 	street_events.market_time = current_time_slot
 	street_events.weather = weather.current
@@ -1160,7 +1206,7 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 		GameSession.city_calendar.preview_slot(current_time_slot)
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
 		PmxMaterials.set_ambient(world_root, PmxMaterials.OUTDOOR_AMBIENT[current_time_slot])
-	_apply_d7_render_look()
+	_apply_street_render_look()
 	weather = Weather.new()
 	weather.name = "WeatherController"
 	world_root.add_child(weather)
@@ -1176,13 +1222,14 @@ func _refresh_quality() -> void:
 	if is_instance_valid(world_env_ref):
 		WorldRegistry.apply_realtime_quality(world_env_ref.environment, current_time_slot)
 	WorldRegistry.apply_sun_quality(sun_ref)
-	_apply_d7_render_look()
+	_apply_street_render_look()
 	_rebase_weather()
 
 func _refresh_contact_roster(time_id: String) -> void:
 	if not is_instance_valid(rpg):
 		return
 	rpg.apply_time_slot(time_id)
+	field_events.refresh()
 	if tracked_pin_id.begins_with("bond_") and not rpg.active_pins().any(func(pin: Dictionary) -> bool: return pin.get("id") == tracked_pin_id):
 		clear_waypoint()
 
@@ -1195,7 +1242,8 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 	if is_instance_valid(weather):
 		weather.restore_atmosphere()
 	WorldRegistry.apply_time_atmosphere(world_env_ref, sun_ref, time_id, CC0)
-	_apply_d7_render_look()
+	_apply_street_render_look()
+	_refresh_vending_broadcast()
 	_rebase_weather()
 	_refresh_atmosphere_label()
 	if _case_calendar_day != GameSession.city_calendar.day_offset:
@@ -1208,10 +1256,10 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 	if show_notice:
 		show_toast("学区时段已切换 · " + WorldRegistry.get_time_label(time_id))
 
-func _apply_d7_render_look() -> void:
-	if district_id == 7 and is_instance_valid(world_env_ref):
-		D7RenderLook.apply_street(world_env_ref.environment, sun_ref, current_time_slot)
-		D7RenderLook.apply_street_fixtures(world_root, current_time_slot)
+func _apply_street_render_look() -> void:
+	if district_id in D7RenderLook.STREET_FIXTURES and is_instance_valid(world_env_ref):
+		D7RenderLook.apply_street(world_env_ref.environment, sun_ref, current_time_slot, district_id)
+	D7RenderLook.apply_street_fixtures(world_root, current_time_slot, district_id)
 
 func _rebase_weather() -> void:
 	if is_instance_valid(weather):
@@ -1243,6 +1291,7 @@ func _sync_city_clock() -> void:
 			clear_waypoint()
 	_refresh_city_case()
 	_refresh_city_life_point()
+	_refresh_vending_broadcast()
 	var slot: String = GameSession.open_world_time_slot
 	if not slot.is_empty() and slot != current_time_slot:
 		set_time_of_day(slot, false, false)
@@ -1481,6 +1530,9 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 		pois.append(event_pin)
 		if tracked_pin_id == event_pin["id"]:
 			tracked_pin_pos = event_pin["pos"]
+	var field_pin := field_events.map_pin()
+	if not field_pin.is_empty():
+		pois.append(field_pin)
 	for sp in static_pois:
 		pois.append(sp)
 	if is_instance_valid(rpg):
@@ -1628,6 +1680,9 @@ func _build_map_pins() -> Array[Dictionary]:
 	var event_pin := street_events.map_pin()
 	if not event_pin.is_empty():
 		pins.append(event_pin)
+	var field_pin := field_events.map_pin()
+	if not field_pin.is_empty():
+		pins.append(field_pin)
 	for sp in static_pois:
 		pins.append(sp)
 	if is_instance_valid(rpg):

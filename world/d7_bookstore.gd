@@ -14,10 +14,13 @@ const THEMES := {
 	"展覧室": {"display": "gallery", "trim": "595369", "awning": "8d82ab", "sign": "675b83", "light": "fff1d4"},
 	"交番": {"display": "counter", "trim": "344458", "awning": "556f90", "sign": "283d5b", "light": "dce9ff"},
 	"第七学区": {"display": "information", "trim": "43605c", "awning": "708f7a", "sign": "47685e", "light": "e6efcf"},
+	"杏糖甜品铺": {"display": "dessert", "trim": "61454b", "awning": "b27379", "sign": "784652", "light": "ffd3a1"},
+	"橱窗展览室": {"display": "gallery", "trim": "394d61", "awning": "648b9f", "sign": "3b6074", "light": "ffe8c9"},
+	"实验器材陈列室": {"display": "lab", "trim": "395565", "awning": "709a9b", "sign": "395c61", "light": "ffeacb"},
 }
 static var _glass: ShaderMaterial
 
-static func build(unit: Node3D, district: Node, width: float, shell: Material, caption: String) -> void:
+static func build(unit: Node3D, district: Node, width: float, shell: Material, caption: String, embedded: bool = false) -> void:
 	var theme: Dictionary = THEMES[caption]
 	var display := str(theme["display"])
 	var trim: Material = district.material(theme["trim"], 0.55)
@@ -28,7 +31,7 @@ static func build(unit: Node3D, district: Node, width: float, shell: Material, c
 	var lamp: Material = district.material(theme["light"], 0.42, 0.0, 1.10)
 	var glass := window_glass()
 
-	build_room(unit, district, width, shell, wall, floor)
+	build_room(unit, district, width, shell, wall, floor, embedded)
 	district.part(unit, 0, 2.97, 0.10, width, 0.22, 0.20, trim)
 	for side: float in [-1.0, 1.0]:
 		var x := side * (width * 0.5 - 0.23)
@@ -39,7 +42,11 @@ static func build(unit: Node3D, district: Node, width: float, shell: Material, c
 		var x := (index - 1.5) * span
 		var opening := span - 0.18
 		if index == 3:
-			_entry(unit, district, x, opening, trim, brass, glass)
+			if embedded:
+				_window(unit, district, x, opening, trim, brass, glass)
+				Displays.place(unit, district, display, x, 0, trim)
+			else:
+				_entry(unit, district, x, opening, trim, brass, glass)
 		else:
 			_window(unit, district, x, opening, trim, brass, glass)
 			if display == "books":
@@ -62,12 +69,15 @@ static func build(unit: Node3D, district: Node, width: float, shell: Material, c
 	district.part(unit, 0, 3.23, 0.396, sign_width - 0.13, 0.022, 0.014, brass, false)
 	district.word(unit, caption, Vector3(0, 3.45, 0.403), 0.35, "fff2d7", 9)
 	_awning(unit, district, width - 0.42, trim, theme["awning"])
+	if embedded:
+		district.part(unit, 0, 2.56, 0.72, width - 0.48, 0.035, 0.095, lamp, false)
 
-static func build_room(unit: Node3D, district: Node, width: float, shell: Material, wall: Material, floor: Material) -> void:
+static func build_room(unit: Node3D, district: Node, width: float, shell: Material, wall: Material, floor: Material, embedded: bool = false) -> void:
 	# 独立侧墙、后墙与窗框承担碰撞，门厅前保留进出通道。
 	district.part(unit, 0, ROOM_HEIGHT * 0.5, -ROOM_DEPTH - 0.16, width, ROOM_HEIGHT, 0.32, wall)
-	district.part(unit, 0, ROOM_HEIGHT * 0.5, -5.035, width, ROOM_HEIGHT, 4.33, shell)
-	City.collider(unit, Vector3(0, ROOM_HEIGHT * 0.5, -5.035), Vector3(width, ROOM_HEIGHT, 4.97))
+	if not embedded:
+		district.part(unit, 0, ROOM_HEIGHT * 0.5, -5.035, width, ROOM_HEIGHT, 4.33, shell)
+		City.collider(unit, Vector3(0, ROOM_HEIGHT * 0.5, -5.035), Vector3(width, ROOM_HEIGHT, 4.97))
 	district.part(unit, 0, 0.018, -1.18, width, 0.08, 2.70, floor)
 	district.part(unit, 0, ROOM_HEIGHT - 0.035, -1.18, width, 0.07, 2.70, wall)
 	for side: float in [-1.0, 1.0]:

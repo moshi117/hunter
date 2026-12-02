@@ -4,6 +4,7 @@ const Registry := preload("res://world/world_registry.gd")
 const Scenic := preload("res://world/scenic_kit.gd")
 const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
+const Storefront := preload("res://world/d7_bookstore.gd")
 
 const Residences := preload("res://world/housing_manager.gd")
 const Appointments := preload("res://world/appointments.gd")
@@ -79,7 +80,7 @@ func _build_world_geometry() -> void:
 
 	for sign_x: float in [-1, 1]:
 		var x := sign_x * 41.0
-		_teaching_wing(Vector3(x, 0, -66), 25, 17, brick, porcelain, roof)
+		_teaching_wing(Vector3(x, 0, -66), 25, 17, brick, porcelain, roof, true)
 		_teaching_wing(Vector3(sign_x * 70, 0, -20), 24, 18, brick, porcelain, roof)
 		_teaching_wing(Vector3(sign_x * 71, 0, 48), 28, 16, brick, porcelain, roof)
 		add_ramp(Vector3(sign_x * 32, COURT, 3), Vector3(sign_x * 32, BRIDGE, -29), 6.2, paving)
@@ -88,6 +89,9 @@ func _build_world_geometry() -> void:
 		for z: float in [49, 66]:
 			Scenic.add_scenic_tree(art, Vector3(sign_x * 29, 0, z), "sakura", 1.16)
 			City.place(art, "sheltered_bench", Vector3(sign_x * 24, 0, z), PI * 0.5 * sign_x)
+		for z: float in [-50, -39]:
+			Scenic.add_scenic_tree(art, Vector3(x - sign_x * 7.3, 0, z), "emerald", 1.12)
+			City.place(art, "lamp", Vector3(x + sign_x * 7.3, 0, z), PI * 0.5 * sign_x)
 		City.place(art, "bike_rack", Vector3(sign_x * 7.8, 0, 85.0))
 		City.place(art, "hedge", Vector3(sign_x * 18.0, 0.0, 88), 0.0, Vector3(2.2,1,1))
 		var water := Scenic.make_water_material("7da9ad", "3c777f")
@@ -111,11 +115,29 @@ func _build_world_geometry() -> void:
 		Scenic.add_anime_tower(art, colliders, Vector3(x, 0, 9), 18, 20, 18, glass, glass_tint)
 	Scenic.add_horizon_skyline(art, 184, 24, glass, porcelain, "9fcbd4", 0.74)
 
-func _teaching_wing(at: Vector3, width: float, depth: float, brick: Material, porcelain: Material, roof: Material) -> void:
-	solid_box(at + Vector3(0, 4.18, 0), Vector3(width, 8.36, depth), brick, true)
+func _teaching_wing(at: Vector3, width: float, depth: float, brick: Material, porcelain: Material, roof: Material, lab_display: bool = false) -> void:
+	if lab_display:
+		# 保留教学楼碰撞边界，底层临街三米让给玻璃后的陈列进深。
+		const BAY_WIDTH := 11.6
+		const RECESS := 2.85
+		const DISPLAY_HEIGHT := 3.58
+		var frontage := depth * 0.5
+		City.collider(colliders, at + Vector3(0, 4.18, 0), Vector3(width, 8.36, depth))
+		piece(art, at + Vector3(0, (8.36 + DISPLAY_HEIGHT) * 0.5, 0), Vector3(width, 8.36 - DISPLAY_HEIGHT, depth), brick)
+		piece(art, at + Vector3(0, DISPLAY_HEIGHT * 0.5, -RECESS * 0.5), Vector3(width, DISPLAY_HEIGHT, depth - RECESS), brick)
+		var pier_width := (width - BAY_WIDTH) * 0.5
+		for side: float in [-1, 1]:
+			piece(art, at + Vector3(side * (BAY_WIDTH + pier_width) * 0.5, DISPLAY_HEIGHT * 0.5, frontage - RECESS * 0.5),
+				Vector3(pier_width, DISPLAY_HEIGHT, RECESS), brick)
+		var lab := node_at(art, at + Vector3(0, 0.02, frontage + 0.13))
+		lab.name = "LabStorefrontWest" if at.x < 0.0 else "LabStorefrontEast"
+		Storefront.build(lab, self, BAY_WIDTH, porcelain, "实验器材陈列室", true)
+	else:
+		solid_box(at + Vector3(0, 4.18, 0), Vector3(width, 8.36, depth), brick, true)
 	for floor_index in 2:
 		var y := 0.10 + floor_index * 4.16
-		City.span(art, "campus_bay", at + Vector3(0, y, depth * 0.5 + 0.11), width)
+		if not lab_display or floor_index != 0:
+			City.span(art, "campus_bay", at + Vector3(0, y, depth * 0.5 + 0.11), width)
 		City.span(art, "campus_bay", at + Vector3(0, y, -depth * 0.5 - 0.11), width, PI)
 		for lhs: float in [-1,1]:
 			City.span(art, "campus_bay", at + Vector3(lhs * (width * 0.5 + 0.11), y, 0), depth, lhs * PI * 0.5)

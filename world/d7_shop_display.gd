@@ -9,6 +9,7 @@ static func place(unit: Node3D, district: Node, theme: String, x: float, bay: in
 	match theme:
 		"lab": _lab(display, district, bay, trim)
 		"bakery": _bakery(display, district, bay, trim)
+		"dessert": _dessert(display, district, bay, trim)
 		"gallery": _gallery(display, district, bay, trim)
 		"counter", "information": _counter(display, district, bay, theme == "information", trim)
 		"cafe": _cafe(display, district, bay, trim)
@@ -81,6 +82,22 @@ static func _bakery(display: Node3D, district: Node, bay: int, trim: Material) -
 	district.part(display, 0, 1.94, -2.54, 1.56, 0.57, 0.055, trim)
 	for i in 3:
 		district.part(display, -0.35, 2.09 - i * 0.15, -2.496, 0.62 - i * 0.08, 0.026, 0.026, tray, false)
+
+static func _dessert(display: Node3D, district: Node, bay: int, trim: Material) -> void:
+	var brass: Material = district.material("bf9568", 0.39, 0.4)
+	var porcelain: Material = district.material("f7e4d9", 0.49)
+	district.part(display, 0, 0.48, -0.72, 1.82, 0.96, 0.72, trim)
+	district.part(display, 0, 0.97, -0.72, 1.91, 0.065, 0.78, porcelain)
+	for shelf in 2:
+		var y := 1.04 + shelf * 0.55
+		var z := -0.66 - shelf * 0.82
+		var icing: Material = district.material(["e39b9a", "efcd91", "b7cfab"][(bay + shelf) % 3])
+		district.part(display, 0, y, z, 1.73, 0.048, 0.59, brass, false)
+		for col in 3:
+			var x := (col - 1) * 0.52
+			district.piece(display, Vector3(x, y + 0.036, z), Vector3(0.43, 0.028, 0.43), porcelain, "column", false)
+			district.piece(display, Vector3(x, y + 0.13, z), Vector3(0.30, 0.16, 0.30), icing, "column", false)
+			district.piece(display, Vector3(x, y + 0.23, z), Vector3(0.072, 0.070, 0.072), brass, "sphere", false)
 
 static func _gallery(display: Node3D, district: Node, bay: int, trim: Material) -> void:
 	var palette: Array = PAINTINGS[bay]

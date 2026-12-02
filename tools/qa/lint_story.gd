@@ -162,7 +162,7 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 		"bond_panel.gd": extract_gd_hud_strings("res://world/bond_panel.gd"),
 		"trade_panel.gd": extract_gd_hud_strings("res://world/trade_panel.gd")
 	}
-	for name in ["open_world_hub", "street_dialogue", "street_events", "contact_dialogue", "contact_terminal", "tavern_loop"]:
+	for name in ["open_world_hub", "street_dialogue", "street_events", "contact_dialogue", "contact_terminal", "terminal_field_events", "tavern_loop"]:
 		script_hud[name + ".gd"] = extract_gd_hud_strings("res://world/" + name + ".gd")
 	return {
 		"characters": characters,

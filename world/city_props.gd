@@ -3,7 +3,7 @@ extends RefCounted
 const ROOT := "res://art/city/"
 const PIGMENT := preload("res://world/city_pigment.gdshader")
 const TILE := 28.0
-const SHADOW_PROPS := ["shop_awning", "cafe_set", "station_shelter", "vending", "bench", "flowerbed", "arcade_arch", "bridge_truss"]
+const SHADOW_PROPS := ["shop_awning", "cafe_set", "station_shelter", "vending", "bench", "sheltered_bench", "flowerbed", "arcade_arch", "bridge_truss"]
 const AWNING_PANEL_SPAN := 4.32
 const AWNING_PANEL_CENTER := 0.18
 const AWNING_SEAM_OVERLAP := 0.018

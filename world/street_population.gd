@@ -10,6 +10,7 @@ const BODY_PROFILES := {
 	"student_male": {"bodies": ["hamazura_shiage", "yobou_banka"], "cloth": Color("d2e4ee"), "hair": Color("a89986")},
 	"researcher": {"bodies": ["kihara_gensei", "aihara"], "cloth": Color("e5e5ed"), "hair": Color("aab9cf")},
 	"shopkeeper": {"bodies": ["hanano_choubi", "takitsubo_rikou"], "cloth": Color("f4dcb9"), "hair": Color("c2a88e")},
+	"iwase": {"bodies": ["yobou_banka"], "cloth": Color("b4c7c5"), "hair": Color("c28b75")},
 	"volunteer": {"bodies": ["tessou_tsuzuri", "hokaze_junko"], "cloth": Color("cddceb"), "hair": Color("c4b19e")},
 	"port_engineer": {"bodies": ["saku_tatsuhiko", "professor_member"], "cloth": Color("c6dbda"), "hair": Color("b1afa4")},
 }
@@ -49,7 +50,7 @@ static func _civilian_body(profile: Dictionary, district: int) -> String:
 	var bodies: Array = profile["bodies"]
 	var primary := str(bodies[0])
 	var home := int(Bonds.person(primary).get("district", -1))
-	return str(bodies[1]) if home == district else primary
+	return str(bodies[1]) if bodies.size() > 1 and home == district else primary
 
 static func _current_district() -> int:
 	var tree := Engine.get_main_loop() as SceneTree

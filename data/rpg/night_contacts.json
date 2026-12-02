@@ -270,7 +270,7 @@
       "hint": "在队伍里最讲究穿搭细节，配饰小物和随手道具最能投其所好。",
       "likes": ["fashion", "souvenir"],
       "district": 11,
-      "position": [29, 0, -55],
+      "position": [24.1, 0, -55.45],
       "day": 1,
       "stories": ["night_seike_taroumaru_1", "night_seike_taroumaru_2", "night_seike_taroumaru_3", "night_seike_taroumaru_4"],
       "quests": {}

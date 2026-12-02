@@ -175,6 +175,35 @@ func run_operation(id: String) -> Dictionary:
 		return {"ok": false, "message": SAVE_ERROR}
 	return {"ok": true, "reply": config["result"]}
 
+func resolve_field_event(id: String, cast_ids: Array, title: String, route: Dictionary, response: Dictionary) -> Dictionary:
+	var threads: Threads = session.terminal_threads
+	if not threads.field_event_pending(id, _day()):
+		return {"ok": false, "message": "这次碰面已经结束。"}
+	var before := _snapshot()
+	var delta: Array = route["delta"]
+	var reply: String = response["reply"]
+	var item: String = route.get("item", "")
+	var shared_drink: bool = not item.is_empty() and session.trade.remove_one(item)
+	if shared_drink:
+		_daily()["drinks"] += 1
+		delta = route["with_item_delta"]
+		reply = response["with_item_reply"]
+	# 完成记录、消耗、双身份印象与回执共用同一次存档写入。
+	threads.resolved_field_events[id] = threads.operations[id]
+	for char_id: String in cast_ids:
+		_see(char_id)
+		if threads.openers.get(char_id) == id:
+			threads.openers.erase(char_id)
+		_impression(char_id, delta, route["tag"], route["label"])
+		_bond(char_id, int(delta[3]), title)
+	if response.has("receipt"):
+		threads.deliver(cast_ids[0], "field:" + id, _day(), response["receipt"], true)
+	if not _commit(before):
+		return {"ok": false, "message": SAVE_ERROR}
+	if shared_drink:
+		session.trade_updated.emit()
+	return {"ok": true, "reply": reply}
+
 func record_combat_event(char_id: String, outcome: String, warehouse: bool = false) -> void:
 	var config: Dictionary = Reactions.catalog()["combat"]
 	if outcome not in ["transformed", "victory", "defeat"] or (not warehouse and Bonds.person(char_id).is_empty()):
