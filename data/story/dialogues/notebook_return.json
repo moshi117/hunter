@@ -10,7 +10,7 @@
   "lines": [
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
       "text": "御坂同学，舞夏在交接台捡到一本实验记录本，封皮贴着呱太贴纸，看起来像你们班的。"
@@ -20,7 +20,7 @@
       "speaker": "御坂美琴",
       "location_id": "loc_d7_famires_julian",
       "visibility": "public",
-      "text": "咳、那是——是我顺手借给同班同学的草稿本啦！太好了，我还以为落到器材箱底下了，谢谢久世老师！"
+      "text": "咳、那是——是我顺手借给同班同学的草稿本啦！太好了，我还以为落到器材箱底下了，谢谢流萤老师！"
     },
     {
       "character_id": "saten_ruiko",

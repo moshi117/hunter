@@ -1,7 +1,5 @@
 extends RefCounted
 
-const Protagonist := preload("res://protagonist_profile.gd")
-
 const DEFAULT_DATA_ROOT := "res://data/story"
 
 var data_root := DEFAULT_DATA_ROOT
@@ -53,7 +51,7 @@ func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		push_error("StoryRuntime: missing JSON file: " + path)
 		return null
-	var text := Protagonist.text(FileAccess.get_file_as_string(path))
+	var text := FileAccess.get_file_as_string(path)
 	var parser := JSON.new()
 	var err := parser.parse(text)
 	if err != OK:
@@ -316,12 +314,12 @@ func get_hud_identity(scene_id: String, classified_active: bool = false) -> Dict
 	var use_classified := scene_vis == "classified" and classified_active
 	if use_classified:
 		return {
-			"title": str(cfg.get("classified_hud_title", "HUNTER")),
+			"title": str(cfg.get("classified_hud_title", "萨姆")),
 			"subtitle": str(cfg.get("classified_hud_subtitle", "保密行动")),
 			"is_classified": true
 		}
 	return {
-		"title": str(cfg.get("public_hud_title", "Lv.0 · 外聘教师")),
+		"title": str(cfg.get("public_hud_title", "Lv.0 · 理科教师")),
 		"subtitle": str(cfg.get("public_hud_subtitle", "学园都市 · 日常记录")),
 		"is_classified": false
 	}

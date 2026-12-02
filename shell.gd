@@ -65,16 +65,13 @@ func _ready() -> void:
 		backdrop.size = Vector2(740, 720)
 		root.add_child(backdrop)
 	var background := TextureRect.new()
-	var firefly_tex := Protagonist.portrait()
-	var hero_tex := firefly_tex if firefly_tex != null else ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
-	background.texture = hero_tex if hero_tex != null else load("res://art/kuse-portrait.png")
+	background.texture = Protagonist.portrait()
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if hero_tex != null else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.modulate = Color.WHITE if firefly_tex != null else (Color("f4faf8") if hero_tex != null else Color("b7c9cb"))
 	root.add_child(background)
-	background.position = Vector2(624, 3) if hero_tex != null else Vector2(626, 0)
-	background.size = Vector2(656, 732) if firefly_tex != null else Vector2(650, 704) if hero_tex != null else Vector2(654, 720)
+	background.position = Vector2(624, 3)
+	background.size = Vector2(656, 732)
 	var black := ColorRect.new()
 	black.color = Color("0d1822f5")
 	black.size = Vector2(633, 720)

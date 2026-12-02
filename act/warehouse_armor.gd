@@ -51,5 +51,5 @@ static func find_staff_skeleton(model: Node3D) -> Skeleton3D:
 
 static func _reject(model: Node3D, reason: String) -> Node3D:
 	model.free()
-	push_warning("Warehouse outfit: %s. Using the standard night outfit." % reason)
+	push_warning("Warehouse outfit: %s. Using the player appearance marker." % reason)
 	return null

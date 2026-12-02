@@ -1412,7 +1412,7 @@ func interact() -> void:
 	var speaker := str(line_data.get("speaker", Protagonist.display_name() if at_notice else "相原 · 实验助手"))
 	var remark := str(line_data.get("text", ""))
 	if not at_notice:
-		stage.present(0, ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.62)
+		stage.present(0, Protagonist.portrait(), 0.62)
 	stage.show_speaker(speaker, ArtLib.get_portrait_for_line(speaker, remark))
 	UI.porcelain_label(dialogue, speaker, Rect2(26, 13, 710, 25), 17)
 	var line := UI.porcelain_label(dialogue, remark, Rect2(26, 43, 906, 64), 21)

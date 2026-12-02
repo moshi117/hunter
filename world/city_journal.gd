@@ -1,14 +1,12 @@
 extends RefCounted
 
-const Protagonist := preload("res://protagonist_profile.gd")
-
 const PATH := "res://data/world/city_journal.json"
 const PIN_ID := "journal_home"
 static var _data: Dictionary
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(Protagonist.text(FileAccess.get_file_as_string(PATH)))
+		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
 		if raw is Dictionary:
 			_data = raw
 	return _data

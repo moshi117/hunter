@@ -36,7 +36,7 @@
 1. **常盘台中学**：`misaka_mikoto`（御坂美琴）、`shokuhou_misaki`（食蜂操祈）、`hokaze_junko`（帆风润子）、`kongou_mitsuko`（婚后光子）、`wannai_kinuho`（湾内绢保）、`awatsuki_maaya`（泡浮万彬）、`watanabe`（绵边老师）、`tokiwadai_dorm_supervisor`（寮监）、`shirai_kuroko`（白井黑子，9/15～18 仅限医院探视/静养交互）。
 2. **风纪委员 177 支部 & 警备员**：`uiharu_kazari`（初春饰利）、`saten_ruiko`（佐天泪子）、`konori_mii`（固法美伟）；`yomikawa_aiho`（黄泉川爱穗）、`tessou_tsuzuri`（铁装缀里）。
 3. **校园 / 原石 / 科研与日常圈**：`sogiita_gunha`（削板军霸，Lv.5 #7）、`kamijou_touma`（上条当麻）、`fukiyose_seiri`（吹寄制理）、`tsukuyomi_komoe`（月咏小萌）、`oyafune_suama`（亲船素甘）、`tsuchimikado_maika`（土御门舞夏，**仅缭乱家政研修/协勤**）、`nunotaba_shinobu`（布束砥信，科研外围）、`misaka_10032`（御坂妹 10032 号，仅秘密/低调现身）、`index_librorum`（茵蒂克丝，仅第 7 学区生活烟火气配角）。
-4. **HUNTER 原创阵营**：`kuse_ritsu`（久世律，表/里双面主角）、`shiramine_shiori`（白峰栞）、`aihara`（相原）。
+4. **本作行动线与原创角色**：流萤（常盘台正式理科教师，以萨姆执行高权限行动）、`shiramine_shiori`（白峰栞）、`aihara`（相原）。
 
 ---
 

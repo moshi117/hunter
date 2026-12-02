@@ -2,6 +2,8 @@ extends SceneTree
 
 const StoryRuntime = preload("res://story_runtime.gd")
 const StoryLint = preload("res://tools/qa/lint_story.gd")
+const Chat := preload("res://world/ai_chat_client.gd")
+const Saves := preload("res://save_manager.gd")
 
 const TEMP_CAFE_FILE := "res://data/story/dialogues/__ext_test_cafe_event.json"
 
@@ -66,6 +68,8 @@ func _run() -> void:
 		return
 
 	# Verify StoryRuntime discovers and triggers it on reload().
+	if not _check_legacy_identity():
+		return
 	var runtime := StoryRuntime.new()
 	if not _assert(runtime.dialogues_by_id.has("__ext_test_cafe_event"), "StoryRuntime did not auto-discover temp cafe JSON"):
 		return
@@ -83,13 +87,13 @@ func _run() -> void:
 	# Also verify HUD identity masking & T11 warehouse comm beats on StoryRuntime.
 	for pub_scene in ["city", "school", "cafe", "market", "railcar"]:
 		var pub_hud: Dictionary = runtime.get_hud_identity(pub_scene, false)
-		if not _assert(str(pub_hud.get("title", "")) == "Lv.0 · 外聘教师" and not str(pub_hud.get("title", "")).contains("HUNTER"), "public HUD leaked classified title in " + pub_scene):
+		if not _assert(str(pub_hud.get("title", "")) == "Lv.0 · 理科教师" and not str(pub_hud.get("title", "")).contains("HUNTER"), "public HUD leaked classified title in " + pub_scene):
 			return
 	var depot_idle: Dictionary = runtime.get_hud_identity("depot", false)
 	if not _assert(not str(depot_idle.get("title", "")).contains("HUNTER"), "depot idle HUD leaked HUNTER"):
 		return
 	var depot_active: Dictionary = runtime.get_hud_identity("depot", true)
-	if not _assert(str(depot_active.get("title", "")) == "HUNTER", "depot classified HUD did not return HUNTER"):
+	if not _assert(str(depot_active.get("title", "")) == "萨姆", "depot classified HUD did not return the active armor identity"):
 		return
 
 	_cleanup_temp()
@@ -112,7 +116,7 @@ func _run() -> void:
 		"chapter_date": "09-16",
 		"lines": [{
 			"character_id": "kuse_ritsu",
-			"speaker": "久世律",
+			"speaker": "流萤",
 			"location_id": "loc_d7_famires_julian",
 			"visibility": "public",
 			"text": "其实我就是暗部 HUNTER，Lv.5 的测定报告在我这里。"
@@ -178,3 +182,36 @@ func _run() -> void:
 	await scene_changed
 	await process_frame
 	quit(0)
+
+func _check_legacy_identity() -> bool:
+	var old_name: String = StoryLint.FORBIDDEN_LEGACY_PROTAGONIST_TERMS[0]
+	var old_role: String = StoryLint.FORBIDDEN_LEGACY_PROTAGONIST_TERMS[7]
+	var probe_path := "user://__qa_legacy_protagonist_%d.json" % OS.get_process_id()
+	var probe := FileAccess.open(probe_path, FileAccess.WRITE)
+	if not _assert(probe != null, "open isolated legacy lint fixture"):
+		return false
+	var escaped := ""
+	for index in old_name.length():
+		escaped += "\\u%04x" % old_name.unicode_at(index)
+	probe.store_string('{"visibility":"classified","text":"%s"}' % escaped)
+	probe.close()
+	var errors: Array[String] = []
+	StoryLint._lint_legacy_protagonist_file(probe_path, errors)
+	DirAccess.remove_absolute(probe_path)
+	if not _assert(errors.size() == 1 and errors[0].contains(old_name), "lint catches JSON-escaped legacy text even in classified entries"):
+		return false
+	var prompt := Chat._build_system_prompt("saten_ruiko", Chat.persona("saten_ruiko"), {})
+	if not _assert(prompt.contains("流萤") and prompt.contains("常盘台中学正式理科教师") and prompt.contains("Lv.0")
+			and StoryLint.find_classified_hits(prompt, StoryLint.FORBIDDEN_LEGACY_PROTAGONIST_TERMS).is_empty(),
+			"AI builds the current teacher identity from source without local assets"):
+		return false
+	var save := Saves.new()
+	var migrated: Dictionary = save.migrate_save({
+		"version": 1, "scene": "city", "flags": {"day": 2}, "checkpoint_id": "kuse_ritsu",
+		"checkpoint_label": old_name + " · " + old_role,
+		"rpg": {"bonds": {"chat_history": {"saten_ruiko": [{"role": "assistant", "content": old_name + "，您来啦。"}]}}}
+	})
+	save.free()
+	return _assert(migrated["checkpoint_id"] == "kuse_ritsu" and migrated["checkpoint_label"] == "流萤 · 理科教师"
+		and migrated["rpg"]["bonds"]["chat_history"]["saten_ruiko"][0]["content"] == "流萤，您来啦。",
+		"existing save keys and conversation history survive the identity migration")

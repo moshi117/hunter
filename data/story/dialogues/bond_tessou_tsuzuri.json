@@ -20,11 +20,11 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "neutral",
-          "text": "别慌，我是外聘来这附近做实验教材对接的教师，只是路过。"
+          "text": "别慌，我是常盘台负责对接实验教材的流萤老师，只是路过。"
         },
         {
           "character_id": "tessou_tsuzuri",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "think",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",
@@ -124,11 +124,11 @@
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",
-          "text": "久世老师！今天整片广场的表格都在二十分钟内顺利对完了，一点没漏！"
+          "text": "流萤老师！今天整片广场的表格都在二十分钟内顺利对完了，一点没漏！"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",

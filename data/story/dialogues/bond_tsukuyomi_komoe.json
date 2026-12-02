@@ -16,11 +16,11 @@
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "smile",
-          "text": "哎呀呀～这不是绵边老师提到过的久世先生吗？第三学区展馆这边的理科器材真齐全呢～"
+          "text": "哎呀呀～这不是绵边老师提到过的流萤老师吗？第三学区展馆这边的理科器材真齐全呢～"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "think",
@@ -68,7 +68,7 @@
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "surprise",
-          "text": "哇！久世先生讲的纸桥实验原来是这么带学生的呀，老师我马上抄进教案！"
+          "text": "哇！流萤老师讲的纸桥实验原来是这么带学生的呀，老师我马上抄进教案！"
         }
       ]
     },
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "neutral",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "public",
           "emotion": "smile",

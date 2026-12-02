@@ -20,7 +20,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -160,11 +160,11 @@
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "呵呵……久世老师也是位踏实钻研实验步骤的年轻教员呀，如此敬业真令人欣慰。"
+          "text": "呵呵……流萤老师也是位踏实钻研实验步骤的年轻教员呀，如此敬业真令人欣慰。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
@@ -200,7 +200,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
@@ -236,7 +236,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
@@ -272,7 +272,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -284,7 +284,7 @@
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
-          "text": "那就到时候见真章吧，年轻的研究员君。"
+          "text": "那就到时候见真章吧，流萤老师。"
         }
       ]
     },
@@ -308,7 +308,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -344,7 +344,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -380,7 +380,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -416,7 +416,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "smile",
@@ -452,7 +452,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -488,7 +488,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "think",
@@ -524,7 +524,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -560,7 +560,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "smile",
@@ -596,7 +596,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -632,7 +632,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "think",
@@ -668,7 +668,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "serious",
@@ -704,7 +704,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -740,7 +740,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -776,7 +776,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -812,7 +812,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "think",
@@ -848,7 +848,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",

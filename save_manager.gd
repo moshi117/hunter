@@ -323,6 +323,49 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
 	}
 
+# 仅迁移旧档内存中的显示文字，存档结构、动作存储键和关系 ID 保持原值。
+const LEGACY_SAVE_TEXT := {
+	"\u7ecf\u5916\u56f4\u95e8\u5c97\u68c0\u5f55\u8fdb\u5165": "按教职员通行规定进入",
+	"\u591c\u95f4\u7acb\u9886\u884c\u52a8\u670d": "萨姆战术装甲",
+	"\u5916\u8058\u7406\u79d1\u7814\u7a76\u5458": "正式理科教师",
+	"\u5916\u8058\u7814\u7a76\u4e0e\u5de5\u574a": "教研与工坊",
+	"\u5916\u8058\u7814\u7a76\u534f\u52e4": "理科教研协作",
+	"\u5916\u8058\u7814\u7a76\u5458": "理科教师",
+	"\u5916\u8058\u7406\u79d1\u8001\u5e08": "正式理科教师",
+	"\u5916\u8058\u7406\u79d1": "理科",
+	"\u5916\u8058\u6559\u5e08": "理科教师",
+	"\u5916\u8058\u8001\u5e08": "流萤老师",
+	"\u5916\u8058\u8bfe": "理科课",
+	"\u5916\u8058": "教研",
+	"\u4e45\u4e16\u8001\u5e08": "流萤老师",
+	"\u4e45\u4e16\u5148\u751f": "流萤老师",
+	"\u4e45\u4e16\u541b": "流萤",
+	"\u4e45\u4e16\u5f8b": "流萤",
+	"\u4e45\u4e16": "流萤",
+	"\u7814\u7a76\u5458\u5148\u751f": "流萤老师",
+	"\u7814\u7a76\u5458\u541b": "流萤老师",
+	"\u0052\u0069\u0074\u0073\u0075\u0020\u004b\u0075\u0073\u0065": "Firefly",
+	"\u004b\u0075\u0073\u0065\u0020\u0052\u0069\u0074\u0073\u0075": "Firefly",
+}
+
+static func _migrate_player_text(value: Variant) -> Variant:
+	if value is String:
+		var line: String = value
+		for old: String in LEGACY_SAVE_TEXT:
+			line = line.replace(old, LEGACY_SAVE_TEXT[old])
+		return line
+	if value is Array:
+		var list: Array = []
+		for entry: Variant in value:
+			list.append(_migrate_player_text(entry))
+		return list
+	if value is Dictionary:
+		var result: Dictionary = {}
+		for key: Variant in value:
+			result[key] = _migrate_player_text(value[key])
+		return result
+	return value
+
 func migrate_save(raw: Dictionary) -> Dictionary:
 	if raw.is_empty():
 		return {}
@@ -337,9 +380,9 @@ func migrate_save(raw: Dictionary) -> Dictionary:
 		if float(ver) != ver_float or ver < 0 or ver > SCHEMA_VERSION:
 			return {}
 		if ver == 0:
-			return _migrate_v0(raw)
-		return _sanitize_v1(raw)
-	return _migrate_v0(raw)
+			return _migrate_player_text(_migrate_v0(raw))
+		return _migrate_player_text(_sanitize_v1(raw))
+	return _migrate_player_text(_migrate_v0(raw))
 
 func validate_save(raw: Dictionary) -> bool:
 	return not migrate_save(raw).is_empty()

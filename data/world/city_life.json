@@ -113,9 +113,9 @@
     }
   ],
   "prologue": {
-    "title": "首日外聘课",
-    "speaker": "久世律",
-    "location": "常盘台外围实验栋 · 公开检定台",
+    "title": "首日理科课",
+    "speaker": "流萤",
+    "location": "常盘台理科实验教室",
     "dialogue": "school_lever_open",
     "answer": 30,
     "choices": [
@@ -227,7 +227,7 @@
       "property": "d18_workshop_flat",
       "marker": "desk",
       "title": "在家校准标定镜",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "opens": 0,
       "closes": 1440,
       "line": "素镜已经装好。先选一种夹持方式，再把标定镜对准桌上的刻线。成品可带去第三学区展馆验收。",
@@ -259,7 +259,7 @@
       "marker": "cook",
       "title": "在家备餐",
       "location": "二日庭公寓 · 厨房",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "opens": 0,
       "closes": 1440,
       "line": "厨房收拾过了。可以泡一杯热茶再出门，也可以把买来的牛奶面包热一热。",
@@ -298,7 +298,7 @@
     },
     "research": {
       "district": 7,
-      "title": "外聘研究协勤",
+      "title": "理科教研协作",
       "location": "常盘台外围实验栋 · 公开检定台",
       "position": [
         -43.8,
@@ -338,17 +338,17 @@
     },
     "teaching": {
       "district": 7,
-      "title": "公开实验课",
-      "location": "常盘台外围实验栋 · 公开检定台",
+      "title": "常盘台理科实验课",
+      "location": "常盘台理科实验教室",
       "speaker": "白峰栞",
       "portrait_id": "shiramine_shiori",
       "contact": "shiramine_shiori",
       "weekdays": [2, 5],
       "excluded_days": [3],
-      "weekday_label": "周二、周五",
+      "weekday_label": "周二、周五 · 实验时段",
       "opens": 870,
       "closes": 990,
-      "line": "公开课的器材已摆好。大家记录的是同一组砝码，读数却对不上。您想先带他们找测量误差，还是从复测记录教起？",
+      "line": "这节理科实验的器材已摆好。大家记录的是同一组砝码，读数却对不上。您想先带他们找测量误差，还是从复测记录教起？",
       "options": [
         {
           "label": "让学生交换量具复测",

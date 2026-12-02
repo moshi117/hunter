@@ -13,11 +13,11 @@
       "speaker": "土御门舞夏",
       "location_id": "loc_d7_futsuka_station",
       "visibility": "public",
-      "text": "久世老师，请留步！我刚从常盘台馆舍研修协勤出来，在器材交接台发现一本落下的力学实验笔记，封皮上画着一只简笔蛙。"
+      "text": "流萤老师，请留步！我刚从常盘台馆舍研修协勤出来，在器材交接台发现一本落下的力学实验笔记，封皮上画着一只简笔蛙。"
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d7_futsuka_station",
       "visibility": "public",
       "text": "里面记着今天杠杆复测的原始刻度。我正要去附近的家庭餐厅，顺路拿给御坂同学帮着转交吧。"

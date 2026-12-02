@@ -1,5 +1,7 @@
 extends SceneTree
 
+const PlayerIdentity := preload("res://protagonist_profile.gd")
+
 const BattleDriver := preload("res://tools/qa/turn_battle_driver.gd")
 const DistrictMapCanvas := preload("res://world/district_map_canvas.gd")
 const Trade := preload("res://world/trade_manager.gd")
@@ -150,7 +152,9 @@ func open_event(scene: Node, origin: Vector3, id: String) -> bool:
 	hub.set_waypoint(pin["id"], pin["label"], pin["pos"])
 	scene.puppet.recover_platform(street.actor.position + Vector3(0.4, 0.04, 0.3))
 	interact(scene)
-	return expect(is_instance_valid(hub.street_dialogue) and hub.street_dialogue.stage.portraits[1].texture != null and hub.street_dialogue.stage.portraits[0].texture != null, "both portraits load for " + id)
+	return expect(is_instance_valid(hub.street_dialogue) and hub.street_dialogue.stage.portraits[1].texture != null
+		and hub.street_dialogue.stage.portraits[0].texture == PlayerIdentity.portrait(),
+		"street event shows its NPC and the installed current player portrait: " + id)
 
 func exercise_campus(scene: Node, gs: Node) -> bool:
 	var hub: Node = scene.hub
@@ -464,12 +468,20 @@ func _run_all() -> void:
 		if not expect(CitySurfaces.texture(surface + "_base").get_size() == Vector2(base_size, base_size) and CitySurfaces.texture(surface + "_normal").get_size() == Vector2(1024, 1024) and CitySurfaces.texture(surface + "_rough").get_size() == Vector2(1024, 1024), "city PBR map sizes: " + surface):
 			return
 
-	# 0. Verify all 21 runtime 2D anime portraits, backdrops, and seamless tile textures resolve cleanly
-	for p_name in [
-		"kuse_ritsu_casual_neutral.png", "kuse_ritsu_casual_smile.png", "kuse_ritsu_casual_think.png",
-		"kuse_ritsu_night_alert.png", "kuse_ritsu_night_combat.png",
-		"shiramine_shiori_neutral.png", "test_technician_neutral.png", "kurosaki_captain_neutral.png",
-	]:
+	# 主角外观为本机可选资源。旧文件名必须解析到现行主角或安全的空立绘。
+	var player := PlayerIdentity.portrait()
+	var expects_portrait := FileAccess.file_exists(PlayerIdentity.asset_path(PlayerIdentity.PORTRAIT_FILE)) \
+		or FileAccess.file_exists(PlayerIdentity.asset_path(PlayerIdentity.PORTRAIT_FALLBACK))
+	if not expect(PlayerIdentity.display_name() == "流萤" and (player != null) == expects_portrait,
+			"Firefly identity is independent of a local portrait"):
+		return
+	for old_name: String in ["kuse_ritsu_casual_neutral.png", "kuse_ritsu_casual_smile.png", "kuse_ritsu_casual_think.png"]:
+		if not expect(ArtLib.get_portrait_by_name(old_name) == player, "old display slot resolves to Firefly"):
+			return
+	for old_name: String in ["kuse_ritsu_night_alert.png", "kuse_ritsu_night_combat.png"]:
+		if not expect(ArtLib.get_portrait_by_name(old_name) == PlayerIdentity.portrait(true), "old action slot resolves to SAM"):
+			return
+	for p_name in ["shiramine_shiori_neutral.png", "test_technician_neutral.png", "kurosaki_captain_neutral.png"]:
 		if not expect(ArtLib.get_portrait_by_name(p_name) != null, "Portrait loads cleanly: " + p_name):
 			return
 	if not expect(StreetCatalog.data()["events"].size() >= 24 and Linter.lint_project().is_empty(), "street catalog contains at least 24 public, linted events"):

@@ -224,18 +224,37 @@ func _test_district_seamless_combat() -> bool:
 	dist.override_control = true
 	if not expect(is_instance_valid(dist.puppet) and dist.puppet is CharacterBody3D, "district uses CharacterBody3D unified player"):
 		return false
-	if not expect(dist.puppet.current_mode == PlayerScript.Mode.ROAM and dist.puppet.dark_outfit_override == 0 and not dist.puppet.figure.dark_outfit, "district starts in Mode.ROAM with casual white coat"):
+	if not expect(dist.puppet.current_mode == PlayerScript.Mode.ROAM and dist.puppet.dark_outfit_override == 0 and not dist.puppet.figure.dark_outfit, "district starts in civilian roam without activating the armor"):
 		return false
 	if not expect(not dist.puppet.weapon.visible and not dist.combat_active, "district hides weapon and starts outside combat"):
 		return false
 
-	# Real StaticBody3D boundary collision check
-	dist.puppet.position = Vector3(9.6, 0.0, 3.3)
+	# 东侧立体橱窗使用真实碰撞面。允许两种外观各按自己的速度走到窗前。
+	var start := Vector3(9.6, 0.0, 3.3)
+	var ray := PhysicsRayQueryParameters3D.create(start + Vector3.UP * 0.85, Vector3(14.0, 0.85, 3.3), 1)
+	var wall: Dictionary = dist.puppet.get_world_3d().direct_space_state.intersect_ray(ray)
+	if not expect(not wall.is_empty() and wall["collider"] is StaticBody3D
+			and wall["normal"].dot(Vector3.LEFT) > 0.99 and wall["position"].x > 10.2,
+			"district east storefront has a real, road-facing collision boundary"):
+		return false
+	var capsule: CapsuleShape3D
+	for child in dist.puppet.find_children("*", "CollisionShape3D", false, false):
+		if child.shape is CapsuleShape3D:
+			capsule = child.shape
+			break
+	if not expect(capsule != null, "district has a player capsule for the storefront collision"):
+		return false
+	var contact_x: float = wall["position"].x - capsule.radius
+	dist.puppet.position = start
 	dist.puppet.velocity = Vector3.ZERO
 	dist.puppet.desire = Vector3.RIGHT
-	await tick(20)
+	if not expect(await until(func() -> bool: return dist.puppet.position.x >= contact_x - 0.08, 360),
+			"civilian walking reaches the east storefront"):
+		return false
+	await tick(30)
 	dist.puppet.desire = Vector3.ZERO
-	if not expect(dist.puppet.position.x <= 10.08, "district real StaticBody3D boundary stops player at east edge (x=%.2f)" % dist.puppet.position.x):
+	if not expect(absf(dist.puppet.position.x - contact_x) < 0.08,
+			"district storefront stops the driven capsule against the measured surface (actual %.3f, expected %.3f)" % [dist.puppet.position.x, contact_x]):
 		return false
 
 	# Real ground height difference between sidewalk (0.0) and asphalt road (-0.195)

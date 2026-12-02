@@ -18,7 +18,7 @@
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_orig_d7_windmill_park",
       "visibility": "public",
       "text": "谢谢帮忙拦截。模块里的漂移数据已经读出来了，回风车控制台重新写回标准频段就好。"

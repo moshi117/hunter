@@ -77,14 +77,14 @@ func _shoot_exterior() -> void:
 	var p := pawn.global_position
 	await _capture_camera("street-day", p + Vector3(1.40, 2.35, 3.40), p + Vector3(-2.20, 1.20, 12.0), 60.0)
 	await _capture_camera("futsuka-station", Vector3(7.40, 2.20, -13.2), Vector3(6.45, 1.68, -19.41), 63.0)
-	await _capture_street_portrait("kuse-day", p)
+	await _capture_street_portrait("firefly-day", p)
 	await _capture_street_portrait("face-day", p, Vector3(0.13, 1.66, 0.65), 34.0)
 	var clock: Dictionary = session.city_calendar.snapshot()
 	session.city_calendar.preview_slot("night")
 	session.open_world_time_slot = "night"
 	current_scene.hub.set_time_of_day("night", false, false)
 	await frames(26)
-	await _capture_street_portrait("kuse-night", p)
+	await _capture_street_portrait("firefly-night", p)
 	await _capture_street_portrait("face-night", p, Vector3(0.13, 1.66, 0.65), 34.0)
 	session.city_calendar.restore(clock)
 	session.open_world_time_slot = "day"
@@ -255,7 +255,7 @@ func _open_cafe_conversation() -> bool:
 	elif "--render-baseline" not in OS.get_cmdline_user_args() and not _check_live_appointment_frame(cafe):
 		return false
 	await shot("cafe-dialogue")
-	if Protagonist.uses_firefly() and not expect(cafe.appointment_dialogue.text_label.text.contains("流萤老师"),
+	if not expect(cafe.appointment_dialogue.text_label.text.contains("流萤老师"),
 			"the café dialogue addresses the current protagonist"):
 		return false
 	if firefly_preview and not static_dialogue:

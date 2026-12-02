@@ -203,5 +203,5 @@ func _populate_open_world() -> void:
 				if GameSession.prologue_lesson_done():
 					GameSession.start_warehouse_battle()
 				else:
-					hub.show_toast("请先到第七学区外围实验栋完成首日外聘课。", 4.2)
+					hub.show_toast("请先到第七学区常盘台完成首日理科课。", 4.2)
 		)

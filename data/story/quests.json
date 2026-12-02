@@ -7,7 +7,7 @@
       "visibility": "public",
       "conditions": { "day": { "gt": 1 }, "bridge_answer_done": true, "ch2_eve_stage": 0 },
       "title": "第二章 · 大霸星祭前夕",
-      "details": "两堂外聘课已收齐。去二日站旁看看白峰栞与相原整理的大霸星祭前夕公共区筹备简报。",
+      "details": "两次理科实验的报告已收齐。去二日站旁看看白峰栞与相原整理的大霸星祭前夕公共区筹备简报。",
       "action_label": "前往前夕筹备简报",
       "action_target": "ch2_briefing"
     },
@@ -47,7 +47,7 @@
       "visibility": "public",
       "conditions": { "day": { "gt": 1 } },
       "title": "今天还有一堂课",
-      "details": "本周第二次外聘课时间到了。经学舍之园外围门岗检录进入实验栋做纸桥实验，或在街上看看学生们在聊什么。",
+      "details": "常盘台排了祭前纸桥承重实验。到理科实验教室带学生分组复测，或在街上看看学生们在聊什么。",
       "action_label": "前往常盘台",
       "action_target": "school"
     },
@@ -67,7 +67,7 @@
       "visibility": "public",
       "conditions": {},
       "title": "今天的理科实验",
-      "details": "久世律，常盘台外聘理科老师。公开档案登记为 Lv.0，经外围门岗进入专用实验栋带学生做杠杆实验。",
+      "details": "流萤，常盘台正式理科教师。公开档案登记为 Lv.0，按校内教职员通行规定到实验教室带学生做杠杆实验。",
       "action_label": "前往常盘台",
       "action_target": "school"
     },

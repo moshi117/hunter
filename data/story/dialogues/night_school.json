@@ -20,7 +20,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "serious",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -160,11 +160,11 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "哎呀，刚刚好停在两步半外开口——看来先生您自己就很有把握分寸的天赋呢。"
+          "text": "哎呀，刚刚好停在两步半外开口——看来您自己就很有把握分寸的天赋呢。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -200,7 +200,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -212,7 +212,7 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "真喜欢跟先生您这种讲道理的实干派打交道，下次要买渠道消息记得报我的名字哦。"
+          "text": "真喜欢跟您这种讲道理的实干派打交道，下次要买渠道消息记得报我的名字哦。"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "think",
@@ -268,11 +268,11 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "surprise",
-          "text": "呀……明明只是顺嘴聊几句近况，先生您这几步走得居然让我差点舍不得把心防线拉回去呢。"
+          "text": "呀……明明只是顺嘴聊几句近况，您这几步走得居然让我差点舍不得把心防线拉回去呢。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
@@ -304,11 +304,11 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "啊！大哥哥半夜还在校舍走廊边散步吗？顺便问一句，愿意跟我做普通朋友吗？"
+          "text": "啊！您半夜还在校舍走廊边散步吗？顺便问一句，愿意跟我做普通朋友吗？"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -320,7 +320,7 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "surprise",
-          "text": "哎呀呀，一针见血呢～真不愧是一眼看穿人躲在柱子后面的同行先生！"
+          "text": "哎呀呀，一针见血呢～真不愧是一眼看穿人躲在柱子后面的同行！"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -356,7 +356,7 @@
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "哇哦，好实用！大哥哥教得比那帮整天摆臭脸的前辈有意思多啦！"
+          "text": "哇哦，好实用！老师教得比那帮整天摆臭脸的前辈有意思多啦！"
         }
       ]
     },
@@ -380,7 +380,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "serious",
@@ -416,7 +416,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
@@ -448,11 +448,11 @@
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "think",
-          "text": "护目镜刚校准好第三学区运河上空的夜风湿度，先生您倒先一步踩着盲区走过来了。"
+          "text": "护目镜刚校准好第三学区运河上空的夜风湿度，您倒先一步踩着盲区走过来了。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "neutral",
@@ -488,7 +488,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "think",
@@ -524,7 +524,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "serious",
@@ -556,11 +556,11 @@
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "先生送的这套游标小尺很好用，护目镜焦距支架微调起来比以前省一半功夫。"
+          "text": "您送的这套游标小尺很好用，护目镜焦距支架微调起来比以前省一半功夫。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_03",
           "visibility": "classified",
           "emotion": "smile",

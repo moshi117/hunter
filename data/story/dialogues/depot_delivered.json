@@ -17,7 +17,7 @@
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "classified",
       "text": "原件完好，已封存移交。证人也安全撤出仓库区了。"
@@ -27,7 +27,7 @@
       "speaker": "加密通讯",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "classified",
-      "text": "收到。复测风波将由理事长方渠道悄然撤销。天亮后，请回到第七学区继续你的外聘课日程。"
+      "text": "收到。复测风波将由理事长方渠道悄然撤销。天亮后，请回到第七学区继续你的理科课日程。"
     }
   ]
 }

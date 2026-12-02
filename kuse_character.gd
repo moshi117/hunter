@@ -58,6 +58,7 @@ var moves := PackedStringArray(["Idle", "Walk", "Run"])
 var dark_outfit := false
 var use_warehouse_armor := false
 var warehouse_armor_model_loaded := false
+var appearance_missing := false
 var firefly_model_loaded := false
 var firefly_run_transitions := false
 var firefly_run_pivots := false
@@ -85,12 +86,25 @@ func _ready() -> void:
 			_model = _load_firefly_gameplay()
 		firefly_model_loaded = _model != null
 	if _model == null:
+		appearance_missing = visual_sample and not (use_original_mesh or firefly_preview or paper_preview or cel_preview)
 		var asset := Model
 		if visual_sample and not use_original_mesh and ResourceLoader.exists(VISUAL_MODEL):
 			asset = load(VISUAL_MODEL) as PackedScene
 			_refined_roam = not use_warehouse_armor
 		_model = asset.instantiate() as Node3D
 	add_child(_model)
+	if appearance_missing:
+		# 维持原动作轨、挂点和碰撞契约，缺文件时只显示玩家标记。
+		_model.hide()
+		var marker := Label3D.new()
+		marker.name = "PlayerAppearanceMarker"
+		marker.text = "◆ " + (Protagonist.SAM_NAME if use_warehouse_armor else Protagonist.FIREFLY_NAME)
+		marker.position.y = 1.15
+		marker.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		marker.font_size = 30
+		marker.outline_size = 8
+		marker.modulate = Color("d8fff0")
+		add_child(marker)
 	animations = _model.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
 	for clip in moves:
 		animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -116,9 +130,9 @@ func _ready() -> void:
 			"bang_materials": PackedStringArray(["髪"]),
 			"outline_pixels": 0.0 if "--no-pmx-outline" in OS.get_cmdline_user_args() else 0.72,
 		})
-	elif not warehouse_armor_model_loaded:
+	elif not warehouse_armor_model_loaded and not appearance_missing:
 		style_meshes(_model)
-	if visual_sample and not warehouse_armor_model_loaded and not firefly_model_loaded:
+	if visual_sample and not warehouse_armor_model_loaded and not firefly_model_loaded and not appearance_missing:
 		_face_skeleton = _model.find_child("Skeleton3D", true, false) as Skeleton3D
 		if _face_skeleton != null:
 			_head_bone = _face_skeleton.find_bone("head")
@@ -130,6 +144,10 @@ static func _load_firefly_gameplay() -> Node3D:
 		# 运行时加载 GLB 时保留流萤高频落脚和摆臂的采样。
 		var model := CastLoader.load_external_gltf_scene(Protagonist.model_path(), FIREFLY_ANIMATION_FPS)
 		if model == null:
+			return null
+		var player := model.find_child("AnimationPlayer", true, false) as AnimationPlayer
+		if player == null or not FIREFLY_CLIPS.all(func(clip: StringName) -> bool: return player.has_animation(clip)):
+			model.free()
 			return null
 		_install_firefly_motion(model)
 		for child: Node in model.find_children("*", "", true, false):

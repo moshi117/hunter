@@ -32,7 +32,7 @@
       "district": 7,
       "color": "75be8c",
       "leader": "kamijou_touma",
-      "summary": "大霸星祭跑在最前线的普通高中生、外聘教研助手与大会运行委员。",
+      "summary": "大霸星祭跑在最前线的普通高中生、教研协勤与大会运行委员。",
       "allies": ["tokiwadai", "sakugawa_judgment", "anti_skill"],
       "rivals": []
     },
@@ -185,7 +185,7 @@
       "faction_id": "d7_campus",
       "title": "二日站教具助手",
       "traits": [{"label": "稳重", "level": 2}, {"label": "务实", "level": 2}],
-      "friends": [{"id": "shiramine_shiori", "tag": "外聘搭档"}, {"id": "tsukuyomi_komoe", "tag": "教具对接"}],
+      "friends": [{"id": "shiramine_shiori", "tag": "教研搭档"}, {"id": "tsukuyomi_komoe", "tag": "教具对接"}],
       "rivals": [{"id": "saku_tatsuhiko", "tag": "货运摩擦"}]
     },
     "fukiyose_seiri": {

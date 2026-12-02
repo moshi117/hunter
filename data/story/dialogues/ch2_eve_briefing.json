@@ -14,7 +14,7 @@
       "speaker": "白峰栞",
       "location_id": "loc_d7_futsuka_station",
       "visibility": "public",
-      "text": "久世老师，辛苦了！明天就是大霸星祭开幕，我跟相原先生把公共区科学展台与沿线通告的时间表核过一轮，发现第十五学区的中继同步有点偏移。"
+      "text": "流萤老师，辛苦了！明天就是大霸星祭开幕，我跟相原先生把公共区科学展台与沿线通告的时间表核过一轮，发现第十五学区的中继同步有点偏移。"
     },
     {
       "character_id": "aihara",
@@ -25,7 +25,7 @@
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d7_futsuka_station",
       "visibility": "public",
       "text": "我知道了，我先记下这组延迟数据。刚好手头的课程已经收尾，现在就从二日站乘电车去第十五学区做一次现场复核。"

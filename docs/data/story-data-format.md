@@ -46,7 +46,7 @@ data/story/
 
 | 旗标名 | 类型 | 默认值 | 用途说明 |
 | --- | --- | --- | --- |
-| `day` | `int` | `1` | 当前章程进度日数（`1` = 首日外聘课与交付前夜；`2` = 交付后第二次外聘课日）。 |
+| `day` | `int` | `1` | 当前章程进度日数（`1` = 首日理科课与交付前夜；`2` = 交付后第二次理科课日）。 |
 | `lesson_done` | `bool` | `false` | 第 1 日常盘台外围实验栋「杠杆平衡」实验是否完成。 |
 | `bridge_answer_done` | `bool` | `false` | 第 2 日常盘台外围实验栋「纸桥承重」实验是否完成。 |
 | `cafe_seen` | `int` | `0` | 已在第七学区家庭餐厅触发并消耗的常规事件计数。 |
@@ -77,7 +77,7 @@ data/story/
         "lesson_done": false
       },
       "title": "今天的理科实验",
-      "details": "久世律，常盘台外聘理科老师（公开登记 Lv.0）……",
+      "details": "流萤，常盘台正式理科教师（公开登记 Lv.0）……",
       "action_label": "前往常盘台",
       "action_target": "school"
     }
@@ -120,7 +120,7 @@ data/story/
 | `place_title` | `string` | 左上角地点栏显示文案。 |
 | `time_template` | `string` | 时段模板，支持 `{day}`、`{date}`、`{date_label}` 占位符。 |
 | `visibility` | `string` | `"public"` 或 `"classified"`。公开场景必须为 `"public"`。 |
-| `public_hud_title` | `string` | 公开态左上角身份标题（如 `"Lv.0 · 外聘教师"`），**禁止**写 `"HUNTER"`。 |
+| `public_hud_title` | `string` | 公开态左上角身份标题（如 `"Lv.0 · 理科教师"`），**禁止**写 `"HUNTER"`。 |
 | `public_hud_subtitle` | `string` | 公开态左上角副标题（如 `"学园都市 · 日常记录"`）。 |
 | `classified_hud_title` | `string` | 仅在 `visibility == "classified"` 场景且处于秘密任务确认/行动/保密通讯时显示的标题（如 `"HUNTER"`）。 |
 | `classified_hud_subtitle` | `string` | 保密态副标题。 |
