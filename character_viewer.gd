@@ -1,5 +1,7 @@
 extends Node3D
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const Character = preload("res://kuse_character.gd")
 const RefinedCast = preload("res://refined_cast.gd")
 const CastAvatarLoader = preload("res://world/cast_avatar_loader.gd")
@@ -15,7 +17,7 @@ const CLIP_LABELS := {
 	"Idle": "待机", "Walk": "行走", "Run": "奔跑",
 	"Punch1": "徒手一段", "Punch2": "徒手二段", "Punch3": "徒手三段",
 	"Staff1": "训练棍一段", "Staff2": "训练棍二段", "Staff3": "训练棍三段",
-	"JumpRise": "起跳", "JumpFall": "下落", "Land": "落地缓冲", "AirBurst": "空气爆发",
+	"JumpRise": "起跳", "JumpFall": "下落", "Land": "落地缓冲",
 	"DodgeForward": "前闪", "DodgeBack": "后闪", "DodgeLeft": "左闪", "DodgeRight": "右闪",
 	"Stagger": "受击", "DiveElbowLand": "肘击落地", "StaffPlungeLand": "砸棍落地",
 	"Talk": "交谈", "ExperimentInspect": "观察实验", "ReactSurprise": "惊讶",
@@ -41,12 +43,22 @@ var cast_titles: Array[String] = []
 var cast_costumes: Array[String] = []
 var cast_statures: Array[float] = []
 var cast_vrm_ids: Array[String] = []
+var player_variants := 2
 
 func _build_model_catalog() -> void:
 	cast_titles.assign(TITLES)
 	cast_costumes.assign(COSTUMES)
 	cast_statures.assign(STATURES)
 	cast_vrm_ids = ["", "", "", ""]
+	if Protagonist.uses_firefly():
+		player_variants = 1
+		cast_titles[0] = Protagonist.display_name()
+		cast_costumes[0] = "春日手信 · 日常"
+		cast_statures[0] = 1.61
+		cast_titles.remove_at(1)
+		cast_costumes.remove_at(1)
+		cast_statures.remove_at(1)
+		cast_vrm_ids.remove_at(1)
 	var vrm_specs := {}
 	if FileAccess.file_exists(VRM_SPECS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VRM_SPECS_PATH))
@@ -133,7 +145,7 @@ func make_interface() -> void:
 	bind_button("1  待机", Rect2(50, 337, 82, 37), select_pose.bind(0))
 	bind_button("2  行走", Rect2(140, 337, 82, 37), select_pose.bind(1))
 	var run := bind_button("3  奔跑", Rect2(230, 337, 82, 37), select_pose.bind(2))
-	model_picker.item_selected.connect(func(index: int) -> void: run.disabled = index >= 2)
+	model_picker.item_selected.connect(func(_index: int) -> void: run.disabled = not hero.animations.has_animation("Run"))
 	make_action_picker()
 	bind_button("重播", Rect2(260, 391, 79, 38), replay)
 	bind_button("F  全身 / 近景", Rect2(50, 449, 133, 38), toggle_framing)
@@ -179,14 +191,14 @@ func _spawn_model(index: int) -> void:
 		hero.queue_free()
 	staff = null
 	model_index = index
-	if index < 2:
+	if index < player_variants:
 		hero = Character.new()
 		hero.dark_outfit = index == 1
 		add_child(hero)
 		staff = hero.attach_staff()
-	elif index < 4:
+	elif index < player_variants + 2:
 		hero = RefinedCast.new()
-		hero.captain = index == 3
+		hero.captain = index == player_variants + 1
 		add_child(hero)
 	else:
 		hero = CastAvatarLoader.instantiate_avatar(cast_vrm_ids[index], &"Idle")
@@ -289,6 +301,28 @@ func capture_frame(directory: String, key: String) -> void:
 	img.save_png(directory.path_join(key + ".png"))
 
 func capture_samples(directory: String) -> void:
+	if "--sample-shiori" in OS.get_cmdline_user_args():
+		choose_model(player_variants)
+		set_framing(false)
+		await get_tree().create_timer(0.6).timeout
+		await capture_frame(directory, "Shiori-Full")
+		set_framing(true)
+		hero.rotation.y = -0.32
+		await capture_frame(directory, "Shiori-Face")
+		set_framing(false)
+		hero.rotation.y = PI
+		await capture_frame(directory, "Shiori-Back")
+		hero.rotation.y = 0.66
+		hero.play_motion("Walk", 1.0, 0.0)
+		await get_tree().create_timer(0.32).timeout
+		await capture_frame(directory, "Shiori-Walk")
+		if hero.animations.has_animation("Run"):
+			hero.play_motion("Run", 1.0, 0.0)
+			await get_tree().create_timer(0.14).timeout
+			await capture_frame(directory, "Shiori-Run")
+		print("SHIORI_SAMPLE_OK")
+		get_tree().quit()
+		return
 	await get_tree().create_timer(1.7).timeout
 	await capture_frame(directory, "Kuse-Ritsu-Full")
 	set_framing(true)

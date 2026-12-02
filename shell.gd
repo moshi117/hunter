@@ -1,5 +1,7 @@
 extends Node
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const UI = preload("res://interface.gd")
 const ArtLib = preload("res://art_library.gd")
 const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
@@ -7,7 +9,6 @@ const RebindPanel = preload("res://rebind_panel.gd")
 const SaveLoadPanel = preload("res://save_load_panel.gd")
 const AiSettingsPanel = preload("res://world/ai_settings_panel.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
-
 var root: Control
 var controls_layer: Control
 var controls_rows_parent: Control
@@ -24,9 +25,6 @@ var ai_menu_btn: Button
 var fullscreen_btn: Button
 var system_layer: Control
 var system_menu_btn: Button
-var challenges_layer: Control
-var challenges_button: Button
-var challenge_rule_mode := 0
 var continue_button: Button
 var chapter_button: Button
 var model_btn: Button
@@ -67,15 +65,16 @@ func _ready() -> void:
 		backdrop.size = Vector2(740, 720)
 		root.add_child(backdrop)
 	var background := TextureRect.new()
-	var hero_tex := ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
+	var firefly_tex := Protagonist.portrait()
+	var hero_tex := firefly_tex if firefly_tex != null else ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
 	background.texture = hero_tex if hero_tex != null else load("res://art/kuse-portrait.png")
 	background.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	background.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if hero_tex != null else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 	background.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	background.modulate = Color("f4faf8") if hero_tex != null else Color("b7c9cb")
+	background.modulate = Color.WHITE if firefly_tex != null else (Color("f4faf8") if hero_tex != null else Color("b7c9cb"))
 	root.add_child(background)
-	background.position = Vector2(616, 16) if hero_tex != null else Vector2(626, 0)
-	background.size = Vector2(650, 704) if hero_tex != null else Vector2(654, 720)
+	background.position = Vector2(624, 3) if hero_tex != null else Vector2(626, 0)
+	background.size = Vector2(656, 732) if firefly_tex != null else Vector2(650, 704) if hero_tex != null else Vector2(654, 720)
 	var black := ColorRect.new()
 	black.color = Color("0d1822f5")
 	black.size = Vector2(633, 720)
@@ -109,16 +108,15 @@ func _ready() -> void:
 		row1 = [chapter_button]
 		primary_focus_btn = chapter_button
 
-	save_menu_btn = UI.button(root, "读取存档", Rect2(70, 352, 256, 48), show_save_panel.bind(root))
-	challenges_button = UI.button(root, "战斗挑战", Rect2(338, 352, 256, 48), show_challenges.bind(root))
+	save_menu_btn = UI.button(root, "读取存档", Rect2(70, 352, 524, 48), show_save_panel.bind(root))
 	model_btn = UI.button(root, "角色图鉴", Rect2(70, 414, 256, 48), GameSession.open_model_viewer.bind(GameSession.SHELL))
 	system_menu_btn = UI.button(root, "系统设置", Rect2(338, 414, 256, 48), show_system_settings.bind(root))
 	var quit_btn := UI.button(root, "退出游戏", Rect2(70, 476, 524, 46), get_tree().quit)
-	UI.label(root, "久世律", Rect2(1000, 645, 225, 33), 21)
+	UI.label(root, Protagonist.display_name(), Rect2(1000, 645, 225, 33), 21)
 
 	_wire_menu_focus([
 		row1,
-		[save_menu_btn, challenges_button],
+		[save_menu_btn],
 		[model_btn, system_menu_btn],
 		[quit_btn],
 	])
@@ -153,7 +151,7 @@ func _wire_menu_focus(rows: Array[Array]) -> void:
 			btn.focus_neighbor_bottom = btn.get_path_to(down_target)
 
 func show_system_settings(target_root: Control) -> void:
-	if is_instance_valid(system_layer) or is_instance_valid(challenges_layer) or is_instance_valid(save_panel):
+	if is_instance_valid(system_layer) or is_instance_valid(save_panel):
 		return
 	system_layer = UI.curtain(target_root)
 	var card := UI.panel(system_layer, Rect2(400, 140, 480, 440))
@@ -230,25 +228,20 @@ func _refresh_controls_text() -> void:
 	for child in controls_rows_parent.get_children():
 		child.queue_free()
 	var ic: Node = GameSession.input
-	var kb_lines := [
-		"%s 移动　%s 闪避 / 奔跑" % [ic.get_move_hint("keyboard"), ic.get_action_hint("dash", "keyboard", true)],
-		"%s 转镜头　%s 锁定　%s 换锁" % [ic.get_camera_hint("keyboard"), ic.get_action_hint("lock_on", "keyboard", true), ic.get_action_hint("cycle_lock", "keyboard", true)],
-		"%s 轻击　%s 重击（轻击后接可派生）" % [ic.get_action_hint("attack_light", "keyboard"), ic.get_action_hint("attack_heavy", "keyboard", true)],
-		"%s 跳跃　空中 %s 追击　空中 %s 下砸" % [ic.get_action_hint("jump", "keyboard", true), ic.get_action_hint("attack_light", "keyboard", true), ic.get_action_hint("attack_heavy", "keyboard", true)],
-		"%s 切换流派　%s 交互" % [ic.get_style_hint("keyboard"), ic.get_action_hint("interact", "keyboard", true)],
-		"%s 地图　%s 暂停　%s 全屏" % [ic.get_action_hint("open_map", "keyboard", true), ic.get_action_hint("pause", "keyboard", true), ic.get_action_hint("toggle_fullscreen", "keyboard", true)],
-	]
-	var gp_lines := [
-		"%s 移动　%s 闪避 / 奔跑" % [ic.get_move_hint("gamepad"), ic.get_action_hint("dash", "gamepad", true)],
-		"%s 转镜头　%s 锁定　%s 换锁" % [ic.get_camera_hint("gamepad"), ic.get_action_hint("lock_on", "gamepad", true), ic.get_action_hint("cycle_lock", "gamepad", true)],
-		"%s 轻击　%s 重击（轻击后接可派生）" % [ic.get_action_hint("attack_light", "gamepad", true), ic.get_action_hint("attack_heavy", "gamepad", true)],
-		"%s 跳跃　空中 %s 追击　空中 %s 下砸" % [ic.get_action_hint("jump", "gamepad", true), ic.get_action_hint("attack_light", "gamepad", true), ic.get_action_hint("attack_heavy", "gamepad", true)],
-		"%s 切换流派　%s 交互" % [ic.get_style_hint("gamepad"), ic.get_action_hint("interact", "gamepad", true)],
-		"%s 地图　%s 暂停　A 确认 / B 返回" % [ic.get_action_hint("open_map", "gamepad", true), ic.get_action_hint("pause", "gamepad", true)],
-	]
+	var kb_lines := _roaming_controls(ic, "keyboard")
+	var gp_lines := _roaming_controls(ic, "gamepad")
 	for i in range(kb_lines.size()):
 		UI.label(controls_rows_parent, kb_lines[i], Rect2(32, i * 48, 412, 34), 15, UI.MUTED)
 		UI.label(controls_rows_parent, gp_lines[i], Rect2(468, i * 48, 406, 34), 15, UI.MUTED)
+
+func _roaming_controls(input: Node, device: String) -> PackedStringArray:
+	return PackedStringArray([
+		"%s 移动　%s 奔跑" % [input.get_move_hint(device), input.get_action_hint("dash", device, true)],
+		"%s 转镜头　%s 跳跃" % [input.get_camera_hint(device), input.get_action_hint("jump", device, true)],
+		"%s 交互　%s 地图" % [input.get_action_hint("interact", device, true), input.get_action_hint("open_map", device, true)],
+		"%s 暂停" % input.get_action_hint("pause", device, true),
+		"回合制交锋 · 选择目标后下达指令",
+	])
 
 func close_controls() -> void:
 	if is_instance_valid(controls_layer):
@@ -262,7 +255,7 @@ func close_controls() -> void:
 			system_menu_btn.grab_focus()
 
 func show_display_settings(target_root: Control) -> void:
-	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
+	if is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
 		return
 	settings_panel = DisplaySettingsPanel.new()
 	settings_panel.closed.connect(func() -> void:
@@ -278,55 +271,8 @@ func close_display_settings() -> void:
 	if is_instance_valid(settings_panel):
 		settings_panel.close()
 
-func _selected_challenge_rules() -> Dictionary:
-	match challenge_rule_mode:
-		1: return {"style_lock": 1, "no_damage": false}
-		2: return {"style_lock": -1, "no_damage": true}
-		_: return {}
-
-func _challenge_rule_label() -> String:
-	match challenge_rule_mode:
-		1: return "规则：仅限训练棍（点击切换）"
-		2: return "规则：无伤挑战（点击切换）"
-		_: return "规则：标准模式（点击切换）"
-
-func show_challenges(target_root: Control) -> void:
-	if is_instance_valid(challenges_layer) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(system_layer):
-		return
-	challenges_layer = UI.curtain(target_root)
-	var card := UI.panel(challenges_layer, Rect2(230, 56, 820, 608))
-	card.mouse_filter = Control.MOUSE_FILTER_STOP
-	UI.label(card, "战斗训练与挑战", Rect2(28, 18, 420, 38), 28)
-	var rule_btn := UI.button(card, _challenge_rule_label(), Rect2(488, 18, 304, 38), func() -> void:
-		challenge_rule_mode = (challenge_rule_mode + 1) % 3
-		close_challenges()
-		show_challenges(target_root)
-	)
-	UI.label(card, "可体验萨姆从天而降与四区实战，也可按标准 / 限棍 / 无伤规则挑战单独战区。", Rect2(28, 62, 764, 24), 14, UI.MUTED)
-	var training_btn := UI.button(card, "自由动作训练场", Rect2(28, 96, 374, 46), GameSession.open_training, true)
-	var warehouse_btn := UI.button(card, "萨姆装甲行动回放", Rect2(418, 96, 374, 46), GameSession.open_armor_rehearsal)
-	var unlocked: Array[String] = GameSession.get_unlocked_challenge_ids()
-	var rows: Array[Array] = [[rule_btn], [training_btn, warehouse_btn]]
-	for idx in range(GameSession.CHALLENGE_CATALOG.size()):
-		var item: Dictionary = GameSession.CHALLENGE_CATALOG[idx]
-		var cid := str(item["id"])
-		var is_open := bool(item.get("always_unlocked", false)) or unlocked.has(cid)
-		var rec: Dictionary = GameSession.challenge_records.get(cid, {})
-		var rec_suffix := ("  [%s · %.1fs]" % [str(rec["rank"]), float(rec["best_sec"])]) if not rec.is_empty() else ""
-		var label_text := (str(item["title"]) + rec_suffix) if is_open else ("%s（未解锁）" % str(item["title"]))
-		var btn := UI.button(card, label_text, Rect2(28, 156 + idx * 54, 764, 44), func() -> void:
-			GameSession.open_training_challenge(str(item["path"]), _selected_challenge_rules())
-		)
-		btn.disabled = not is_open
-		if is_open:
-			rows.append([btn])
-	var back_btn := UI.button(card, "返回", Rect2(616, 542, 176, 44), close_challenges)
-	rows.append([back_btn])
-	_wire_menu_focus(rows)
-	training_btn.grab_focus()
-
 func show_save_panel(target_root: Control) -> void:
-	if is_instance_valid(save_panel) or is_instance_valid(ai_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
+	if is_instance_valid(save_panel) or is_instance_valid(ai_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
 		return
 	save_panel = SaveLoadPanel.open_in(target_root, {"allow_save": false}, func() -> void:
 		save_panel = null
@@ -335,7 +281,7 @@ func show_save_panel(target_root: Control) -> void:
 	)
 
 func show_ai_settings(target_root: Control) -> void:
-	if is_instance_valid(ai_panel) or is_instance_valid(save_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer) or is_instance_valid(challenges_layer):
+	if is_instance_valid(ai_panel) or is_instance_valid(save_panel) or is_instance_valid(settings_panel) or is_instance_valid(controls_layer):
 		return
 	ai_panel = AiSettingsPanel.open_in(target_root, func() -> void:
 		ai_panel = null
@@ -345,22 +291,12 @@ func show_ai_settings(target_root: Control) -> void:
 			system_menu_btn.grab_focus()
 	)
 
-func close_challenges() -> void:
-	if is_instance_valid(challenges_layer):
-		challenges_layer.queue_free()
-		challenges_layer = null
-		if is_instance_valid(challenges_button):
-			challenges_button.grab_focus()
-
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(rebind_panel):
 		return
 	if event.is_action_pressed("ui_cancel") or event.is_action_pressed("pause"):
 		if is_instance_valid(settings_panel):
 			close_display_settings()
-			get_viewport().set_input_as_handled()
-		elif is_instance_valid(challenges_layer):
-			close_challenges()
 			get_viewport().set_input_as_handled()
 		elif is_instance_valid(controls_layer):
 			close_controls()

@@ -3,7 +3,7 @@ extends "res://tools/qa/check_city_life.gd"
 const Events := preload("res://world/street_catalog.gd")
 const AI := preload("res://world/ai_chat_client.gd")
 const MISAKA_PIN := "bond_misaka_mikoto"
-const DIAMOND_PIN := "trial_d15_diamond_run"
+const DIAMOND_PIN := "d15_diamond"
 var save_path := "user://__qa_city_schedule_%d.json" % OS.get_process_id()
 
 func _run() -> void:
@@ -59,21 +59,18 @@ func _run() -> void:
 	await scene_changed
 	await frames(6)
 	hub = current_scene.hub
-	var trial: Node3D = hub.trials[0]
-	trial.start_trial()
-	if not expect(trial.active and has_pin(hub, DIAMOND_PIN), "commercial trial is playable before the second-day pause"):
+	if not expect(has_pin(hub, DIAMOND_PIN), "the commercial district viewpoint is available"):
 		return
 	await advance_to(4, 810)
-	if not expect(not trial.active and not has_pin(hub, DIAMOND_PIN) and hub.nearby_trial_start(trial.start_pos) == null
-			and session.city_activity_status("research")["code"] == "closed", "second day closes the commercial trial and ordinary research shift"):
+	if not expect(has_pin(hub, DIAMOND_PIN) and session.city_activity_status("research")["code"] == "closed",
+			"the viewpoint stays accessible while the ordinary research shift closes"):
 		return
-	trial.start_trial()
-	if not expect(not trial.active and not has_pin(hub, "bond_saten_ruiko") and not has_pin(hub, "bond_uiharu_kazari"),
-			"paused trial rejects a second start and occupied contacts leave the street roster"):
+	if not expect(not has_pin(hub, "bond_saten_ruiko") and not has_pin(hub, "bond_uiharu_kazari"),
+			"occupied contacts leave the street roster"):
 		return
 	await advance_to(5, 810)
 	if not expect(has_pin(hub, DIAMOND_PIN) and has_pin(hub, "bond_saten_ruiko")
-			and CityLife.bulletin(session.city_calendar).contains("赛程进行中"), "the next date restores the venue and eligible contacts"):
+			and CityLife.bulletin(session.city_calendar).contains("赛程进行中"), "the next date restores eligible contacts"):
 		return
 
 	await advance_to(9, 1110)

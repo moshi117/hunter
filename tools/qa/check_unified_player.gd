@@ -96,17 +96,34 @@ func _test_fighter_state_and_modes() -> bool:
 	p_casual.sprint_held = false
 	await tick(18)
 	var walk_speed := Vector2(p_casual.velocity.x, p_casual.velocity.z).length()
-	if not expect(absf(walk_speed - 3.78) < 0.1 and p_casual.figure.current == "Walk", "Mode.ROAM walk speed is 3.78 with Walk clip (got %.2f, %s)" % [walk_speed, p_casual.figure.current]):
+	var firefly: bool = p_casual.figure.firefly_model_loaded
+	var expected_walk := 0.92 if firefly else 3.78
+	if not expect(absf(walk_speed - expected_walk) < 0.1 and p_casual.figure.current == "Walk", "Mode.ROAM walks at %.2f m/s with the Walk clip (got %.2f, %s)" % [expected_walk, walk_speed, p_casual.figure.current]):
 		return false
+	if firefly:
+		var clips: AnimationPlayer = p_casual.figure.animations
+		if not expect(clips.get_animation(&"Walk").length > .85 and clips.get_animation(&"Run").length < .7,
+				"Firefly has an independent, slower two-step Walk cycle"):
+			return false
+		if not expect(is_equal_approx(p_casual.figure.roam_step_distance(false), 0.49),
+				"Firefly's stroll targets a 49 cm step during ground contact"):
+			return false
 
 	p_casual.sprint_held = true
 	await tick(18)
 	var run_speed := Vector2(p_casual.velocity.x, p_casual.velocity.z).length()
-	if not expect(absf(run_speed - 6.3) < 0.1 and p_casual.figure.current == "Run", "Mode.ROAM sprint speed is 6.3 with Run clip (got %.2f, %s)" % [run_speed, p_casual.figure.current]):
+	var expected_run := 5.25 if firefly else 6.3
+	if not expect(absf(run_speed - expected_run) < 0.1 and p_casual.figure.current == "Run",
+			"Mode.ROAM sprints at %.2f m/s with Run clip (got %.2f, %s)" % [expected_run, run_speed, p_casual.figure.current]):
 		return false
 
-	p_casual.desire = Vector3.ZERO
 	p_casual.sprint_held = false
+	await tick(25)
+	walk_speed = Vector2(p_casual.velocity.x, p_casual.velocity.z).length()
+	if not expect(absf(walk_speed - expected_walk) < 0.1 and p_casual.figure.current == "Walk",
+			"releasing sprint while moving returns to the independent Walk clip"):
+		return false
+	p_casual.desire = Vector3.ZERO
 	await tick(20)
 	if not expect(p_casual.figure.current == "Idle", "Mode.ROAM stopping plays Idle"):
 		return false
@@ -134,7 +151,7 @@ func _test_fighter_state_and_modes() -> bool:
 	if not expect(p_casual.current_state == PlayerScript.State.AIR, "jump transitions current_state to State.AIR"):
 		return false
 	await tick(4)
-	if not expect(p_casual.request_dash() and p_casual.is_air_burst and p_casual.current_state == PlayerScript.State.DODGE, "air burst sets State.DODGE"):
+	if not expect(not p_casual.request_dash() and not p_casual.is_air_burst and p_casual.current_state == PlayerScript.State.AIR, "ordinary airborne dash leaves State.AIR intact"):
 		return false
 	if not expect(await until(func() -> bool: return p_casual.is_on_floor() and p_casual.current_state == PlayerScript.State.GROUND, 90), "landing returns current_state to State.GROUND"):
 		return false

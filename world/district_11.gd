@@ -142,7 +142,6 @@ func _populate_open_world() -> void:
 	add_wind_turbine(Vector3(-76.0, 0.0, -72.0), 42.0, 0.52)
 	add_wind_turbine(Vector3(76.0, 0.0, -70.0), 38.0, 0.64)
 	hub.add_anchor("d11_outer_berth", "北泊位观测台", Vector3(-64, 2.72, -103))
-	hub.add_collectible("d11_c5", "泊位潮汐换班记录", Vector3(-73, 2.72, -104))
 
 	# Teleport Anchors
 	hub.add_anchor("d11_port", "物流港电车站前", Vector3(-6.8, 0.0, 30.0), true)
@@ -150,22 +149,8 @@ func _populate_open_world() -> void:
 	hub.add_anchor("d11_depot_gate", "7号仓库装卸口", Vector3(36.0, 0.0, -24.0), false)
 
 	# Collectibles
-	hub.add_collectible("d11_c1", "龙门吊值班记录", Vector3(-16.0, 4.62, -14.0))
-	hub.add_collectible("d11_c2", "货柜堆场清点表", Vector3(-34.0, 5.82, -30.0))
-	hub.add_collectible("d11_c3", "北码头调度频段", Vector3(4.0, 0.0, -58.0))
-	hub.add_collectible("d11_c4", "货运线夜班时刻表", Vector3(-42.0, 0.0, 44.0))
 
 	# Air-current jump pads & crane catwalk night sprint
-	hub.add_jump_pad(Vector3(14.0, 0.0, -4.0), Vector3(0.0, 13.0, -2.5), "龙门吊气浪风场")
-	hub.add_jump_pad(Vector3(-28.0, 0.0, -18.0), Vector3(-2.5, 13.2, -2.5), "货柜堆场风场")
-	var d11_rings: Array[Vector3] = [
-		Vector3(14.0, 3.2, -8.0),
-		Vector3(10.0, 5.8, -14.0),
-		Vector3(-4.0, 5.8, -14.0),
-		Vector3(-20.0, 5.8, -14.0),
-		Vector3(-34.0, 7.0, -30.0),
-	]
-	hub.add_time_trial("d11_crane_run", "龙门吊夜间巡航试跑", Vector3(10.0, 0.0, 4.0), d11_rings, 40.0)
 
 	# Night logistics patrol drones & automated port sweepers
 	hub.add_patrol_drone(Vector3(0.0, 0.0, -14.0), 32.0, 18.0, 12.8, 0.40, 0.0)
@@ -174,16 +159,14 @@ func _populate_open_world() -> void:
 	hub.add_cleaning_bot(Vector3(-18.0, 0.0, 26.0), Vector3(18.0, 0.0, 26.0), 1.5, 0.2)
 	hub.add_cleaning_bot(Vector3(24.0, 0.0, -24.0), Vector3(24.0, 0.0, 14.0), 1.6, 0.9)
 
-	# Direct portal into Warehouse A-D seamless 4-zone action stage!
-	add_portal(
-		Vector3(46.0, 0.0, -26.5),
-		"7号仓库入口（A–D 四区突袭）",
-		"进入 7 号仓库区（A–D 实战关卡）",
-		func() -> void:
-			if GameSession.city_life_unlocked():
-				GameSession.open_armor_rehearsal(true)
-			elif GameSession.prologue_lesson_done():
-				GameSession.open_mission(GameSession.chapter_state)
-			else:
-				hub.show_toast("请先到第七学区外围实验栋完成首日外聘课。", 4.2)
-	)
+	if not GameSession.city_life_unlocked():
+		add_portal(
+			Vector3(46.0, 0.0, -26.5),
+			"7 号仓库入口",
+			"进入仓库接应测定技师",
+			func() -> void:
+				if GameSession.prologue_lesson_done():
+					GameSession.start_warehouse_battle()
+				else:
+					hub.show_toast("请先到第七学区外围实验栋完成首日外聘课。", 4.2)
+		)

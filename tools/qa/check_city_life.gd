@@ -1,5 +1,7 @@
 extends SceneTree
 
+const BattleDriver := preload("res://tools/qa/turn_battle_driver.gd")
+const ProtagonistIdentity := preload("res://protagonist_profile.gd")
 const CityLife := preload("res://world/city_life.gd")
 const Calendar := preload("res://world/city_calendar.gd")
 const DEMO_SAVE := "user://city_life_demo.json"
@@ -68,7 +70,10 @@ func walk_to(at: Vector3, stop: float = 0.65) -> bool:
 	var pawn: CharacterBody3D = current_scene.puppet
 	var keys: Array[StringName] = [&"move_left", &"move_right", &"move_forward", &"move_back"]
 	var hit_point := false
-	for _frame in range(1100):
+	# 路线原本按旧主角速度计时，流萤慢走也需要有足够时间走完这段街。
+	var pace: float = pawn.FIREFLY_WALK_SPEED if pawn.figure.firefly_model_loaded else pawn.ROAM_WALK_SPEED
+	var travel_ticks := ceili((pawn.global_position.distance_to(at) / pace + 4.0) * Engine.physics_ticks_per_second)
+	for _frame in range(maxi(1100, travel_ticks)):
 		var offset := at - pawn.global_position
 		offset.y = 0.0
 		if offset.length() <= stop:
@@ -212,6 +217,14 @@ func _run() -> void:
 	var dlg: Node = await at_activity("research")
 	if dlg == null:
 		return
+	if ProtagonistIdentity.uses_firefly():
+		var figure: Node3D = current_scene.puppet.figure
+		if not expect(figure.firefly_model_loaded and figure.find_child("ResearchCoat_*", true, false) == null and
+				dlg.stage.portraits[0].texture == ProtagonistIdentity.portrait(),
+				"the lesson uses the original 3D outfit and the Firefly dialogue portrait"):
+			return
+		await frames(16)
+		await shot("firefly-research-lesson")
 	dlg.select(0)
 	if not expect(not session.prologue_lesson_done() and not dlg.options.is_empty(), "incorrect lever answer keeps the gate closed"):
 		return
@@ -224,26 +237,16 @@ func _run() -> void:
 	if not expect(await place(PORTAL), "grounded at the unlocked warehouse gate"):
 		return
 	press_interact()
-	if not expect(await until(func() -> bool: return current_scene.scene_file_path == session.WAREHOUSE_MISSION), "E enters the original warehouse mission"):
+	if not expect(await until(func() -> bool: return current_scene.scene_file_path == session.TURN_BATTLE), "E opens the warehouse story battle"):
 		return
-	var warehouse: Node = current_scene
-	# 现有仓库回归负责战斗四区。这里从撤离条件满足后的交付动作继续。
-	warehouse.cleared_zones.assign([true, true, true, true])
-	warehouse.phase = 1
-	warehouse.fighter.recover_platform(warehouse.exit_point)
-	if not expect(await until(func() -> bool: return warehouse.fighter.is_on_floor() and warehouse.hud.objective.text.contains("接应测定技师并撤离")), "settle at the real extraction prompt"):
+	var battle := current_scene
+	if not expect(await BattleDriver.win(battle) and not session.city_life_unlocked(), "turn commands defeat the warehouse guards before settlement"):
 		return
-	press_interact()
-	if not expect(await until(func() -> bool: return warehouse.outcome) and session.city_life_unlocked()
-			and session.city_calendar.label() == "09-18  13:30", "original extraction unlocks city life on 09-18"):
-		return
-	var hint_text := "自由生活已开放 · 按 %s 查看学区日程" % session.input.get_action_hint("open_map", "", true)
-	if not expect(warehouse.hud.modal.find_children("*", "Label", true, false).any(
-		func(node: Node) -> bool: return node.text == hint_text), "prologue result directs the player to the current map binding"):
-		return
-	warehouse.leave()
+	battle._leave()
 	await scene_changed
 	await frames(5)
+	if not expect(session.city_life_unlocked() and session.city_calendar.label() == "09-18  13:30", "warehouse victory opens city life on 09-18"):
+		return
 
 	if not await ride(7, true):
 		return

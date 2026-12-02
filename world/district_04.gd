@@ -97,5 +97,4 @@ func _populate_open_world() -> void:
 	add_rail_station_kiosk(STATION, "食品街站")
 	hub.add_anchor("d04_station", "批发街站前", Vector3(-5.4, 0.05, 36), true)
 	hub.add_anchor("d04_loading", "低温验收场", Vector3(-12, 0.05, -10))
-	hub.add_collectible("d04_receiving_board", "食品街时刻表", Vector3(13.4, 0.05, 20))
 	hub.add_cleaning_bot(Vector3(-8, 0, 33), Vector3(7.8, 0, 33), 1.05)

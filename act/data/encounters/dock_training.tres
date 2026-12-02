@@ -31,7 +31,7 @@ enemies = Array[Dictionary]([{
 "position": Vector3(-5.4, 0.045, -3.65)
 }])
 objective_combat = "制伏护卫  ·  剩余 %d"
-objective_traversal = "到黄线跃起  ·  空中 Shift 跨过栈桥"
+objective_traversal = "从检修步道走到东侧平台"
 objective_exit = "E  完成训练"
 finish_title = "训练完成"
 finish_body = "已清场，并跨过了回收栈桥。"

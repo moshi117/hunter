@@ -104,17 +104,16 @@ func exercise() -> void:
 	player.request_jump()
 	if not require(await wait_for(func() -> bool: return player.global_position.y > 0.3), "player jumps off real collision floor"):
 		return
-	if not require(player.request_dash() and player.is_air_burst, "air burst triggered while airborne"):
+	if not require(not player.request_dash() and not player.is_air_burst, "ordinary fighter cannot air boost"):
 		return
-	await ticks(17)
-	await capture("ACT-Air-Burst")
-	if not require(await wait_for(func() -> bool: return player.global_position.x > 4.85 and player.is_on_floor()), "real air burst clears gap and lands"):
+	await capture("ACT-Walkway")
+	if not require(await wait_for(func() -> bool: return player.global_position.x > 4.85 and player.is_on_floor(), 120), "the service walkway connects both platforms"):
 		return
 	player.desire = Vector3.ZERO
 	arena.finish()
 	if not require(arena.outcome and is_instance_valid(arena.hud.modal), "finish prompt closes the gameplay loop"):
 		return
-	print("ACT_CHECK_OK: first, queued and finishing attacks; staff reach; dodge immunity; pause; airborne traversal; results")
+	print("ACT_CHECK_OK: first, queued and finishing attacks; staff reach; dodge immunity; pause; normal jump and walkway; results")
 	if chapter_handoff:
 		arena.leave()
 	else:

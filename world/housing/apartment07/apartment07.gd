@@ -17,7 +17,7 @@ const INTERACTION_RADIUS := 1.22
 const CAMERA_FOCUS := Vector3(0.0, 1.12, 0.0)
 const PREVIEW_INTERACTIONS := [
 	[&"entry", ^"Entry", "楼门", "二日站在外面，家在二楼。"],
-	[&"concierge", ^"Concierge", "物业 · 岩濑", "久世先生，下午好。寄到的实验书我放在配送柜了。"],
+	[&"concierge", ^"Concierge", "物业 · 岩濑", "下午好。寄到的实验书我放在配送柜了。"],
 	[&"parcel", ^"Parcel", "配送柜", "配送柜提醒：有一个写给二楼住户的包裹。"],
 	[&"lift_up", ^"LiftUp", "电梯 · 前往二楼", ""],
 	[&"lift_down", ^"LiftDown", "电梯 · 返回大堂", ""],

@@ -28,24 +28,18 @@ const DISTRICT_11 := "res://world/district_11.tscn"
 const SHELL := "res://shell.tscn"
 const ACT := "res://act/arena.tscn"
 const WAREHOUSE_MISSION := "res://act/warehouse_mission.tscn"
+const TURN_BATTLE := "res://turn_based/depot_drill.tscn"
+const WAREHOUSE_BATTLE_RETURN := Vector3(46.0, 0.05, -23.5)
 const MODEL := "res://character_viewer.tscn"
 const TRAINING_ENCOUNTER := "res://act/data/encounters/dock_training.tres"
 const MISSION_ENCOUNTER := "res://act/data/encounters/dock_mission.tres"
-const CHALLENGE_CATALOG := [
-	{"id": "dock_training", "title": "基础动作训练场", "path": "res://act/data/encounters/dock_training.tres", "always_unlocked": true},
-	{"id": "warehouse_a_yard", "title": "仓库区 A · 外场装卸道", "path": "res://act/data/encounters/warehouse_a_yard.tres", "always_unlocked": false},
-	{"id": "warehouse_b_aisle", "title": "仓库区 B · 货架通道", "path": "res://act/data/encounters/warehouse_b_aisle.tres", "always_unlocked": false},
-	{"id": "warehouse_c_bridge", "title": "仓库区 C · 回收栈桥", "path": "res://act/data/encounters/warehouse_c_bridge.tres", "always_unlocked": false},
-	{"id": "warehouse_d_elite", "title": "仓库区 D · 护卫队长黑崎（精英）", "path": "res://act/data/encounters/warehouse_d_elite.tres", "always_unlocked": false},
-	{"id": "dock_mission", "title": "经典码头行动挑战", "path": "res://act/data/encounters/dock_mission.tres", "always_unlocked": false},
-]
-
 var input: Node
 var mission := false
 var mission_complete := false
 var chapter_state := {}
 var pending_load_save: Dictionary = {}
 var pending_warehouse_zone := ""
+var pending_story_battle := ""
 var viewer_return_scene := SHELL
 var pending_open_world_pos := Vector3.INF
 var home_return_pos := Vector3.INF
@@ -144,6 +138,37 @@ func open_mission(state: Dictionary) -> void:
 	pending_warehouse_zone = ""
 	change(WAREHOUSE_MISSION)
 
+func start_warehouse_battle() -> void:
+	if city_life_unlocked() or not prologue_lesson_done() or not pending_story_battle.is_empty():
+		return
+	_start_story_battle("warehouse_prologue")
+
+func _start_story_battle(id: String) -> void:
+	pending_story_battle = id
+	mission = id == "warehouse_prologue"
+	mission_complete = false
+	warehouse_rehearsal = false
+	encounter_path = ""
+	pending_warehouse_zone = ""
+	change(TURN_BATTLE)
+
+func finish_story_battle(outcome: String, id: String) -> void:
+	if pending_story_battle != id:
+		return
+	pending_story_battle = ""
+	pending_load_save = {}
+	mission = false
+	if id == "sample_handoff":
+		if outcome == "victory":
+			finish_sample_encounter()
+		leave_sample_encounter()
+		return
+	if outcome == "victory":
+		mark_encounter_cleared("warehouse_d_elite", false)
+		mission_complete = complete_warehouse_prologue()
+	pending_open_world_pos = WAREHOUSE_BATTLE_RETURN
+	open_district(11)
+
 func open_armor_rehearsal(from_port: bool = false) -> void:
 	warehouse_rehearsal = true
 	rehearsal_from_port = from_port
@@ -166,6 +191,7 @@ func open_model_viewer(return_scene: String = SHELL) -> void:
 
 func start_new_chapter(enter_scene: bool = true) -> void:
 	warehouse_rehearsal = false
+	pending_story_battle = ""
 	_story_day = 1
 	city_calendar.restore(null)
 	city_completed.clear()
@@ -230,23 +256,18 @@ func continue_from_save(path: String = "") -> bool:
 	unlocked_challenges = SaveManager._to_string_array(loaded.get("unlocked_challenges", []))
 	_apply_saved_exploration(loaded)
 	_restore_chapter_state(loaded)
-	if bool(enc_cp.get("active", false)) and not str(enc_cp.get("encounter_path", "")).is_empty():
-		mission_complete = false
-		pending_open_world_pos = Vector3.INF
-		var cp_id := str(enc_cp.get("encounter_id", ""))
-		var cp_path := str(enc_cp.get("encounter_path", ""))
-		if cp_id.begins_with("warehouse_") or cp_path.contains("warehouse_"):
-			mission = true
-			encounter_path = cp_path
-			pending_warehouse_zone = cp_id
-			change(WAREHOUSE_MISSION)
-		else:
-			open_encounter(cp_path)
+	pending_story_battle = ""
+	mission = false
+	mission_complete = false
+	encounter_path = ""
+	pending_warehouse_zone = ""
+	var cp_id := str(enc_cp.get("encounter_id", ""))
+	var cp_path := str(enc_cp.get("encounter_path", ""))
+	# 旧仓库战斗存档保留剧情和已完成区段，回到入口再进入新的剧情战。
+	if bool(enc_cp.get("active", false)) and (cp_id.begins_with("warehouse_") or cp_path.contains("warehouse_")):
+		pending_open_world_pos = WAREHOUSE_BATTLE_RETURN
+		open_district(11)
 	else:
-		mission = false
-		mission_complete = false
-		encounter_path = ""
-		pending_warehouse_zone = ""
 		var raw_pos: Variant = loaded.get("open_world_pos", [])
 		if raw_pos is Array and raw_pos.size() >= 3:
 			pending_open_world_pos = Vector3(float(raw_pos[0]), float(raw_pos[1]), float(raw_pos[2]))
@@ -366,16 +387,6 @@ func record_challenge_result(challenge_id: String, rank: String, elapsed_sec: fl
 			"hits": hits_taken,
 		}
 
-func get_unlocked_challenge_ids() -> Array[String]:
-	var ids: Array[String] = unlocked_challenges.duplicate()
-	if is_instance_valid(save_manager):
-		var preview: Dictionary = save_manager.load_from()
-		for item in preview.get("unlocked_challenges", []):
-			var s := str(item)
-			if not s.is_empty() and not ids.has(s):
-				ids.append(s)
-	return ids
-
 func open_encounter(path: String) -> void:
 	encounter_path = path
 	var def := load(path)
@@ -408,24 +419,8 @@ func unlock_anchor(anchor_id: String) -> void:
 func is_anchor_unlocked(anchor_id: String) -> bool:
 	return unlocked_anchors.has(anchor_id)
 
-func collect_world_node(node_id: String) -> void:
-	if not node_id.is_empty() and not collected_world_nodes.has(node_id):
-		collected_world_nodes.append(node_id)
-
 func is_world_node_collected(node_id: String) -> bool:
 	return collected_world_nodes.has(node_id)
-
-func record_trial_clear(trial_id: String, elapsed_sec: float) -> void:
-	if trial_id.is_empty():
-		return
-	var best := snappedf(elapsed_sec, 0.1)
-	if not completed_trials.has(trial_id) or best < float(completed_trials[trial_id]):
-		completed_trials[trial_id] = best
-		if city_life_unlocked():
-			_save_exploration()
-
-func is_trial_cleared(trial_id: String) -> bool:
-	return completed_trials.has(trial_id)
 
 func _apply_saved_exploration(payload: Dictionary) -> void:
 	unlocked_anchors.assign(START_ANCHORS)
@@ -793,9 +788,7 @@ func submit_sample_step(id: String, index: int = 0) -> Dictionary:
 	var result := _commit_sample_case(next, reply)
 	if result["ok"] and id == "route_c":
 		sample_encounter_active = true
-		warehouse_rehearsal = false
-		mission = false
-		change(WAREHOUSE_MISSION)
+		_start_story_battle("sample_handoff")
 	return result
 
 func finish_sample_encounter() -> Dictionary:

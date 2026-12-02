@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const PORTRAIT_DIR := "res://art/portraits/"
 const TEX_DIR := "res://art/textures/"
 const StreetCatalog := preload("res://world/street_catalog.gd")
@@ -93,6 +95,10 @@ static func load_tex(path: String) -> Texture2D:
 	return tex
 
 static func get_portrait_by_name(filename: String) -> Texture2D:
+	if filename.begins_with("kuse_ritsu_casual_") or filename.begins_with("kuse_ritsu_night_"):
+		var player_tex := Protagonist.portrait()
+		if player_tex != null:
+			return player_tex
 	return load_tex(PORTRAIT_DIR + filename)
 
 static func infer_emotion(text: String) -> String:
@@ -133,6 +139,10 @@ static func get_scene_backdrop(scene_id: String) -> Texture2D:
 	return load_tex(TEX_DIR + str(BACKDROPS[scene_id]))
 
 static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "", portrait_id: String = "", character_id: String = "", emotion: String = "neutral", fallback_file: String = "") -> Texture2D:
+	if Protagonist.is_player(speaker, character_id):
+		var player_tex := Protagonist.portrait()
+		if player_tex != null:
+			return player_tex
 	if character_id.is_valid_identifier():
 		var key := "index" if character_id == "index_librorum" else character_id
 		if character_id == "kuse_ritsu":
@@ -188,7 +198,7 @@ static func get_portrait_for_line(speaker: String, text: String = "", classified
 	return null
 
 static func is_left_speaker(speaker: String, character_id: String = "") -> bool:
-	return character_id == "kuse_ritsu" or (character_id.is_empty() and speaker.contains("久世"))
+	return Protagonist.is_player(speaker, character_id)
 
 static func make_tiled_material(tex_file: String, tint: Color = Color.WHITE, uv_scale: Vector3 = Vector3(0.30, 0.30, 0.30), roughness: float = 0.80, metallic: float = 0.0, emission_energy: float = 0.0) -> StandardMaterial3D:
 	var key := "%s:%s:%s:%s:%s:%s" % [tex_file, tint.to_html(false), uv_scale, roughness, metallic, emission_energy]

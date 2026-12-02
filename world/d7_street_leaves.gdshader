@@ -3,6 +3,9 @@ render_mode cull_disabled, diffuse_lambert;
 
 uniform float breeze = 0.70;
 uniform float wetness = 0.0;
+uniform bool tinted_canopy = false;
+uniform vec4 shade_leaf : source_color = vec4(1.0);
+uniform vec4 sun_leaf : source_color = vec4(1.0);
 
 void vertex() {
 	// 每株树有自己的风相位，风力沿冠层向上增加。
@@ -15,7 +18,12 @@ void vertex() {
 }
 
 void fragment() {
-	ALBEDO = COLOR.rgb * (1.0 - 0.13 * wetness);
+	vec3 leaves = COLOR.rgb;
+	if (tinted_canopy) {
+		float layer = smoothstep(0.09, 0.55, dot(leaves, vec3(0.2126, 0.7152, 0.0722)));
+		leaves = mix(shade_leaf.rgb, sun_leaf.rgb, layer);
+	}
+	ALBEDO = leaves * (1.0 - 0.13 * wetness);
 	ROUGHNESS = mix(0.94, 0.72, wetness);
 	SPECULAR = 0.15;
 }

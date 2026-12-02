@@ -184,20 +184,21 @@ func _run_all() -> void:
 	shell.open_rebind(shell.root)
 	await tick(2)
 	var rp: Control = shell.rebind_panel
-	if not expect(is_instance_valid(rp) and rp.slot_buttons.size() == ALL_ACTIONS.size() * 3, "rebind panel renders all player action slots"):
+	if not expect(is_instance_valid(rp) and rp.slot_buttons.size() == (ALL_ACTIONS.size() - 6) * 3
+			and rp._find_slot_button("attack_light", "keyboard", 0) == null, "rebind panel omits legacy combat actions"):
 		return
-	rp._begin_listen("attack_light", "keyboard", 0)
+	rp._begin_listen("interact", "keyboard", 0)
 	await tick(2)
 	rp._input(_make_key(KEY_ESCAPE, true))
-	if not expect(not rp.listening and ic.get_action_hint("attack_light", "keyboard", true) == "F", "Esc cancels listening without changing binding"):
+	if not expect(not rp.listening and ic.get_action_hint("interact", "keyboard", true) == "E", "Esc cancels listening without changing binding"):
 		return
-	rp._begin_listen("attack_light", "keyboard", 0)
+	rp._begin_listen("interact", "keyboard", 0)
 	await tick(2)
 	rp._input(_make_key(KEY_K, true))
-	if not expect(not rp.listening and ic.get_action_hint("attack_light", "keyboard", true) == "K", "rebind panel captures key and updates binding"):
+	if not expect(not rp.listening and ic.get_action_hint("interact", "keyboard", true) == "K", "rebind panel captures key and updates binding"):
 		return
 	rp._on_reset_pressed()
-	if not expect(ic.get_action_hint("attack_light", "keyboard", true) == "F", "rebind panel reset button restores default"):
+	if not expect(ic.get_action_hint("interact", "keyboard", true) == "E", "rebind panel reset button restores default"):
 		return
 	rp.close()
 	await tick(2)
@@ -303,7 +304,7 @@ func _run_all() -> void:
 	if not expect(await until(func() -> bool: return hero.position.y > 0.35), "gamepad A jumps"):
 		return
 	await _send_joy_btn(JOY_BUTTON_B)
-	if not expect(hero.is_air_burst, "gamepad B triggers air burst"):
+	if not expect(not hero.is_air_burst and hero.dash_left <= 0.0, "gamepad B does not trigger an airborne dash in ordinary form"):
 		return
 	await tick(45)
 

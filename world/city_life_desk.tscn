@@ -1,53 +1,371 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=33 format=3]
 
-[sub_resource type="StandardMaterial3D" id="DeskMetal"]
-albedo_color = Color(0.14, 0.25, 0.27, 1)
-roughness = 0.81
+[ext_resource type="Texture2D" path="res://art/textures/anime_wood_deck.png" id="1_wood"]
 
-[sub_resource type="StandardMaterial3D" id="DeskTop"]
-albedo_color = Color(0.59, 0.72, 0.68, 1)
-roughness = 0.84
+[sub_resource type="StandardMaterial3D" id="Frame"]
+albedo_color = Color(0.17, 0.30, 0.31, 1)
+metallic = 0.26
+roughness = 0.52
+
+[sub_resource type="StandardMaterial3D" id="Oak"]
+albedo_color = Color(0.84, 0.67, 0.48, 1)
+albedo_texture = ExtResource("1_wood")
+roughness = 0.71
+
+[sub_resource type="StandardMaterial3D" id="OakEdge"]
+albedo_color = Color(0.45, 0.30, 0.18, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="FrontPanel"]
+albedo_color = Color(0.28, 0.46, 0.45, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Rubber"]
+albedo_color = Color(0.12, 0.18, 0.20, 1)
+roughness = 0.78
 
 [sub_resource type="StandardMaterial3D" id="Paper"]
-albedo_color = Color(0.89, 0.85, 0.68, 1)
-roughness = 0.92
+albedo_color = Color(0.91, 0.89, 0.75, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Ink"]
+albedo_color = Color(0.31, 0.43, 0.43, 1)
+roughness = 0.78
+
+[sub_resource type="StandardMaterial3D" id="Brass"]
+albedo_color = Color(0.72, 0.51, 0.26, 1)
+metallic = 0.4
+roughness = 0.39
 
 [sub_resource type="BoxMesh" id="Top"]
-size = Vector3(1.58, 0.10, 0.57)
-material = SubResource("DeskTop")
+size = Vector3(1.70, 0.065, 0.67)
+material = SubResource("Oak")
+
+[sub_resource type="BoxMesh" id="Lip"]
+size = Vector3(1.72, 0.030, 0.69)
+material = SubResource("OakEdge")
 
 [sub_resource type="BoxMesh" id="Leg"]
-size = Vector3(0.115, 0.78, 0.46)
-material = SubResource("DeskMetal")
+size = Vector3(0.063, 0.77, 0.063)
+material = SubResource("Frame")
 
-[sub_resource type="BoxMesh" id="Clipboard"]
-size = Vector3(0.39, 0.035, 0.34)
+[sub_resource type="BoxMesh" id="Foot"]
+size = Vector3(0.080, 0.027, 0.080)
+material = SubResource("Rubber")
+
+[sub_resource type="BoxMesh" id="EndStretcher"]
+size = Vector3(0.051, 0.047, 0.45)
+material = SubResource("Frame")
+
+[sub_resource type="BoxMesh" id="Apron"]
+size = Vector3(1.43, 0.205, 0.046)
+material = SubResource("FrontPanel")
+
+[sub_resource type="BoxMesh" id="Trim"]
+size = Vector3(1.46, 0.025, 0.052)
+material = SubResource("Frame")
+
+[sub_resource type="BoxMesh" id="ChairPost"]
+size = Vector3(0.045, 0.462, 0.046)
+material = SubResource("Frame")
+
+[sub_resource type="BoxMesh" id="ChairBackPost"]
+size = Vector3(0.046, 0.43, 0.048)
+material = SubResource("Frame")
+
+[sub_resource type="BoxMesh" id="Seat"]
+size = Vector3(0.43, 0.047, 0.43)
+material = SubResource("Oak")
+
+[sub_resource type="BoxMesh" id="SeatBack"]
+size = Vector3(0.43, 0.19, 0.048)
+material = SubResource("Oak")
+
+[sub_resource type="BoxMesh" id="BookCover"]
+size = Vector3(0.39, 0.027, 0.29)
+material = SubResource("FrontPanel")
+
+[sub_resource type="BoxMesh" id="Page"]
+size = Vector3(0.18, 0.012, 0.265)
 material = SubResource("Paper")
 
+[sub_resource type="BoxMesh" id="PrintLine"]
+size = Vector3(0.129, 0.002, 0.005)
+material = SubResource("Ink")
+
+[sub_resource type="BoxMesh" id="DemoBase"]
+size = Vector3(0.69, 0.038, 0.25)
+material = SubResource("Rubber")
+
+[sub_resource type="BoxMesh" id="PivotSupport"]
+size = Vector3(0.06, 0.126, 0.10)
+material = SubResource("Frame")
+
+[sub_resource type="BoxMesh" id="Beam"]
+size = Vector3(0.68, 0.029, 0.075)
+material = SubResource("Brass")
+
+[sub_resource type="BoxMesh" id="ScaleMark"]
+size = Vector3(0.007, 0.003, 0.027)
+material = SubResource("Ink")
+
+[sub_resource type="CylinderMesh" id="Weight"]
+top_radius = 0.045
+bottom_radius = 0.057
+height = 0.049
+radial_segments = 14
+rings = 1
+material = SubResource("Frame")
+
+[sub_resource type="CylinderMesh" id="WeightGrip"]
+top_radius = 0.017
+bottom_radius = 0.024
+height = 0.027
+radial_segments = 14
+rings = 1
+material = SubResource("Brass")
+
+[sub_resource type="CylinderMesh" id="Pivot"]
+top_radius = 0.066
+bottom_radius = 0.066
+height = 0.108
+radial_segments = 14
+rings = 1
+material = SubResource("Frame")
+
 [sub_resource type="BoxShape3D" id="Bounds"]
-size = Vector3(1.58, 0.86, 0.57)
+size = Vector3(1.70, 0.86, 0.67)
+
+[sub_resource type="BoxShape3D" id="ChairBounds"]
+size = Vector3(0.45, 0.83, 0.45)
 
 [node name="CityLifeDesk" type="StaticBody3D"]
 collision_layer = 1
 collision_mask = 0
 
 [node name="Surface" type="MeshInstance3D" parent="."]
-position = Vector3(0, 0.83, 0)
+position = Vector3(0, 0.829, 0)
 mesh = SubResource("Top")
 
-[node name="LeftLeg" type="MeshInstance3D" parent="."]
-position = Vector3(-0.69, 0.39, 0)
+[node name="EdgeBand" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.785, 0)
+mesh = SubResource("Lip")
+
+[node name="ModestyPanel" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.635, 0.245)
+mesh = SubResource("Apron")
+
+[node name="LowerTrim" type="MeshInstance3D" parent="."]
+position = Vector3(0, 0.526, 0.245)
+mesh = SubResource("Trim")
+
+[node name="LeftBrace" type="MeshInstance3D" parent="."]
+position = Vector3(-0.73, 0.22, 0)
+mesh = SubResource("EndStretcher")
+
+[node name="LeftBackLeg" type="MeshInstance3D" parent="."]
+position = Vector3(-0.73, 0.393, -0.242)
 mesh = SubResource("Leg")
 
-[node name="RightLeg" type="MeshInstance3D" parent="."]
-position = Vector3(0.69, 0.39, 0)
+[node name="LeftBackFoot" type="MeshInstance3D" parent="."]
+position = Vector3(-0.73, 0.017, -0.242)
+mesh = SubResource("Foot")
+
+[node name="LeftFrontLeg" type="MeshInstance3D" parent="."]
+position = Vector3(-0.73, 0.393, 0.242)
 mesh = SubResource("Leg")
 
-[node name="Paperwork" type="MeshInstance3D" parent="."]
-position = Vector3(0.28, 0.90, 0)
-rotation = Vector3(0, 0.21, 0)
-mesh = SubResource("Clipboard")
+[node name="LeftFrontFoot" type="MeshInstance3D" parent="."]
+position = Vector3(-0.73, 0.017, 0.242)
+mesh = SubResource("Foot")
+
+[node name="RightBrace" type="MeshInstance3D" parent="."]
+position = Vector3(0.73, 0.22, 0)
+mesh = SubResource("EndStretcher")
+
+[node name="RightBackLeg" type="MeshInstance3D" parent="."]
+position = Vector3(0.73, 0.393, -0.242)
+mesh = SubResource("Leg")
+
+[node name="RightBackFoot" type="MeshInstance3D" parent="."]
+position = Vector3(0.73, 0.017, -0.242)
+mesh = SubResource("Foot")
+
+[node name="RightFrontLeg" type="MeshInstance3D" parent="."]
+position = Vector3(0.73, 0.393, 0.242)
+mesh = SubResource("Leg")
+
+[node name="RightFrontFoot" type="MeshInstance3D" parent="."]
+position = Vector3(0.73, 0.017, 0.242)
+mesh = SubResource("Foot")
+
+[node name="Chair" type="Node3D" parent="."]
+position = Vector3(-0.19, 0, -0.65)
+rotation = Vector3(0, -0.14, 0)
+
+[node name="Seat" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.467, 0)
+mesh = SubResource("Seat")
+
+[node name="Backrest" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0, 0.753, -0.175)
+mesh = SubResource("SeatBack")
+
+[node name="LeftFrontLeg" type="MeshInstance3D" parent="Chair"]
+position = Vector3(-0.163, 0.231, 0.163)
+mesh = SubResource("ChairPost")
+
+[node name="LeftBackLeg" type="MeshInstance3D" parent="Chair"]
+position = Vector3(-0.163, 0.231, -0.163)
+mesh = SubResource("ChairPost")
+
+[node name="LeftBackUpright" type="MeshInstance3D" parent="Chair"]
+position = Vector3(-0.163, 0.635, -0.163)
+rotation = Vector3(0.08, 0, 0)
+mesh = SubResource("ChairBackPost")
+
+[node name="RightFrontLeg" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0.163, 0.231, 0.163)
+mesh = SubResource("ChairPost")
+
+[node name="RightBackLeg" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0.163, 0.231, -0.163)
+mesh = SubResource("ChairPost")
+
+[node name="RightBackUpright" type="MeshInstance3D" parent="Chair"]
+position = Vector3(0.163, 0.635, -0.163)
+rotation = Vector3(0.08, 0, 0)
+mesh = SubResource("ChairBackPost")
+
+[node name="RecordBook" type="Node3D" parent="."]
+position = Vector3(0.48, 0.865, 0.078)
+rotation = Vector3(0, 0.20, 0)
+
+[node name="Cover" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0, 0.012, 0)
+mesh = SubResource("BookCover")
+
+[node name="Page0" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(-0.091, 0.028, 0)
+rotation = Vector3(0, 0, 0.04)
+mesh = SubResource("Page")
+
+[node name="Print00" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(-0.094, 0.036, -0.052500000000000005)
+mesh = SubResource("PrintLine")
+
+[node name="Print01" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(-0.094, 0.036, -0.0175)
+mesh = SubResource("PrintLine")
+
+[node name="Print02" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(-0.094, 0.036, 0.0175)
+mesh = SubResource("PrintLine")
+
+[node name="Print03" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(-0.094, 0.036, 0.052500000000000005)
+mesh = SubResource("PrintLine")
+
+[node name="Page1" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0.091, 0.028, 0)
+rotation = Vector3(0, 0, -0.04)
+mesh = SubResource("Page")
+
+[node name="Print10" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0.094, 0.036, -0.052500000000000005)
+mesh = SubResource("PrintLine")
+
+[node name="Print11" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0.094, 0.036, -0.0175)
+mesh = SubResource("PrintLine")
+
+[node name="Print12" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0.094, 0.036, 0.0175)
+mesh = SubResource("PrintLine")
+
+[node name="Print13" type="MeshInstance3D" parent="RecordBook"]
+position = Vector3(0.094, 0.036, 0.052500000000000005)
+mesh = SubResource("PrintLine")
+
+[node name="LeverKit" type="Node3D" parent="."]
+position = Vector3(-0.33, 0.863, 0.01)
+rotation = Vector3(0, -0.11, 0)
+
+[node name="KitBase" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0, 0.019, 0)
+mesh = SubResource("DemoBase")
+
+[node name="PivotStand" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0, 0.086, 0)
+mesh = SubResource("PivotSupport")
+
+[node name="Axle" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0, 0.165, 0)
+rotation = Vector3(1.5708, 0, 0)
+mesh = SubResource("Pivot")
+
+[node name="LeverBeam" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0, 0.216, 0)
+rotation = Vector3(0, 0, -0.025)
+mesh = SubResource("Beam")
+
+[node name="Mark0" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.256, 0.2384, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark1" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.192, 0.2368, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark2" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.128, 0.23520000000000002, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark3" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.064, 0.2336, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark4" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0, 0.232, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark5" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.064, 0.23040000000000002, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark6" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.128, 0.2288, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark7" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.192, 0.2272, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="Mark8" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.256, 0.22560000000000002, 0)
+mesh = SubResource("ScaleMark")
+
+[node name="SetWeight" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.249, 0.246, 0)
+mesh = SubResource("Weight")
+
+[node name="SetWeightGrip" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(-0.249, 0.28, 0)
+mesh = SubResource("WeightGrip")
+
+[node name="SpareWeight" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.257, 0.061, 0.063)
+mesh = SubResource("Weight")
+
+[node name="SpareWeightGrip" type="MeshInstance3D" parent="LeverKit"]
+position = Vector3(0.257, 0.095, 0.063)
+mesh = SubResource("WeightGrip")
 
 [node name="Bounds" type="CollisionShape3D" parent="."]
 position = Vector3(0, 0.43, 0)
 shape = SubResource("Bounds")
+
+[node name="ChairCollision" type="CollisionShape3D" parent="."]
+position = Vector3(-0.19, 0.415, -0.65)
+rotation = Vector3(0, -0.14, 0)
+shape = SubResource("ChairBounds")

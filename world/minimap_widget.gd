@@ -42,7 +42,7 @@ func _draw() -> void:
 	# N compass tick
 	draw_string(font, center + Vector2(-5.0, -radius + 14.0), "N", HORIZONTAL_ALIGNMENT_CENTER, -1, 11, Color("9ef0d2"))
 
-	# Draw POIs (anchors, stations, combat zones, portals, collectibles)
+	# Draw POIs (anchors, stations, combat zones, portals and daily activities)
 	for item in markers:
 		var p: Vector3 = item.get("pos", Vector3.ZERO)
 		var rel := Vector2(p.x - player_pos.x, p.z - player_pos.z) * world_scale
@@ -62,7 +62,7 @@ func _draw() -> void:
 			"combat":
 				col = Color("ff8e6b")
 				r = 5.0
-			"collectible", "daily":
+			"daily":
 				col = Color("ffd966")
 				r = 3.8
 			"street_event":

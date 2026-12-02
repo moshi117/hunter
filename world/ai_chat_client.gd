@@ -1,5 +1,7 @@
 extends Node
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const PERSONA_PATH := "res://data/rpg/ai_personas.json"
 const AiConfig := preload("res://world/ai_config.gd")
 const Art := preload("res://art_library.gd")
@@ -72,7 +74,7 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 		secrecy_rule += "保持日常校园与街区交流感。"
 	var social_ctx := str(ctx.get("social_context", "")).strip_edges()
 	var social_block := ("\n" + social_ctx) if not social_ctx.is_empty() else ""
-	return """你正在学园都市题材 RPG 中扮演【%s】（所属：%s）。
+	var prompt := """你正在学园都市题材 RPG 中扮演【%s】（所属：%s）。
 人设性格：%s
 说话风格：%s
 偏好事物：%s
@@ -108,6 +110,7 @@ choices 每项是久世律可以直接说出口的中文，8～32 字，彼此�
 		combat_tier,
 		secrecy_rule,
 	]
+	return Protagonist.text(prompt)
 
 func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS:

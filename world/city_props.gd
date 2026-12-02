@@ -3,6 +3,10 @@ extends RefCounted
 const ROOT := "res://art/city/"
 const PIGMENT := preload("res://world/city_pigment.gdshader")
 const TILE := 28.0
+const SHADOW_PROPS := ["shop_awning", "cafe_set", "station_shelter", "vending", "bench", "flowerbed", "arcade_arch", "bridge_truss"]
+const AWNING_PANEL_SPAN := 4.32
+const AWNING_PANEL_CENTER := 0.18
+const AWNING_SEAM_OVERLAP := 0.018
 const RANGES := {
 	"hedge": 88.0, "flowerbed": 90.0, "lamp": 112.0, "signal": 112.0, "bench": 82.0,
 	"sheltered_bench": 104.0, "station_shelter": 135.0, "bike_rack": 83.0, "vending": 108.0,
@@ -70,7 +74,7 @@ static func flush(art: Node3D) -> void:
 		batch.position = entry["center"]
 		batch.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 		batch.multimesh = instances
-		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if asset in SHADOW_PROPS else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		batch.visibility_range_end = RANGES[asset]
 		batch.visibility_range_end_margin = 8.0
 		batch.lod_bias = 0.72
@@ -81,12 +85,18 @@ static func flush(art: Node3D) -> void:
 static func span(art: Node3D, asset: String, center: Vector3, length: float, yaw: float = 0.0, width: float = 1.0) -> void:
 	var step := 5.0 if asset in ["bridge_truss", "arcade_arch", "campus_bay"] else 3.0
 	if asset == "shop_awning":
-		step = 4.32
+		step = AWNING_PANEL_SPAN
 	var n := maxi(1, roundi(length / step))
 	var interval := length / float(n)
 	for i in n:
-		var offset := Vector3((i + 0.5) * interval - length * 0.5, 0, 0).rotated(Vector3.UP, yaw)
-		place(art, asset, center + offset, yaw, Vector3(interval / step, 1.0, width))
+		var segment_center := (i + 0.5) * interval - length * 0.5
+		var x_scale := interval / step
+		if asset == "shop_awning":
+			# 源网格的帆布偏右，接缝留重叠以免露出背后的阴影。
+			x_scale = (interval + AWNING_SEAM_OVERLAP) / step
+			segment_center -= AWNING_PANEL_CENTER * x_scale
+		var offset := Vector3(segment_center, 0, 0).rotated(Vector3.UP, yaw)
+		place(art, asset, center + offset, yaw, Vector3(x_scale, 1.0, width))
 
 static func collider(parent: Node3D, center: Vector3, dimensions: Vector3, yaw: float = 0.0) -> void:
 	var body := StaticBody3D.new()

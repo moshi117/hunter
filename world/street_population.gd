@@ -1,10 +1,18 @@
 extends Node3D
 
-const WALKER := preload("res://art/characters/street_pedestrian.glb")
-const CEL := preload("res://world/street_cast.gdshader")
+const CastAvatarLoader := preload("res://world/cast_avatar_loader.gd")
 const Catalog := preload("res://world/street_catalog.gd")
+const Bonds := preload("res://world/bond_manager.gd")
 const CULL_METERS := 52.0
 const CULL_INTERVAL := 0.28
+const BODY_PROFILES := {
+	"student_female": {"bodies": ["fukiyose_seiri", "hanano_choubi"], "cloth": Color("d2deee"), "hair": Color("a79388")},
+	"student_male": {"bodies": ["hamazura_shiage", "yobou_banka"], "cloth": Color("d2e4ee"), "hair": Color("a89986")},
+	"researcher": {"bodies": ["kihara_gensei", "aihara"], "cloth": Color("e5e5ed"), "hair": Color("aab9cf")},
+	"shopkeeper": {"bodies": ["hanano_choubi", "takitsubo_rikou"], "cloth": Color("f4dcb9"), "hair": Color("c2a88e")},
+	"volunteer": {"bodies": ["tessou_tsuzuri", "hokaze_junko"], "cloth": Color("cddceb"), "hair": Color("c4b19e")},
+	"port_engineer": {"bodies": ["saku_tatsuhiko", "professor_member"], "cloth": Color("c6dbda"), "hair": Color("b1afa4")},
+}
 const ROUTINE_STOPS := {"head_home": 1.5, "browse": 5.5, "wait": 9.0, "shift": 3.5, "inspect": 7.0}
 const ROUTINE_LINES := {
 	"head_home": "今天下课晚了一点。我去车站看看，还赶得上这一班。",
@@ -20,27 +28,33 @@ var cull_timer := 0.0
 var dialogue_focus := Vector3.INF
 var dialogue_camera := Vector3.INF
 var dialogue_actor: Node3D
-static var walker_materials: Dictionary = {}
-static var cast_models: Dictionary = {}
-static var cel_material: ShaderMaterial
+static var _paint_profiles: Dictionary = {}
 
 static func warm_cast() -> void:
-	for id: String in Catalog.data()["cast"]:
-		if not cast_models.has(id):
-			cast_models[id] = load("res://art/characters/npc_%s.glb" % id)
+	var district := _current_district()
+	for role: String in BODY_PROFILES:
+		CastAvatarLoader.builtin_scene(_civilian_body(BODY_PROFILES[role], district))
 
 static func make_cast(role: String, gait: StringName) -> Node3D:
-	var actor := (cast_models[role] as PackedScene).instantiate() as Node3D
-	actor.name = "Street_" + role
-	if cel_material == null:
-		cel_material = ShaderMaterial.new()
-		cel_material.shader = CEL
-	for piece: MeshInstance3D in actor.find_children("*", "MeshInstance3D", true, false):
-		piece.material_override = cel_material
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.visibility_range_end = CULL_METERS + 8.0
-	play(actor, gait)
-	return actor
+	var profile: Dictionary = BODY_PROFILES[role]
+	var body := _civilian_body(profile, _current_district())
+	var key := role + "/" + body
+	# 同一槽位与素体共用着色材质。骨架、播放状态与昼夜补光仍属于各个实例。
+	if not _paint_profiles.has(key):
+		_paint_profiles[key] = {"vroid": true, "outline_pixels": 0.82, "shared_materials": {},
+			"palette": {&"cloth": profile["cloth"], &"hair": profile["hair"]}}
+	return CastAvatarLoader.instantiate_pedestrian(CastAvatarLoader.builtin_scene(body), role, gait, _paint_profiles[key], CULL_METERS + 8.0)
+
+static func _civilian_body(profile: Dictionary, district: int) -> String:
+	var bodies: Array = profile["bodies"]
+	var primary := str(bodies[0])
+	var home := int(Bonds.person(primary).get("district", -1))
+	return str(bodies[1]) if home == district else primary
+
+static func _current_district() -> int:
+	var tree := Engine.get_main_loop() as SceneTree
+	var session := tree.root.get_node_or_null("GameSession") if tree != null else null
+	return int(session.get("current_open_district")) if session != null else 7
 
 static func player_of(actor: Node3D) -> AnimationPlayer:
 	return actor.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -53,12 +67,15 @@ static func play(actor: Node3D, gait: StringName, blend: float = 0.0) -> void:
 		if animation.current_animation != gait:
 			animation.play(gait, blend)
 
-func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: bool = true, routine: Dictionary = {}) -> void:
+func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: bool = true, routine: Dictionary = {}, cast_id: String = "") -> void:
 	var index := routes.size()
 	var stationary := a.is_equal_approx(b)
 	var speed := 0.0 if stationary else 0.91 + float(index % 4) * 0.11
 	var phase := fposmod(float(index) * 0.53, 2.0)
-	var figure := make_cast(role, &"Idle" if stationary else &"Walk")
+	var gait := &"Idle" if stationary else &"Walk"
+	var figure := CastAvatarLoader.instantiate_avatar(cast_id, gait)
+	if figure == null:
+		figure = make_cast(role, gait)
 	figure.position = _route_position(a, b, phase)
 	figure.rotation.y = yaw
 	var animation := player_of(figure)
@@ -66,10 +83,16 @@ func add_route(a: Vector3, b: Vector3, role: String, yaw: float = 0.0, chat: boo
 	animation.active = false
 	figure.hide()
 	add_child(figure)
-	routes.append({"a": a, "b": b, "rate": speed / maxf(a.distance_to(b), 0.1), "phase": phase,
+	routes.append({"a": a, "b": b, "rate": speed / maxf(a.distance_to(b), 0.1), "phase": phase, "cast_id": cast_id,
 		"figure": figure, "animation": animation, "nearby": false, "role": role, "talk_index": index,
 		"stationary": stationary, "chat": chat, "routine": routine, "wait": 0.0,
 		"routine_pos": figure.position, "activity": ""})
+
+func named_actor(cast_id: String) -> Node3D:
+	for route: Dictionary in routes:
+		if route["cast_id"] == cast_id:
+			return route["figure"]
+	return null
 
 func set_stop_active(at: Vector3, enabled: bool) -> void:
 	for route: Dictionary in routes:
@@ -107,23 +130,6 @@ func talk_line(route: Dictionary, district_id: int, follow_up: String = "") -> S
 	var index: int = route["talk_index"]
 	route["talk_index"] = index + 1
 	return local[index % local.size()]
-
-static func make_figure(tint: Color, gait: StringName) -> Node3D:
-	var visual := WALKER.instantiate() as Node3D
-	if not walker_materials.has(tint):
-		var colors := StandardMaterial3D.new()
-		colors.vertex_color_use_as_albedo = true
-		colors.albedo_color = tint
-		colors.roughness = 0.91
-		walker_materials[tint] = colors
-	for piece: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
-		piece.material_override = walker_materials[tint]
-		piece.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		piece.visibility_range_end = 70.0
-	var animation := visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
-	animation.get_animation(gait).loop_mode = Animation.LOOP_LINEAR
-	animation.play(gait)
-	return visual
 
 static func _route_position(a: Vector3, b: Vector3, phase: float) -> Vector3:
 	return a.lerp(b, phase if phase <= 1.0 else 2.0 - phase)

@@ -131,29 +131,16 @@ func complete_prologue() -> bool:
 	if not await place(PORTAL):
 		return false
 	press_interact()
-	if not expect(await until(func() -> bool: return current_scene.scene_file_path == session.WAREHOUSE_MISSION, 160), "port opens the actual four-zone mission"):
+	if not expect(await until(func() -> bool: return current_scene.scene_file_path == session.TURN_BATTLE, 160), "port opens the turn-based story battle"):
 		return false
-	await frames(6)
-	var mission := current_scene
-	if not expect(mission.fighter.figure.warehouse_armor_model_loaded and mission.fighter.warehouse_armor,
-			"the new-story mission loads the armored player"):
+	var battle := current_scene
+	if not expect(await BattleDriver.win(battle) and battle.battle.armored, "warehouse battle supports the armored form"):
 		return false
-	for zone in range(4):
-		if not expect(mission.trigger_zone(zone), "opens warehouse zone %d" % (zone + 1)):
-			return false
-		for enemy: Node in mission.opponents.duplicate():
-			enemy.apply_takedown(10000, Vector3.RIGHT)
-		await frames(3)
-	mission.fighter.recover_platform(mission.exit_point)
-	await frames(7)
-	press_interact()
-	if not expect(await until(func() -> bool: return mission.outcome, 90) and session.city_life_unlocked(),
-			"extraction unlocks free-roam through the actual mission state machine"):
-		return false
-	mission.leave()
+	battle._leave()
 	await scene_changed
 	await frames(6)
-	return expect(not current_scene.puppet.warehouse_armor, "the public city restores civilian play")
+	return expect(session.city_life_unlocked() and not current_scene.puppet.warehouse_armor, "the public city unlocks and restores civilian play")
+
 
 func open_journal(scene: Node) -> bool:
 	scene.hub.open_map(scene.puppet)

@@ -1,8 +1,9 @@
 extends Node
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const AiClient := preload("res://world/ai_chat_client.gd")
 const Bonds := preload("res://world/bond_manager.gd")
-const Registry := preload("res://world/world_registry.gd")
 
 var world_root: Node3D
 var hub: Node
@@ -38,31 +39,20 @@ func trigger_ambush(character_id: String, custom_opener: String = "", player: Ch
 			hub.show_toast("%s 彻底翻脸，亲友圈风评下降  ·  「%s」" % [cname, opener.substr(0, 24)], 4.2)
 		return true
 
-	if not is_instance_valid(world_root) or not world_root.has_method("start_hostile_ambush"):
+	if not is_instance_valid(hub):
+		return false
+	var prefix := "夜间突袭" if tier == "underworld_assassin" else ("治安拦截" if tier == "enforcer" else "当场制裁")
+	var enemy := {"name": cname, "hp": int(p.get("ambush_hp", 95)), "role": str(p.get("ambush_role", "student_female")), "cast_id": character_id}
+	if not hub.open_turn_battle("%s · %s" % [prefix, cname], enemy, _finish_turn_ambush.bind(target_player)):
 		return false
 	active_attacker_id = character_id
 	active_attacker_name = cname
 	GameSession.bonds.set_ambush_cooldown(character_id, 200.0)
+	hub.show_toast("%s：%s" % [cname, opener.substr(0, 32)], 4.4)
+	return true
 
-	var forward: Vector3 = -target_player.global_transform.basis.z
-	forward.y = 0.0
-	forward = forward.normalized() if forward.length_squared() > 0.01 else Vector3.BACK
-	var half := float(Registry.get_district(district_id).get("half_extent", 110.0)) - 6.0
-	var spawn_at: Vector3 = target_player.global_position + forward * 5.2
-	spawn_at.x = clampf(spawn_at.x, -half, half)
-	spawn_at.z = clampf(spawn_at.z, -half, half)
-	spawn_at.y = target_player.global_position.y
-
-	var prefix := "夜间突袭" if tier == "underworld_assassin" else ("治安拦截" if tier == "enforcer" else "当场制裁")
-	if is_instance_valid(hub):
-		hub.show_toast("⚠ %s · %s：%s" % [prefix, cname, opener.substr(0, 32)], 4.4)
-	var hp := int(p.get("ambush_hp", 95))
-	var role := str(p.get("ambush_role", "student_female"))
-	var ok: bool = bool(world_root.start_hostile_ambush(spawn_at, "%s · %s" % [prefix, cname], hp, role, cname))
-	if not ok:
-		active_attacker_id = ""
-		active_attacker_name = ""
-	return ok
+func _finish_turn_ambush(outcome: String, player: CharacterBody3D) -> void:
+	finish_ambush(outcome == "victory", player, outcome == "defeat")
 
 func _find_social_ally(exclude_id: String) -> String:
 	for f in Bonds.character_friends(exclude_id):
@@ -107,7 +97,7 @@ func tick_roam(delta: float, player: CharacterBody3D, time_id: String, combat_ac
 	var picked := candidates[randi() % candidates.size()]
 	trigger_ambush(picked, "", player)
 
-func finish_ambush(cleared: bool, player: CharacterBody3D) -> void:
+func finish_ambush(cleared: bool, player: CharacterBody3D, defeated: bool = false) -> void:
 	var attacker_id := active_attacker_id
 	var attacker_name := active_attacker_name if not active_attacker_name.is_empty() else "袭击者"
 	active_attacker_id = ""
@@ -116,14 +106,14 @@ func finish_ambush(cleared: bool, player: CharacterBody3D) -> void:
 		GameSession.award_exploration_points(18)
 		var note := ""
 		if not attacker_id.is_empty():
-			GameSession.bonds.log_event(attacker_id, GameSession.public_story_day(), 0, "在街头突袭中被久世律击退")
+			GameSession.bonds.log_event(attacker_id, GameSession.public_story_day(), 0, Protagonist.text("在街头突袭中被久世律击退"))
 			var ripples := GameSession.bonds.apply_relation_ripple(attacker_id, -14, GameSession.public_story_day(), "街头交锋落败")
 			if not ripples.is_empty():
 				note = " · 牵动 %d 位相关人物" % ripples.size()
 		if is_instance_valid(hub):
 			hub.show_toast("击退了 %s 的突袭 · 获得 18 探索点%s" % [attacker_name, note], 4.0)
 		return
-	if is_instance_valid(player) and player.health <= 0:
+	if is_instance_valid(player) and (defeated or player.health <= 0):
 		var lost := GameSession.apply_ambush_defeat_penalty(attacker_id)
 		if district_id == 7:
 			GameSession.pending_hospital_recovery = false

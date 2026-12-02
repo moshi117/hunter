@@ -222,6 +222,9 @@ func handle_input(event: InputEvent, player: CharacterBody3D, can_open: bool) ->
 func contact_figure(id: String) -> Node3D:
 	for entry: Dictionary in contacts:
 		if entry["id"] == id and entry.get("active", true):
+			# 固定站位由街景日程持有，同一具名模型参与剧情和街谈。
+			if entry["reuse_actor"] and is_instance_valid(population):
+				return population.named_actor(id)
 			return entry.get("figure")
 	return null
 

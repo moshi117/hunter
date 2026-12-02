@@ -30,7 +30,7 @@ var render_scale := 1.0
 var fullscreen := false
 var resolution := Vector2i(1280, 720)
 var live_dialogue := true
-var quality_tier := 0
+var quality_tier := WorldRegistry.DESKTOP_QUALITY
 var audio_levels: Dictionary = AUDIO_DEFAULTS.duplicate()
 var startup_override_skipped := false
 var runtime_applied := false
@@ -113,8 +113,8 @@ func apply_dict(data: Dictionary) -> void:
 	resolution = sanitize_resolution(data.get("resolution", Vector2i(1280, 720)))
 	var dialogue_value: Variant = data.get("live_dialogue", true)
 	live_dialogue = dialogue_value if dialogue_value is bool else true
-	var saved_quality: Variant = data.get("quality_tier", 0)
-	quality_tier = 0
+	var saved_quality: Variant = data.get("quality_tier", WorldRegistry.DESKTOP_QUALITY)
+	quality_tier = WorldRegistry.DESKTOP_QUALITY
 	if saved_quality is int or (saved_quality is float and saved_quality == floorf(saved_quality)):
 		var tier := int(saved_quality)
 		if tier in QUALITY_OPTIONS:

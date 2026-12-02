@@ -37,7 +37,6 @@ func _populate_open_world() -> void:
 	var prompt := "回家 · " + title if GameSession.housing.owns(FACULTY_HOME) else "看房 · " + title
 	add_portal(Layout.RESIDENCE_DOOR, title, prompt, _visit_faculty_home, "d9ad75")
 	hub.add_anchor("d08_station", "第八学区站前", Vector3(4.2, 0.05, 44.0), true)
-	hub.add_collectible("d08_old_street", "老街手绘导览", Vector3(5.8, 0.05, -28.0))
 
 func _visit_faculty_home() -> void:
 	if not GameSession.city_life_unlocked() and not GameSession.housing.owns(FACULTY_HOME):

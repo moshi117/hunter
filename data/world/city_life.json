@@ -26,7 +26,7 @@
       "from": "09-20",
       "through": "09-20",
       "title": "大霸星祭 · 第二赛日",
-      "detail": "外围研究台暂停常规协勤。第十五学区钻石商业环廊暂停试跑，电车与商铺照常。",
+      "detail": "外围研究台暂停常规协勤。电车与商铺照常。",
       "lore_event": "evt_0920_daihaseisai_day2"
     },
     {
@@ -86,9 +86,6 @@
         "kihara_gensei",
         "kouzaku_mitori",
         "baba_yoshio"
-      ],
-      "trials": [
-        "d15_diamond_run"
       ],
       "notice": "第二赛日 · 暂停开放"
     },

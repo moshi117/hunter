@@ -77,16 +77,22 @@
       "title": "认识周围的城市",
       "fact": "exploration",
       "keys": [
+        "d18_clock",
+        "d03_boardwalk",
+        "d7_garden_gate",
+        "d15_reflections"
+      ],
+      "legacy_keys": [
         "d08_old_street",
         "d18_c1",
         "d03_c2",
         "d7_c6",
         "d15_c4"
       ],
-      "hint": "找到两份街区情报，或完成任意一次街区试跑。",
+      "hint": "走访钟楼中庭、水上步廊、学舍之园外墙门岗、南街水景高台中的任意两处。",
       "target": {
         "district": 18,
-        "poi": "d18_c1"
+        "poi": "d18_clock"
       }
     },
     {

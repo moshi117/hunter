@@ -9,3 +9,4 @@
    - `powershell -ExecutionPolicy Bypass -File tools\regress.ps1`（需全绿 `REGRESSION OK`）
    - 如需更新试玩包，运行 `powershell -ExecutionPolicy Bypass -File tools\build.ps1 -Name HUNTER-M1-Playtest -AllowDirty`
 5. **桌面试玩入口**：本机试玩包验收通过后，把 Windows 桌面的 `HUNTER 试玩.lnk` 指向新版 `HUNTER.exe`，并回读核对目标与工作目录。
+6. **角色立绘**：默认优先使用内置 GPT 生图完成正式立绘与修图。本地 ComfyUI 作为备选，按任务需求或用户指定使用。

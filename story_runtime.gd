@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const DEFAULT_DATA_ROOT := "res://data/story"
 
 var data_root := DEFAULT_DATA_ROOT
@@ -51,7 +53,7 @@ func _read_json(path: String) -> Variant:
 	if not FileAccess.file_exists(path):
 		push_error("StoryRuntime: missing JSON file: " + path)
 		return null
-	var text := FileAccess.get_file_as_string(path)
+	var text := Protagonist.text(FileAccess.get_file_as_string(path))
 	var parser := JSON.new()
 	var err := parser.parse(text)
 	if err != OK:

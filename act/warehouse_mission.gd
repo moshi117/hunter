@@ -18,6 +18,7 @@ const DamageNumbersScript = preload("res://act/damage_numbers.gd")
 const Moves = preload("res://act/moves.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const ArmorIntro = preload("res://act/warehouse_armor_intro.gd")
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
 
 const ZONE_KEYS := ["A", "B", "C", "D"]
 const ZONE_PATHS := [
@@ -121,6 +122,8 @@ func _ready() -> void:
 		zone_defs.append(res)
 
 	stage = WarehouseStageScene.instantiate()
+	var use_armor: bool = GameSession.mission or GameSession.sample_encounter_active or GameSession.warehouse_rehearsal
+	stage.install_service_walkway = not use_armor
 	add_child(stage)
 	for crate in stage.kickable_crates:
 		if is_instance_valid(crate):
@@ -154,7 +157,8 @@ func _ready() -> void:
 
 	fighter = PlayerScene.instantiate() as CharacterBody3D
 	fighter.dark_outfit_override = 1
-	fighter.warehouse_armor = GameSession.mission or GameSession.sample_encounter_active or GameSession.warehouse_rehearsal
+	fighter.warehouse_armor = use_armor
+	fighter.allow_roam_traversal = true
 	fighter.set_mode(PlayerScript.Mode.ROAM)
 	fighter.position = _zone_entry_spawn(checkpoint_zone_index)
 	fighter.aim = Vector3.RIGHT
@@ -166,6 +170,7 @@ func _ready() -> void:
 	fighter.move_started.connect(_on_move_started)
 	fighter.input_hint.connect(show_message)
 	add_child(fighter)
+	PmxMaterials.set_ambient(fighter, PmxMaterials.WAREHOUSE_AMBIENT)
 	fighter.figure.rotation.y = atan2(fighter.aim.x, fighter.aim.z)
 	fighter.reset_physics_interpolation()
 
@@ -527,15 +532,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("jump"):
-		# Allow jump + air burst in Zone C traversal even while in Mode.ROAM
-		if not combat_active and fighter.current_mode == PlayerScript.Mode.ROAM:
+		# 装甲在栈桥上起跳后仍可按战斗规则推进。
+		if fighter.warehouse_armor and not combat_active and fighter.current_mode == PlayerScript.Mode.ROAM:
 			roam_jump_active = true
 			fighter.set_mode(PlayerScript.Mode.COMBAT)
 			fighter.request_jump()
 		else:
 			fighter.request_jump()
 	elif event.is_action_pressed("dash"):
-		if not combat_active and not fighter.is_on_floor():
+		if fighter.warehouse_armor and not combat_active and not fighter.is_on_floor():
 			roam_jump_active = true
 			fighter.set_mode(PlayerScript.Mode.COMBAT)
 			fighter.request_dash()
@@ -1022,7 +1027,10 @@ func update_objective() -> void:
 			hud.objective.text = "安全门已开 · 前往 B 区货架通道"
 		elif not cleared_zones[2]:
 			if fighter.global_position.x < 15.8:
-				hud.objective.text = "C 区断桥：黄线起跳 + 空中 %s 爆发跨桥" % dash_key
+				if fighter.warehouse_armor:
+					hud.objective.text = "C 区断桥：黄线起跳 + 空中 %s 推进跨桥" % dash_key
+				else:
+					hud.objective.text = "沿中央检修便桥通过 C 区"
 			else:
 				hud.objective.text = "继续向东推进触发 C 区守卫"
 		else:
@@ -1067,7 +1075,7 @@ func leave() -> void:
 
 func dash_effect(direction: Vector3, airborne: bool) -> void:
 	sound.play_effect("air", fighter.global_position)
-	var action_name: String = "空气爆发" if airborne else ("装甲推进" if fighter.warehouse_armor else "闪避")
+	var action_name: String = "空中推进" if airborne else ("装甲推进" if fighter.warehouse_armor else "闪避")
 	show_message(action_name)
 	moves_used[action_name] = true
 	if fighter.warehouse_armor:
@@ -1144,18 +1152,19 @@ func _run_smoke_handoff() -> void:
 	resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
 	await get_tree().physics_frame
 
-	# Zone C real air-burst across chasm (x: 11.2..16.0)
+	# Zone C 按任务当前装备通过装甲跃迁路线或检修便桥。
 	fighter.recover_platform(Vector3(10.0, 0.045, 0.0))
 	fighter.set_mode(PlayerScript.Mode.COMBAT)
 	for _t in range(6):
 		await get_tree().physics_frame
 	fighter.desire = Vector3.RIGHT
-	fighter.request_jump()
-	for _t in range(20):
-		if fighter.global_position.y > 0.35:
-			break
-		await get_tree().physics_frame
-	fighter.request_dash()
+	if fighter.warehouse_armor:
+		fighter.request_jump()
+		for _t in range(20):
+			if fighter.global_position.y > 0.35:
+				break
+			await get_tree().physics_frame
+		fighter.request_dash()
 	for _t in range(60):
 		if fighter.global_position.x > 16.5 and fighter.is_on_floor():
 			break

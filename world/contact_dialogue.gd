@@ -1,5 +1,7 @@
 extends Control
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const UI := preload("res://interface.gd")
 const Stage := preload("res://dialogue_stage.gd")
 const Art := preload("res://art_library.gd")
@@ -118,7 +120,7 @@ func _show_idle_portraits(npc_emotion: String = "") -> void:
 	var person := _person()
 	var cname := str(person.get("name", char_id))
 	var emo := npc_emotion if not npc_emotion.is_empty() else _default_emotion()
-	var player_tex := Art.get_portrait_for_line("久世律", "", Bonds.is_night_contact(char_id), "", "", "kuse_ritsu", "neutral")
+	var player_tex := Art.get_portrait_for_line(Protagonist.display_name(), "", Bonds.is_night_contact(char_id), "", "", "kuse_ritsu", "neutral")
 	var npc_tex := Art.get_portrait_for_line(cname, "", Bonds.is_night_contact(char_id), "", "", char_id, emo, str(person.get("portrait", "")))
 	stage.present(0, player_tex, 0.78)
 	stage.show_speaker(cname, npc_tex, emo, char_id, 1)
@@ -336,7 +338,7 @@ func _draw_topic_turn() -> void:
 	match topic_page:
 		0:
 			topic_reply.text = "想从哪件事聊起？"
-			stage.show_speaker("久世律", Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
+			stage.show_speaker(Protagonist.display_name(), Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
 			var first_index := topic_list_page * Topics.MENU_CHOICES
 			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
 				var prefix := Topics.label_prefix(entry)
@@ -344,7 +346,7 @@ func _draw_topic_turn() -> void:
 					prefix = "长谈 · "
 				options.append({"label": prefix + str(entry["player"]), "action": _begin_topic.bind(entry)})
 		1:
-			topic_card.text = "久世律  ·  " + str(topic["player"])
+			topic_card.text = (Protagonist.display_name() + "  ·  ") + str(topic["player"])
 			topic_reply.text = topic["reply"]
 			if topic["follows"].is_empty():
 				options.append({"label": "聊完这件事", "action": _finish_revisit})
@@ -354,7 +356,7 @@ func _draw_topic_turn() -> void:
 		2:
 			var extra: Array = topic_follow.get("extra", [])
 			var turn: Dictionary = topic_follow if topic_extra_index < 0 else extra[topic_extra_index]
-			topic_card.text = "久世律  ·  " + str(turn["player"])
+			topic_card.text = (Protagonist.display_name() + "  ·  ") + str(turn["player"])
 			topic_reply.text = turn["reply"]
 			var next_index := topic_extra_index + 1
 			if next_index < extra.size():
@@ -495,7 +497,7 @@ func _render_story_line() -> void:
 
 	var fallback_file := str(_person().get("portrait", "")) if cid == char_id else ""
 	var texture := Art.portrait_for_entry(line, "", fallback_file)
-	var side := 0 if cid == "kuse_ritsu" or speaker == "久世律" else 1
+	var side := 0 if Protagonist.is_player(speaker, cid) else 1
 	stage.show_speaker(speaker, texture, emo, cid, side)
 	story_next_btn.text = "完成" if story_index + 1 >= story_lines.size() else "继续  E"
 
@@ -696,7 +698,7 @@ func _populate_chat_log(cname: String) -> void:
 		var role := str(turn.get("role", "user"))
 		var txt := str(turn.get("content", ""))
 		if role == "user":
-			_append_chat_turn("久世律", txt, Color("1d6b66"))
+			_append_chat_turn(Protagonist.display_name(), txt, Color("1d6b66"))
 		else:
 			_append_chat_turn(cname, txt, UI.INK)
 
@@ -744,7 +746,7 @@ func _send_ai_chat() -> void:
 	chat_input.editable = false
 	chat_send_btn.disabled = true
 	chat_status.text = "正在等待 %s 回应…" % cname
-	_append_chat_turn("久世律", text, Color("1d6b66"))
+	_append_chat_turn(Protagonist.display_name(), text, Color("1d6b66"))
 	_refresh_reply_choices()
 	var err: Error = chat_client.send_message(char_id, text, ctx, history)
 	if err != OK:

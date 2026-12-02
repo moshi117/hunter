@@ -1,5 +1,8 @@
 extends "res://tools/qa/check_city_life.gd"
 
+const Protagonist := preload("res://protagonist_profile.gd")
+const ArtLibrary := preload("res://art_library.gd")
+const FireflyTransition := preload("res://art/render/firefly_roam_transition.gd")
 const GUEST := "aihara"
 const CAFE_STAND := Vector3(0, 0, 0.75)
 const STREET_START := Vector3(7.25, 0, -14.80)
@@ -10,6 +13,8 @@ var preview_camera: Camera3D
 var video := false
 var static_dialogue := false
 var paper_preview := false
+var firefly_preview := false
+var motion_shots: Dictionary = {}
 var save_path := "user://__visual_sample_%d.json" % OS.get_process_id()
 
 func _run() -> void:
@@ -17,6 +22,7 @@ func _run() -> void:
 	video = "--visual-route" in args
 	static_dialogue = "--visual-static-dialogue" in args
 	paper_preview = "--render-paper-preview" in args
+	firefly_preview = "--render-firefly-preview" in args or Protagonist.uses_firefly()
 	session = root.get_node("GameSession")
 	session.display_settings.live_dialogue = not static_dialogue
 	session.start_new_chapter(false)
@@ -31,7 +37,17 @@ func _run() -> void:
 	await frames(22)
 	if not expect(current_scene.puppet.is_on_floor(), "sample spawns on the real station sidewalk"):
 		return
-	if "--render-cel-preview" in args:
+	if firefly_preview:
+		var figure: Node = current_scene.puppet.figure
+		if not expect(figure.firefly_model_loaded and figure.pmx_material_report.get("outlines", 0) >= 3,
+				"the live street uses the intact PMX model and the common material pipeline"):
+			return
+		if Protagonist.uses_firefly():
+			if not expect(Protagonist.display_name() == "流萤" and Protagonist.portrait() != null and
+					ArtLibrary.get_portrait_for_line("流萤") == Protagonist.portrait(),
+					"the default player uses the new display name and portrait"):
+				return
+	elif "--render-cel-preview" in args:
 		var face := current_scene.puppet.figure.find_child("Face", true, false) as MeshInstance3D
 		var shade := face.get_surface_override_material(0) as ShaderMaterial if face != null else null
 		if not expect(shade != null and shade.shader.resource_path == "res://art/render/character_cel.gdshader",
@@ -94,8 +110,9 @@ func _check_foliage_weather() -> bool:
 
 func _capture_street_portrait(name: String, p: Vector3,
 		offset: Vector3 = Vector3(0.70, 1.66, 1.63), fov: float = 38.0) -> void:
-	var eye := p + offset
-	var subject := p + Vector3(0.0, 1.61 if fov < 38.0 else 1.51, 0.03)
+	var shift := Vector3.DOWN * 0.15 if firefly_preview else Vector3.ZERO
+	var eye := p + offset + shift
+	var subject := p + Vector3(0.0, 1.61 if fov < 38.0 else 1.51, 0.03) + shift
 	var crowd: Node = current_scene.hub.street_population
 	# 复用实景对话的退让逻辑，以免夜间换班路人遮住特写。
 	crowd.dialogue_focus = subject
@@ -108,7 +125,14 @@ func _capture_street_portrait(name: String, p: Vector3,
 func _walk_route() -> bool:
 	current_scene.camera.make_current()
 	await frames(20)
-	for point: Vector3 in [Vector3(7.20, 0, -11.0), Vector3(6.50, 0, -6.60), Vector3(2.2, 0, -6.60)]:
+	var pawn: CharacterBody3D = current_scene.puppet
+	var observe_walk := func() -> void: _try_motion_shot(pawn, "Walk", 1.2)
+	physics_frame.connect(observe_walk)
+	var reached := await walk_to(Vector3(7.20, 0, -11.0), 0.78)
+	physics_frame.disconnect(observe_walk)
+	if not reached:
+		return false
+	for point: Vector3 in [Vector3(6.50, 0, -6.60), Vector3(2.2, 0, -6.60)]:
 		if not await walk_to(point, 0.78):
 			return false
 	if not await _run_across_street():
@@ -124,15 +148,27 @@ func _walk_route() -> bool:
 	if not await until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.CAFE_INTERIOR, 120):
 		return expect(false, "the sample must use the café's real entrance")
 	await frames(30)
+	if firefly_preview and not expect(current_scene.puppet.figure.firefly_model_loaded, "the live café also uses the local Firefly asset"):
+		return false
 	return expect(current_scene.puppet.is_on_floor(), "entered the café through the live portal")
 
 func _run_across_street() -> bool:
 	var pawn: CharacterBody3D = current_scene.puppet
-	var observed := {"running": false}
+	var stride_speed := RUN_PROBE_SPEED
+	if pawn.figure.firefly_run_pivots:
+		stride_speed = float(FireflyTransition.CONFIG.data["run_speed"]) * FireflyTransition.MIN_FULL_STRIDE_RATIO
+	var observed := {"running": false, "braking": false, "run_speed": 0.0}
 	var check_stride := func() -> void:
 		var speed := pawn.get_real_velocity()
-		if pawn.figure.current == "Run" and Vector2(speed.x, speed.z).length() >= RUN_PROBE_SPEED:
+		var ground_speed := Vector2(speed.x, speed.z).length()
+		if pawn.figure.current == "Run" and ground_speed >= stride_speed:
 			observed["running"] = true
+			observed["run_speed"] = maxf(observed["run_speed"], ground_speed)
+			_try_motion_shot(pawn, "Run", stride_speed)
+		if observed["running"] and pawn.figure.current.begins_with("RunStop") and ground_speed > 0.0 and ground_speed < float(observed["run_speed"]):
+			# 新收步同时驱动物理减速与分相位动画，旧预览模型仍保留分相位动画。
+			observed["braking"] = bool(observed["braking"]) or not pawn.figure.firefly_run_pivots \
+				or pawn._roam_transition.kind == FireflyTransition.Kind.BRAKE
 	physics_frame.connect(check_stride)
 	Input.action_press(&"dash")
 	var reached := await walk_to(STREET_CROSSING, 0.78)
@@ -140,7 +176,37 @@ func _run_across_street() -> bool:
 	physics_frame.disconnect(check_stride)
 	if not reached:
 		return false
-	return expect(observed["running"] and pawn.figure.current == "Idle", "ran across the street and settled to idle")
+	if firefly_preview and pawn.figure.firefly_run_transitions and not expect(observed["braking"], "sprinting enters the moving RunStop transition"):
+		return false
+	var stopped := func() -> bool:
+		return pawn.figure.current == "Idle" and pawn.is_on_floor() \
+			and Vector2(pawn.velocity.x, pawn.velocity.z).length() < 0.03 \
+			and pawn._roam_transition.kind == FireflyTransition.Kind.NONE
+	var settle_ticks := ceili(float(FireflyTransition.CONFIG.data["stop_duration"]) * Engine.physics_ticks_per_second) + 22
+	var settled := await until(stopped, settle_ticks)
+	await frames(6)
+	return expect(observed["running"] and settled and stopped.call(), "ran across the street and remained stationary in Idle")
+
+func _try_motion_shot(pawn: CharacterBody3D, clip: String, speed: float) -> void:
+	if not firefly_preview or shots.is_empty() or DisplayServer.get_name() == "headless" or motion_shots.has(clip):
+		return
+	var velocity := pawn.get_real_velocity()
+	velocity.y = 0.0
+	if pawn.figure.current != clip or velocity.length() < speed or pawn.figure.animations.current_animation_position < 0.12:
+		return
+	motion_shots[clip] = true
+	var forward := velocity.normalized()
+	var side := Vector3.UP.cross(forward)
+	var p := pawn.global_position
+	var eye := p + side * 2.6 + forward * 1.25 + Vector3.UP * 1.38
+	var subject := p + forward * 0.18 + Vector3.UP * 0.83
+	var crowd: Node = current_scene.hub.street_population
+	crowd.dialogue_camera = eye
+	crowd.dialogue_focus = subject
+	await _capture_camera("street-" + clip.to_lower(), eye, subject, 40.0)
+	crowd.dialogue_camera = Vector3.INF
+	crowd.dialogue_focus = Vector3.INF
+	current_scene.camera.make_current()
 
 func _shoot_interior() -> void:
 	if not await place(CAFE_STAND):
@@ -148,7 +214,7 @@ func _shoot_interior() -> void:
 	var pawn: CharacterBody3D = current_scene.puppet
 	pawn.aim = Vector3.BACK
 	await frames(18)
-	var p := pawn.global_position
+	var p := pawn.global_position + (Vector3.DOWN * 0.15 if firefly_preview else Vector3.ZERO)
 	await _capture_camera("kuse-cafe", p + Vector3(0.70, 1.66, 1.63), p + Vector3(0.0, 1.51, 0.03), 38.0)
 	var head := p + Vector3(0.0, 1.61, 0.06)
 	await _capture_camera("face-cafe-three-quarter", p + Vector3(-0.50, 1.66, 0.64), head, 34.0)
@@ -189,6 +255,13 @@ func _open_cafe_conversation() -> bool:
 	elif "--render-baseline" not in OS.get_cmdline_user_args() and not _check_live_appointment_frame(cafe):
 		return false
 	await shot("cafe-dialogue")
+	if Protagonist.uses_firefly() and not expect(cafe.appointment_dialogue.text_label.text.contains("流萤老师"),
+			"the café dialogue addresses the current protagonist"):
+		return false
+	if firefly_preview and not static_dialogue:
+		cafe.appointment_dialogue.hide()
+		await shot("cafe-dialogue-camera")
+		cafe.appointment_dialogue.show()
 	var still: Vector3 = cafe.puppet.global_position
 	Input.action_press(&"move_right")
 	await frames(68 if video else 12)

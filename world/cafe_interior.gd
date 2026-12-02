@@ -1,5 +1,7 @@
 extends Node3D
 
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
+
 const PlayerScene := preload("res://act/player.tscn")
 const PlayerScript := preload("res://act/fighter.gd")
 const ChaseCamera := preload("res://act/chase_camera.gd")
@@ -457,6 +459,7 @@ func _refresh_hud_stats() -> void:
 
 func _apply_time_lighting(slot_id: String) -> void:
 	current_time_slot = slot_id if slot_id in ["day", "evening", "night"] else "day"
+	PmxMaterials.set_ambient(self, PmxMaterials.INTERIOR_AMBIENT[current_time_slot])
 	GameSession.audio.set_open_world_time(self, current_time_slot)
 	var bg := Color("d8e9f2")
 	var amb := Color("ffe6c9")

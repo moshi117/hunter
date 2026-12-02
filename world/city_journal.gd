@@ -1,12 +1,14 @@
 extends RefCounted
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const PATH := "res://data/world/city_journal.json"
 const PIN_ID := "journal_home"
 static var _data: Dictionary
 
 static func data() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(PATH))
+		var raw: Variant = JSON.parse_string(Protagonist.text(FileAccess.get_file_as_string(PATH)))
 		if raw is Dictionary:
 			_data = raw
 	return _data
@@ -29,10 +31,10 @@ static func _matches(entry: Dictionary, session: Node) -> bool:
 			var memories: Dictionary = session.appointments.get("memories", {})
 			return keys.any(func(id: String) -> bool: return memories.has(id))
 		"exploration":
-			var found := 0
-			for id: String in keys:
-				found += int(session.is_world_node_collected(id))
-			return found >= 2 or not session.completed_trials.is_empty()
+			var landmarks := keys.filter(func(id: String) -> bool: return session.is_anchor_unlocked(id))
+			var old_notes: Array = entry.get("legacy_keys", [])
+			var notes := old_notes.filter(func(id: String) -> bool: return session.is_world_node_collected(id))
+			return landmarks.size() + notes.size() >= 2 or not session.completed_trials.is_empty()
 		"cases":
 			return bool(session.sample_case_progress.get("followup", false)) \
 				or _case_closed(session.city_case_progress) or _case_closed(session.apartment_case_progress)

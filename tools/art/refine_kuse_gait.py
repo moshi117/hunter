@@ -92,26 +92,26 @@ def swing_travel(start, end, progress, velocity):
     return start + (end - start) * smooth + velocity * tangent
 
 
-def foot_pose(gait, phase, side):
+def foot_pose(gait, phase, side, sole_y=SOLE_Y, heel=HEEL, toe=TOE, stance_width=.106):
     if phase <= gait.stance:
-        heel = 1 - ease(0.0, gait.stance * 0.24, phase)
-        toe = ease(gait.stance * 0.57, gait.stance, phase)
-        pitch = gait.heel_pitch * heel + gait.toe_pitch * toe
+        heel_roll = 1 - ease(0.0, gait.stance * 0.24, phase)
+        toe_roll = ease(gait.stance * 0.57, gait.stance, phase)
+        pitch = gait.heel_pitch * heel_roll + gait.toe_pitch * toe_roll
         z = gait.stride_bias - gait.distance * phase
         lift = 0.0
-        width = 0.106
+        width = stance_width
     else:
         progress = (phase - gait.stance) / (1.0 - gait.stance)
         z = swing_travel(gait.stride_bias - gait.distance * gait.stance, gait.stride_bias,
                          progress, -gait.distance * (1.0 - gait.stance))
         lift = gait.lift * sin(pi * progress) ** 1.35
-        width = 0.106 + 0.016 * sin(pi * progress)
+        width = stance_width + 0.016 * sin(pi * progress)
         pitch = gait.toe_pitch * (1 - ease(0.10, 0.66, progress))
         pitch += gait.heel_pitch * ease(0.58, 0.86, progress)
 
     foot_rotation = Quaternion(AXIS_X, pitch)
     # 支撑期鞋跟和前掌依次滚过地面，中段脚掌平放。
-    pivot = Vector((0, SOLE_Y, HEEL if pitch < 0 else TOE))
+    pivot = Vector((0, sole_y, heel if pitch < 0 else toe))
     ankle = Vector((SIDE[side] * width, lift, z + pivot.z)) - foot_rotation @ pivot
     return ankle, foot_rotation
 

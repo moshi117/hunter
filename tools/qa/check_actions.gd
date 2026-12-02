@@ -78,7 +78,19 @@ func test_actions() -> void:
 	foe.maximum = 500
 	hero.swing_hit.connect(observe)
 	var clips: PackedStringArray = hero.figure.animations.get_animation_list()
-	if not verify(clips.size() == 32, "the 32 motion clips load"):
+	var extra := 2 if hero.figure.firefly_model_loaded else 0
+	if hero.figure.firefly_run_transitions:
+		var transitions := ["RunStart"]
+		var phase_count := int(hero.figure.FireflyMotion.data["phase_count"]) if hero.figure.firefly_run_pivots else 4
+		for index in phase_count:
+			transitions.append("RunStop%d" % index)
+			if hero.figure.firefly_run_pivots:
+				transitions.append_array(["RunPivot%dL" % index, "RunPivot%dR" % index])
+		for transition in transitions:
+			if not verify(transition in clips, "the local sprint transitions load"):
+				return
+			extra += 1
+	if not verify(clips.size() == 32 + extra, "the 32 combat clips and local animation clips load"):
 		return
 	for style in Moves.SPECIAL:
 		for move in style.values():
@@ -150,12 +162,9 @@ func test_actions() -> void:
 	hero.velocity = Vector3.ZERO
 	await tick(3)
 	hero.desire = Vector3.RIGHT
-	if not verify(hero.request_dash() and hero.is_air_burst, "first air burst starts"):
+	if not verify(not hero.is_on_floor() and not hero.request_dash() and not hero.is_air_burst, "normal form rejects airborne dash"):
 		return
-	await tick(17)
 	hero.desire = Vector3.ZERO
-	if not verify(not hero.is_on_floor() and not hero.request_dash(), "second air burst is rejected in same jump"):
-		return
 	if not verify(await verify_air_pair("style_unarmed", "AirKnee", "AirKick"), "unarmed two-hit air chain"):
 		return
 	if not verify(await verify_air_pair("style_staff", "AirStaffThrust", "AirStaffSpin"), "staff two-hit air chain"):
@@ -171,7 +180,7 @@ func test_actions() -> void:
 	if not verify(is_instance_valid(arena.locked) and arena.locked != foe and arena.locked.active and hero.target == arena.locked,
 			"defeated target immediately hands off to another living opponent"):
 		return
-	print("MOVE_CHECK_OK: 32 clips; launcher, aerial and landing hits; branches, sweep and evade counter; fall reset, single air burst and lock handoff")
+	print("MOVE_CHECK_OK: 32 clips; launcher, aerial and landing hits; branches, sweep and evade counter; fall reset, no ordinary air dash and lock handoff")
 	change_scene_to_file("res://shell.tscn")
 	await scene_changed
 	await tick(3)

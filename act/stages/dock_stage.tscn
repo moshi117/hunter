@@ -456,6 +456,12 @@ size = Vector3(2.25, 0.065, 2.2)
 [sub_resource type="BoxShape3D" id="BoxShape3D_s5arx"]
 size = Vector3(14, 4, 17)
 
+[sub_resource type="BoxMesh" id="BoxMesh_ServiceWalkway"]
+size = Vector3(5.4, 0.28, 2.8)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ServiceWalkway"]
+size = Vector3(5.4, 0.28, 2.8)
+
 [node name="DockStage" type="Node3D" unique_id=414828700]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=2001101152]
@@ -492,6 +498,17 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 9.4, -0.32, 0)
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/FloorEast_Body" unique_id=1055109146]
 shape = SubResource("BoxShape3D_fwiwm")
+
+[node name="ServiceWalkway" type="MeshInstance3D" parent="Geometry"]
+position = Vector3(0.55, -0.14, -1.8)
+mesh = SubResource("BoxMesh_ServiceWalkway")
+material_override = SubResource("StandardMaterial3D_87nh2")
+
+[node name="ServiceWalkway_Body" type="StaticBody3D" parent="Geometry"]
+position = Vector3(0.55, -0.14, -1.8)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Geometry/ServiceWalkway_Body"]
+shape = SubResource("BoxShape3D_ServiceWalkway")
 
 [node name="PitFloor" type="MeshInstance3D" parent="Geometry" unique_id=1966359605]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -2.15, 0)

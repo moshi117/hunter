@@ -1,5 +1,7 @@
 extends RefCounted
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const Journal := preload("res://world/city_journal.gd")
 const Encounters := preload("res://world/city_encounters.gd")
 const Commissions := preload("res://world/street_commissions.gd")
@@ -16,7 +18,7 @@ static var _data: Dictionary
 
 static func catalog() -> Dictionary:
 	if _data.is_empty():
-		var raw: Variant = JSON.parse_string(FileAccess.get_file_as_string(DATA_PATH))
+		var raw: Variant = JSON.parse_string(Protagonist.text(FileAccess.get_file_as_string(DATA_PATH)))
 		if raw is Dictionary:
 			_data = raw
 		else:

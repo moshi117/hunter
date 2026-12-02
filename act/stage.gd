@@ -29,6 +29,7 @@ func _ready() -> void:
 	add_child(key)
 	box(Vector3(-9.6,-0.32,0),Vector3(15.0,0.64,17.0),FLOOR,true)
 	box(Vector3(9.4,-0.32,0),Vector3(12.4,0.64,17.0),FLOOR,true)
+	box(Vector3(0.55,-0.14,-1.8),Vector3(5.4,0.28,2.8),FLOOR,true)
 	box(Vector3(0,-2.15,0),Vector3(36.0,0.10,19.0),Color("202d3a"))
 	for x in [-2.19, 3.3]:
 		box(Vector3(x,0.012,0),Vector3(0.13,0.025,16.9),EDGE)

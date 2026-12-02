@@ -1,5 +1,7 @@
 extends Node
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const UI = preload("res://interface.gd")
 const ArtLib = preload("res://art_library.gd")
 const DisplaySettingsPanel = preload("res://display_settings_panel.gd")
@@ -80,7 +82,7 @@ func _ready() -> void:
 		player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		player_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui.add_child(player_portrait)
-	var player_caption: String = "装甲已同步" if armor_status else "久世律"
+	var player_caption: String = "装甲已同步" if armor_status else Protagonist.display_name()
 	player_name = UI.label(ui, player_caption, Rect2(106 if p_tex != null else 44, 587, 170, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
 	health_trail = make_bar(Rect2(43, 624, 292, 16), Color("f5b971"))
@@ -111,7 +113,7 @@ func _on_input_updated(_mode: String) -> void:
 func refresh_hints() -> void:
 	var ic: Node = GameSession.input
 	if is_instance_valid(footer_label):
-		footer_label.text = "%s 移动　%s 镜头　%s 轻击　%s 重击　%s 锁定　%s 换锁　%s 闪避 / 空中爆发　%s 跳跃　%s 压制/交互　%s 流派　%s 暂停" % [
+		footer_label.text = "%s 移动　%s 镜头　%s 轻击　%s 重击　%s 锁定　%s 换锁　%s %s　%s 跳跃　%s 压制/交互　%s 流派　%s 暂停" % [
 			ic.get_move_hint(),
 			ic.get_camera_hint(),
 			ic.get_action_hint("attack_light"),
@@ -119,6 +121,7 @@ func refresh_hints() -> void:
 			ic.get_action_hint("lock_on", "", true),
 			ic.get_action_hint("cycle_lock", "", true),
 			ic.get_action_hint("dash", "", true),
+			"装甲推进" if armor_status else "闪避",
 			ic.get_action_hint("jump", "", true),
 			ic.get_action_hint("interact", "", true),
 			ic.get_style_hint(),

@@ -2,15 +2,28 @@ extends CharacterBody3D
 
 const Figure = preload("res://kuse_character.gd")
 const MoveBook = preload("moves.gd")
+const FireflyTransition := preload("res://art/render/firefly_roam_transition.gd")
 const MAX_HEALTH := 140
 const BASE_SPEED := 6.2
 const ROAM_WALK_SPEED := 3.78
 const ROAM_RUN_SPEED := 6.3
+const FIREFLY_WALK_SPEED := 0.92
+const FIREFLY_RUN_SPEED := 5.25
+const FIREFLY_WALK_ACCEL := 17.0
+# 起跑以及旧模型的匀减速参数，新的收步和回头曲线共用 JSON。
+const FIREFLY_SPRINT_ACCEL := 15.0
+const FIREFLY_SPRINT_BRAKE := 15.0
+const FIREFLY_RUNOUT_SOFT_SPEED := 2.8
+const FIREFLY_RUNOUT_END_ACCEL := 7.5
+const FIREFLY_RUNOUT_HEADING_DOT := 0.90
+const FIREFLY_MIN_FOOTSTEP_SPEED := 0.38
+const ROAM_VISIBLE_TURN_SPEED := 0.6
+const ROAM_TURN_RATE := 11.0
 const ACCEL := 38.0
 const GRAVITY := 20.0
-const BURST_LENGTH := 0.245
 const DODGE_LENGTH := 0.22
 const ARMOR_DODGE_LENGTH := 0.20
+const ARMOR_AIR_BOOST_LENGTH := 0.245
 const ARMOR_GROUND_BOOST_SPEED := 31.0
 const ARMOR_AIR_BOOST_SPEED := 40.0
 const ARMOR_BOOST_RECOVERY := 0.22
@@ -35,6 +48,7 @@ signal input_hint(message: String)
 var current_mode: int = Mode.COMBAT
 var current_state: int = State.GROUND
 var sprint_held: bool = false
+var _roam_transition := FireflyTransition.new()
 var allow_roam_traversal: bool = false
 # 仓库在安全点实例化角色前赋值，街区与训练场沿用默认形态。
 var warehouse_armor: bool = false
@@ -123,6 +137,8 @@ func _apply_outfit_override() -> void:
 func set_mode(next_mode: int) -> void:
 	if next_mode != Mode.ROAM and next_mode != Mode.COMBAT:
 		return
+	if current_mode != next_mode:
+		_roam_transition.reset()
 	current_mode = next_mode
 	if current_mode == Mode.ROAM:
 		attack = {}
@@ -247,22 +263,14 @@ func leap() -> void:
 	_refresh_state()
 
 func request_dash() -> bool:
-	if current_mode == Mode.ROAM:
-		if not allow_roam_traversal or not controls_enabled or dash_left > 0.0 or is_on_floor() or not can_air_burst:
-			return false
-		dash_direction = desire.normalized() if desire.length_squared() > 0.05 else aim
-		is_air_burst = true
-		dash_left = BURST_LENGTH
-		can_air_burst = false
-		velocity.y = 0.22
-		_refresh_state()
-		dashed.emit(dash_direction, true)
-		return true
 	if not controls_enabled or dash_left > 0.0 or stagger > 0.0 or health <= 0:
 		return false
 	var airborne := not is_on_floor()
+	# 常态保留地面闪避，空中推进由装甲提供。
+	if current_mode == Mode.ROAM or (airborne and not warehouse_armor):
+		return false
 	if airborne and not can_air_burst:
-		input_hint.emit("空气爆发已用过　落地后可再用")
+		input_hint.emit("空中推进已用过　落地后可再用")
 		return false
 	if not airborne and dash_lock > 0.0:
 		return false
@@ -270,7 +278,7 @@ func request_dash() -> bool:
 	is_air_burst = airborne
 	# 两种装甲推进共用原碰撞与空中次数限制，地面推进独立调整持续时间。
 	var ground_dash_length: float = ARMOR_DODGE_LENGTH if warehouse_armor else DODGE_LENGTH
-	dash_left = BURST_LENGTH if airborne else ground_dash_length
+	dash_left = ARMOR_AIR_BOOST_LENGTH if airborne else ground_dash_length
 	dash_lock = ARMOR_BOOST_RECOVERY if warehouse_armor else 0.34
 	evade_left = 0.30 if airborne else 0.27
 	if airborne:
@@ -436,16 +444,21 @@ func _update_footsteps(delta: float) -> void:
 		return
 	var moving := get_real_velocity()
 	var speed := Vector2(moving.x, moving.z).length()
-	if not is_on_floor() or desire.length_squared() < 0.01 or speed < 0.75 or dash_left > 0.0 or stagger > 0.0 or not attack.is_empty():
+	var civilian_roam: bool = current_mode == Mode.ROAM and figure.firefly_model_loaded
+	var minimum_speed := FIREFLY_MIN_FOOTSTEP_SPEED if civilian_roam else 0.75
+	if not is_on_floor() or desire.length_squared() < 0.01 or speed < minimum_speed or dash_left > 0.0 or stagger > 0.0 or not attack.is_empty():
 		_stepping = false
 		return
-	var roam_stride: float = figure.roam_step_distance(sprint_held) if current_mode == Mode.ROAM else 0.0
+	var roam_running := sprint_held
+	if civilian_roam and figure.current in ["Walk", "Run"]:
+		roam_running = figure.current == "Run"
+	var roam_stride: float = figure.roam_step_distance(roam_running) if current_mode == Mode.ROAM else 0.0
 	var sync_steps := roam_stride > 0.0
-	var fast := sprint_held if sync_steps else speed > 4.65
+	var fast := roam_running if sync_steps else speed > 4.65
 	var stride := roam_stride if sync_steps else (1.88 if fast else 1.4)
 	if not _stepping:
 		_stepping = true
-		_step_distance = stride * (2.0 * figure.roam_entry_phase(sprint_held) if sync_steps else 0.68)
+		_step_distance = stride * (2.0 * figure.roam_entry_phase(roam_running) if sync_steps else 0.68)
 	elif sync_steps and _step_stride != stride:
 		# 走跑切换时保留前一脚之后的进度，避免连响两次脚步。
 		_step_distance *= stride / _step_stride
@@ -471,43 +484,96 @@ func _footstep_surface() -> String:
 			return "grass"
 	return "asphalt"
 
+func _advance_firefly_transition(delta: float) -> bool:
+	if not is_on_floor():
+		_roam_transition.reset()
+		return false
+	var requested := Vector2(desire.x, desire.z)
+	var horizontal := Vector2(velocity.x, velocity.z)
+	if _roam_transition.kind != FireflyTransition.Kind.NONE:
+		if not _roam_transition.follows_input(sprint_held, requested):
+			_roam_transition.reset()
+			return false
+	elif figure.current == "Run" and horizontal.length() >= float(FireflyTransition.CONFIG.data["run_speed"]) * FireflyTransition.MIN_FULL_STRIDE_RATIO:
+		var yaw: float = figure.rotation.y
+		if requested.length_squared() < 0.001:
+			_roam_transition.begin_brake(horizontal, yaw)
+			figure.begin_firefly_transition(false)
+		elif sprint_held and horizontal.normalized().dot(requested.normalized()) < FireflyTransition.OPPOSITE_DOT:
+			var turn := _roam_transition.begin_pivot(horizontal, requested, yaw)
+			figure.begin_firefly_transition(true, turn)
+	if _roam_transition.kind == FireflyTransition.Kind.NONE:
+		return false
+	var next := _roam_transition.advance(delta)
+	velocity.x = next.x
+	velocity.z = next.y
+	return true
+
+
 func _process_roam_physics(delta: float) -> void:
-	var grounded := is_on_floor()
-	if grounded:
-		can_air_burst = true
-	elif dash_left <= 0.0 or not is_air_burst:
+	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	var roam_speed := ROAM_RUN_SPEED if sprint_held else ROAM_WALK_SPEED
+	var firefly_movement: bool = figure.firefly_model_loaded and not warehouse_armor
+	var civilian_walk := firefly_movement and not sprint_held
+	var walk_speed := FIREFLY_WALK_SPEED if firefly_movement else ROAM_WALK_SPEED
+	var run_speed := FIREFLY_RUN_SPEED if firefly_movement else ROAM_RUN_SPEED
+	if firefly_movement and figure.firefly_run_pivots:
+		run_speed = float(FireflyTransition.CONFIG.data["run_speed"])
+	var roam_speed := run_speed if sprint_held else walk_speed
+	var acceleration := FIREFLY_WALK_ACCEL if civilian_walk else ACCEL
 	if warehouse_armor and sprint_held:
 		roam_speed *= ARMOR_SPEED_MULTIPLIER
 	var desired_velocity := desire * roam_speed
-	var response := ACCEL
-	if dash_left > 0.0 and is_air_burst:
-		desired_velocity = dash_direction * 21.5
-		dash_left = maxf(dash_left - delta, 0.0)
-		velocity.y = 0.14
-		response = 260.0
-		if dash_left <= 0.0:
-			is_air_burst = false
-	velocity.x = move_toward(velocity.x, desired_velocity.x, response * delta)
-	velocity.z = move_toward(velocity.z, desired_velocity.z, response * delta)
+	var has_input := desire.length_squared() > 0.001
+	var choreographed: bool = firefly_movement and figure.firefly_run_pivots and _advance_firefly_transition(delta)
+	if not choreographed and firefly_movement and figure.firefly_run_transitions:
+		var horizontal := Vector2(velocity.x, velocity.z)
+		if has_input and sprint_held:
+			acceleration = FIREFLY_SPRINT_ACCEL
+		elif not has_input and (figure.current == "Run" or figure.current == "RunStart" or figure.current.begins_with("RunStop")):
+			acceleration = FIREFLY_SPRINT_BRAKE
+		elif civilian_walk and has_input and figure.firefly_run_pivots and is_on_floor():
+			var speed := horizontal.length()
+			var target := Vector2(desired_velocity.x, desired_velocity.z)
+			if speed > target.length() and horizontal.normalized().dot(target.normalized()) >= FIREFLY_RUNOUT_HEADING_DOT:
+				# 松开冲刺但沿原方向走时，接近日常步速后放缓减速，给最后半步留时间。
+				var braking := smoothstep(roam_speed, FIREFLY_RUNOUT_SOFT_SPEED, speed)
+				acceleration = lerpf(FIREFLY_RUNOUT_END_ACCEL, acceleration, braking)
+		horizontal = horizontal.move_toward(Vector2(desired_velocity.x, desired_velocity.z), acceleration * delta)
+		velocity.x = horizontal.x
+		velocity.z = horizontal.y
+	elif not choreographed:
+		velocity.x = move_toward(velocity.x, desired_velocity.x, acceleration * delta)
+		velocity.z = move_toward(velocity.z, desired_velocity.z, acceleration * delta)
 	move_and_slide()
-	_update_footsteps(delta)
-	if desire.length_squared() > 0.001:
+	if has_input:
 		aim = Vector3(desire.x, 0.0, desire.z).normalized()
 	if is_instance_valid(figure):
-		var facing := dash_direction if (dash_left > 0.0 and is_air_burst) else aim
-		figure.rotation.y = lerp_angle(figure.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-11.0 * delta))
-		figure.rotation.z = lerpf(figure.rotation.z, 0.0, minf(delta * 20.0, 1.0))
-		if dash_left > 0.0 and is_air_burst:
-			figure.play_motion("AirBurst", 1.0, 0.05)
-		elif not is_on_floor():
-			figure.play_motion("JumpRise" if velocity.y > 0.6 else "JumpFall", 1.0, 0.08)
+		var on_ground := is_on_floor()
+		var travel := get_real_velocity()
+		var ground_speed := Vector2(travel.x, travel.z).length()
+		var facing := aim
+		# 摆腿沿真实的运动方向，转弯时不会先原地扭身再横向滑过去。
+		if figure.firefly_model_loaded and on_ground and ground_speed > ROAM_VISIBLE_TURN_SPEED:
+			facing = travel
+		if choreographed:
+			figure.rotation.y = _roam_transition.facing()
 		else:
-			var displacement_speed := get_real_velocity()
-			var ground_speed := Vector2(displacement_speed.x, displacement_speed.z).length()
+			figure.rotation.y = lerp_angle(figure.rotation.y, atan2(facing.x, facing.z), 1.0 - exp(-ROAM_TURN_RATE * delta))
+		figure.rotation.z = lerpf(figure.rotation.z, 0.0, minf(delta * 20.0, 1.0))
+		figure.update_sprint_start(on_ground and sprint_held and has_input, delta)
+		if not on_ground:
+			_roam_transition.reset()
+			figure.play_motion("JumpRise" if velocity.y > 0.6 else "JumpFall", 1.0, 0.08)
+		elif choreographed:
+			if _roam_transition.finished():
+				var pivoted := _roam_transition.kind == FireflyTransition.Kind.PIVOT
+				figure.finish_firefly_transition(pivoted, ground_speed)
+				_roam_transition.reset()
+		else:
 			# 剩余惯性由物理消化，松键后让动作自然收步。
-			figure.play_roam_locomotion(sprint_held, ground_speed if desire.length_squared() > 0.001 else 0.0)
+			figure.play_roam_locomotion(sprint_held, ground_speed, has_input)
+	_update_footsteps(delta)
 	_refresh_state()
 
 func _physics_process(delta: float) -> void:
@@ -544,7 +610,7 @@ func _physics_process(delta: float) -> void:
 	var finish_dive := false
 	var boosting := warehouse_armor and dash_left > 0.0
 	if dash_left > 0.0:
-		var power := 23.5 if is_air_burst else 13.3
+		var power := 13.3
 		if boosting:
 			power = ARMOR_AIR_BOOST_SPEED if is_air_burst else ARMOR_GROUND_BOOST_SPEED
 		desired_velocity = dash_direction * power

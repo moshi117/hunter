@@ -214,23 +214,8 @@ func _populate_open_world() -> void:
 	hub.add_anchor("d15_reflections", "南街水景高台", Vector3(28, 2.65, 93))
 
 	# Collectibles
-	hub.add_collectible("d15_c1", "商业环廊试跑日志", Vector3(28.0, 4.02, -16.0))
-	hub.add_collectible("d15_c2", "钻石塔广播频段", Vector3(-28.0, 4.02, -18.0))
-	hub.add_collectible("d15_c3", "屋顶跃迁观测点", Vector3(-20.0, 6.68, -44.5))
-	hub.add_collectible("d15_c4", "南街夕阳摄影位", Vector3(24.0, 0.0, 54.0))
-	hub.add_collectible("d15_c5", "水景灯光时刻表", Vector3(-28, 2.65, 100))
 
 	# Air-current jump pads & skydeck time trial
-	hub.add_jump_pad(Vector3(-16.0, 0.0, 14.0), Vector3(-2.5, 12.6, 0.0), "西廊气浪风场")
-	hub.add_jump_pad(Vector3(-28.0, 4.02, -24.0), Vector3(-2.0, 11.4, -3.5), "空中露台风场")
-	var d15_rings: Array[Vector3] = [
-		Vector3(-16.0, 3.0, 10.0),
-		Vector3(0.0, 5.2, 8.0),
-		Vector3(24.0, 5.2, 4.0),
-		Vector3(28.0, 5.2, -16.0),
-		Vector3(14.0, 2.2, -24.0),
-	]
-	hub.add_time_trial("d15_diamond_run", "钻石商业环廊试跑", Vector3(-12.0, 0.0, 20.0), d15_rings, 38.0)
 
 	# Ambient media drones & promenade cleaning bots
 	hub.add_patrol_drone(Vector3(0.0, 0.0, -24.0), 26.0, 22.0, 14.0, 0.44, 0.4)

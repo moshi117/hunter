@@ -3,7 +3,6 @@ extends SceneTree
 var fighter_script: GDScript
 const QA_SAVE := "user://__qa_warehouse_armor_%s.json"
 const B_CAMERA_TEST_POS := Vector3(-12.45, 0.05, -0.89)
-const PORTAL_TEST_POS := Vector3(46.0, 0.05, -26.5)
 
 var session: Node
 var output: String
@@ -85,9 +84,8 @@ func _run() -> void:
 	await _frames(6)
 	if not _check(_is_civilian(), "public port has ordinary appearance before mission"):
 		return
-	current_scene.puppet.recover_platform(PORTAL_TEST_POS)
-	_press(&"interact")
-	if not _check(await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.WAREHOUSE_MISSION), "E enters from the existing port gate"):
+	session.open_mission(session.chapter_state)
+	if not _check(await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.WAREHOUSE_MISSION), "developer test opens the legacy armor scene"):
 		return
 	await _frames(5)
 	var warehouse: Node = current_scene
@@ -287,10 +285,9 @@ func _run() -> void:
 		return
 	await _shot("return")
 	var before: Dictionary = session.save_manager.load_from(checkpoint)
-	current_scene.puppet.recover_platform(PORTAL_TEST_POS)
-	_press(&"interact")
+	session.open_armor_rehearsal(true)
 	if not _check(await _until(func() -> bool: return current_scene != null and current_scene.scene_file_path == session.WAREHOUSE_MISSION),
-			"the same gate replays the armor action after the prologue"):
+			"developer test can still replay the armor scene independently"):
 		return
 	warehouse = current_scene
 	if not _check(session.warehouse_rehearsal and not session.mission and warehouse.fighter.warehouse_armor \

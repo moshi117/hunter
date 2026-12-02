@@ -1,0 +1,41 @@
+{
+  "title": "物流港防卫演习",
+  "player": {"hp": 108, "energy": 1},
+  "rules": {
+    "energy_max": 3,
+    "guard_reduction": 0.72,
+    "armor_reduction": 0.43,
+    "armor_barrier": 34,
+    "armor_guard_recharge": 12
+  },
+  "commands": {
+    "strike": {"label": "试探射击", "hp": 25, "shield": 14, "energy": 1},
+    "break": {"label": "集中破盾", "hp": 31, "shield": 44, "energy": -1},
+    "guard": {"label": "架盾整备", "energy": 2},
+    "transform": {"label": "萨姆变身", "energy": -3},
+    "ram": {"label": "装甲突贯", "hp": 82, "shield": 64, "energy": 0},
+    "overload": {"label": "过载冲击", "hp": 60, "shield": 48, "splash_hp": 26, "splash_shield": 25, "energy": 0}
+  },
+  "enemies": [
+    {
+      "id": "guard",
+      "name": "盾阵机器人",
+      "hp": 64,
+      "shield": 42,
+      "moves": [
+        {"name": "盾击", "damage": 16},
+        {"name": "重盾冲撞", "damage": 23}
+      ]
+    },
+    {
+      "id": "captain",
+      "name": "指挥陪练",
+      "hp": 87,
+      "shield": 0,
+      "moves": [
+        {"name": "压制射击", "damage": 13},
+        {"name": "高压齐射", "damage": 27}
+      ]
+    }
+  ]
+}

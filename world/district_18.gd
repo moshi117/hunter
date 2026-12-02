@@ -286,18 +286,6 @@ func _populate_open_world() -> void:
 	hub.add_anchor("d18_station", "东站前庭", Vector3(-5.0, 0, 73), true)
 	hub.add_anchor("d18_clock", "钟楼中庭", Vector3(0, COURT, -19))
 	hub.add_anchor("d18_bridge", "高空实验廊桥", Vector3(-8, BRIDGE, -41.5))
-	hub.add_collectible("d18_c1", "校舍开放日导览", Vector3(7, 0, 68))
-	hub.add_collectible("d18_c2", "中庭钟楼测绘记录", Vector3(17, COURT, -19))
-	hub.add_collectible("d18_c3", "廊桥风载巡检单", Vector3(13, BRIDGE, -41.5))
-	hub.add_collectible("d18_c4", "东翼实验器材目录", Vector3(56, 0, 42))
-	hub.add_jump_pad(Vector3(13, COURT, 16), Vector3(0, 10.9, -0.4), "中庭气浪风场")
-	hub.add_jump_pad(Vector3(-32, COURT + 0.06, 2.3), Vector3(0.0, 11.7, -2.2), "西翼坡道风场")
-	var rings: Array[Vector3] = [
-		Vector3(-13, 2.13, 45), Vector3(-13, 4.23, 28), Vector3(-25, 4.48, 17),
-		Vector3(-32, 4.45, 3), Vector3(-32, 6.43, -13), Vector3(-32, 8.44, -30),
-		Vector3(-26, 8.44, -41.5), Vector3(0, 8.44, -41.5), Vector3(26, 8.44, -41.5)
-	]
-	hub.add_time_trial("d18_clock_course", "坡道钟楼巡回", Vector3(-13, 0, 58), rings, 54.0)
 	hub.add_patrol_drone(Vector3(-20, 0, -32), 23, 15, 13, 0.36, 0.4)
 	hub.add_patrol_drone(Vector3(23, 0, 47), 24, 16, 12, 0.29, 2.0)
 	hub.add_cleaning_bot(Vector3(-12, 0, 65), Vector3(12, 0, 65), 1.34, 0.4)

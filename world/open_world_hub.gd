@@ -8,9 +8,7 @@ const MinimapWidget = preload("res://world/minimap_widget.gd")
 const CompassBar = preload("res://world/compass_bar.gd")
 const DistrictMapCanvas = preload("res://world/district_map_canvas.gd")
 const RailTransitOverlay = preload("res://world/rail_transit_overlay.gd")
-const JumpPadScript = preload("res://world/jump_pad.gd")
 const AmbientLifeScript = preload("res://world/ambient_life.gd")
-const TimeTrialScript = preload("res://world/time_trial.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const StreetPopulation = preload("res://world/street_population.gd")
 const StreetEvents = preload("res://world/street_events.gd")
@@ -20,7 +18,6 @@ const RpgInteractions := preload("res://world/rpg_interactions.gd")
 const StreetCatalog := preload("res://world/street_catalog.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
 const ConversationTopics := preload("res://world/conversation_topics.gd")
-const StreetSpar := preload("res://world/street_spar_partner.gd")
 const CityLife := preload("res://world/city_life.gd")
 const HousingCatalog := preload("res://world/housing_manager.gd")
 const CityJournal := preload("res://world/city_journal.gd")
@@ -29,6 +26,7 @@ const SampleCase := preload("res://world/sample_case.gd")
 const CityCase := preload("res://world/city_case.gd")
 const CityStory := preload("res://story_runtime.gd")
 const CityLifeDesk := preload("res://world/city_life_desk.tscn")
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
 const CITY_DESK_OFFSET := Vector3(0.0, 0.0, -1.13)
 const StreetLens := preload("res://dialogue_camera.gd")
 const StreetArt := preload("res://art_library.gd")
@@ -63,16 +61,13 @@ var sun_ref: DirectionalLight3D
 var font: SystemFont
 
 var anchors: Array[Dictionary] = []
-var collectibles: Array[Dictionary] = []
 var static_pois: Array[Dictionary] = []
-var jump_pads: Array[Area3D] = []
-var trials: Array[Node3D] = []
 var rotors: Array[Dictionary] = []
 var ambient_life: Node3D
 var street_population: StreetPopulation
 var street_events: StreetEvents
 var vending_points: Array[Vector3] = []
-var street_spar: StreetSpar
+var turn_battle: Node
 var street_dialogue: StreetDialogue
 var street_target := Vector3.INF
 var street_blend := 0.0
@@ -85,10 +80,7 @@ var compass: Control
 var waypoint_marker: Control
 var waypoint_label: Label
 var explore_pill: Panel
-var explore_label: Label
 var point_label: Label
-var trial_banner: Panel
-var trial_label: Label
 var toast_panel: Panel
 var toast_label: Label
 var toast_timer := 0.0
@@ -156,15 +148,10 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	explore_pill = UI.glass(ui_parent, Rect2(26, 24, 242, 83))
 	UI.porcelain_label(explore_pill, dist_short.get_slice("（", 0), Rect2(15, 8, 210, 25), 19)
 	atmosphere_label = UI.porcelain_label(explore_pill, "", Rect2(15, 34, 211, 20), 13)
-	explore_label = UI.porcelain_label(explore_pill, "探索 0/0", Rect2(15, 56, 118, 19), 12, UI.SOFT_INK)
 	point_label = UI.porcelain_label(explore_pill, "", Rect2(98, 56, 129, 19), 12, UI.SOFT_INK)
 	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_refresh_points()
 
-	trial_banner = UI.glass(ui_parent, Rect2(440, 62, 400, 42), false)
-	trial_label = UI.label(trial_banner, "", Rect2(14, 4, 372, 32), 16, Color("ffe38a"))
-	trial_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	trial_banner.hide()
 	var challenge := UI.glass(ui_parent, Rect2(440, 62, 400, 37), false, 17)
 	street_challenge_label = UI.label(challenge, "", Rect2(12, 1, 376, 35), 15, UI.MINT)
 	street_challenge_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -214,7 +201,7 @@ func _setup_street(reg: Dictionary) -> void:
 		street_population.add_route(_street_point(points[0]), _street_point(points[1]), routine["role"], 0.0, true, routine)
 	for standing: Dictionary in street.get("standers", []):
 		var at := _street_point(standing["pos"])
-		street_population.add_route(at, at, standing["role"], float(standing["yaw"]), bool(standing.get("chat", true)))
+		street_population.add_route(at, at, standing["role"], float(standing["yaw"]), bool(standing.get("chat", true)), {}, str(standing.get("cast_id", "")))
 	var sites: Array[Vector3] = []
 	for coordinates in street.get("event_sites", []):
 		sites.append(_street_point(coordinates))
@@ -228,10 +215,6 @@ func _setup_street(reg: Dictionary) -> void:
 	)
 	street_events.resolved.connect(_resolve_street_event)
 	street_events.conversation_requested.connect(_open_street_dialogue)
-	street_spar = StreetSpar.new()
-	street_spar.behavior = StreetSpar.STRIKER
-	world_root.add_child(street_spar)
-	street_spar.warm(district_id)
 	street_camera_ray.collision_mask = 1
 	for vending in street.get("vending", []):
 		var origin := _street_point(vending["pos"])
@@ -567,7 +550,7 @@ func _journal_target(entry: Dictionary) -> Dictionary:
 		var profile := preload("res://world/bond_manager.gd").person(target["contact"])
 		return {"district": int(profile["district"]), "id": "bond_" + str(target["contact"]),
 			"pos": CityLife.position(profile), "name": profile["name"]}
-	for item: Dictionary in collectibles:
+	for item: Dictionary in anchors:
 		if item["id"] == target.get("poi"):
 			return {"district": district_id, "id": item["id"], "pos": item["pos"], "name": item["title"]}
 	return {"district": target["district"]}
@@ -720,7 +703,6 @@ func _refresh_city_case() -> void:
 	if _case_calendar_day != actual_day:
 		_case_calendar_day = actual_day
 		_refresh_contact_roster(current_time_slot)
-		_refresh_trial_schedules()
 	var status: Dictionary = GameSession.city_case_status()
 	var local_target: bool = not status.is_empty() and status["ready"] and status["district"] == district_id
 	if not local_target:
@@ -918,7 +900,7 @@ func _map_city_case(card: Control, player: CharacterBody3D) -> void:
 
 
 func street_prompt(player_pos: Vector3) -> String:
-	if transit_in_progress or is_instance_valid(active_trial()):
+	if transit_in_progress:
 		return ""
 	var id := _appointment_at(player_pos)
 	if not id.is_empty():
@@ -944,7 +926,7 @@ func street_prompt(player_pos: Vector3) -> String:
 	return "和%s聊聊" % street_population.talk_name(route) if not route.is_empty() else ""
 
 func interact_street(player: CharacterBody3D) -> bool:
-	if transit_in_progress or is_modal_open() or is_instance_valid(active_trial()):
+	if transit_in_progress or is_modal_open():
 		return false
 	if _case_calendar_day != GameSession.city_calendar.day_offset:
 		_refresh_city_case()
@@ -988,7 +970,7 @@ func interact_street(player: CharacterBody3D) -> bool:
 	if heal <= 0:
 		show_toast("生命值已满 · 贩卖机：请保持这个状态")
 	elif not GameSession.spend_exploration_points(DRINK_PRICE):
-		show_toast("探索点不足 · 街头事件和情报终端可获得探索点")
+		show_toast("探索点不足 · 完成街头事件可获得探索点")
 	else:
 		player.health += heal
 		var drink: Array = DRINKS[(district_id + index) % DRINKS.size()]
@@ -1084,6 +1066,7 @@ func register_atmosphere(world_env: WorldEnvironment, sun: DirectionalLight3D) -
 	else:
 		GameSession.city_calendar.preview_slot(current_time_slot)
 		GameSession.audio.set_open_world_time(world_root, current_time_slot)
+		PmxMaterials.set_ambient(world_root, PmxMaterials.OUTDOOR_AMBIENT[current_time_slot])
 	_apply_d7_render_look()
 	weather = Weather.new()
 	weather.name = "WeatherController"
@@ -1110,14 +1093,6 @@ func _refresh_contact_roster(time_id: String) -> void:
 	if tracked_pin_id.begins_with("bond_") and not rpg.active_pins().any(func(pin: Dictionary) -> bool: return pin.get("id") == tracked_pin_id):
 		clear_waypoint()
 
-func _refresh_trial_schedules() -> void:
-	for trial: Node3D in trials:
-		if not is_instance_valid(trial):
-			continue
-		trial.apply_suspension(CityLife.date_hold("trials", trial.trial_id, GameSession.city_calendar.day_offset))
-		if not trial.suspension.is_empty() and tracked_pin_id == "trial_" + trial.trial_id:
-			clear_waypoint()
-
 func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bool = true) -> void:
 	if not (time_id in ["day", "evening", "night"]):
 		return
@@ -1134,6 +1109,7 @@ func set_time_of_day(time_id: String, show_notice: bool = true, update_clock: bo
 		_refresh_city_case()
 	else:
 		_refresh_contact_roster(time_id)
+	PmxMaterials.set_ambient(world_root, PmxMaterials.OUTDOOR_AMBIENT[time_id])
 	GameSession.audio.set_open_world_time(world_root, time_id)
 	time_of_day_changed.emit(time_id)
 	if show_notice:
@@ -1242,55 +1218,6 @@ func add_cleaning_bot(point_a: Vector3, point_b: Vector3, speed: float = 1.65, p
 func add_static_poi(pos: Vector3, kind: String, label_text: String) -> void:
 	static_pois.append({"id": "poi_%d_%s" % [static_pois.size(), kind], "pos": pos, "kind": kind, "label": label_text})
 
-func add_jump_pad(pos: Vector3, launch_vel: Vector3 = Vector3(0.0, 12.8, 0.0), label_text: String = "气浪风场") -> Area3D:
-	var pad := JumpPadScript.new()
-	pad.configure(pos, launch_vel, label_text)
-	world_root.add_child(pad)
-	jump_pads.append(pad)
-	static_pois.append({"id": "pad_%d" % jump_pads.size(), "pos": pos, "kind": "jump_pad", "label": label_text})
-	return pad
-
-func add_time_trial(trial_id: String, title: String, origin: Vector3, rings: Array[Vector3], limit_sec: float = 36.0) -> Node3D:
-	var trial := TimeTrialScript.new()
-	trial.name = "TimeTrial_" + trial_id
-	trial.configure(trial_id, title, origin, rings, limit_sec)
-	trial.trial_started.connect(func(_id: String, t: String) -> void:
-		show_toast("限时试跑开始 · " + t)
-		if is_instance_valid(trial_banner):
-			trial_banner.show()
-	)
-	trial.trial_progress.connect(func(passed: int, total: int, left: float) -> void:
-		if is_instance_valid(trial_label):
-			trial_label.text = "限时试跑  %d / %d  ·  剩余 %.1fs" % [passed, total, left]
-	)
-	trial.trial_finished.connect(func(_id: String, t: String, passed: bool, sec: float) -> void:
-		if is_instance_valid(trial_banner):
-			trial_banner.hide()
-		if passed:
-			show_toast("试跑达成 · %s（%.1fs）" % [t, sec], 3.4)
-			_refresh_explore_counter()
-		else:
-			var reason := CityLife.date_hold("trials", trial_id, GameSession.city_calendar.day_offset)
-			show_toast("试跑超时 · 返回起点可再次挑战" if reason.is_empty() else reason)
-	)
-	world_root.add_child(trial)
-	trials.append(trial)
-	trial.apply_suspension(CityLife.date_hold("trials", trial_id, GameSession.city_calendar.day_offset))
-	_refresh_explore_counter()
-	return trial
-
-func nearby_trial_start(player_pos: Vector3) -> Node3D:
-	for t in trials:
-		if is_instance_valid(t) and t.is_player_near_start(player_pos):
-			return t
-	return null
-
-func active_trial() -> Node3D:
-	for t in trials:
-		if is_instance_valid(t) and t.active:
-			return t
-	return null
-
 func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: bool = false) -> void:
 	if start_unlocked:
 		GameSession.unlock_anchor(anchor_id)
@@ -1386,88 +1313,6 @@ func add_anchor(anchor_id: String, title: String, pos: Vector3, start_unlocked: 
 		"beam_mat": beam_mat,
 		"label": lbl,
 	})
-	_refresh_explore_counter()
-
-func add_collectible(node_id: String, title: String, pos: Vector3) -> void:
-	var collected: bool = GameSession.is_world_node_collected(node_id)
-	var root := Node3D.new()
-	root.name = "Collectible_" + node_id
-	root.position = pos
-	root.visible = not collected
-	world_root.add_child(root)
-
-	var orb := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = Vector3(0.46, 0.46, 0.46)
-	orb.mesh = mesh
-	orb.position = Vector3(0.0, 1.05, 0.0)
-	orb.rotation = Vector3(0.7, 0.5, 0.7)
-	orb.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color("ffe078")
-	mat.emission_enabled = true
-	mat.emission = Color("ffd25a")
-	mat.emission_energy_multiplier = 1.6
-	orb.material_override = mat
-	orb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	orb.visibility_range_end = 140.0
-	root.add_child(orb)
-
-	var ring := MeshInstance3D.new()
-	var torus := TorusMesh.new()
-	torus.inner_radius = 0.44
-	torus.outer_radius = 0.52
-	ring.mesh = torus
-	ring.position = Vector3(0.0, 1.05, 0.0)
-	ring.rotation.x = PI * 0.5
-	ring.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	var ring_mat := StandardMaterial3D.new()
-	ring_mat.albedo_color = Color("80f0ff")
-	ring_mat.emission_enabled = true
-	ring_mat.emission = Color("72e8ff")
-	ring_mat.emission_energy_multiplier = 1.1
-	ring.material_override = ring_mat
-	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	ring.visibility_range_end = 140.0
-	root.add_child(ring)
-
-	var lbl := Label3D.new()
-	lbl.font = font
-	lbl.text = "情报终端 · " + title
-	lbl.font_size = 28
-	lbl.pixel_size = 0.0046
-	lbl.outline_size = 3
-	lbl.modulate = Color("ffe799")
-	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	lbl.position = Vector3(0.0, 1.95, 0.0)
-	lbl.visibility_range_end = 90.0
-	root.add_child(lbl)
-
-	collectibles.append({
-		"id": node_id,
-		"title": title,
-		"pos": pos,
-		"root": root,
-		"orb": orb,
-		"ring": ring,
-	})
-	_refresh_explore_counter()
-
-func _refresh_explore_counter() -> void:
-	if not is_instance_valid(explore_label):
-		return
-	var got := 0
-	var total := anchors.size() + collectibles.size() + trials.size()
-	for a in anchors:
-		if GameSession.is_anchor_unlocked(str(a["id"])):
-			got += 1
-	for c in collectibles:
-		if GameSession.is_world_node_collected(str(c["id"])):
-			got += 1
-	for t in trials:
-		if is_instance_valid(t) and GameSession.is_trial_cleared(str(t.trial_id)):
-			got += 1
-	explore_label.text = "探索 %d/%d" % [got, total]
 
 func show_toast(msg: String, duration: float = 2.6) -> void:
 	if not is_instance_valid(toast_panel) or not is_instance_valid(toast_label):
@@ -1489,17 +1334,10 @@ func clear_waypoint() -> void:
 	if is_instance_valid(waypoint_marker):
 		waypoint_marker.hide()
 
-func physics_tick(player: CharacterBody3D, sound_node: Node = null, cam: Camera3D = null, delta: float = 0.0) -> void:
+func physics_tick(player: CharacterBody3D, delta: float) -> void:
 	if not is_instance_valid(player):
 		return
-	for pad in jump_pads:
-		if is_instance_valid(pad) and pad.try_launch(player):
-			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
-				sound_node.play_effect("wind_field", pad.global_position)
-			if is_instance_valid(cam) and cam.has_method("kick_fov"):
-				cam.kick_fov(4.5)
-			show_toast("气浪跃迁！空中按 Shift 衔接空气爆发", 1.8)
-	if not transit_in_progress and not is_instance_valid(active_trial()) and not is_modal_open():
+	if not transit_in_progress and not is_modal_open():
 		street_events.market_time = current_time_slot
 		street_events.weather = weather.current
 		street_events.tick_roam(delta, player.global_position)
@@ -1582,42 +1420,14 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			show_toast("已激活联络锚点 · " + str(a["title"]))
 			if tracked_pin_id == aid:
 				clear_waypoint()
-			_refresh_explore_counter()
 		pois.append({"id": aid, "pos": a["pos"], "kind": "anchor", "unlocked": unlocked, "label": str(a["title"])})
-
-	for c in collectibles:
-		var cid := str(c["id"])
-		if GameSession.is_world_node_collected(cid):
-			continue
-		var orb: MeshInstance3D = c["orb"]
-		var ring: MeshInstance3D = c["ring"]
-		if is_instance_valid(orb):
-			orb.rotation.y += delta * 1.9
-			orb.position.y = 1.05 + sin(_beacon_clock * 3.1 + float(cid.hash() % 11)) * 0.14
-		if is_instance_valid(ring):
-			ring.rotation.z += delta * 1.4
-		if player_pos.distance_to(c["pos"]) < 2.4:
-			collect_node(cid, sound_node)
-		else:
-			pois.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": str(c["title"])})
-
-	for t in trials:
-		if not is_instance_valid(t) or not t.suspension.is_empty():
-			continue
-		t.tick_trial(delta, player_pos)
-		pois.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "试跑 · " + str(t.trial_title)})
 
 	# Auto-clear manual waypoint once reached
 	if tracked_pin_pos.is_finite() and player_pos.distance_to(tracked_pin_pos) < 3.5:
 		clear_waypoint()
 
-	# Choose active navigation target (active Time Trial ring overrides manual waypoint)
 	var nav_pos := tracked_pin_pos
 	var nav_label := tracked_pin_label
-	var running_trial := active_trial()
-	if is_instance_valid(running_trial):
-		nav_pos = running_trial.get_active_ring_pos()
-		nav_label = "试跑光环 %d/%d" % [running_trial.current_ring + 1, running_trial.ring_points.size()]
 
 	_radar_clock += delta
 	if _radar_clock >= 0.05:
@@ -1629,26 +1439,6 @@ func tick(delta: float, player_pos: Vector3, player_yaw: float, sound_node: Node
 			minimap.update_radar(player_pos, player_yaw, pois)
 		if is_instance_valid(compass):
 			compass.update_compass(player_pos, player_yaw, pois, nav_pos, nav_label)
-
-func collect_node(node_id: String, sound_node: Node = null) -> bool:
-	if GameSession.is_world_node_collected(node_id):
-		return false
-	for c in collectibles:
-		if str(c["id"]) == node_id:
-			GameSession.collect_world_node(node_id)
-			var root: Node3D = c["root"]
-			if is_instance_valid(root):
-				root.hide()
-			if is_instance_valid(sound_node) and sound_node.has_method("play_effect"):
-				sound_node.play_effect("light", c["pos"])
-			GameSession.award_exploration_points(1)
-			_refresh_points()
-			show_toast("已回收街头情报 · " + str(c["title"]) + " · 探索点 +1")
-			if tracked_pin_id == node_id:
-				clear_waypoint()
-			_refresh_explore_counter()
-			return true
-	return false
 
 func fast_travel_to(anchor_id: String, player: CharacterBody3D) -> bool:
 	if not GameSession.is_anchor_unlocked(anchor_id):
@@ -1694,7 +1484,41 @@ func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
 func is_modal_open() -> bool:
-	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open()) or is_instance_valid(save_panel)
+	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open()) or is_instance_valid(save_panel) or is_instance_valid(turn_battle)
+
+func open_turn_battle(title: String, enemy: Dictionary, settle: Callable) -> bool:
+	if is_instance_valid(turn_battle) or get_tree().paused:
+		return false
+	var scene := load(GameSession.TURN_BATTLE) as PackedScene
+	turn_battle = scene.instantiate()
+	var background := StreetArt.get_scene_backdrop("depot" if district_id == 11 else "city")
+	turn_battle.configure_street(title, enemy, background, current_time_slot)
+	turn_battle.process_mode = Node.PROCESS_MODE_ALWAYS
+	turn_battle.finished.connect(_close_turn_battle.bind(settle))
+	var player: CharacterBody3D = world_root.puppet
+	player.desire = Vector3.ZERO
+	player.sprint_held = false
+	player.velocity = Vector3.ZERO
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	# 街头交锋作为覆盖层，暂停原场景并保留当前日程、行人和地图位置。
+	get_tree().paused = true
+	add_child(turn_battle)
+	GameSession.audio.set_combat(turn_battle, true)
+	return true
+
+func _close_turn_battle(outcome: String, settle: Callable) -> void:
+	var panel := turn_battle
+	turn_battle = null
+	GameSession.audio.set_combat(panel, false)
+	remove_child(panel)
+	panel.queue_free()
+	get_tree().paused = false
+	settle.call(outcome)
+
+func _exit_tree() -> void:
+	if is_instance_valid(turn_battle):
+		GameSession.audio.set_combat(turn_battle, false)
+		get_tree().paused = false
 
 func _build_map_pins() -> Array[Dictionary]:
 	var pins: Array[Dictionary] = []
@@ -1724,13 +1548,6 @@ func _build_map_pins() -> Array[Dictionary]:
 			"unlocked": GameSession.is_anchor_unlocked(aid),
 			"label": str(a["title"]),
 		})
-	for c in collectibles:
-		var cid := str(c["id"])
-		if not GameSession.is_world_node_collected(cid):
-			pins.append({"id": cid, "pos": c["pos"], "kind": "collectible", "label": "情报 · " + str(c["title"])})
-	for t in trials:
-		if is_instance_valid(t) and t.suspension.is_empty():
-			pins.append({"id": "trial_" + str(t.trial_id), "pos": t.start_pos, "kind": "trial", "label": "限时试跑 · " + str(t.trial_title)})
 	return pins
 
 func open_map(player: CharacterBody3D) -> void:
@@ -1917,7 +1734,7 @@ func _map_canvas_and_anchors(card: Control, player: CharacterBody3D) -> void:
 	card.add_child(canvas)
 
 	# Map legend + quick anchor bar under canvas
-	UI.porcelain_label(card, "青 锚点  蓝 电车  金 日程/情报  橙 切磋  紫 事件  ¥ 商户  白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
+	UI.porcelain_label(card, "青 锚点  蓝 电车  金 日程  紫 事件  ¥ 商户  白 羁绊", Rect2(28, 502, 495, 22), 12, UI.SOFT_INK)
 	for index in mini(anchors.size(), 6):
 		var a: Dictionary = anchors[index]
 		var aid := str(a["id"])

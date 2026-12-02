@@ -88,15 +88,9 @@ func _draw() -> void:
 			"combat":
 				col = Color("ff8e6b")
 				r = 6.5
-			"collectible", "daily":
+			"daily":
 				col = Color("ffd966")
 				r = 5.5
-			"trial":
-				col = Color("ffcf5c")
-				r = 7.0
-			"jump_pad":
-				col = Color("76f5e3")
-				r = 5.0
 			"street_event":
 				col = Color("dbacff")
 				r = 9.5

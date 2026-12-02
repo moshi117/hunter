@@ -167,16 +167,3 @@ func _populate_open_world() -> void:
 	hub.add_anchor("d03_boardwalk", "水上步廊", Vector3(-31, 0.20, -16))
 	hub.add_anchor("d03_hall", "科研展厅入口", Vector3(0, 0, -47))
 	hub.add_anchor("d03_hydro_terrace", "西岸水文露台", Vector3(-93, 1.04, -1.8))
-	hub.add_collectible("d03_c1", "展馆接待频段", Vector3(13, 0, 45))
-	hub.add_collectible("d03_c2", "水岸流速记录", Vector3(-29.1, 0.20, -25))
-	hub.add_collectible("d03_c3", "连桥结构巡检单", Vector3(16, 4.0, -25))
-	hub.add_collectible("d03_c4", "全息风场校准档", Vector3(-13, 0.18, -67))
-	hub.add_collectible("d03_c5", "西岸观测数据", Vector3(-104, 1.04, -4.6))
-	hub.add_jump_pad(Vector3(8, 0, 5), Vector3(4, 12.4, -2.4), "东桥气浪风场")
-	hub.add_jump_pad(Vector3(-16, 0, -40), Vector3(4, 12.8, 2.2), "西桥气浪风场")
-	var route: Array[Vector3] = [
-		Vector3(-31, 0.9, -3), Vector3(-31, 0.9, -19), Vector3(-31, 0.9, -31),
-		Vector3(-20, 0.9, -45), Vector3(-8, 1.3, -48), Vector3(-8, 4.9, -32),
-		Vector3(-8, 4.9, -17), Vector3(-8, 4.9, -4), Vector3(-8, 1.4, 12),
-	]
-	hub.add_time_trial("d03_waterfront_run", "双桥流场巡回", Vector3(-31, 0, 14), route, 48.0)

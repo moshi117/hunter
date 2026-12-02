@@ -2,7 +2,8 @@ extends RefCounted
 
 const WaterShader = preload("res://shaders/anime_water.gdshader")
 const CurtainShader = preload("res://shaders/anime_curtain_wall.gdshader")
-const FoliageShader = preload("res://shaders/anime_foliage.gdshader")
+const D7StreetTree := preload("res://art/city/d7_street_tree.glb")
+const D7RenderLook := preload("res://world/d7_render_look.gd")
 const CC0 = preload("res://world/cc0_materials.gd")
 const LandmarkMesh = preload("res://world/landmark_mesh.gd")
 const City := preload("res://world/city_props.gd")
@@ -11,6 +12,7 @@ const Surfaces := preload("res://world/city_surfaces.gd")
 static var _meshes := {}
 static var _mats := {}
 static var _curtain_mats: Array[ShaderMaterial] = []
+static var _grass_clump: ArrayMesh
 
 static func _mesh(kind: String) -> PrimitiveMesh:
 	if _meshes.has(kind):
@@ -113,29 +115,6 @@ static func sync_time_of_day(time_id: String) -> void:
 	for sm in _curtain_mats:
 		if is_instance_valid(sm):
 			sm.set_shader_parameter("night_glow", glow)
-
-static func make_foliage_material(variant: String = "emerald") -> ShaderMaterial:
-	var key := "foliage:" + variant
-	if _mats.has(key):
-		return _mats[key]
-	var sm := ShaderMaterial.new()
-	sm.shader = FoliageShader
-	match variant:
-		"sakura":
-			sm.set_shader_parameter("base_color", Color("e696b2"))
-			sm.set_shader_parameter("sunlit_color", Color("ffe4ee"))
-			var sk_path := "res://art/textures/anime_sakura_canopy.png"
-			if ResourceLoader.exists(sk_path):
-				sm.set_shader_parameter("canopy_tex", load(sk_path))
-				sm.set_shader_parameter("use_canopy_tex", true)
-		"autumn":
-			sm.set_shader_parameter("base_color", Color("cc8846"))
-			sm.set_shader_parameter("sunlit_color", Color("f7d07c"))
-		_:
-			sm.set_shader_parameter("base_color", Color("408754"))
-			sm.set_shader_parameter("sunlit_color", Color("86cc7a"))
-	_mats[key] = sm
-	return sm
 
 static func _add_part(parent: Node3D, pos: Vector3, scale_v: Vector3, mat: Material, kind: String = "box", shadow: bool = false, vis_end: float = 0.0, rot: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
@@ -379,8 +358,8 @@ static func add_anime_tower(art: Node3D, colliders: Node3D, pos: Vector3, w: flo
 	var podium_h := minf(4.2, h * 0.24)
 
 	# 1. Stepped architectural podium & arcade cornice
-	_add_part(art, pos + Vector3(0.0, podium_h * 0.5, 0.0), Vector3(w + 0.8, podium_h, d + 0.8), wall_mat, "box", cast_shadow)
-	_add_part(art, pos + Vector3(0.0, podium_h + 0.22, 0.0), Vector3(w + 1.3, 0.42, d + 1.3), metal_trim, "box", false)
+	_add_part(art, pos + Vector3(0.0, podium_h * 0.5, 0.0), Vector3(w + 0.8, podium_h, d + 0.8), wall_mat, "box", true)
+	_add_part(art, pos + Vector3(0.0, podium_h + 0.22, 0.0), Vector3(w + 1.3, 0.42, d + 1.3), metal_trim, "box", true)
 	_add_part(art, pos + Vector3(0.0, podium_h + 0.48, 0.0), Vector3(w + 1.38, 0.14, d + 1.38), accent_glow, "box", false, 180.0)
 
 	# 2. Main shimmering glass curtain-wall shaft
@@ -402,36 +381,92 @@ static func add_anime_tower(art: Node3D, colliders: Node3D, pos: Vector3, w: flo
 	_add_part(art, pos + Vector3(w * 0.18, h + 8.45, 0.0), Vector3(0.32, 0.32, 0.32), accent_glow, "sphere", false, 240.0)
 
 static func add_scenic_tree(art: Node3D, pos: Vector3, variant: String = "sakura", scale_factor: float = 1.0) -> void:
-	var bark := _plain_mat("6b5649", 0.90)
 	var stone := _plain_mat("d6cfc2", 0.84)
 	var soil := _plain_mat("594c3d", 0.95)
-	var foliage := make_foliage_material(variant)
 	var s := scale_factor
-
-	# Stone planter curb + soil
-	_add_part(art, pos + Vector3(0.0, 0.14, 0.0), Vector3(1.95 * s, 0.28, 1.95 * s), stone, "oct", false, 130.0)
+	_add_part(art, pos + Vector3(0.0, 0.14, 0.0), Vector3(1.95 * s, 0.28, 1.95 * s), stone, "oct", true, 130.0)
 	_add_part(art, pos + Vector3(0.0, 0.27, 0.0), Vector3(1.62 * s, 0.06, 1.62 * s), soil, "oct", false, 120.0)
+	# 实体簇叶共享街树网格，保留逐叶的透光空隙和随风摆动。
+	var tree := D7StreetTree.instantiate() as Node3D
+	tree.position = pos + Vector3.UP * 0.21
+	tree.rotation.y = fposmod(pos.x * 0.27 + pos.z * 0.39, TAU)
+	tree.scale = Vector3.ONE * s
+	for geometry: MeshInstance3D in tree.find_children("*", "MeshInstance3D", true, false):
+		geometry.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		geometry.visibility_range_end = 165.0
+	art.add_child(tree)
+	D7RenderLook.style_tree_canopy(tree, variant)
 
-	# Tapered trunk & 3 branches
-	_add_part(art, pos + Vector3(0.0, 1.65 * s, 0.0), Vector3(0.36 * s, 3.1 * s, 0.36 * s), bark, "trunk", false, 160.0)
-	for i in range(3):
-		var a := float(i) * TAU / 3.0 + 0.45
-		var b_pos := pos + Vector3(cos(a) * 0.55 * s, 2.75 * s, sin(a) * 0.55 * s)
-		_add_part(art, b_pos, Vector3(0.18 * s, 1.55 * s, 0.18 * s), bark, "trunk", false, 145.0, Vector3(sin(a) * 0.58, 0.0, -cos(a) * 0.58))
+static func add_lawn(art: Node3D, pos: Vector3, size: Vector2, turf: Material) -> void:
+	var lawn := _landmark(art, "AcademyLawn", pos)
+	var stone := CC0.make_pbr_material("arch_panel", Color("c8c4b2"), Vector3.ONE * 0.40, 0.81)
+	_add_part(lawn, Vector3(0, 0.018, 0), Vector3(size.x, 0.036, size.y), turf)
+	var limits := size * 0.5
+	# 单独批量绘制石块与草簇，重复的石缝和高低不同的叶尖都可近看。
+	var paving: Array[Transform3D] = []
+	var scatter: Array[Transform3D] = []
+	var random := RandomNumberGenerator.new()
+	random.seed = int(absf(pos.z) * 100.0)
+	for side in 4:
+		var along_x := side < 2
+		var axis := Vector3.RIGHT if along_x else Vector3.BACK
+		var normal := Vector3.BACK if along_x else Vector3.RIGHT
+		var length := size.x if along_x else size.y - 0.26
+		var edge := (limits.y if along_x else limits.x) * (-1.0 if side % 2 == 0 else 1.0)
+		var origin := normal * edge
+		var count := maxi(1, roundi(length / 0.96))
+		var span := length / count
+		var yaw := 0.0 if along_x else -PI * 0.5
+		for index in count:
+			var center := origin + axis * ((index + 0.5) * span - length * 0.5)
+			var block := Vector3(span - 0.020, 0.118, 0.26)
+			paving.append(Transform3D(Basis(Vector3.UP, yaw).scaled_local(block), center + Vector3.UP * 0.046))
+			for tuft in 4:
+				var size_factor := random.randf_range(0.60, 1.30)
+				var tuft_pos := center - normal * signf(edge) * random.randf_range(0.26, 1.67)
+				tuft_pos += axis * random.randf_range(-span * 0.46, span * 0.46) + Vector3.UP * 0.034
+				scatter.append(Transform3D(Basis(Vector3.UP, random.randf_range(0.0, TAU)).scaled_local(Vector3.ONE * size_factor), tuft_pos))
+	_lawn_batch(lawn, "StoneCurb", _mesh("box"), stone, paving, true, 115.0)
+	_lawn_batch(lawn, "GrassClumps", _grass_clump_mesh(), null, scatter, false, 57.0)
 
-	# Lush organic layered foliage canopy (wind-swaying anime foliage shader)
-	var crown_offsets := [
-		[Vector3(0.0, 4.35, 0.0), Vector3(2.8, 2.0, 2.8)],
-		[Vector3(1.15, 3.65, 0.45), Vector3(2.1, 1.65, 2.1)],
-		[Vector3(-1.1, 3.70, 0.55), Vector3(2.2, 1.65, 2.0)],
-		[Vector3(0.15, 3.60, -1.15), Vector3(2.2, 1.60, 2.1)],
-		[Vector3(0.85, 4.15, -0.75), Vector3(1.85, 1.45, 1.85)],
-		[Vector3(-0.75, 4.20, -0.55), Vector3(1.9, 1.50, 1.9)],
-	]
-	for item in crown_offsets:
-		var ofs: Vector3 = item[0] * s
-		var sz: Vector3 = item[1] * s
-		_add_part(art, pos + ofs, sz, foliage, "sphere", false, 185.0)
+static func _lawn_batch(parent: Node3D, label: String, mesh: Mesh, paint: Material, transforms: Array[Transform3D], shadows: bool, limit: float) -> void:
+	var instances := MultiMesh.new()
+	instances.transform_format = MultiMesh.TRANSFORM_3D
+	instances.mesh = mesh
+	instances.instance_count = transforms.size()
+	for index in transforms.size():
+		instances.set_instance_transform(index, transforms[index])
+	var batch := MultiMeshInstance3D.new()
+	batch.name = label
+	batch.multimesh = instances
+	batch.material_override = paint
+	batch.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	batch.visibility_range_end = limit
+	parent.add_child(batch)
+
+static func _grass_clump_mesh() -> ArrayMesh:
+	if _grass_clump != null:
+		return _grass_clump
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in 8:
+		var angle := index * 2.399
+		var side := Vector3(cos(angle), 0, sin(angle))
+		var forward := side.cross(Vector3.UP)
+		var center := forward * (index % 3) * 0.024
+		var blade := PackedVector3Array([center - side * 0.028, center + side * 0.028,
+			center + forward * 0.09 + Vector3.UP * (0.089 + (index % 4) * 0.033)])
+		for vertex in 3:
+			surface.set_normal(Vector3.UP)
+			surface.set_color((Color("718b45") if vertex == 2 else Color("3e6037")).srgb_to_linear())
+			surface.add_vertex(blade[vertex])
+	_grass_clump = surface.commit()
+	var material := StandardMaterial3D.new()
+	material.vertex_color_use_as_albedo = true
+	material.cull_mode = BaseMaterial3D.CULL_DISABLED
+	material.roughness = 0.91
+	_grass_clump.surface_set_material(0, material)
+	return _grass_clump
 
 static func add_scenic_fountain(art: Node3D, colliders: Node3D, pos: Vector3, radius: float = 6.2) -> void:
 	var stone := CC0.make_pbr_material("arch_panel", Color("ebe6dc"), Vector3.ONE * 0.30, 0.76)
@@ -455,15 +490,15 @@ static func add_scenic_fountain(art: Node3D, colliders: Node3D, pos: Vector3, ra
 	# Warm timber boardwalk ring surrounding the stone basin
 	_add_part(art, pos + Vector3(0.0, 0.06, 0.0), Vector3(radius * 2.45, 0.12, radius * 2.45), deck_wood, "oct", false)
 	# Outer stone coping & inner animated sparkling water pool
-	_add_part(art, pos + Vector3(0.0, 0.44, 0.0), Vector3(radius * 1.76, 0.88, radius * 1.76), stone, "oct", false)
+	_add_part(art, pos + Vector3(0.0, 0.44, 0.0), Vector3(radius * 1.76, 0.88, radius * 1.76), stone, "oct", true)
 	_add_part(art, pos + Vector3(0.0, 0.80, 0.0), Vector3(radius * 1.56, 0.16, radius * 1.56), water_mat, "oct", false)
 	# Underwater glowing cyan rim ring
 	_add_part(art, pos + Vector3(0.0, 0.86, 0.0), Vector3(radius * 0.72, 0.08, radius * 0.72), glow_aqua, "oct", false, 150.0)
 	# Tiered central sculpture column + upper water bowl
-	_add_part(art, pos + Vector3(0.0, 1.85, 0.0), Vector3(1.35, 2.4, 1.35), stone, "oct", false)
-	_add_part(art, pos + Vector3(0.0, 2.85, 0.0), Vector3(3.2, 0.36, 3.2), stone, "oct", false)
+	_add_part(art, pos + Vector3(0.0, 1.85, 0.0), Vector3(1.35, 2.4, 1.35), stone, "oct", true)
+	_add_part(art, pos + Vector3(0.0, 2.85, 0.0), Vector3(3.2, 0.36, 3.2), stone, "oct", true)
 	_add_part(art, pos + Vector3(0.0, 3.04, 0.0), Vector3(2.8, 0.12, 2.8), water_mat, "oct", false)
-	_add_part(art, pos + Vector3(0.0, 3.65, 0.0), Vector3(0.65, 1.25, 0.65), stone, "cyl", false)
+	_add_part(art, pos + Vector3(0.0, 3.65, 0.0), Vector3(0.65, 1.25, 0.65), stone, "cyl", true)
 
 	# Sparkling fountain spray GPUParticles3D
 	var spray := GPUParticles3D.new()
@@ -496,11 +531,11 @@ static func ScenicKit_add_fountain_details(art: Node3D, pos: Vector3, radius: fl
 		var a := float(i) * PI * 0.5 + PI * 0.25
 		var bx := pos.x + cos(a) * (radius * 1.48)
 		var bz := pos.z + sin(a) * (radius * 1.48)
-		_add_part(art, Vector3(bx, 0.44, bz), Vector3(2.4, 0.14, 0.68), deck_wood, "box", false, 120.0, Vector3(0.0, -a + PI * 0.5, 0.0))
-		_add_part(art, Vector3(bx, 0.22, bz), Vector3(2.0, 0.34, 0.45), stone, "box", false, 120.0, Vector3(0.0, -a + PI * 0.5, 0.0))
+		_add_part(art, Vector3(bx, 0.44, bz), Vector3(2.4, 0.14, 0.68), deck_wood, "box", true, 120.0, Vector3(0.0, -a + PI * 0.5, 0.0))
+		_add_part(art, Vector3(bx, 0.22, bz), Vector3(2.0, 0.34, 0.45), stone, "box", true, 120.0, Vector3(0.0, -a + PI * 0.5, 0.0))
 		var lx := pos.x + cos(a + 0.35) * (radius * 1.56)
 		var lz := pos.z + sin(a + 0.35) * (radius * 1.56)
-		_add_part(art, Vector3(lx, 0.48, lz), Vector3(0.22, 0.96, 0.22), stone, "cyl", false, 125.0)
+		_add_part(art, Vector3(lx, 0.48, lz), Vector3(0.22, 0.96, 0.22), stone, "cyl", true, 125.0)
 		_add_part(art, Vector3(lx, 0.98, lz), Vector3(0.20, 0.18, 0.20), glow_aqua, "sphere", false, 130.0)
 
 static func add_plaza_cafe_cluster(art: Node3D, pos: Vector3, _umbrella_hex: String = "e8f4f2") -> void:

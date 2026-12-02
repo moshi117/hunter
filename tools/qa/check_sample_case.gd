@@ -154,11 +154,11 @@ func step(id: String, index: int = 0) -> bool:
 	return ok
 
 func combat() -> bool:
-	var warehouse := current_scene
-	if not expect(session.sample_encounter_active and warehouse.checkpoint_zone_index == 3 and not session.mission,
-			"C reuses only the last warehouse arena"):
+	var battle := current_scene
+	if not expect(session.sample_encounter_active and battle.scene_file_path == session.TURN_BATTLE and not session.mission,
+			"C opens a separate turn-based encounter"):
 		return false
-	warehouse.leave()
+	battle._leave()
 	await scene_changed
 	await frames(6)
 	if not expect(session.continue_from_save(save_path), "reload pending warehouse route"):
@@ -169,18 +169,10 @@ func combat() -> bool:
 		return false
 	if not await step("route_c"):
 		return false
-	warehouse = current_scene
-	if not expect(warehouse.trigger_zone(3), "warehouse short fight spawns its real opponents"):
+	battle = current_scene
+	if not expect(await BattleDriver.win(battle), "route C can be won through actual commands"):
 		return false
-	for guard: Node in warehouse.opponents.duplicate():
-		guard.apply_takedown(10000, Vector3.RIGHT)
-	if not expect(warehouse.phase == 1, "warehouse opponents unlock extraction"):
-		return false
-	warehouse.fighter.recover_platform(warehouse.exit_point)
-	warehouse.finish()
-	if not expect(warehouse.phase == 2, "warehouse extraction settles the route"):
-		return false
-	warehouse.leave()
+	battle._leave()
 	await scene_changed
 	await frames(6)
 	return expect(current_scene.hub.district_id == 11, "return from the short fight to the logistics port")

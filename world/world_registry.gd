@@ -23,8 +23,9 @@ static func sanitize_weather_selection(raw: Variant) -> Dictionary:
 				selections[str(int(code))] = id
 	return selections
 
+const DESKTOP_QUALITY := 1
 static var _cache: Dictionary = {}
-static var quality_tier := 0
+static var quality_tier := DESKTOP_QUALITY
 
 static func set_quality_tier(tier: int) -> void:
 	quality_tier = tier

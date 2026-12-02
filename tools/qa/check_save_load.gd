@@ -1,8 +1,8 @@
 extends SceneTree
 
+const BattleDriver := preload("res://tools/qa/turn_battle_driver.gd")
 const SaveManager = preload("res://save_manager.gd")
 const DisplaySettings = preload("res://display_settings.gd")
-const Moves = preload("res://act/moves.gd")
 
 const TEMP_SAVE_PATH := "user://__qa_save_slot.json"
 const TEMP_V0_PATH := "user://__qa_save_v0.json"
@@ -274,53 +274,28 @@ func _test_open_world_and_warehouse_roundtrips() -> bool:
 	):
 		return false
 
-	# 3. Warehouse mission Zone A -> Zone B checkpoint resume -> extraction -> return to 3D District 11
-	session.open_mission({})
-	await scene_changed
-	await wait_frames(2)
-	var warehouse := current_scene
-	if not expect(warehouse.get("encounter") != null and warehouse.encounter.id == "warehouse_a_yard" and session.mission, "open_mission launches seamless warehouse_a_yard"):
+	# 旧仓库区段存档解包到原入口，已清区记录继续保留。
+	session.cleared_encounters.append("warehouse_a_yard")
+	var legacy: Dictionary = session._build_save_payload("legacy_warehouse", "仓库 B 区", true,
+		"res://act/data/encounters/warehouse_b_aisle.tres", "warehouse_b_aisle")
+	legacy["flags"]["lesson_done"] = true
+	if not expect(sm.save_to(TEMP_SAVE_PATH, legacy) == OK, "old warehouse checkpoint stored"):
 		return false
-
-	warehouse.override_control = true
-	warehouse.trigger_zone(0)
-	for enemy in warehouse.opponents:
-		enemy.set_physics_process(false)
-		enemy.position = warehouse.fighter.position + Vector3.RIGHT
-	warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
-	await wait_frames(2)
-	if not expect(warehouse.cleared_zones[0] and session.cleared_encounters.has("warehouse_a_yard"), "clearing Zone A marks warehouse_a_yard cleared"):
-		return false
-
 	await _simulate_restart_and_continue()
-	warehouse = current_scene
-	if not expect(
-		warehouse.get("encounter") != null
-		and warehouse.encounter.id == "warehouse_b_aisle"
-		and session.mission
-		and warehouse.cleared_zones[0]
-		and not warehouse.cleared_zones[1]
-		and session.cleared_encounters.has("warehouse_a_yard"),
-		"continue_from_save restores directly into Warehouse Zone B with Zone A preserved cleared"
-	):
-		return false
-
-	warehouse.override_control = true
-	for z_idx in [1, 2, 3]:
-		warehouse.trigger_zone(z_idx)
-		for enemy in warehouse.opponents:
-			enemy.set_physics_process(false)
-			enemy.position = warehouse.fighter.position + Vector3.RIGHT
-		warehouse.resolve_swing(Moves.MOVES[1][2].merged({"damage": 500}, true), Vector3.RIGHT)
-		await wait_frames(2)
-	warehouse.fighter.position = warehouse.exit_point
-	warehouse.finish()
-	if not expect(warehouse.outcome and session.cleared_encounters.has("warehouse_d_elite"), "finishing warehouse marks warehouse_d_elite cleared"):
-		return false
-	warehouse.leave()
-	await scene_changed
 	await wait_frames(2)
-	if not expect(current_scene.scene_file_path == "res://world/district_11.tscn", "warehouse.leave() returns directly to 3D District 11"):
+	if not expect(current_scene.scene_file_path == session.DISTRICT_11 and session.prologue_lesson_done()
+			and session.cleared_encounters.has("warehouse_a_yard") and not session.mission,
+			"old warehouse checkpoint returns to the port without loading ACT"):
+		return false
+	session.start_warehouse_battle()
+	await scene_changed
+	var battle := current_scene
+	if not expect(battle.scene_file_path == session.TURN_BATTLE and await BattleDriver.win(battle), "the resumed chapter can finish via turn commands"):
+		return false
+	battle._leave()
+	await scene_changed
+	if not expect(current_scene.scene_file_path == session.DISTRICT_11 and session.city_life_unlocked()
+			and session.cleared_encounters.has("warehouse_d_elite"), "warehouse victory advances the saved chapter and returns to District 11"):
 		return false
 
 	return true

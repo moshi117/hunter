@@ -1,5 +1,8 @@
 extends Node3D
 
+const CastAvatarLoader := preload("res://world/cast_avatar_loader.gd")
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
+
 const Population := preload("res://world/street_population.gd")
 const Catalog := preload("res://world/street_catalog.gd")
 const Trade := preload("res://world/trade_manager.gd")
@@ -32,8 +35,7 @@ var serial := 0
 var actor: Node3D
 var beacon: Label3D
 var remaining := 0.0
-var sparring_player: CharacterBody3D
-var entry_health := 0
+var sparring := false
 var figures: Dictionary = {}
 var props: Dictionary = {}
 var timing: Dictionary
@@ -68,7 +70,6 @@ func configure(parent_world: Node3D, district_id: int, station: String, authored
 	add_child(writer)
 	rng.randomize()
 	seconds_until_event = _delay("first")
-	set_physics_process(false)
 	for role: String in Catalog.data()["cast"]:
 		figures[role] = Population.make_cast(role, &"Idle")
 	figures["robot"] = ambient_life.make_cleaner(Color("ff8b66"))
@@ -139,7 +140,7 @@ func tick_roam(delta: float, player_pos: Vector3) -> void:
 		if seconds_until_event <= 0.0 and not spawn_near(player_pos):
 			seconds_until_event = SEARCH_RETRY
 		return
-	if is_instance_valid(sparring_player) or blocked:
+	if sparring or blocked:
 		return
 	remaining -= delta
 	if current["kind"] == "city":
@@ -221,13 +222,26 @@ func spawn_near(player_pos: Vector3, requested_id: String = "") -> bool:
 	last_site = Vector3.INF
 	return false
 
+func _event_actor(definition: Dictionary) -> Node3D:
+	var cast_id := str(definition.get("cast_id", ""))
+	if not cast_id.is_empty():
+		if figures.has(cast_id):
+			return figures[cast_id]
+		var named := CastAvatarLoader.instantiate_avatar(cast_id)
+		if named != null:
+			figures[cast_id] = named
+			add_child(named)
+			return named
+	return figures[definition["actor"]]
+
 func _spawn(definition: Dictionary, ground: Vector3, player_pos: Vector3, targets: Array[Vector3]) -> void:
 	serial += 1
 	GameSession.street_event_revisit[definition["id"]] = Time.get_ticks_msec() + roundi(float(timing["repeat"]) * 1000.0)
 	current = {"id": "street_%02d_%d" % [district, serial], "kind": definition["kind"], "pos": ground, "definition": definition, "targets": targets}
 	remaining = float(definition.get("lifetime", timing["lifetime"]))
 	var direction := player_pos - ground
-	actor = figures[definition["actor"]]
+	actor = _event_actor(definition)
+	PmxMaterials.set_ambient(actor, PmxMaterials.OUTDOOR_AMBIENT[world_root.hub.current_time_slot])
 	actor.position = ground
 	actor.rotation.y = atan2(direction.x, direction.z)
 	actor.reset_physics_interpolation()
@@ -257,7 +271,7 @@ func _clear_ground(site: Vector3, radius: float) -> Vector3:
 	return pos if physics.intersect_shape(clearance, 1).is_empty() else Vector3.INF
 
 func map_pin() -> Dictionary:
-	if current.is_empty() or is_instance_valid(sparring_player):
+	if current.is_empty() or sparring:
 		return {}
 	var at: Vector3 = challenge_marker.position if challenge_active else current["pos"]
 	if city_phase in ["follow", "searching", "delivering"]:
@@ -265,7 +279,7 @@ func map_pin() -> Dictionary:
 	return {"id": current["id"], "kind": "street_event", "label": current["definition"]["title"], "pos": at}
 
 func prompt_at(player_pos: Vector3) -> String:
-	if current.is_empty() or is_instance_valid(sparring_player) or blocked:
+	if current.is_empty() or sparring or blocked:
 		return ""
 	if challenge_active:
 		if player_pos.distance_squared_to(challenge_marker.position) > 4.0:
@@ -321,10 +335,10 @@ func interact(player: CharacterBody3D) -> bool:
 		var route: Array = Commissions.stop(district)["routes"][int(data["plan"]["route"])]
 		line += "\n路线 · %02d 区 → %02d 区" % [int(route[0]), int(route[1])]
 	conversation_requested.emit({"title": data["title"], "speaker": Catalog.role(role)["name"], "portrait_id": role,
-		"line": line, "options": options, "choose": select.bind(player, current["id"])}, actor)
+		"line": line, "options": options, "choose": select.bind(current["id"])}, actor)
 	return true
 
-func select(index: int, player: CharacterBody3D, pin: String) -> Dictionary:
+func select(index: int, pin: String) -> Dictionary:
 	if current.get("id", "") != pin:
 		return {"ok": false, "message": "现场活动已结束"}
 	var data: Dictionary = current["definition"]
@@ -349,7 +363,7 @@ func select(index: int, player: CharacterBody3D, pin: String) -> Dictionary:
 		"challenge":
 			_start_challenge()
 		"spar":
-			if not _start_spar(player, data):
+			if not _start_spar(data):
 				return {"ok": false, "message": "附近正在演练，稍后再来。"}
 		_:
 			complete(data["done"].replace("{station}", station_name), data["reward"])
@@ -588,36 +602,22 @@ func _reach_target() -> void:
 		var data: Dictionary = current["definition"]
 		complete(data["done"], data["reward"], 2.5 if data["prop"] == "cleaner" else 0.0)
 
-func _start_spar(player: CharacterBody3D, data: Dictionary) -> bool:
-	entry_health = player.health
-	if not world_root.start_street_spar(current["pos"], data["title"], int(data["health"]), data["actor"]):
+func _start_spar(data: Dictionary) -> bool:
+	var role := str(data["actor"])
+	var enemy := {"name": Catalog.role(role).get("name", data["title"]), "hp": int(data["health"]),
+		"role": role, "cast_id": data.get("cast_id", "")}
+	if not world_root.hub.open_turn_battle(data["title"], enemy, _finish_spar):
 		return false
-	sparring_player = player
-	remaining = float(data["limit"])
+	sparring = true
 	_set_figure_active(actor, false)
 	beacon.hide()
-	set_physics_process(true)
 	return true
 
-func _physics_process(delta: float) -> void:
-	if not is_instance_valid(sparring_player):
-		set_physics_process(false)
-		sparring_player = null
-		if is_instance_valid(world_root) and is_instance_valid(world_root.puppet):
-			world_root.cancel_street_spar()
-		retire("街头切磋中止")
+func _finish_spar(outcome: String) -> void:
+	if not sparring or current.is_empty():
 		return
-	remaining -= delta
-	if remaining <= 0.0 or sparring_player.global_position.distance_squared_to(current["pos"]) > 24.0 * 24.0:
-		world_root.cancel_street_spar()
-
-func finish_spar(cleared: bool) -> void:
-	if not is_instance_valid(sparring_player):
-		return
-	sparring_player.health = entry_health
-	sparring_player = null
-	set_physics_process(false)
-	if cleared:
+	sparring = false
+	if outcome == "victory":
 		var data: Dictionary = current["definition"]
 		complete(data["done"], data["reward"])
 	else:

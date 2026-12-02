@@ -148,23 +148,21 @@ func _test_ranged() -> bool:
 	if not expect(player.health == player.MAX_HEALTH, "terrain crate blocks RANGED electric bolt"):
 		return false
 
-	# Test jump + air burst closing in interrupts RANGED
+	# Test an aerial strike interrupts RANGED
 	ranged.position = Vector3(-9.0, 0.045, -4.0)
 	ranged.cooldown = 0.0
 	ranged.prep = 0.0
-	_reset_player(Vector3(-9.0, 0.045, 4.5), Vector3.FORWARD)
+	_reset_player(Vector3(-9.0, 0.045, -0.8), Vector3.FORWARD)
 	arena.set_lock(ranged)
 	if not expect(await until(func() -> bool: return ranged.prep > 0.0, 40), "RANGED enters windup for interrupt test"):
 		return false
 	player.request_jump()
 	await tick(8)
 	player.desire = Vector3.FORWARD
-	if not expect(player.request_dash() and player.is_air_burst, "player air bursts toward RANGED"):
-		return false
 	await tick(12)
 	player.desire = Vector3.ZERO
 	player.request_attack()
-	if not expect(await until(func() -> bool: return ranged.prep == 0.0 and ranged.stagger > 0.0, 50), "jump + air burst interrupts RANGED windup"):
+	if not expect(await until(func() -> bool: return ranged.prep == 0.0 and ranged.stagger > 0.0, 50), "aerial strike interrupts RANGED windup"):
 		return false
 	ranged.active = false
 	ranged.set_physics_process(false)

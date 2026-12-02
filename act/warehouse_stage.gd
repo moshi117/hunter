@@ -8,6 +8,7 @@ const ArtLib = preload("res://art_library.gd")
 var materials := {}
 var gates := {}
 var zone_triggers := {}
+var install_service_walkway := false
 var kickable_crates: Array[CharacterBody3D] = []
 var finish_marker: MeshInstance3D
 var technician_visual: Node3D
@@ -149,6 +150,8 @@ func _build_geometry() -> void:
 	# --- Zone C: Recovery Catwalk & Air-Burst Gap (x: +4 .. +26, gap x: 11.2 .. 16.0) ---
 	_add_solid_box(geo, "FloorZoneC_W", Vector3(7.6, -0.32, 0.0), Vector3(7.2, 0.64, 14.0), floor_c, false)
 	_add_solid_box(geo, "FloorZoneC_E", Vector3(21.0, -0.32, 0.0), Vector3(10.0, 0.64, 14.0), floor_c, false)
+	if install_service_walkway:
+		_add_solid_box(geo, "ZoneCServiceWalkway", Vector3(13.6, -0.14, 0.0), Vector3(4.84, 0.28, 3.2), floor_c, false)
 	# North guard rail along both decks; South edge on East deck left open for fall knock-offs!
 	_add_solid_box(geo, "RailZoneC_WN", Vector3(7.6, 0.65, -7.2), Vector3(7.2, 1.3, 0.4), wall_accent)
 	_add_solid_box(geo, "RailZoneC_WS", Vector3(7.6, 0.65, 7.2), Vector3(7.2, 1.3, 0.4), wall_accent)

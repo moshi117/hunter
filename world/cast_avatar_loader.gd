@@ -1,7 +1,13 @@
 extends Node3D
 
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
+const LOCAL_SHIORI := "local_appearance/shiori/shiramine_shiori.glb"
+
 const CAST_DIR := "res://art/characters/cast/"
 const DEFAULT_IDLE := &"Idle"
+const IDLE_ARM_DROP := deg_to_rad(26.0)
+const IDLE_ARM_RESTORED := &"cast_idle_arms_restored"
+const CAST_PAINT := {"vroid": true, "outline_pixels": 0.91, "outline_ink": Color("263044")}
 
 static var _packed_cache: Dictionary = {}
 static var _external_index_built := false
@@ -14,6 +20,8 @@ var model_root: Node3D
 var _use_breathing := false
 var _breath_clock := 0.0
 var _base_root_y := 0.0
+var _paint_profile: Dictionary = CAST_PAINT
+var _render_range := 0.0
 
 static func _scan_external_dirs() -> Array[String]:
 	var dirs: Array[String] = []
@@ -87,15 +95,29 @@ static func list_available_cast_ids() -> Array[String]:
 static func instantiate_avatar(character_id: String, initial_clip: StringName = DEFAULT_IDLE) -> Node3D:
 	if not has_avatar(character_id):
 		return null
-	var scene_root := _load_model_root(character_id)
+	return _wrap(_load_model_root(character_id), "Cast_" + character_id, initial_clip)
+
+static func instantiate_pedestrian(model: PackedScene, role: String, gait: StringName, paint: Dictionary, render_range: float) -> Node3D:
+	return _wrap(model.instantiate() as Node3D, "Street_" + role, gait, paint, render_range)
+
+static func _wrap(scene_root: Node3D, label: String, initial_clip: StringName, paint: Dictionary = CAST_PAINT, render_range: float = 0.0) -> Node3D:
 	if scene_root == null:
 		return null
 	var wrapper: Node3D = load("res://world/cast_avatar_loader.gd").new()
-	wrapper.name = "Cast_" + character_id
+	wrapper.name = label
+	wrapper._paint_profile = paint
+	wrapper._render_range = render_range
 	wrapper._attach_model(scene_root, initial_clip)
 	return wrapper
 
-static func load_external_gltf_scene(abs_path: String) -> Node3D:
+static func local_shiori_path() -> String:
+	var base := ProjectSettings.globalize_path("res://") if OS.has_feature("editor") else OS.get_executable_path().get_base_dir()
+	return base.path_join(LOCAL_SHIORI)
+
+static func has_local_shiori() -> bool:
+	return "--render-baseline" not in OS.get_cmdline_user_args() and FileAccess.file_exists(local_shiori_path())
+
+static func load_external_gltf_scene(abs_path: String, animation_fps: float = 30.0) -> Node3D:
 	if not FileAccess.file_exists(abs_path):
 		return null
 	var doc := GLTFDocument.new()
@@ -103,7 +125,7 @@ static func load_external_gltf_scene(abs_path: String) -> Node3D:
 	var err := doc.append_from_file(abs_path, state)
 	if err != OK:
 		return null
-	var generated := doc.generate_scene(state)
+	var generated := doc.generate_scene(state, animation_fps)
 	return generated as Node3D
 
 static func _load_model_root(character_id: String) -> Node3D:
@@ -111,24 +133,29 @@ static func _load_model_root(character_id: String) -> Node3D:
 	if _external_paths.has(character_id):
 		var ext_path := str(_external_paths[character_id])
 		return load_external_gltf_scene(ext_path)
+	var packed := builtin_scene(character_id)
+	return packed.instantiate() as Node3D if packed != null else null
+
+static func builtin_scene(character_id: String) -> PackedScene:
 	var res_path := CAST_DIR + character_id + ".glb"
 	if not _packed_cache.has(res_path):
 		if not ResourceLoader.exists(res_path):
 			return null
 		_packed_cache[res_path] = load(res_path)
-	var packed := _packed_cache[res_path] as PackedScene
-	return packed.instantiate() as Node3D if packed != null else null
+	return _packed_cache[res_path] as PackedScene
 
 func _attach_model(root_node: Node3D, initial_clip: StringName) -> void:
 	model_root = root_node
+	# 场景就绪时绑定各表面的实例材质，预加载但未入树的模型不占用渲染实例参数。
+	model_root.ready.connect(_style_model, CONNECT_ONE_SHOT)
 	add_child(model_root)
 	_base_root_y = model_root.position.y
 	animations = model_root.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
-	_tune_materials(model_root)
-
 	if animations != null:
-		for clip in [&"Idle", &"Walk", &"Talk"]:
+		if skeleton != null and model_root.scene_file_path.begins_with(CAST_DIR) and animations.has_animation(DEFAULT_IDLE):
+			_relax_builtin_idle(animations.get_animation(DEFAULT_IDLE))
+		for clip in [&"Idle", &"Walk", &"Run", &"Talk"]:
 			if animations.has_animation(clip):
 				animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
 		if animations.has_animation(initial_clip):
@@ -136,18 +163,35 @@ func _attach_model(root_node: Node3D, initial_clip: StringName) -> void:
 			return
 	_use_breathing = true
 
-func _tune_materials(root_node: Node) -> void:
-	for mesh_inst: MeshInstance3D in root_node.find_children("*", "MeshInstance3D", true, false):
-		if mesh_inst.mesh == null:
+func _style_model() -> void:
+	# VRoid 的原生眉睫和眼部贴图自行处理遮挡，保留 PMX 刘海模板给专用模型。
+	PmxMaterials.apply(model_root, _paint_profile)
+	if _render_range > 0.0:
+		for geometry: MeshInstance3D in model_root.find_children("*", "MeshInstance3D", true, false):
+			geometry.visibility_range_end = _render_range
+
+func _relax_builtin_idle(idle: Animation) -> void:
+	if idle.has_meta(IDLE_ARM_RESTORED):
+		return
+	for side: String in ["L", "R"]:
+		var upper_name := "J_Bip_%s_UpperArm" % side
+		var lower := skeleton.find_bone("J_Bip_%s_LowerArm" % side)
+		var upper := skeleton.find_bone(upper_name)
+		if upper < 0 or lower < 0:
 			continue
-		for s in mesh_inst.mesh.get_surface_count():
-			var mat := mesh_inst.get_active_material(s)
-			if mat is BaseMaterial3D:
-				var bm := mat as BaseMaterial3D
-				if bm.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA:
-					bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-					bm.alpha_scissor_threshold = 0.42
-				bm.cull_mode = BaseMaterial3D.CULL_DISABLED
+		var arm := skeleton.get_bone_global_rest(upper).basis * skeleton.get_bone_rest(lower).origin
+		var down_axis := arm.cross(Vector3.DOWN).normalized()
+		var parent_basis := skeleton.get_bone_global_rest(skeleton.get_bone_parent(upper)).basis
+		var correction := Quaternion((parent_basis.inverse() * down_axis).normalized(), IDLE_ARM_DROP)
+		# 只降低内置待机的外展角，保留原动画中的呼吸、转身和手肘变化。
+		for track in idle.get_track_count():
+			if idle.track_get_type(track) != Animation.TYPE_ROTATION_3D or idle.track_get_path(track).get_concatenated_subnames() != upper_name:
+				continue
+			for key in idle.track_get_key_count(track):
+				var rotation: Quaternion = idle.track_get_key_value(track, key)
+				idle.track_set_key_value(track, key, (correction * rotation).normalized())
+			break
+	idle.set_meta(IDLE_ARM_RESTORED, true)
 
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.14) -> void:
 	if animations == null:

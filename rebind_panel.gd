@@ -1,6 +1,7 @@
 extends Control
 
 const UI = preload("res://interface.gd")
+const LEGACY_COMBAT_ACTIONS := ["attack_light", "attack_heavy", "lock_on", "cycle_lock", "style_unarmed", "style_staff"]
 
 signal closed()
 
@@ -63,6 +64,8 @@ func _build_ui() -> void:
 	var actions: Array[String] = GameSession.input.get_action_order()
 	var rows: Array[Array] = []
 	for action_id in actions:
+		if action_id in LEGACY_COMBAT_ACTIONS:
+			continue
 		var row := Control.new()
 		row.custom_minimum_size = Vector2(868, 38)
 		list.add_child(row)

@@ -1,5 +1,7 @@
 extends Node3D
 
+const CastLoader := preload("res://world/cast_avatar_loader.gd")
+const PmxMaterials := preload("res://art/render/pmx_character_materials.gd")
 const STUDENT := preload("res://art/characters/shiramine_shiori_refined.glb")
 const CAPTAIN := preload("res://art/characters/kurosaki_captain_refined.glb")
 const TOON := preload("res://character_toon.gdshader")
@@ -26,17 +28,28 @@ var skeleton: Skeleton3D
 var current := ""
 
 func _ready() -> void:
-	var model := (CAPTAIN if captain else STUDENT).instantiate()
+	var model: Node3D
+	var local_shiori := not captain and CastLoader.has_local_shiori()
+	if local_shiori:
+		model = CastLoader.load_external_gltf_scene(CastLoader.local_shiori_path())
+		local_shiori = model != null
+	if model == null:
+		model = (CAPTAIN if captain else STUDENT).instantiate()
 	add_child(model)
 	animations = model.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	skeleton = model.find_child("Skeleton3D", true, false) as Skeleton3D
 	if manual_pose:
 		animations.callback_mode_process = AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL
-	for clip in [&"Idle", &"Walk", &"Talk", &"GuardHold"]:
+	for clip in [&"Idle", &"Walk", &"Run", &"Talk", &"GuardHold"]:
 		if animations.has_animation(clip):
 			animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
-		_style(part)
+	if local_shiori:
+		var styled := PmxMaterials.apply(model, {"outline_pixels": 0.66})
+		if "--sample-shiori" in OS.get_cmdline_user_args():
+			print("SHIORI_CEL_SURFACES ", styled["surfaces"])
+	else:
+		for part: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+			_style(part)
 	play_motion("Idle")
 
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.12) -> void:

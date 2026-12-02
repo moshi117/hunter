@@ -475,6 +475,7 @@
       "id": "spar",
       "kind": "spar",
       "actor": "student_male",
+      "cast_id": "sogiita_gunha",
       "districts": [
         7,
         15,
@@ -495,6 +496,7 @@
       "id": "safety_drill",
       "kind": "spar",
       "actor": "volunteer",
+      "cast_id": "konori_mii",
       "districts": [
         7,
         3,
@@ -516,6 +518,7 @@
       "id": "dock_spar",
       "kind": "spar",
       "actor": "port_engineer",
+      "cast_id": "saku_tatsuhiko",
       "districts": [
         11
       ],
@@ -534,6 +537,7 @@
       "id": "campus_club",
       "kind": "spar",
       "actor": "student_female",
+      "cast_id": "fukiyose_seiri",
       "districts": [
         7,
         15

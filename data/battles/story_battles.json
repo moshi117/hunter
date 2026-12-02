@@ -1,0 +1,37 @@
+{
+  "warehouse_prologue": {
+    "title": "7 号仓库 · 接应测定技师",
+    "briefing": "封锁线挡住了出口。压制守卫，与测定技师一起撤离。",
+    "aftermath": "技师已获救，返回物流港后开放自由漫游。",
+    "enemies": [
+      {
+        "id": "guard",
+        "name": "装卸区警戒机器人",
+        "hp": 64,
+        "shield": 42,
+        "moves": [{"name": "盾击", "damage": 16}, {"name": "重盾冲撞", "damage": 23}]
+      },
+      {
+        "id": "captain",
+        "name": "护卫队长黑崎",
+        "hp": 87,
+        "shield": 0,
+        "moves": [{"name": "压制射击", "damage": 13}, {"name": "高压齐射", "damage": 27}]
+      }
+    ]
+  },
+  "sample_handoff": {
+    "title": "低温样本 · 交接点",
+    "briefing": "交接被截断。解除眼前的威胁，带回真实的转运记录。",
+    "aftermath": "已取得转运记录，可在开幕日回访。",
+    "enemies": [
+      {
+        "id": "captain",
+        "name": "拦截警卫",
+        "hp": 92,
+        "shield": 31,
+        "moves": [{"name": "封锁推进", "damage": 17}, {"name": "集中压制", "damage": 25}]
+      }
+    ]
+  }
+}

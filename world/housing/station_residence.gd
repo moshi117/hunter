@@ -1,5 +1,7 @@
 extends "res://world/housing/apartment07/apartment07.gd"
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const Trade := preload("res://world/trade_manager.gd")
 const Calendar := preload("res://world/city_calendar.gd")
 const StreetDialogue := preload("res://world/street_dialogue.gd")
@@ -168,7 +170,7 @@ func _open_city_journal() -> void:
 			choices.append({"label": ending["label"]})
 	else:
 		line = str(data["closing"][GameSession.journal_archive]["line"]) + "\n" + str(data["done"])
-	_show_parcel_dialogue({"title": data["title"], "speaker": "久世律", "line": line,
+	_show_parcel_dialogue({"title": data["title"], "speaker": Protagonist.display_name(), "line": line,
 		"options": choices, "choose": GameSession.archive_city_journal})
 
 func _parcel_case_enabled() -> bool:

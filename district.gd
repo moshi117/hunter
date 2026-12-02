@@ -1,5 +1,7 @@
 extends Node3D
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const SkyShader = preload("res://sky.gdshader")
 const WindowShader = preload("res://window.gdshader")
 const LeavesShader = preload("res://leaves.gdshader")
@@ -25,6 +27,7 @@ const DialogueStage = preload("res://dialogue_stage.gd")
 const ScenicKit = preload("res://world/scenic_kit.gd")
 const WorldRegistry = preload("res://world/world_registry.gd")
 const D7RenderLook := preload("res://world/d7_render_look.gd")
+const D7Bookstore := preload("res://world/d7_bookstore.gd")
 const CafeEntryTrim := preload("res://art/city/cafe_entry_trim.glb")
 const CafeStreetFacade := preload("res://art/city/cafe_street_facade.glb")
 const FutsukaStationShelter := preload("res://art/city/futsuka_station_shelter.glb")
@@ -39,7 +42,6 @@ const City := preload("res://world/city_props.gd")
 const Surfaces := preload("res://world/city_surfaces.gd")
 const CITY_TEXTURE = "res://art/city-materials.png"
 const PANORAMA = "res://art/street-sky.png"
-const BOOKSHOP = "res://art/shop-interior.png"
 const TINT = Color("dff5e7")
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
@@ -98,7 +100,6 @@ var locked: CharacterBody3D:
 	get:
 		return lock_controller.locked
 var combat_active := false
-var active_combat_zone := ""
 var active_combat_title := "街头遭遇战"
 var hub: Node
 var world_env_node: WorldEnvironment
@@ -358,13 +359,14 @@ func node_at(parent: Node3D, point: Vector3, rotation_y: float = 0.0) -> Node3D:
 	parent.add_child(node)
 	return node
 
-func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String) -> void:
+func word(parent: Node3D, caption: String, p: Vector3, width: float, hex: String, outline: int = 0) -> void:
 	var text := Label3D.new()
 	text.font = font
 	text.text = caption
 	text.font_size = 82
 	text.pixel_size = width / 82.0
-	text.outline_size = 0
+	text.outline_size = outline
+	text.outline_modulate = Color("2d372e")
 	text.alpha_cut = Label3D.ALPHA_CUT_DISCARD
 	text.modulate = Color(hex)
 	text.position = p
@@ -410,8 +412,9 @@ func build_street() -> void:
 				cafe_building = building
 			if side < 0 and i == 2:
 				science_pavilion(building)
+				City.collider(building, Vector3(0, 2.5, -0.28), Vector3(13.3, 6.0, 1.0))
 			else:
-				make_block(building, length, 7.2 + i % 4 * 1.65, shell, accent, name, variant, (side > 0 and i < 2) or (side < 0 and i == 1))
+				make_block(building, length, 7.2 + i % 4 * 1.65, shell, accent, name, variant)
 	for i in range(7):
 		var z := 12.1 - i * 12.2
 		lamp(1.45, z, i % 2 == 0)
@@ -455,12 +458,9 @@ func _add_cafe_storefront(building: Node3D) -> void:
 	var brass := material("d9b37c", 0.38, 0.35)
 	if refined:
 		# Blender 模型自带材质槽，在街景批处理后挂入，保留完整窗框与檐口。
-		building.add_child(CafeStreetFacade.instantiate())
-		# 与 build_cafe_street_facade.py 底层窗框对齐，窗景嵌在窗框内侧。
-		var pane_centers: Array[float] = [-5.32, -2.70, 2.70, 5.32]
-		var backdrop_panels: Array[int] = [2, 1, 0, 1]
-		for index in range(pane_centers.size()):
-			store_interior(building, Vector3(pane_centers[index], 1.46, 0.208), 2.25, backdrop_panels[index])
+		var facade := CafeStreetFacade.instantiate() as Node3D
+		building.add_child(facade)
+		D7Bookstore.glaze_cafe(facade)
 	# Recessed doorway & warm light portal flush against west storefront
 	part(art, -11.45, 1.25, -2.85, 0.14, 2.45, 1.9, warm_glow, false)
 	part(art, -11.40, 2.52, -2.85, 0.32, 0.16, 2.35, frame, false)
@@ -492,19 +492,26 @@ func _add_cafe_storefront(building: Node3D) -> void:
 		entry_sign.rotation.y = PI * 0.5
 		art.add_child(entry_sign)
 
-func make_block(unit: Node3D, width: float, height: float, shell: Material, accent: Material, name: String, variant: int, interiors: bool) -> void:
+func make_block(unit: Node3D, width: float, height: float, shell: Material, accent: Material, name: String, variant: int) -> void:
 	var frame := material("486568", 0.46, 0.2)
 	var glass := glazing("63878b")
-	var inner := material("29373c")
 	var ivory := material("ede0c8")
-	part(unit, 0, height / 2.0, -3.6, width, height, 7.2, shell)
+	var cafe := name == "家庭餐厅"
+	var lower: float = 0.0 if cafe and not D7RenderLook.enabled() else D7Bookstore.ROOM_HEIGHT
+	var upper_center := Vector3(0, (height + lower) * 0.5, -3.6)
+	var upper_size := Vector3(width, height - lower, 7.2)
+	piece(unit, upper_center, upper_size, shell)
+	City.collider(unit, upper_center, upper_size)
 	part(unit, 0, height + 0.11, -3.6, width + 0.22, 0.23, 7.45, ivory)
 	part(unit, -width * 0.31, height + 0.54, -2.77, 2.0, 0.72, 1.21, material("7c9296"))
 	for vent in range(7):
 		part(unit, -width * 0.31 - 0.75 + vent * 0.23, height + 0.53, -2.15, 0.075, 0.4, 0.06, frame, false)
-	if name == "家庭餐厅" and D7RenderLook.enabled():
+	if cafe:
+		if D7RenderLook.enabled():
+			D7Bookstore.build_cafe(unit, self, width, shell)
+		else:
+			word(unit, name, Vector3(0, 3.41, 0.35), 0.32, "fffae4", 9)
 		return
-	part(unit, 0, 0.27, 0.052, width + 0.012, 0.56, 0.107, accent)
 	var count := int(width / 2.55)
 	var bay := (width - 0.8) / count
 	for floor_index in range(1, int(height / 2.5)):
@@ -519,53 +526,9 @@ func make_block(unit: Node3D, width: float, height: float, shell: Material, acce
 			part(unit, x, level - 0.795, 0.19, bay - 0.19, 0.096, 0.39, ivory, false)
 			if variant == 2 and index % 2 == 0:
 				part(unit, x - 0.62, level + 0.078, 0.23, 0.38, 1.28, 0.16, accent, false)
-	for index in range(count):
-		var x := -width / 2.0 + 0.4 + (index + 0.5) * bay
-		var opening := bay - 0.23
-		part(unit, x, 1.44, 0.105, opening, 2.5, 0.22, accent)
-		part(unit, x, 1.45, 0.232, opening - 0.19, 2.27, 0.068, inner, false)
-		if interiors and index != count - 1 and ResourceLoader.exists(BOOKSHOP):
-			store_interior(unit, Vector3(x, 1.45, 0.275), opening - 0.23)
-			for offset in [-0.34, 0.34]:
-				part(unit, x + offset, 1.48, 0.288, 0.028, 2.2, 0.027, frame, false)
-		else:
-			for panel_index in range(3):
-				var dx := (panel_index - 1) * (opening - 0.22) / 3.0
-				part(unit, x + dx, 1.49, 0.281, (opening - 0.22) / 3.0 - 0.055, 2.06, 0.047, glazing(["516c66", "646a53", "436679"][(index + panel_index) % 3]), false)
-		part(unit, x, 0.935, 0.311, opening - 0.19, 0.044, 0.067, frame, false)
-		if index % 2 == 0:
-			part(unit, x - 0.37, 1.77, 0.314, 0.27, 0.34, 0.05, material(["e5c48c", "98bcb7", "d99c87"][index % 3]), false)
-	part(unit, 0, 3.37, 0.159, width - 0.3, 0.53, 0.33, accent)
-	part(unit, 0, 3.07, 0.22, width - 0.24, 0.06, 0.35, material("fce6b5", 0.63, 0, 0.45), false)
-	word(unit, name, Vector3(0, 3.41, 0.348), 0.32, "fffae4")
-	if variant != 2:
-		City.span(art, "shop_awning", art.to_local(unit.to_global(Vector3(0, 0.23, 0.29))), width - 0.58, unit.rotation.y)
+	D7Bookstore.build(unit, self, width, shell, name)
 	for x in [-width / 2.0 + 0.36, width / 2.0 - 0.36]:
 		part(unit, x, height * 0.5, 0.17, 0.11, height - 0.26, 0.13, ivory, false)
-
-func store_interior(unit: Node3D, at: Vector3, width: float, cafe_panel: int = -1) -> void:
-	var key := "shop" if cafe_panel < 0 else "cafe_glass_%d" % cafe_panel
-	if not colors.has(key):
-		var interior := StandardMaterial3D.new()
-		interior.albedo_texture = load(BOOKSHOP if cafe_panel < 0 else "res://art/textures/cafe_window_backdrop.png")
-		interior.albedo_color = Color("baa89a") if cafe_panel < 0 else Color("92aab2")
-		interior.emission_enabled = true
-		interior.emission_texture = interior.albedo_texture
-		interior.emission = Color("674f3f") if cafe_panel < 0 else Color("737b83")
-		interior.emission_energy_multiplier = 0.21
-		interior.roughness = 0.62
-		if cafe_panel >= 0:
-			interior.uv1_scale = Vector3(0.32, 0.91, 1.0)
-			interior.uv1_offset = Vector3(0.02 + cafe_panel * 0.32, 0.04, 0.0)
-		colors[key] = interior
-	var quad := QuadMesh.new()
-	quad.size = Vector2(width, 2.11)
-	var picture := MeshInstance3D.new()
-	picture.mesh = quad
-	picture.position = at
-	picture.material_override = colors[key]
-	picture.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	unit.add_child(picture)
 
 func science_pavilion(unit: Node3D) -> void:
 	var white := material("e2d9bc")
@@ -744,9 +707,6 @@ func bench(point: Vector3, angle: float) -> void:
 	City.place(art, "bench", point, angle)
 
 
-
-
-
 func bus(point: Vector3) -> void:
 	var unit := node_at(art, point, PI)
 	unit.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -837,9 +797,7 @@ func build_street_collisions() -> void:
 	# Smooth curb ramps so CharacterBody3D crosses between road and sidewalk without snagging.
 	_add_box_collider(colliders, Vector3(0.71, -0.125, -28.0), Vector3(0.46, 0.06, 137.0), 0.444)
 	_add_box_collider(colliders, Vector3(-8.58, -0.13, -28.0), Vector3(0.46, 0.06, 137.0), -0.43)
-	# Storefront building walls along the central core street (South z>14.5 & North z<-43 open into the 240m district!).
-	_add_box_collider(colliders, Vector3(-12.18, 2.5, -14.0), Vector3(1.0, 6.0, 56.0))
-	_add_box_collider(colliders, Vector3(10.83, 2.5, -14.0), Vector3(1.0, 6.0, 56.0))
+	# 店面网格在各自的窗框、门厅侧墙和后墙处生成碰撞。
 	# Road bus obstacle and sidewalk pillars (trees, station sign, notice board).
 	_add_box_collider(colliders, Vector3(-6.39, 1.2, -15.65), Vector3(2.24, 2.8, 8.44))
 	for xz in [
@@ -928,7 +886,12 @@ func build_open_world_expansion() -> void:
 	_ow_solid(Vector3(-68.0, 2.2, 66.0), Vector3(1.4, 4.4, 32.0), plaster)
 	ScenicKit.add_academy_gate(art, colliders_root, Vector3(-46.0, 0.0, 72.0), plaster, trim_teal)
 	word(art, "学舍之园", Vector3(-46.0, 5.72, 70.95), 0.28, "f4fffa")
-	part(art, -46.0, 0.03, 56.0, 38.0, 0.06, 24.0, grass, false)
+	# 检定台沿铺装步道布置，南北两片草坪各自收边，通道保持齐平。
+	var academy_grass := CC0.make_pbr_material("grass", Color("628353"), Vector3.ONE * 0.24, 0.90)
+	ScenicKit.add_lawn(art, Vector3(-46.0, 0.0, 51.55), Vector2(38.0, 15.1), academy_grass)
+	ScenicKit.add_lawn(art, Vector3(-46.0, 0.0, 65.65), Vector2(38.0, 4.7), academy_grass)
+	ScenicKit.add_scenic_tree(art, Vector3(-49.0, 0.0, 57.65), "emerald", 0.92)
+	ScenicKit.add_scenic_tree(art, Vector3(-38.4, 0.0, 65.20), "sakura", 0.96)
 
 	# --- Landmark 3: West Windmill Scenic Fountain Park (NW: x=-84..-24, z=-64..-10) ---
 	part(art, -54.0, 0.03, -34.0, 56.0, 0.06, 50.0, grass, false)
@@ -1018,24 +981,6 @@ func build_open_world_expansion() -> void:
 		hub.add_anchor("d7_garden_gate", "学舍之园外墙门岗", Vector3(-46.0, 0.0, 62.0), false)
 		hub.add_anchor("d7_windmill_park", "西区风车公园", Vector3(-54.0, 0.0, -18.0), false)
 
-		hub.add_collectible("d7_c1", "高架连廊风速记", Vector3(12.0, 4.22, 24.5))
-		hub.add_collectible("d7_c2", "屋顶跃迁终端", Vector3(52.0, 6.22, 24.5))
-		hub.add_collectible("d7_c3", "学舍外墙手记", Vector3(-58.0, 0.0, 74.0))
-		hub.add_collectible("d7_c4", "风车公园观测日志", Vector3(-64.0, 0.0, -36.0))
-		hub.add_collectible("d7_c5", "北区观测塔频段", Vector3(0.0, 0.0, -72.0))
-		hub.add_collectible("d7_c6", "东大道试跑路标", Vector3(46.0, 0.0, -18.0))
-
-		hub.add_jump_pad(Vector3(14.0, 0.0, 32.0), Vector3(0.0, 12.8, -1.5), "高架连廊风场")
-		hub.add_jump_pad(Vector3(24.0, 4.22, 24.5), Vector3(6.2, 10.6, 0.0), "屋顶跃迁风场")
-
-		var d7_rings: Array[Vector3] = [
-			Vector3(14.0, 2.6, 30.0),
-			Vector3(8.0, 5.4, 24.5),
-			Vector3(20.0, 5.4, 24.5),
-			Vector3(38.0, 6.5, 24.5),
-			Vector3(52.0, 7.5, 24.5),
-		]
-		hub.add_time_trial("d7_skyrun", "南大道高架屋顶试跑", Vector3(8.0, 0.0, 34.0), d7_rings, 40.0)
 
 		# Living Academy City sky drones & autonomous street-cleaning robots
 		hub.add_patrol_drone(Vector3(-48.0, 0.0, -30.0), 22.0, 18.0, 11.5, 0.42, 0.0)
@@ -1125,8 +1070,6 @@ func _build_outer_neighborhood(pavers: Material, porcelain: Material, glass: Mat
 	hub.add_static_poi(Vector3(122.5, 0, 34), "poi", "东街商业拱廊")
 	hub.add_anchor("d7_overlook", "北街高架观景台", Vector3(-22, 5.9, -131))
 	hub.add_anchor("d7_woodland", "林荫咖啡露台", Vector3(-114, 0.78, 82))
-	hub.add_collectible("d7_c7", "东街拱廊导览", Vector3(122.5, 0, 57))
-	hub.add_collectible("d7_c8", "北街天际线观测点", Vector3(-19, 5.9, -134))
 
 func make_player() -> void:
 	puppet = PlayerScene.instantiate() as CharacterBody3D
@@ -1414,10 +1357,6 @@ func interact() -> void:
 			GameSession.enter_station_residence()
 			return
 		if is_instance_valid(hub):
-			var trial_node: Node3D = hub.nearby_trial_start(puppet.global_position)
-			if is_instance_valid(trial_node):
-				trial_node.start_trial()
-				return
 			if not hub.rpg.nearby_contact(puppet.global_position).is_empty():
 				hub.interact_street(puppet)
 				return
@@ -1453,7 +1392,7 @@ func interact() -> void:
 	var entry := story.get_dialogue_by_id(dialogue_id)
 	var line_data: Dictionary = entry.get("lines", [{}])[0] if not entry.is_empty() else {}
 	GameSession.record_public_conversation([line_data], GameSession.public_story_day())
-	var speaker := str(line_data.get("speaker", "久世律" if at_notice else "相原 · 实验助手"))
+	var speaker := str(line_data.get("speaker", Protagonist.display_name() if at_notice else "相原 · 实验助手"))
 	var remark := str(line_data.get("text", ""))
 	if not at_notice:
 		stage.present(0, ArtLib.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.62)
@@ -1558,9 +1497,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not combat_active and event.is_action_pressed("jump"):
 		puppet.request_jump()
 		get_viewport().set_input_as_handled()
-	elif not combat_active and event.is_action_pressed("dash") and not puppet.is_on_floor():
-		puppet.request_dash()
-		get_viewport().set_input_as_handled()
 	elif not combat_active and (event.is_action_pressed("interact") or (event is InputEventJoypadButton and event.pressed and event.button_index == JOY_BUTTON_A and (near_notice() or near_assistant()))):
 		interact()
 		get_viewport().set_input_as_handled()
@@ -1630,7 +1566,7 @@ func build_combat_hud() -> void:
 	combat_target_bar.hide()
 
 	var self_card := panel(Rect2(26, 544, 290, 92), "142431e8", "8caaa76b", combat_hud)
-	caption("久世律", Rect2(16, 10, 100, 24), 16, TINT, self_card)
+	caption(Protagonist.display_name(), Rect2(16, 10, 100, 24), 16, TINT, self_card)
 	combat_hp_label = caption("", Rect2(150, 10, 124, 24), 13, UI.MUTED, self_card)
 	combat_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	combat_hp_bar = _make_combat_bar(Rect2(42, 588, 258, 13), UI.MINT, combat_hud)
@@ -1701,37 +1637,9 @@ func update_combat_hud() -> void:
 		combat_target_bar.max_value = current_locked.maximum
 		combat_target_bar.value = current_locked.health
 
-func start_street_spar(location: Vector3, title: String, health: int, role: String) -> bool:
-	if combat_active:
-		return false
-	var toward := puppet.global_position - location
-	toward.y = 0.0
-	_begin_open_combat("street_event", title, null, Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)), -4.0, [
-		{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role},
-	])
-	return true
-
-func start_hostile_ambush(location: Vector3, title: String, health: int, role: String, enemy_name: String = "") -> bool:
-	if combat_active or reading:
-		return false
-	var toward := puppet.global_position - location
-	toward.y = 0.0
-	var half := float(hub.half_extent) - 4.0 if is_instance_valid(hub) else 110.0
-	_begin_open_combat("hostile_ambush", title, null, Rect2(-half, -half, half * 2.0, half * 2.0), -4.0, [
-		{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-		"heading": toward.normalized() if toward.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role, "custom_name": enemy_name},
-	])
-	return combat_active
-
-func cancel_street_spar() -> void:
-	if active_combat_zone == "street_event":
-		end_practice_combat(false)
-
-func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rect2, fall_y: float, specs: Array) -> void:
+func _begin_open_combat(_zone: String, title: String, marker: Node3D, bounds: Rect2, fall_y: float, specs: Array) -> void:
 	if combat_active:
 		return
-	active_combat_zone = zone
 	active_combat_title = title if not title.is_empty() else "街头遭遇战"
 	combat_active = true
 	GameSession.audio.set_combat(self, true)
@@ -1744,14 +1652,6 @@ func _begin_open_combat(zone: String, title: String, marker: Node3D, bounds: Rec
 	if is_instance_valid(marker):
 		marker.hide()
 	for spec in specs:
-		if spec.has("street_role"):
-			var pooled: CharacterBody3D = hub.street_spar
-			if not pooled.attack_landed.is_connected(enemy_strike):
-				pooled.attack_landed.connect(enemy_strike)
-				pooled.defeated.connect(enemy_down)
-			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds, str(spec.get("custom_name", "")))
-			combat_opponents.append(pooled)
-			continue
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
@@ -1784,26 +1684,17 @@ func end_practice_combat(cleared: bool) -> void:
 	hit_count = 0
 	hit_clock = 0.0
 	lock_controller.set_lock(null)
-	var is_ambush := active_combat_zone == "hostile_ambush"
-	var pooled_fight := active_combat_zone == "street_event" or is_ambush
 	for guard in combat_opponents:
 		if is_instance_valid(guard):
-			if pooled_fight:
-				hub.street_spar.recycle()
-			else:
-				guard.queue_free()
+			guard.queue_free()
 	combat_opponents.clear()
 	lock_controller.targets = combat_opponents
 	destroy_combat_hud()
-	if is_ambush and is_instance_valid(hub) and is_instance_valid(hub.hostility):
-		hub.hostility.finish_ambush(cleared, puppet)
 	puppet.controls_enabled = true
 	puppet.health = puppet.MAX_HEALTH
 	puppet.set_mode(PlayerScript.Mode.ROAM)
 	refresh_hints()
-	if active_combat_zone == "street_event":
-		hub.street_events.finish_spar(cleared)
-	elif not is_ambush and is_instance_valid(detail):
+	if is_instance_valid(detail):
 		hub.show_toast("战斗结束 · 已恢复自由漫游" if cleared else "战斗中止 · 已恢复自由漫游")
 
 func terrain_blocks(from: Vector3, to: Vector3) -> bool:
@@ -1922,7 +1813,7 @@ func _physics_process(_delta: float) -> void:
 		puppet.sprint_held = Input.is_action_pressed("dash") and not combat_active
 
 	if not combat_active and not blocked_ui and is_instance_valid(hub):
-		hub.physics_tick(puppet, sound, camera, _delta)
+		hub.physics_tick(puppet, _delta)
 
 	if combat_active:
 		var preparing := false
@@ -2009,10 +1900,7 @@ func _process(delta: float) -> void:
 		update_combat_hud()
 	var prompt_label := ""
 	if not combat_active and not blocked_ui:
-		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position)
-		if is_instance_valid(near_trial):
-			prompt_label = "开启限时试跑 · " + str(near_trial.trial_title)
-		elif near_notice():
+		if near_notice():
 			prompt_label = "查看大霸星祭通告"
 		elif near_assistant():
 			prompt_label = "和相原聊聊"

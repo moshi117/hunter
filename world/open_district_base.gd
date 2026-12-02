@@ -1,5 +1,7 @@
 extends Node3D
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const PlayerScene = preload("res://act/player.tscn")
 const PlayerScript = preload("res://act/fighter.gd")
 const Opponent = preload("res://act/opponent.gd")
@@ -446,7 +448,7 @@ func refresh_hints() -> void:
 			ic.get_style_hint(),
 		]
 	else:
-		footer_hint.text = "%s 移动　%s 奔跑 / 空中爆发　%s 跳跃　B 百科　%s 地图/电车　右键转镜头　%s 菜单" % [
+		footer_hint.text = "%s 移动　%s 奔跑　%s 跳跃　B 百科　%s 地图/电车　右键转镜头　%s 菜单" % [
 			ic.get_move_hint(),
 			ic.get_action_hint("dash", "", true),
 			ic.get_action_hint("jump", "", true),
@@ -476,7 +478,7 @@ func _build_combat_hud(title_text: String) -> void:
 	combat_target_bar.hide()
 
 	var self_card := UI.panel(combat_hud, Rect2(24, 558, 290, 96), Color("0d1822eb"), Color("7ce8cc66"))
-	UI.label(self_card, "久世律", Rect2(16, 10, 100, 24), 16, UI.TEXT)
+	UI.label(self_card, Protagonist.display_name(), Rect2(16, 10, 100, 24), 16, UI.TEXT)
 	combat_hp_label = UI.label(self_card, "", Rect2(150, 10, 124, 24), 13, UI.MUTED)
 	combat_hp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	combat_hp_bar = ProgressBar.new()
@@ -522,14 +524,6 @@ func _start_zone_combat(zone: Dictionary) -> void:
 
 	var bounds: Rect2 = zone["bounds"]
 	for spec in zone["specs"]:
-		if spec.has("street_role"):
-			var pooled: CharacterBody3D = hub.street_spar
-			if not pooled.attack_landed.is_connected(_enemy_strike):
-				pooled.attack_landed.connect(_enemy_strike)
-				pooled.defeated.connect(_enemy_down)
-			pooled.activate(spec["pos"], spec["heading"], spec["health"], spec["street_role"], puppet, bounds, str(spec.get("custom_name", "")))
-			combat_opponents.append(pooled)
-			continue
 		var guard := Opponent.new()
 		guard.position = spec["pos"]
 		guard.behavior = int(spec["behavior"])
@@ -556,9 +550,6 @@ func _end_zone_combat(cleared: bool) -> void:
 		return
 	combat_active = false
 	GameSession.audio.set_combat(self, false)
-	var street_spar := str(active_zone.get("id", "")) == "street_event"
-	var is_ambush := str(active_zone.get("id", "")) == "hostile_ambush"
-	var pooled_fight := street_spar or is_ambush
 	if not active_zone.is_empty():
 		active_zone["rearm"] = true
 		var marker: MeshInstance3D = active_zone.get("marker", null)
@@ -569,57 +560,18 @@ func _end_zone_combat(cleared: bool) -> void:
 		perfect_dodge_active = false
 		Engine.time_scale = 1.0
 	lock_controller.set_lock(null)
-	for g in combat_opponents:
-		if is_instance_valid(g):
-			if pooled_fight:
-				hub.street_spar.recycle()
-			else:
-				g.queue_free()
+	for guard in combat_opponents:
+		if is_instance_valid(guard):
+			guard.queue_free()
 	combat_opponents.clear()
 	lock_controller.targets = combat_opponents
 	_destroy_combat_hud()
-	if is_ambush and is_instance_valid(hub) and is_instance_valid(hub.hostility):
-		hub.hostility.finish_ambush(cleared, puppet)
 	puppet.controls_enabled = true
 	puppet.health = puppet.MAX_HEALTH
 	puppet.set_mode(PlayerScript.Mode.ROAM)
 	refresh_hints()
 	if is_instance_valid(hub):
-		if street_spar:
-			hub.street_events.finish_spar(cleared)
-		elif not is_ambush:
-			hub.show_toast("街头切磋完成 · 已恢复开放漫游" if cleared else "切磋中止 · 已恢复状态")
-
-func start_street_spar(location: Vector3, title: String, health: int, role: String) -> bool:
-	if combat_active:
-		return false
-	var facing := puppet.global_position - location
-	facing.y = 0.0
-	_start_zone_combat({
-		"id": "street_event", "title": title, "marker": null,
-		"bounds": Rect2(Vector2(location.x, location.z) - Vector2(3, 3), Vector2(6, 6)),
-		"specs": [{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-			"heading": facing.normalized() if facing.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role}],
-	})
-	return true
-
-func start_hostile_ambush(location: Vector3, title: String, health: int, role: String, enemy_name: String = "") -> bool:
-	if combat_active:
-		return false
-	var facing := puppet.global_position - location
-	facing.y = 0.0
-	var half := world_half_extent - 4.0
-	_start_zone_combat({
-		"id": "hostile_ambush", "title": title, "marker": null,
-		"bounds": Rect2(-half, -half, half * 2.0, half * 2.0),
-		"specs": [{"pos": location + Vector3.UP * 0.06, "behavior": Opponent.STRIKER,
-			"heading": facing.normalized() if facing.length_squared() > 0.01 else Vector3.BACK, "health": health, "street_role": role, "custom_name": enemy_name}],
-	})
-	return combat_active
-
-func cancel_street_spar() -> void:
-	if str(active_zone.get("id", "")) == "street_event":
-		_end_zone_combat(false)
+		hub.show_toast("街头切磋完成 · 已恢复开放漫游" if cleared else "切磋中止 · 已恢复状态")
 
 func _active_enemy_count() -> int:
 	var n := 0
@@ -907,15 +859,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("jump"):
 		puppet.request_jump()
 		get_viewport().set_input_as_handled()
-	elif event.is_action_pressed("dash") and not puppet.is_on_floor():
-		puppet.request_dash()
-		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("interact"):
-		var trial_node: Node3D = hub.nearby_trial_start(puppet.global_position) if is_instance_valid(hub) else null
 		var portal := _nearby_portal()
-		if is_instance_valid(trial_node):
-			trial_node.start_trial()
-		elif not portal.is_empty():
+		if not portal.is_empty():
 			var cb: Callable = portal["callback"]
 			if cb.is_valid():
 				cb.call()
@@ -949,7 +895,7 @@ func _physics_process(_delta: float) -> void:
 
 	if not combat_active and not blocked_ui:
 		if is_instance_valid(hub):
-			hub.physics_tick(puppet, sound, camera, _delta)
+			hub.physics_tick(puppet, _delta)
 		for zone in combat_zones:
 			var trig: Area3D = zone["trigger"]
 			if not is_instance_valid(trig):
@@ -1037,10 +983,7 @@ func _process(delta: float) -> void:
 	var prompt_text := ""
 	if not combat_active and not blocked_ui:
 		var portal := _nearby_portal()
-		var near_trial: Node3D = hub.nearby_trial_start(puppet.global_position)
-		if is_instance_valid(near_trial):
-			prompt_text = "开启限时试跑 · " + str(near_trial.trial_title)
-		elif not portal.is_empty():
+		if not portal.is_empty():
 			prompt_text = str(portal["prompt"])
 		elif _near_station():
 			prompt_text = "电车换乘与锚点"

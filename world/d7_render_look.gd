@@ -41,6 +41,7 @@ const CAFE := {
 const STREET_FIXTURES := {
 	"StationEntranceLamp": {"position": Vector3(7.02, 2.56, -17.92), "color": Color("ffe5bc"), "radius": 5.8},
 	"CafeEntranceLamp": {"position": Vector3(-10.75, 2.73, -2.85), "color": Color("ffd39f"), "radius": 4.6},
+	"BookstoreEntranceLamp": {"position": Vector3(10.19, 2.34, 16.54), "color": Color("ffcf96"), "radius": 2.8},
 }
 const FIXTURE_ENERGY := {"day": 0.0, "evening": 0.68, "night": 1.30}
 
@@ -79,13 +80,23 @@ static func apply_street_fixtures(world: Node3D, slot: String) -> void:
 		light.light_energy = energy
 		light.visible = energy > 0.0
 
-static func style_tree_canopy(root: Node3D) -> void:
+static func style_tree_canopy(root: Node3D, variant: String = "emerald") -> void:
 	var foliage := root.find_child("StreetTreeFoliage", true, false) as MeshInstance3D
 	if foliage == null:
 		return
 	var leaves := ShaderMaterial.new()
 	leaves.shader = StreetLeaves
+	match variant:
+		"sakura":
+			leaves.set_shader_parameter(&"tinted_canopy", true)
+			leaves.set_shader_parameter(&"shade_leaf", Color("885977"))
+			leaves.set_shader_parameter(&"sun_leaf", Color("f5bfcb"))
+		"autumn":
+			leaves.set_shader_parameter(&"tinted_canopy", true)
+			leaves.set_shader_parameter(&"shade_leaf", Color("805437"))
+			leaves.set_shader_parameter(&"sun_leaf", Color("e8b363"))
 	foliage.material_override = leaves
+	foliage.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED
 	foliage.add_to_group("district_weather_foliage")
 
 static func apply_cafe(environment: Environment, sun: DirectionalLight3D, slot: String) -> Dictionary:

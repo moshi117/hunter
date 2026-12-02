@@ -1,5 +1,7 @@
 extends Control
 
+const Protagonist := preload("res://protagonist_profile.gd")
+
 const UI := preload("res://interface.gd")
 const Stage := preload("res://dialogue_stage.gd")
 const Art := preload("res://art_library.gd")
@@ -22,20 +24,26 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	z_index = 12
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var speaker: String = spec["speaker"]
+	var speaker := Protagonist.text(str(spec["speaker"]))
+	var line := Protagonist.text(str(spec["line"]))
 	if not spec.get("ambient", false):
 		stage = Stage.new()
 		stage.setup(self, backdrop, portrait_areas)
-		var portrait := Art.get_portrait_for_line(speaker, spec["line"], false, "", str(spec.get("portrait_id", "")))
-		stage.show_speaker(speaker, portrait)
-		stage.present(0, Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), 0.84)
+		var player_tex := Protagonist.portrait()
+		if player_tex == null:
+			player_tex = Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
+		if Protagonist.is_player(speaker):
+			stage.show_speaker(speaker, player_tex)
+		else:
+			stage.present(0, player_tex, 0.84)
+			stage.show_speaker(speaker, Art.get_portrait_for_line(speaker, line, false, "", str(spec.get("portrait_id", ""))))
 	var card := UI.glass(self, Rect2(148, 489, 984, 196), true, 18)
 	card.z_index = 1
 	card.add_theme_stylebox_override("panel", UI.style(Color("eef7f5f8"), UI.GLASS_EDGE, 18, 1, 0.14))
 	speaker_label = UI.porcelain_label(card, speaker, Rect2(26, 11, 480, 29), 18)
 	var topic := UI.porcelain_label(card, spec.get("title", ""), Rect2(540, 11, 410, 26), 14, UI.SOFT_INK)
 	topic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	text_label = UI.porcelain_label(card, spec["line"], Rect2(26, 47, 932, 61), 19)
+	text_label = UI.porcelain_label(card, line, Rect2(26, 47, 932, 61), 19)
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tray = Control.new()
 	tray.z_index = 1
