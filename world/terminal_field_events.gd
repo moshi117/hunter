@@ -32,7 +32,7 @@ func setup(owner_hub: Node, rpg: Node3D, district_id: int) -> void:
 	refresh()
 
 func refresh() -> void:
-	if marker == null:
+	if not is_instance_valid(marker):
 		return
 	var pending := GameSession.terminal_threads.field_event_pending(operation_id, GameSession.city_calendar.day_offset)
 	var time_matches: bool = not config.get("night", false) or hub.current_time_slot == "night"
@@ -66,6 +66,9 @@ func interact(player: CharacterBody3D) -> bool:
 		var facing := player.global_position - companion.global_position
 		companion.rotation.y = atan2(facing.x, facing.z)
 	hub._open_street_dialogue(_turn(0), subject)
+	if not is_instance_valid(hub.street_dialogue):
+		_dialogue_closed()
+		return false
 	if operation_id == "restore_clearance":
 		_attach_clearance_docket()
 	hub.street_dialogue.closed.connect(_dialogue_closed)
@@ -153,7 +156,8 @@ func _start_battle(route: Dictionary, response: Dictionary) -> void:
 	var profile := AiChat.persona(id)
 	var enemy := {"cast_id": id, "name": Bonds.person(id)["name"],
 		"hp": int(profile.get("ambush_hp", 95)), "role": profile.get("ambush_role", "student_female")}
-	marker.hide()
+	if is_instance_valid(marker):
+		marker.hide()
 	if not hub.open_turn_battle(config["title"], enemy, _finish_battle.bind(route, response)):
 		refresh()
 

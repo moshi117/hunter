@@ -48,7 +48,7 @@ func _ready() -> void:
 	if "--act-check" in args or "--act-benchmark" in args:
 		GameSession.open_training()
 		return
-	for arg in ["--smoke", "--benchmark", "--district-benchmark", "--character-preview"]:
+	for arg in ["--smoke", "--benchmark", "--district-benchmark", "--character-preview", "--firefly-package-check"]:
 		if arg in args:
 			GameSession.change(GameSession.DISTRICT)
 			return

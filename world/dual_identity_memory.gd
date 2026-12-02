@@ -21,7 +21,7 @@ static func sanitize(raw: Variant) -> Dictionary:
 			for tag in saved_tags:
 				if tag is String and not tag.is_empty() and tag.length() <= 64:
 					_push_tag(tags, tag)
-		result[id] = {
+		result[str(id)] = {
 			"armor_awe": Calendar.bounded_number(entry.get("armor_awe"), 0, -LIMIT, LIMIT),
 			"teacher_trust": Calendar.bounded_number(entry.get("teacher_trust"), 0, -LIMIT, LIMIT),
 			"suspicion": Calendar.bounded_number(entry.get("suspicion"), 0, 0, LIMIT),

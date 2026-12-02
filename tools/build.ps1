@@ -1,14 +1,15 @@
 # HUNTER Windows build.
-# Exports HUNTER.pck from the current commit, pairs it with the release template as HUNTER.exe,
+# Exports HUNTER.pck from the working tree, pairs it with the release template as HUNTER.exe,
 # adds Godot-Source.zip (git archive of HEAD), runs act-check + smoke on the exported build,
 # and zips everything to build\<Name>-Windows.zip.
-#   .\tools\build.ps1 -Name HUNTER-M1-Preview [-Bench] [-AllowDirty]
+#   .\tools\build.ps1 -Name HUNTER-M1-Preview [-Bench] [-AllowDirty] [-CopyRuntimeAppearance]
 param(
     [string]$Name = 'HUNTER-Build',
     [string]$Godot = (Join-Path $PSScriptRoot '..\..\godot-tooling\Godot_v4.7.2-stable_win64_console.exe'),
     [string]$Template = (Join-Path $PSScriptRoot '..\..\godot-tooling\templates\windows_release_x86_64.exe'),
     [switch]$Bench,
     [switch]$AllowDirty,
+    [switch]$CopyRuntimeAppearance,
     [string]$LocalWarehouseArmor = ''
 )
 
@@ -19,8 +20,36 @@ if ((git -C $Root status --porcelain) -and -not $AllowDirty) {
     throw 'Working tree has uncommitted changes. Commit first, or pass -AllowDirty.'
 }
 $commit = git -C $Root rev-parse --short HEAD
-$Out = Join-Path $Root "build\$Name"
-if (Test-Path $Out) { Remove-Item $Out -Recurse -Force }
+$ArmorSlot = 'local_appearance\warehouse\sam_warehouse.glb'
+$Appearance = [ordered]@{}
+if ($CopyRuntimeAppearance) {
+    # Only gameplay paths. Imported GLBs contain their own textures and buffers.
+    foreach ($slot in @(
+        'local_appearance\firefly\protagonist\firefly.glb',
+        'local_appearance\firefly\protagonist\firefly_motion.glb',
+        'local_appearance\firefly\protagonist\firefly_research.png',
+        'local_appearance\firefly\protagonist\firefly_neutral.png',
+        'local_appearance\shiori\shiramine_shiori.glb',
+        $ArmorSlot
+    )) {
+        $Appearance[$slot] = Join-Path $Root $slot
+    }
+}
+if ($LocalWarehouseArmor) { $Appearance[$ArmorSlot] = $LocalWarehouseArmor }
+foreach ($source in $Appearance.Values) {
+    if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw "Missing runtime appearance file: $source" }
+}
+
+$BuildRoot = Join-Path $Root 'build'
+$Out = [IO.Path]::GetFullPath((Join-Path $BuildRoot $Name))
+if ((Split-Path $Out) -ne $BuildRoot -or $Name -ne (Split-Path $Out -Leaf)) { throw "Invalid build name: $Name" }
+if (Test-Path -LiteralPath $Out) {
+    $existing = Get-Item -LiteralPath $Out -Force
+    if ($existing.FullName -ne $Out -or ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+        throw "Unexpected build directory: $Out"
+    }
+    Remove-Item -LiteralPath $Out -Recurse -Force
+}
 New-Item -ItemType Directory -Force $Out | Out-Null
 
 Write-Host "Exporting pack from $commit ..."
@@ -32,10 +61,10 @@ if ($proc.ExitCode -ne 0 -or -not (Test-Path "$Out\HUNTER.pck")) { throw "Export
 Remove-Item $log, "$log.err" -ErrorAction SilentlyContinue
 
 Copy-Item (Resolve-Path $Template).Path "$Out\HUNTER.exe"
-if ($LocalWarehouseArmor) {
-    $armorDir = Join-Path $Out 'local_appearance\warehouse'
-    New-Item -ItemType Directory -Force $armorDir | Out-Null
-    Copy-Item -LiteralPath (Resolve-Path -LiteralPath $LocalWarehouseArmor).Path -Destination (Join-Path $armorDir 'sam_warehouse.glb')
+foreach ($asset in $Appearance.GetEnumerator()) {
+    $destination = Join-Path $Out $asset.Key
+    New-Item -ItemType Directory -Force (Split-Path $destination) | Out-Null
+    Copy-Item -LiteralPath $asset.Value -Destination $destination
 }
 Copy-Item "$Root\README.md" "$Out\README.md"
 Copy-Item "$Root\art\audio\ATTRIBUTION.md" "$Out\AUDIO-ATTRIBUTION.md"
@@ -52,17 +81,23 @@ $regressArgs = @{ Exe = "$Out\HUNTER.exe" }
 if ($Bench) { $regressArgs.Bench = $true }
 & (Join-Path $PSScriptRoot 'regress.ps1') @regressArgs
 if ($LASTEXITCODE -ne 0) { throw 'Exported build failed its checks; package not zipped.' }
-if ($LocalWarehouseArmor) {
-    $armorLog = Join-Path $Out 'armor-check.log'
-    $armorProbe = Start-Process -FilePath "$Out\HUNTER.exe" -ArgumentList @('--headless', '--', '--warehouse-armor-check') -NoNewWindow -PassThru -RedirectStandardOutput $armorLog -RedirectStandardError "$armorLog.err"
-    $null = $armorProbe.Handle
-    if (-not $armorProbe.WaitForExit(30000)) {
-        $armorProbe.Kill()
-        throw 'Exported armor check timed out.'
+function Test-PackageAppearance([string]$Check, [string]$Marker) {
+    $checkLog = Join-Path $Out "$Check.log"
+    $probe = Start-Process -FilePath "$Out\HUNTER.exe" -WorkingDirectory $Out `
+        -ArgumentList @('--headless', '--', "--$Check") -NoNewWindow -PassThru `
+        -RedirectStandardOutput $checkLog -RedirectStandardError "$checkLog.err"
+    $null = $probe.Handle
+    if (-not $probe.WaitForExit(30000)) {
+        $probe.Kill()
+        throw "Exported $Check timed out."
     }
-    if ($armorProbe.ExitCode -ne 0 -or !(Select-String -LiteralPath $armorLog -Pattern '^WAREHOUSE_ARMOR_PACKAGE_OK$')) { throw "Exported armor check failed. See $armorLog" }
-    Write-Host 'WAREHOUSE_ARMOR_PACKAGE_OK'
+    if ($probe.ExitCode -ne 0 -or -not (Select-String -LiteralPath $checkLog -Pattern "^$Marker$")) {
+        throw "Exported $Check failed. See $checkLog"
+    }
+    Write-Host $Marker
 }
+if ($CopyRuntimeAppearance) { Test-PackageAppearance 'firefly-package-check' 'FIREFLY_PACKAGE_OK' }
+if ($Appearance.Contains($ArmorSlot)) { Test-PackageAppearance 'warehouse-armor-check' 'WAREHOUSE_ARMOR_PACKAGE_OK' }
 
 $zip = Join-Path $Root "build\$Name-Windows.zip"
 if (Test-Path $zip) { Remove-Item $zip }

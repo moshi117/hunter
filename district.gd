@@ -162,10 +162,27 @@ func _ready() -> void:
 	build_open_world_expansion()
 	_apply_pending_spawn()
 	City.flush(art)
-	if "--smoke" in args:
+	if "--firefly-package-check" in args:
+		_check_packaged_firefly()
+	elif "--smoke" in args:
 		_run_open_world_smoke()
 	elif "--district-benchmark" in args or not capture_dir.is_empty():
 		benchmark()
+
+func _check_packaged_firefly() -> void:
+	if not Protagonist.uses_firefly() or not puppet.figure.firefly_model_loaded or not puppet.figure.firefly_run_pivots:
+		printerr("FIREFLY_PACKAGE_FAILED: default model or locomotion failed to load")
+		get_tree().quit(1)
+		return
+	# 核对正式白大褂图像，避免备用立绘通过验收。
+	var research := Image.load_from_file(Protagonist.asset_path(Protagonist.PORTRAIT_FILE))
+	var portrait := Protagonist.portrait()
+	if research == null or portrait == null or portrait.get_image().get_data() != research.get_data():
+		printerr("FIREFLY_PACKAGE_FAILED: research portrait failed to load")
+		get_tree().quit(1)
+		return
+	print("FIREFLY_PACKAGE_OK")
+	get_tree().quit(0)
 
 func _run_open_world_smoke() -> void:
 	await get_tree().process_frame

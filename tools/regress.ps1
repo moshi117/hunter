@@ -23,9 +23,11 @@ $UseExe = $Exe -ne ''
 if ($UseExe) {
     $Runner = (Resolve-Path $Exe).Path
     $Base = @()
+    $WorkingDir = Split-Path $Runner
 } else {
     $Runner = (Resolve-Path $Godot).Path
     $Base = @('--path', $Root)
+    $WorkingDir = $Root
 }
 
 function Invoke-Step([string]$Name, [string[]]$Arguments, [string]$Marker) {
@@ -33,7 +35,7 @@ function Invoke-Step([string]$Name, [string[]]$Arguments, [string]$Marker) {
     $err = Join-Path $LogDir "$Name.err.txt"
     $quoted = $Arguments | ForEach-Object { if ($_ -match '\s') { '"' + $_ + '"' } else { $_ } }
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $proc = Start-Process -FilePath $Runner -ArgumentList $quoted -NoNewWindow -PassThru `
+    $proc = Start-Process -FilePath $Runner -WorkingDirectory $WorkingDir -ArgumentList $quoted -NoNewWindow -PassThru `
         -RedirectStandardOutput $out -RedirectStandardError $err
     $null = $proc.Handle  # cache the handle so ExitCode stays readable after exit
     $finished = $proc.WaitForExit($TimeoutSec * 1000)
