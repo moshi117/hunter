@@ -230,8 +230,12 @@ func _check_overnight() -> bool:
 		return false
 	press_interact()
 	await frames(8)
+	if not expect(is_instance_valid(home.parcel_dialogue), "the bed opens the return summary before resting"):
+		return false
+	home.parcel_dialogue.select(0)
 	if not expect(session.apartment_case_status()["ready"], "bed rest advances to the follow-up day"):
 		return false
+	home.parcel_dialogue.close()
 	if not await _place_at_marker(&"lift_down"):
 		return false
 	press_interact()

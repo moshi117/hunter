@@ -8,7 +8,7 @@ const ALL_ACTIONS := [
 	"cam_left", "cam_right", "cam_up", "cam_down",
 	"attack_light", "attack_heavy", "dash", "jump",
 	"lock_on", "cycle_lock", "style_unarmed", "style_staff",
-	"interact", "open_map", "pause", "toggle_fullscreen", "open_model_viewer",
+	"interact", "open_map", "open_terminal", "pause", "toggle_fullscreen", "open_model_viewer",
 ]
 
 const DUAL_DEVICE_ACTIONS := [
@@ -185,7 +185,9 @@ func _run_all() -> void:
 	await tick(2)
 	var rp: Control = shell.rebind_panel
 	if not expect(is_instance_valid(rp) and rp.slot_buttons.size() == (ALL_ACTIONS.size() - 6) * 3
-			and rp._find_slot_button("attack_light", "keyboard", 0) == null, "rebind panel omits legacy combat actions"):
+			and rp._find_slot_button("attack_light", "keyboard", 0) == null
+			and rp._find_slot_button("open_terminal", "keyboard", 0) != null
+			and ic.get_action_hint("open_terminal", "keyboard", true) == "T", "rebind panel includes the terminal and omits legacy combat actions"):
 		return
 	rp._begin_listen("interact", "keyboard", 0)
 	await tick(2)

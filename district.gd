@@ -1354,7 +1354,7 @@ func interact() -> void:
 		return
 	if not at_notice and not at_assistant:
 		if near_residence_portal():
-			GameSession.enter_station_residence()
+			GameSession.enter_station_residence(hub.weather.current)
 			return
 		if is_instance_valid(hub):
 			if not hub.rpg.nearby_contact(puppet.global_position).is_empty():
@@ -1406,6 +1406,9 @@ func interact() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.handle_terminal_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if hub.handle_walkman_input(event):
 			get_viewport().set_input_as_handled()
 			return

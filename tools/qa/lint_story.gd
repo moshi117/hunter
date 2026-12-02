@@ -162,6 +162,8 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 		"bond_panel.gd": extract_gd_hud_strings("res://world/bond_panel.gd"),
 		"trade_panel.gd": extract_gd_hud_strings("res://world/trade_panel.gd")
 	}
+	for name in ["open_world_hub", "street_dialogue", "street_events", "contact_dialogue", "contact_terminal", "tavern_loop"]:
+		script_hud[name + ".gd"] = extract_gd_hud_strings("res://world/" + name + ".gd")
 	return {
 		"characters": characters,
 		"locations": locations,
@@ -188,11 +190,15 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 		var sample_case_path := "res://data/world/sample_case.json"
 		_scan_rpg_text(JSON.parse_string(FileAccess.get_file_as_string(sample_case_path)), sample_case_path, errors)
 		_scan_rpg_text(preload("res://world/city_life.gd").catalog(), "city_life.json", errors)
+		for path in ["res://data/rpg/tavern_reactions.json", "res://data/world/terminal_threads.json"]:
+			_scan_rpg_text(JSON.parse_string(FileAccess.get_file_as_string(path)), path, errors)
 	return errors
 
 static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) -> void:
-	if value is String and not find_classified_hits(value, CLASSIFIED_PUBLIC_TERMS).is_empty():
-		errors.append("%s: public text leaks a classified term" % path)
+	if value is String:
+		if not find_classified_hits(value, CLASSIFIED_PUBLIC_TERMS).is_empty():
+			errors.append("%s: public text leaks a classified term" % path)
+		_check_maika_constraints(value, errors, path)
 	elif value is Dictionary:
 		for field in value:
 			_scan_rpg_text(value[field], path + "." + str(field), errors)

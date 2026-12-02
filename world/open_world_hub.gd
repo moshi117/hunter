@@ -32,6 +32,9 @@ const StreetLens := preload("res://dialogue_camera.gd")
 const StreetArt := preload("res://art_library.gd")
 const HostilityDirectorScript := preload("res://world/hostility_director.gd")
 const SaveLoadPanelScript := preload("res://save_load_panel.gd")
+const ContactTerminal := preload("res://world/contact_terminal.gd")
+const TerminalThreads := preload("res://world/terminal_threads.gd")
+const Trade := preload("res://world/trade_manager.gd")
 
 const DRINK_PRICE := 1
 const DRINK_HEAL := 32
@@ -69,6 +72,10 @@ var street_events: StreetEvents
 var vending_points: Array[Vector3] = []
 var turn_battle: Node
 var street_dialogue: StreetDialogue
+var terminal: ContactTerminal
+var terminal_button: Button
+var terminal_badge: Label
+var _vending_broadcast: Label3D
 var street_target := Vector3.INF
 var street_blend := 0.0
 var street_lens: CameraAttributesPractical
@@ -151,6 +158,14 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	point_label = UI.porcelain_label(explore_pill, "", Rect2(98, 56, 129, 19), 12, UI.SOFT_INK)
 	point_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_refresh_points()
+	terminal_button = UI.glass_button(ui_parent, "", Rect2(26, 113, 148, 32), open_terminal)
+	terminal_button.focus_mode = Control.FOCUS_NONE
+	terminal_badge = UI.porcelain_label(terminal_button, "", Rect2(125, 0, 18, 32), 13, Color("c74556"))
+	terminal_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_refresh_terminal_badge()
+	_refresh_terminal_hint()
+	GameSession.input.bindings_changed.connect(_refresh_terminal_hint)
+	GameSession.input.device_changed.connect(_refresh_terminal_hint)
 
 	var challenge := UI.glass(ui_parent, Rect2(440, 62, 400, 37), false, 17)
 	street_challenge_label = UI.label(challenge, "", Rect2(12, 1, 376, 35), 15, UI.MINT)
@@ -163,6 +178,7 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 	toast_panel.z_index = 3
 	toast_panel.hide()
 	_setup_street(reg)
+	_refresh_vending_broadcast()
 	_refresh_commission_contact()
 	_city_activity_id = CityLife.at_district(district_id, GameSession.city_calendar, GameSession.city_completed)
 	_setup_city_life_point()
@@ -182,6 +198,8 @@ func setup(parent_world: Node3D, hud_root: Control, dist_id: int, dist_short: St
 		GameSession.audio.track_changed.connect(_on_track_changed)
 	GameSession.bond_feedback.connect(show_toast)
 	GameSession.trade_updated.connect(_refresh_points)
+	GameSession.terminal_updated.connect(_refresh_terminal_badge)
+	GameSession.terminal_updated.connect(_refresh_vending_broadcast)
 
 func _setup_street(reg: Dictionary) -> void:
 	var street: Dictionary = reg.get("street", {})
@@ -228,6 +246,59 @@ static func _street_point(values: Array) -> Vector3:
 
 func _refresh_points() -> void:
 	point_label.text = "¥%d  ·  %d 点" % [GameSession.trade.credits, GameSession.exploration_points]
+
+func _refresh_terminal_badge() -> void:
+	var unread: int = GameSession.terminal_threads.unread_count()
+	terminal_badge.text = "●" if unread > 0 else ""
+	terminal_badge.get_parent().tooltip_text = "%d 封未读" % unread
+
+func _refresh_terminal_hint(_device: String = "") -> void:
+	var key: String = GameSession.get_action_hint("open_terminal", "", true)
+	terminal_button.text = "个人终端" if key == "未绑定" else "个人终端  " + key
+
+func _refresh_vending_broadcast() -> void:
+	var broadcast: Dictionary = TerminalThreads.catalog()["operations"]["screen_taunt"]
+	if vending_points.is_empty() or district_id not in broadcast["districts"]:
+		return
+	var active: bool = GameSession.terminal_threads.operation_used("screen_taunt", GameSession.city_calendar.day_offset)
+	if active and not is_instance_valid(_vending_broadcast):
+		_vending_broadcast = Label3D.new()
+		_vending_broadcast.font = font
+		_vending_broadcast.text = broadcast["screen"]
+		_vending_broadcast.pixel_size = 0.007
+		_vending_broadcast.outline_size = 12
+		_vending_broadcast.modulate = Color("c7fff0")
+		_vending_broadcast.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_vending_broadcast.visibility_range_end = 20.0
+		world_root.add_child(_vending_broadcast)
+		_vending_broadcast.position = vending_points[0] + Vector3.UP * 2.23
+	if is_instance_valid(_vending_broadcast):
+		_vending_broadcast.visible = active
+
+func open_terminal() -> void:
+	if is_modal_open() or transit_in_progress or world_root.combat_active or is_instance_valid(world_root.menu_layer):
+		return
+	if "reading" in world_root and world_root.reading:
+		return
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	terminal = ContactTerminal.new()
+	terminal.setup(ui_parent.get_parent(), ui_parent.theme)
+	terminal.closed.connect(_close_terminal)
+	ui_parent.hide()
+
+func _close_terminal() -> void:
+	terminal = null
+	ui_parent.show()
+	_refresh_points()
+	_refresh_terminal_badge()
+
+func handle_terminal_input(event: InputEvent) -> bool:
+	if is_instance_valid(terminal):
+		return terminal.handle_input(event)
+	if event.is_action_pressed(&"open_terminal"):
+		open_terminal()
+		return is_instance_valid(terminal)
+	return false
 
 func _resolve_street_event(id: String, text: String) -> void:
 	if tracked_pin_id == id:
@@ -921,7 +992,7 @@ func street_prompt(player_pos: Vector3) -> String:
 	if not shop_prompt.is_empty():
 		return shop_prompt
 	if _vending_at(player_pos) >= 0:
-		return "购买饮料 · 1 探索点"
+		return "街角贩卖机 · 饮料选单"
 	var route := street_population.nearby(player_pos)
 	return "和%s聊聊" % street_population.talk_name(route) if not route.is_empty() else ""
 
@@ -966,17 +1037,39 @@ func interact_street(player: CharacterBody3D) -> bool:
 		spec.merge({"speaker": street_population.talk_name(route), "portrait_id": role})
 		_open_street_dialogue(spec, route["figure"])
 		return true
+	_open_vending(player, index)
+	return true
+
+func _open_vending(player: CharacterBody3D, index: int) -> void:
+	var ids: Array = Trade.catalog()["vending"]
+	var options: Array[Dictionary] = []
+	for id: String in ids:
+		var product := Trade.item(id)
+		options.append({"label": "%s · ¥%d" % [product["name"], product["price"]]})
+	options.append({"label": "即买即饮 · %d 探索点" % DRINK_PRICE})
+	_open_street_dialogue({"title": "街角贩卖机", "speaker": "饮料选单", "ambient": true,
+		"line": "选一罐收入背包，路上也能分给别人。即买即饮可恢复最多 %d 点生命。\n余额 ¥%d　·　探索点 %d" % [DRINK_HEAL, GameSession.trade.credits, GameSession.exploration_points],
+		"options": options, "choose": func(choice: int) -> Dictionary:
+			if choice == ids.size():
+				return _drink_immediately(player, index)
+			var result: Dictionary = GameSession.tavern.buy_drink(ids[choice])
+			if result["ok"]:
+				result["reply"] = result["message"] + "，已放入背包。"
+			return result,
+	}, null, false)
+
+func _drink_immediately(player: CharacterBody3D, index: int) -> Dictionary:
 	var heal := mini(DRINK_HEAL, player.MAX_HEALTH - player.health)
 	if heal <= 0:
-		show_toast("生命值已满 · 贩卖机：请保持这个状态")
-	elif not GameSession.spend_exploration_points(DRINK_PRICE):
-		show_toast("探索点不足 · 完成街头事件可获得探索点")
-	else:
-		player.health += heal
-		var drink: Array = DRINKS[(district_id + index) % DRINKS.size()]
-		show_toast("%s +%d HP · %s" % [drink[0], heal, drink[1]], 3.4)
-		_refresh_points()
-	return true
+		return {"ok": false, "message": "生命值已满。也可以带走一罐留给路上。"}
+	if not GameSession.spend_exploration_points(DRINK_PRICE):
+		return {"ok": false, "message": "探索点不足 · 完成街头事件可获得探索点"}
+	player.health += heal
+	var drink: Array = DRINKS[(district_id + index) % DRINKS.size()]
+	var reply := "%s +%d HP · %s" % [drink[0], heal, drink[1]]
+	show_toast(reply, 3.4)
+	_refresh_points()
+	return {"ok": true, "reply": reply}
 
 func open_notice(title: String, details: String, speaker: String = "休息点登记") -> void:
 	_open_street_dialogue({"title": title, "speaker": speaker, "line": details}, null, false)
@@ -1484,7 +1577,7 @@ func is_map_open() -> bool:
 	return is_instance_valid(map_layer)
 
 func is_modal_open() -> bool:
-	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open()) or is_instance_valid(save_panel) or is_instance_valid(turn_battle)
+	return is_map_open() or is_instance_valid(street_dialogue) or (is_instance_valid(rpg) and rpg.is_open()) or is_instance_valid(save_panel) or is_instance_valid(turn_battle) or is_instance_valid(terminal)
 
 func open_turn_battle(title: String, enemy: Dictionary, settle: Callable) -> bool:
 	if is_instance_valid(turn_battle) or get_tree().paused:
@@ -1494,7 +1587,7 @@ func open_turn_battle(title: String, enemy: Dictionary, settle: Callable) -> boo
 	var background := StreetArt.get_scene_backdrop("depot" if district_id == 11 else "city")
 	turn_battle.configure_street(title, enemy, background, current_time_slot)
 	turn_battle.process_mode = Node.PROCESS_MODE_ALWAYS
-	turn_battle.finished.connect(_close_turn_battle.bind(settle))
+	turn_battle.finished.connect(_close_turn_battle.bind(settle, str(enemy.get("cast_id", ""))))
 	var player: CharacterBody3D = world_root.puppet
 	player.desire = Vector3.ZERO
 	player.sprint_held = false
@@ -1506,13 +1599,14 @@ func open_turn_battle(title: String, enemy: Dictionary, settle: Callable) -> boo
 	GameSession.audio.set_combat(turn_battle, true)
 	return true
 
-func _close_turn_battle(outcome: String, settle: Callable) -> void:
+func _close_turn_battle(outcome: String, settle: Callable, char_id: String) -> void:
 	var panel := turn_battle
 	turn_battle = null
 	GameSession.audio.set_combat(panel, false)
 	remove_child(panel)
 	panel.queue_free()
 	get_tree().paused = false
+	GameSession.tavern.record_combat_event(char_id, outcome)
 	settle.call(outcome)
 
 func _exit_tree() -> void:

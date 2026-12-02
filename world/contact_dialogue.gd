@@ -14,6 +14,9 @@ const AiConfig := preload("res://world/ai_config.gd")
 const AiChatClient := preload("res://world/ai_chat_client.gd")
 const Topics := preload("res://world/conversation_topics.gd")
 const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
+const TavernReactions := preload("res://world/tavern_reactions.gd")
+const CityEncounters := preload("res://world/city_encounters.gd")
+const MAX_DYNAMIC_REPLY := 1000
 
 signal closed
 signal ambush_requested(character_id: String, opener: String)
@@ -45,6 +48,10 @@ var chat_input: LineEdit
 var chat_send_btn: Button
 var chat_emotion := "neutral"
 var pending_chat_text := ""
+var pending_action: Dictionary = {}
+var action_buttons: Array[Button] = []
+var action_strip: Control
+var online_available: Callable = AiConfig.is_configured
 var reply_choices: Array[String] = []
 var reply_strip: Control
 var topic_choices: Array[Dictionary] = []
@@ -78,6 +85,7 @@ func setup(parent: Node, p_char_id: String, p_close_cb: Callable = Callable()) -
 	var backdrop: Texture2D = null if GameSession.display_settings.live_dialogue else Art.get_scene_backdrop("city")
 	stage.setup(self, backdrop)
 	_show_idle_portraits()
+	reaction_line = GameSession.tavern.contact_arrived(char_id)
 
 	card = UI.glass(self, Rect2(148, 446, 984, 242), true, 18)
 	card.z_index = 1
@@ -138,7 +146,6 @@ func _rebuild_header() -> void:
 	var cname := str(person.get("name", char_id))
 	var pts: int = int(GameSession.bonds.points.get(char_id, 0))
 	var rel_prof := Bonds.relation_profile(char_id)
-	var faction_info := Bonds.faction_of(char_id)
 
 	var epithet := str(rel_prof.get("title", ""))
 	var title_text := "%s  ·  %s" % [cname, epithet] if not epithet.is_empty() else cname
@@ -148,8 +155,7 @@ func _rebuild_header() -> void:
 	var badge_ink := Color("1f7559") if pts >= 32 else (Color("a83232") if pts <= -20 else UI.INK)
 	UI.pill(header_box, GameSession.bonds.relation_label(char_id), Rect2(344, 14, 184, 26), badge_bg, badge_ink)
 
-	var fname := str(faction_info.get("name", person.get("faction", "")))
-	var f_lbl := UI.porcelain_label(header_box, fname, Rect2(540, 14, 290, 26), 13, UI.SOFT_INK)
+	var f_lbl := UI.porcelain_label(header_box, GameSession.dual_identity_memory.ui_badge(char_id), Rect2(530, 14, 300, 26), 13, UI.SOFT_INK)
 	f_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 
 	UI.glass_button(header_box, "结束交谈  Esc", Rect2(844, 12, 114, 32), close)
@@ -181,16 +187,19 @@ func _set_mode(next_mode: String) -> void:
 	if mode == "ai_chat" and is_instance_valid(chat_client):
 		chat_client.cancel()
 	pending_chat_text = ""
+	pending_action.clear()
 	mode = next_mode
 	_clear_children(content_box)
+	action_buttons.clear()
+	action_strip = null
 	chat_log = null
 	chat_status = null
 	chat_input = null
 	chat_send_btn = null
 	reply_strip = null
 	var expanded := mode in ["topics", "ai_chat"]
-	card.position.y = 350.0 if expanded else 446.0
-	card.size.y = 338.0 if expanded else 242.0
+	card.size.y = 338.0 if expanded else (286.0 if mode == "hub" else 242.0)
+	card.position.y = 688.0 - card.size.y
 	content_box.size.y = card.size.y - 50.0
 	story_speaker = null
 	story_text = null
@@ -272,6 +281,7 @@ func _build_hub() -> void:
 	if not confirm_break and pts > -20 and GameSession.can_book_appointment(char_id):
 		var booked := not Appointments.booking(GameSession.appointments, char_id).is_empty()
 		UI.glass_button(content_box, "改期" if booked else "约个时间", Rect2(744, 134, 138, 40), _set_mode.bind("appointment"))
+	_build_action_strip(186)
 	if is_instance_valid(first_topic):
 		first_topic.grab_focus()
 	else:
@@ -287,6 +297,10 @@ func _local_topics() -> Array[Dictionary]:
 	var revisits: Array[Dictionary] = GameSession.pending_contact_revisits(char_id)
 	if not revisits.is_empty():
 		choices.insert(mini(2, choices.size()), revisits[0])
+		choices.resize(mini(choices.size(), Topics.MENU_CHOICES))
+	var private_topic: Dictionary = GameSession.terminal_threads.contact_topic(char_id)
+	if not private_topic.is_empty():
+		choices.push_front(private_topic)
 		choices.resize(mini(choices.size(), Topics.MENU_CHOICES))
 	return choices
 
@@ -602,21 +616,21 @@ func _build_ai_chat() -> void:
 	if reply_choices.is_empty():
 		reply_choices = Topics.suggested_replies(starters)
 	var cname := str(_person().get("name", char_id))
-	var log_frame := UI.glass(content_box, Rect2(26, 2, 932, 132), true, 12)
+	var log_frame := UI.glass(content_box, Rect2(26, 2, 932, 99), true, 12)
 	log_frame.add_theme_stylebox_override("panel", UI.style(Color("f7fbfafa"), Color("b9ccce"), 12, 1, 0.0))
 	chat_log = RichTextLabel.new()
 	chat_log.bbcode_enabled = true
 	chat_log.scroll_following = true
 	chat_log.selection_enabled = true
 	chat_log.position = Vector2(12, 6)
-	chat_log.size = Vector2(908, 120)
+	chat_log.size = Vector2(908, 87)
 	chat_log.add_theme_color_override("default_color", UI.INK)
 	chat_log.add_theme_font_size_override("normal_font_size", 14)
 	log_frame.add_child(chat_log)
 
 	chat_status = UI.porcelain_label(content_box, "", Rect2(26, 136, 932, 22), 12, UI.SOFT_INK)
-	if not AiConfig.is_configured():
-		chat_status.text = "尚未配置 API Key，请先点击右下角「接口设置」填入密钥与接口地址。"
+	if not online_available.call():
+		chat_status.text = "本地演出 · 可以选个小动作，也可以自己开口"
 	else:
 		chat_status.text = "当前模型：%s · 对话将结合人设与关系网实时影响好感度" % str(AiConfig.load_config().get("model", ""))
 
@@ -647,9 +661,47 @@ func _build_ai_chat() -> void:
 	reply_strip = Control.new()
 	reply_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_box.add_child(reply_strip)
+	_build_action_strip(104)
 	_refresh_reply_choices()
 	_populate_chat_log(cname)
 	chat_input.grab_focus()
+
+func _build_action_strip(y: float, drinks: Array = []) -> void:
+	if not is_instance_valid(action_strip):
+		action_strip = Control.new()
+		action_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		content_box.add_child(action_strip)
+	_clear_children(action_strip)
+	action_buttons.clear()
+	var ids: Array = TavernReactions.action_ids(char_id) if drinks.is_empty() else drinks
+	var width := (932.0 - 8.0 * (ids.size() - 1)) / ids.size()
+	for i in ids.size():
+		var id: String = ids[i]
+		var label: String = TavernReactions.label(id) if drinks.is_empty() else Trade.item(id)["name"]
+		var action := _select_micro_action.bind(id) if drinks.is_empty() else _select_micro_action.bind("drink", id)
+		action_buttons.append(UI.glass_button(action_strip, label, Rect2(26 + i * (width + 8), y, width, 29), action))
+
+func _select_micro_action(id: String, drink: String = "") -> void:
+	if not pending_chat_text.is_empty() or is_instance_valid(ai_modal):
+		return
+	if mode == "hub":
+		_set_mode("ai_chat")
+	if mode != "ai_chat":
+		return
+	if not chat_input.text.strip_edges().is_empty():
+		chat_status.text = "先发出或清空草稿，再选一个动作。"
+		chat_input.grab_focus()
+		return
+	var action: Dictionary = GameSession.tavern.prepare_action(char_id, id, "", drink)
+	if action.has("drinks"):
+		chat_status.text = "想递哪一罐？也可以从输入框继续聊天。"
+		_build_action_strip(104, action["drinks"])
+	elif action.get("ok", true):
+		_build_action_strip(104)
+		_send_ai_chat(action)
+	else:
+		_build_action_strip(104)
+		chat_status.text = action["message"]
 
 func _refresh_reply_choices() -> void:
 	if not is_instance_valid(reply_strip):
@@ -710,22 +762,25 @@ func _open_ai_settings() -> void:
 		if is_instance_valid(chat_input) and chat_input.editable:
 			chat_input.grab_focus()
 		if is_instance_valid(chat_status):
-			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if AiConfig.is_configured() else "请先点击「接口设置」填入 API Key。"
+			chat_status.text = "接口配置已更新（%s）" % str(AiConfig.load_config().get("model", "")) if online_available.call() else "本地演出 · 可以选个小动作，也可以自己开口"
 	)
 
-func _send_ai_chat() -> void:
+func _send_ai_chat(action: Dictionary = {}) -> void:
 	if not is_instance_valid(chat_input) or not is_instance_valid(chat_send_btn) or not pending_chat_text.is_empty():
 		return
-	var text := chat_input.text.strip_edges()
+	var text := str(action.get("text", chat_input.text)).strip_edges()
 	if text.is_empty():
 		return
-	if not AiConfig.is_configured():
-		chat_status.text = "尚未填写 API Key，请先点击「接口设置」。"
-		_open_ai_settings()
-		return
+	var online: bool = online_available.call()
+	if not online and action.is_empty():
+		action = GameSession.tavern.prepare_action(char_id, "talk", text)
+		if not action.get("ok", true):
+			chat_status.text = action["message"]
+			return
 	var cname := str(_person().get("name", char_id))
 	var history := GameSession.bonds.get_chat(char_id)
 	var social: String = GameSession.bonds.build_ai_social_context(char_id)
+	social += "\n" + GameSession.dual_identity_memory.summary_for_ai(char_id)
 	var summary: String = GameSession.sample_public_summary(char_id)
 	if not summary.is_empty():
 		social += "\n你亲历或核对过的街区记录：" + summary
@@ -742,12 +797,18 @@ func _send_ai_chat() -> void:
 		"social_context": social,
 	}
 	pending_chat_text = text
+	pending_action = action
 	chat_input.text = ""
 	chat_input.editable = false
 	chat_send_btn.disabled = true
 	chat_status.text = "正在等待 %s 回应…" % cname
 	_append_chat_turn(Protagonist.display_name(), text, Color("1d6b66"))
 	_refresh_reply_choices()
+	for button in action_buttons:
+		button.disabled = true
+	if not online:
+		_on_ai_replied(action)
+		return
 	var err: Error = chat_client.send_message(char_id, text, ctx, history)
 	if err != OK:
 		_on_ai_failed("请求发送失败 (%s)" % error_string(err))
@@ -758,11 +819,32 @@ func _on_ai_replied(result: Dictionary) -> void:
 	var cname := str(_person().get("name", char_id))
 	var user_text := pending_chat_text
 	pending_chat_text = ""
+	var action := pending_action
+	pending_action = {}
 	var reply := str(result.get("reply", "……"))
 	var emo := str(result.get("emotion", "neutral"))
 	var suggested := AiChatClient.affection_change(result.get("affection_delta"))
 	var reason := str(result.get("reason", ""))
-	var delta: int = GameSession.record_ai_bond_turn(char_id, user_text, reply, suggested, reason)
+	if not action.is_empty() and CityEncounters.safe_text(reply, MAX_DYNAMIC_REPLY).is_empty():
+		# 接口台词未通过公开对白检查时，原动作仍由本地内容结算。
+		result = action
+		reply = action["reply"]
+		emo = action["emotion"]
+		suggested = 0
+		reason = action["reason"]
+	var delta: int
+	if action.is_empty():
+		delta = GameSession.record_ai_bond_turn(char_id, user_text, reply, suggested, reason)
+	else:
+		var settlement: Dictionary = GameSession.tavern.settle_action(char_id, action, reply, suggested)
+		if not settlement["ok"]:
+			chat_status.text = settlement["message"]
+			_populate_chat_log(cname)
+			_unlock_chat()
+			return
+		delta = settlement["delta"]
+		if reason.is_empty():
+			reason = action["reason"]
 
 	chat_emotion = emo
 	_rebuild_header()
@@ -790,8 +872,15 @@ func _on_ai_replied(result: Dictionary) -> void:
 	var total := int(GameSession.bonds.points.get(char_id, 0))
 	var movement := "本轮无变化" if delta == 0 else "本轮 %+d" % delta
 	chat_status.text = "好感 %+d / %+d · %s" % [total, Bonds.MAX_POINTS, movement]
+	if not action.is_empty() and result.has("id"):
+		chat_status.text = "本地演出 · " + chat_status.text
 	reply_choices = Topics.suggested_replies(result.get("choices"))
 	_refresh_reply_choices()
+	_unlock_chat()
+
+func _unlock_chat() -> void:
+	for button in action_buttons:
+		button.disabled = false
 	if is_instance_valid(chat_input):
 		chat_input.editable = true
 		chat_input.grab_focus()
@@ -800,6 +889,9 @@ func _on_ai_replied(result: Dictionary) -> void:
 
 func _on_ai_failed(message: String) -> void:
 	if mode != "ai_chat" or not is_instance_valid(chat_log):
+		return
+	if not pending_action.is_empty():
+		_on_ai_replied(pending_action)
 		return
 	var draft := pending_chat_text
 	pending_chat_text = ""

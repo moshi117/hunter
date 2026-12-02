@@ -779,6 +779,9 @@ func _near_station() -> bool:
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(hub):
 		hub.note_input(event)
+		if hub.handle_terminal_input(event):
+			get_viewport().set_input_as_handled()
+			return
 		if hub.handle_walkman_input(event):
 			get_viewport().set_input_as_handled()
 			return

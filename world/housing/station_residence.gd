@@ -9,6 +9,8 @@ const CityLife := preload("res://world/city_life.gd")
 const CityJournal := preload("res://world/city_journal.gd")
 const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
+const Bonds := preload("res://world/bond_manager.gd")
+const GUEST_PAGE_SIZE := 3
 const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
 
 @export var property_id := "d07_station_residence"
@@ -65,6 +67,10 @@ func _process(delta: float) -> void:
 			_prompt.text = "%s　在家备餐" % key
 		elif marker == &"neighbor_day" and GameSession.city_life_unlocked():
 			_prompt.text = "%s　和藤原聊聊" % key
+		elif marker == &"concierge" and _evening_return_available():
+			_prompt.text = "%s　岩濑 · 归途寒暄" % key
+		elif marker == &"guest" and GameSession.city_life_unlocked():
+			_prompt.text = "%s　二楼茶座" % key
 		elif marker == &"neighbor_evening" and is_instance_valid(_neighbor_spot) and not _neighbor_spot.visible:
 			_prompt.text = "%s　小野门口" % key
 
@@ -111,6 +117,16 @@ func interact(id: StringName) -> void:
 	match id:
 		&"entry":
 			GameSession.exit_station_residence()
+		&"concierge":
+			if _evening_return_available() and is_at_apartment_point(id):
+				_open_evening_return()
+			else:
+				super(id)
+		&"guest":
+			if _parcel_case_enabled() and GameSession.city_life_unlocked() and is_at_apartment_point(id):
+				_open_guest_menu()
+			else:
+				super(id)
 		&"cook":
 			if _parcel_case_enabled() and GameSession.city_life_unlocked():
 				_open_home_activity("home_breakfast")
@@ -131,6 +147,9 @@ func interact(id: StringName) -> void:
 			if not GameSession.city_life_unlocked():
 				_notice("完成首日交接后，可以在家休息到明早。")
 				return
+			if _parcel_case_enabled() and is_at_apartment_point(id):
+				_open_return_summary()
+				return
 			var until_morning := posmod(420 - GameSession.city_calendar.minute, Calendar.MINUTES_PER_DAY)
 			GameSession.advance_city_time(until_morning if until_morning > 0 else Calendar.MINUTES_PER_DAY)
 			_notice("休息好了　·　" + GameSession.city_calendar.label())
@@ -143,6 +162,64 @@ func interact(id: StringName) -> void:
 				super(id)
 		_:
 			super(id)
+
+func _evening_return_available() -> bool:
+	return _parcel_case_enabled() and GameSession.city_life_unlocked() and GameSession.city_calendar.time_slot() in ["evening", "night"]
+
+func _open_evening_return() -> void:
+	var weather: String = GameSession.station_arrival_weather
+	_show_parcel_dialogue({"title": "二日庭 · 傍晚归途", "speaker": "岩濑", "portrait_id": "shopkeeper", "roomy": true,
+		"line": GameSession.tavern.evening_line(weather),
+		"options": [{"label": "听听明日街区小贴士"}, {"label": "上楼休息"}],
+		"choose": func(index: int) -> Dictionary:
+			return GameSession.tavern.take_tip(weather) if index == 0 else {"ok": true},
+	})
+
+func _open_guest_menu() -> void:
+	var ids: Array[String] = GameSession.tavern.guests()
+	var spec := _guest_page(ids, 0) if not ids.is_empty() else {
+		"line": "今天的茶座已收好。" if GameSession.terminal_threads.day_record(GameSession.city_calendar.day_offset)["guest"]
+		else "沙发旁备了两只杯子。与熟络的朋友交谈，或在终端约好今晚的碰面，再回来坐坐。"}
+	spec.merge({"title": "二日庭 · 二楼茶座", "speaker": "会客区", "roomy": true})
+	_show_parcel_dialogue(spec)
+
+func _guest_page(ids: Array[String], offset: int) -> Dictionary:
+	var options: Array[Dictionary] = []
+	var page := ids.slice(offset, offset + GUEST_PAGE_SIZE)
+	for id in page:
+		options.append({"label": "邀请 " + str(Bonds.person(id)["name"])})
+	var has_more := ids.size() > GUEST_PAGE_SIZE
+	if has_more:
+		options.append({"label": "下一页" if offset + GUEST_PAGE_SIZE < ids.size() else "回到第一页"})
+	return {"line": "茶已经沏好。今天可以邀请一位朋友上楼坐一会儿。", "options": options,
+		"choose": func(index: int) -> Dictionary:
+			if has_more and index == page.size():
+				var next := offset + GUEST_PAGE_SIZE
+				return {"turn": _guest_page(ids, next if next < ids.size() else 0)}
+			return _serve_guest(page[index]),
+	}
+
+func _serve_guest(char_id: String) -> Dictionary:
+	var result: Dictionary = GameSession.tavern.host_guest(char_id)
+	if result["ok"]:
+		puppet.health = mini(puppet.maximum_health(), puppet.health + int(result["heal"]))
+		var person := Bonds.person(char_id)
+		result.merge({"speaker": person["name"], "character_id": char_id, "portrait": person.get("portrait", "")})
+	return result
+
+func _open_return_summary() -> void:
+	_show_parcel_dialogue({"title": "今日归途小结", "speaker": "床铺", "roomy": true, "ambient": true,
+		"line": GameSession.tavern.return_summary(),
+		"options": [{"label": "确认休息 · 明早 07:00"}, {"label": "再待一会儿"}],
+		"choose": func(index: int) -> Dictionary:
+			if index != 0 or not is_at_apartment_point(&"rest"):
+				return {"ok": true}
+			var result: Dictionary = GameSession.tavern.rest_until_morning()
+			if result["ok"]:
+				puppet.recover_platform(puppet.global_position)
+				puppet.health = puppet.maximum_health()
+			return result,
+	})
 
 func _open_home_activity(id: String) -> void:
 	var activity: Dictionary = CityLife.activity(id)

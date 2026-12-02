@@ -630,12 +630,18 @@ func _run_all() -> void:
 	d15.puppet.position = d15.hub.vending_points[0]
 	d15.puppet.health = 61
 	interact(d15)
+	if not expect(is_instance_valid(d15.hub.street_dialogue), "vending opens a drink menu"):
+		return
+	d15.hub.street_dialogue.select(3)
 	if not expect(d15.puppet.health == 93 and gs.exploration_points == 2 and d15.hub.toast_label.text.contains("+32 HP"), "vending restores health once and spends one exploration point"):
 		return
+	d15.hub.street_dialogue.close()
 	d15.puppet.health = d15.puppet.MAX_HEALTH
 	interact(d15)
+	d15.hub.street_dialogue.select(3)
 	if not expect(gs.exploration_points == 2, "full-health vending does not charge"):
 		return
+	d15.hub.street_dialogue.close()
 
 	if not expect(d15.hub.travel_to_district(11, true), "Railcar travel to District 11 starts"):
 		return

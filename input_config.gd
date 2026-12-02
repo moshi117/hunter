@@ -180,6 +180,13 @@ const ACTION_DEFS := [
 		"gamepad": [{"type": "joy_button", "button": JOY_BUTTON_BACK}],
 	},
 	{
+		"id": "open_terminal",
+		"label": "个人终端",
+		"deadzone": 0.5,
+		"keyboard": [{"type": "key", "code": KEY_T}],
+		"gamepad": [],
+	},
+	{
 		"id": "pause",
 		"label": "暂停 / 菜单",
 		"deadzone": 0.5,

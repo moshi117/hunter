@@ -1,12 +1,16 @@
 {
   "initial_credits": 1500,
   "bid_ratio": 0.67,
+  "vending": ["hot_corn_soup", "hot_roasted_tea", "yuzu_soda"],
   "tags": {
     "stationery": "文具", "tool": "理科工具", "sweet": "甜品", "tea": "茶饮",
     "souvenir": "限定纪念品", "fashion": "时尚小物", "rain_gear": "折伞",
     "hot_drink": "热饮", "bulk": "工业货品", "research": "科研器材"
   },
   "items": {
+    "hot_corn_soup": {"name":"热玉米浓汤","price":120,"tags":["hot_drink","sweet"],"description":"可以揣进口袋的罐装浓汤。拉环一开，就能闻见烤玉米的香气。"},
+    "hot_roasted_tea": {"name":"热焙茶","price":120,"tags":["tea","hot_drink"],"description":"罐身暖手，茶有浅浅的烘烤香。"},
+    "yuzu_soda": {"name":"学园柚子汽水","price":120,"tags":["sweet"],"description":"清甜的柚子味，适合散场后分享。"},
     "scale_notebook": {"name":"白栞方格笔记本","price":120,"tags":["stationery"],"description":"活页网格方便改写测量记录，封底附带单位换算表。"},
     "chilled_fruit_box": {"name":"保冷柑橘拼箱","price":135,"tags":["sweet"],"description":"清早入库的温州蜜柑，用纸隔层码在保温纸箱里。"},
     "taiyaki": {"name":"老街红豆鲷鱼烧","price":95,"tags":["sweet"],"description":"酥软外皮裹着热红豆馅，放凉之前最好吃。"},

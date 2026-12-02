@@ -9,6 +9,8 @@ const WEATHER_REGISTRY := preload("res://world/world_registry.gd")
 const Trade := preload("res://world/trade_manager.gd")
 const Housing := preload("res://world/housing_manager.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const DualIdentityMemory := preload("res://world/dual_identity_memory.gd")
+const TerminalThreads := preload("res://world/terminal_threads.gd")
 
 const SCHEMA_VERSION := 1
 const DEFAULT_SAVE_PATH := "user://save_slot_1.json"
@@ -316,6 +318,8 @@ static func _sanitize_v1(raw: Dictionary) -> Dictionary:
 		"open_world_pos": _sanitize_open_world_pos(raw.get("open_world_pos", [])),
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(raw.get("district_weather", {})),
 		"rpg": _sanitize_rpg(raw.get("rpg")),
+		"dual_identity_memory": DualIdentityMemory.sanitize(raw.get("dual_identity_memory")),
+		"terminal_threads": TerminalThreads.sanitize(raw.get("terminal_threads")),
 		"exploration_points": sanitize_exploration_points(raw.get("exploration_points", 0)),
 	}
 
@@ -391,6 +395,8 @@ func build_save_data(params: Dictionary) -> Dictionary:
 		"open_world_pos": _sanitize_open_world_pos(params.get("open_world_pos", [])),
 		"district_weather": WEATHER_REGISTRY.sanitize_weather_selection(params.get("district_weather", {})),
 		"rpg": _sanitize_rpg(params.get("rpg")),
+		"dual_identity_memory": DualIdentityMemory.sanitize(params.get("dual_identity_memory")),
+		"terminal_threads": TerminalThreads.sanitize(params.get("terminal_threads")),
 		"exploration_points": sanitize_exploration_points(params.get("exploration_points", 0)),
 	}
 

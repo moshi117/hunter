@@ -8,6 +8,9 @@ const WorldRegistry = preload("res://world/world_registry.gd")
 const Trade = preload("res://world/trade_manager.gd")
 const Housing = preload("res://world/housing_manager.gd")
 const Bonds = preload("res://world/bond_manager.gd")
+const DualIdentityMemory := preload("res://world/dual_identity_memory.gd")
+const TerminalThreads := preload("res://world/terminal_threads.gd")
+const TavernLoop := preload("res://world/tavern_loop.gd")
 const StoryRuntime = preload("res://story_runtime.gd")
 const CityCalendar = preload("res://world/city_calendar.gd")
 const CityJournal := preload("res://world/city_journal.gd")
@@ -43,6 +46,7 @@ var pending_story_battle := ""
 var viewer_return_scene := SHELL
 var pending_open_world_pos := Vector3.INF
 var home_return_pos := Vector3.INF
+var station_arrival_weather := ""
 var cafe_return_pos := Vector3(-9.1, 0.04, -2.85)
 var cafe_daily_rest_day := 0
 var pending_hospital_recovery := false
@@ -84,6 +88,9 @@ var save_manager: Node
 var trade := Trade.new()
 var housing := Housing.new()
 var bonds := Bonds.new()
+var dual_identity_memory := DualIdentityMemory.new()
+var terminal_threads := TerminalThreads.new()
+var tavern := TavernLoop.new()
 var _quest_story: StoryRuntime
 var _story_day := 1
 var street_event_revisit: Dictionary = {}
@@ -91,8 +98,11 @@ var street_event_revisit: Dictionary = {}
 signal bond_feedback(message: String)
 signal trade_updated
 signal housing_updated
+signal terminal_updated
 
 func _ready() -> void:
+	tavern.setup(self)
+	terminal_threads.day_record(city_calendar.day_offset)
 	trade.restore({})
 	housing.restore({})
 	bonds.restore({})
@@ -158,6 +168,7 @@ func finish_story_battle(outcome: String, id: String) -> void:
 	pending_story_battle = ""
 	pending_load_save = {}
 	mission = false
+	tavern.record_combat_event("", outcome, true)
 	if id == "sample_handoff":
 		if outcome == "victory":
 			finish_sample_encounter()
@@ -211,6 +222,9 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	trade.restore({})
 	housing.restore({})
 	bonds.restore({})
+	dual_identity_memory.restore(null)
+	terminal_threads.restore(null)
+	terminal_threads.day_record(city_calendar.day_offset)
 	unlocked_anchors.assign(START_ANCHORS)
 	collected_world_nodes.clear()
 	completed_trials.clear()
@@ -231,6 +245,7 @@ func start_new_chapter(enter_scene: bool = true) -> void:
 	cleared_encounters.clear()
 	unlocked_challenges.clear()
 	current_open_district = 7
+	station_arrival_weather = ""
 	if enter_scene:
 		save_chapter_checkpoint({"scene": "city", "flags": {"day": 1}}, "prologue_entry", "第七学区 · 首日")
 		open_district(7)
@@ -323,6 +338,8 @@ func _build_save_payload(checkpoint_id: String, checkpoint_label: String, enc_ac
 		"appointments": appointments,
 		"district_weather": district_weather.duplicate(),
 		"rpg": _rpg_snapshot(),
+		"dual_identity_memory": dual_identity_memory.snapshot(),
+		"terminal_threads": terminal_threads.snapshot(),
 	})
 
 func save_chapter_checkpoint(snapshot: Dictionary, checkpoint_id: String, checkpoint_label: String, path: String = "") -> Error:
@@ -456,6 +473,9 @@ func _apply_saved_exploration(payload: Dictionary) -> void:
 	trade.restore(rpg.get("trade"))
 	housing.restore(rpg.get("housing"))
 	bonds.restore(rpg.get("bonds"))
+	dual_identity_memory.restore(payload.get("dual_identity_memory"))
+	terminal_threads.restore(payload.get("terminal_threads"))
+	terminal_threads.day_record(city_calendar.day_offset)
 
 func _rpg_snapshot() -> Dictionary:
 	return {"trade": trade.snapshot(), "bonds": bonds.snapshot(), "housing": housing.snapshot()}
@@ -1141,7 +1161,12 @@ func active_street_commission() -> Dictionary:
 
 func street_commission_available() -> bool:
 	return city_life_unlocked() and active_street_commission().is_empty() \
-		and int(street_commission.get("last_done", -1)) != city_calendar.day_offset
+		and (int(street_commission.get("last_done", -1)) != city_calendar.day_offset or _has_port_commission_slot())
+
+func _has_port_commission_slot() -> bool:
+	var today: Dictionary = terminal_threads.today
+	return current_open_district == 11 and terminal_threads.operations.has("restore_clearance") \
+		and (today.get("day", -1) != city_calendar.day_offset or "port_clearance_slot" not in today["events"])
 
 func accept_street_commission(offer: Dictionary) -> Dictionary:
 	if not street_commission_available():
@@ -1152,8 +1177,12 @@ func accept_street_commission(offer: Dictionary) -> Dictionary:
 	if next["active"].is_empty():
 		return {"ok": false, "message": "这份委托资料不齐，请稍后再试。"}
 	street_commission = next
+	var terminal_before := terminal_threads.snapshot()
+	if int(previous.get("last_done", -1)) == city_calendar.day_offset:
+		terminal_threads.day_record(city_calendar.day_offset)["events"].append("port_clearance_slot")
 	if _save_exploration(true) != OK:
 		street_commission = previous
+		terminal_threads.restore(terminal_before)
 		return {"ok": false, "message": "暂未存下委托，可以再试一次。"}
 	return {"ok": true}
 
@@ -1289,7 +1318,13 @@ func spend_exploration_points(amount: int) -> bool:
 	return true
 
 func _save_exploration(atomic: bool = false) -> Error:
+	var prior_terminal: Dictionary = {}
+	if int(terminal_threads.today.get("day", city_calendar.day_offset)) < city_calendar.day_offset:
+		prior_terminal = terminal_threads.snapshot()
+	var new_day := tavern.rollover()
 	if save_manager.should_skip_auto_save():
+		if new_day:
+			terminal_updated.emit()
 		return OK
 	var payload: Dictionary = save_manager.load_from()
 	if payload.is_empty():
@@ -1314,8 +1349,16 @@ func _save_exploration(atomic: bool = false) -> Error:
 	payload["appointments"] = appointments
 	payload["district_weather"] = district_weather.duplicate()
 	payload["rpg"] = _rpg_snapshot()
+	payload["dual_identity_memory"] = dual_identity_memory.snapshot()
+	payload["terminal_threads"] = terminal_threads.snapshot()
 	payload["exploration_points"] = exploration_points
-	return save_manager.auto_save(payload, "", atomic)
+	var result: Error = save_manager.auto_save(payload, "", atomic)
+	if new_day:
+		if result == OK:
+			terminal_updated.emit()
+		else:
+			terminal_threads.restore(prior_terminal)
+	return result
 
 func open_district(district_id: int) -> void:
 	var entry := WorldRegistry.get_district(district_id)
@@ -1326,8 +1369,9 @@ func open_district(district_id: int) -> void:
 		current_open_district = 7
 		change(DISTRICT)
 
-func enter_station_residence() -> void:
+func enter_station_residence(weather_id: String = "") -> void:
 	if current_open_district == 7 and housing.owns(STATION_HOME):
+		station_arrival_weather = weather_id if weather_id in WorldRegistry.WEATHER_IDS else str(district_weather.get("7", "clear"))
 		change(STATION_RESIDENCE)
 
 func exit_station_residence() -> void:

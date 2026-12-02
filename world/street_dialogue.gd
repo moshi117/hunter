@@ -16,6 +16,7 @@ var button: Button
 var options: Array = []
 var reply := ""
 var choose: Callable
+var _choice_y := 137.0
 
 func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Texture2D,
 		portrait_areas: Array[Rect2] = []) -> void:
@@ -37,13 +38,15 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 		else:
 			stage.present(0, player_tex, 0.84)
 			stage.show_speaker(speaker, Art.get_portrait_for_line(speaker, line, false, "", str(spec.get("portrait_id", ""))))
-	var card := UI.glass(self, Rect2(148, 489, 984, 196), true, 18)
+	var extra_height := 38.0 if spec.get("roomy", false) else 0.0
+	_choice_y += extra_height
+	var card := UI.glass(self, Rect2(148, 489 - extra_height, 984, 196 + extra_height), true, 18)
 	card.z_index = 1
 	card.add_theme_stylebox_override("panel", UI.style(Color("eef7f5f8"), UI.GLASS_EDGE, 18, 1, 0.14))
 	speaker_label = UI.porcelain_label(card, speaker, Rect2(26, 11, 480, 29), 18)
 	var topic := UI.porcelain_label(card, spec.get("title", ""), Rect2(540, 11, 410, 26), 14, UI.SOFT_INK)
 	topic.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	text_label = UI.porcelain_label(card, line, Rect2(26, 47, 932, 61), 19)
+	text_label = UI.porcelain_label(card, line, Rect2(26, 47, 932, 61 + extra_height), 19)
 	text_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tray = Control.new()
 	tray.z_index = 1
@@ -62,7 +65,7 @@ func _show_choices(spec: Dictionary) -> void:
 	for index in options.size():
 		var disabled := bool(options[index].get("disabled", false))
 		var selected := not disabled and first_available == null
-		var option := UI.glass_button(tray, options[index]["label"], Rect2(26 + index * (width + spacing), 137, width, 37), select.bind(index), selected)
+		var option := UI.glass_button(tray, options[index]["label"], Rect2(26 + index * (width + spacing), _choice_y, width, 37), select.bind(index), selected)
 		option.disabled = disabled
 		if selected:
 			first_available = option
@@ -72,7 +75,7 @@ func _show_choices(spec: Dictionary) -> void:
 		UI.glass_button(tray, "返回", Rect2(803, 66, 155, 32), close).grab_focus()
 
 func _continue_button(title: String, action: Callable) -> void:
-	button = UI.glass_button(tray, title, Rect2(803, 137, 155, 37), action, true)
+	button = UI.glass_button(tray, title, Rect2(803, _choice_y, 155, 37), action, true)
 	button.grab_focus()
 
 func select(index: int) -> void:
@@ -89,6 +92,14 @@ func select(index: int) -> void:
 		_show_choices(turn)
 		return
 	reply = str(result.get("reply", ""))
+	if result.has("speaker"):
+		var speaker: String = result["speaker"]
+		speaker_label.text = speaker
+		if is_instance_valid(stage):
+			var id: String = result.get("character_id", "")
+			var emotion: String = result.get("emotion", "smile")
+			var portrait := Art.get_portrait_for_line(speaker, reply, false, "", "", id, emotion, result.get("portrait", ""))
+			stage.show_speaker(speaker, portrait, emotion, id, 1)
 	options = []
 	if reply.is_empty():
 		close()

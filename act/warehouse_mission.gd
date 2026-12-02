@@ -213,7 +213,7 @@ func _ready() -> void:
 	if fighter.figure.warehouse_armor_model_loaded and fresh_arrival and not cleared_zones[start_zone] and _wants_armor_intro():
 		_armor_intro = ArmorIntro.new()
 		add_child(_armor_intro)
-		_armor_intro.completed.connect(_on_armor_intro_completed)
+		_armor_intro.completed.connect(_on_armor_intro_completed.bind(true))
 		_armor_intro.start(fighter, camera, hud.ui, sound, effects)
 	elif fighter.warehouse_armor:
 		_on_armor_intro_completed()
@@ -235,8 +235,10 @@ func _wants_armor_intro() -> bool:
 		return false
 	return "--script" not in OS.get_cmdline_args()
 
-func _on_armor_intro_completed() -> void:
+func _on_armor_intro_completed(witnessed: bool = false) -> void:
 	_armor_intro = null
+	if witnessed and not GameSession.warehouse_rehearsal:
+		GameSession.tavern.record_combat_event("", "transformed", true)
 	show_message("加密通讯 · 代号 HUNTER · 行动外观就绪")
 
 func _zone_entry_spawn(zone_idx: int) -> Vector3:
@@ -965,6 +967,7 @@ func finish() -> void:
 		if not result["ok"]:
 			show_message(result["message"])
 			return
+		GameSession.tavern.record_combat_event("", "victory", true)
 		phase = 2
 		outcome = true
 		set_halted(true)
@@ -992,6 +995,7 @@ func finish() -> void:
 	}
 	var body: String = zone_defs[3].finish_body
 	if GameSession.mission and not ("--smoke" in OS.get_cmdline_user_args()):
+		GameSession.tavern.record_combat_event("", "victory", true)
 		GameSession.mark_encounter_cleared(zone_defs[3].id, false)
 		if GameSession.complete_warehouse_prologue():
 			var map_key: String = GameSession.input.get_action_hint("open_map", "", true)

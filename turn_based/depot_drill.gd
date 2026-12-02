@@ -191,6 +191,8 @@ func _choose_slot(index: int) -> void:
 	# 击倒的敌人等表现结束后才退场，模型与血条在命中后刷新。
 	_lock_controls()
 	if id == "transform":
+		if not GameSession.pending_story_battle.is_empty() and not _overlay:
+			GameSession.tavern.record_combat_event("", "transformed", true)
 		_refresh()
 	await _stage.show_player(report)
 	if _leaving:
