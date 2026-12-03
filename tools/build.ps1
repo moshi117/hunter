@@ -27,13 +27,29 @@ if ($CopyRuntimeAppearance) {
     foreach ($slot in @(
         'local_appearance\firefly\protagonist\firefly.glb',
         'local_appearance\firefly\protagonist\firefly_motion.glb',
-        'local_appearance\firefly\protagonist\firefly_research.png',
-        'local_appearance\firefly\protagonist\firefly_neutral.png',
-        'local_appearance\shiori\shiramine_shiori.glb',
-        $ArmorSlot
+        'local_appearance\firefly\protagonist\firefly_research.png'
     )) {
         $Appearance[$slot] = Join-Path $Root $slot
     }
+    $PortraitVariants = [ordered]@{
+        smile = 'firefly_smile.png'; think = 'firefly_think.png'; shy = 'firefly_shy.png'
+        alert = 'firefly_alert.png'; combat = 'firefly_combat.png'
+        sam_alert = 'sam_alert.png'; sam_combat = 'sam_combat.png'
+    }
+    $FireflySlot = 'local_appearance\firefly\protagonist'
+    $OptionalAppearance = @(
+        "$FireflySlot\firefly_neutral.png",
+        'local_appearance\shiori\shiramine_shiori.glb',
+        $ArmorSlot
+    )
+    $OptionalAppearance += @($PortraitVariants.Values | ForEach-Object { Join-Path $FireflySlot $_ })
+    foreach ($slot in $OptionalAppearance) {
+        $source = Join-Path $Root $slot
+        if (Test-Path -LiteralPath $source -PathType Leaf) { $Appearance[$slot] = $source }
+    }
+    $PackedPortraits = @($PortraitVariants.Keys | Where-Object {
+        $Appearance.Contains((Join-Path $FireflySlot $PortraitVariants[$_]))
+    })
 }
 if ($LocalWarehouseArmor) { $Appearance[$ArmorSlot] = $LocalWarehouseArmor }
 foreach ($source in $Appearance.Values) {
@@ -81,10 +97,10 @@ $regressArgs = @{ Exe = "$Out\HUNTER.exe" }
 if ($Bench) { $regressArgs.Bench = $true }
 & (Join-Path $PSScriptRoot 'regress.ps1') @regressArgs
 if ($LASTEXITCODE -ne 0) { throw 'Exported build failed its checks; package not zipped.' }
-function Test-PackageAppearance([string]$Check, [string]$Marker) {
+function Test-PackageAppearance([string]$Check, [string]$Marker, [string[]]$Extra = @()) {
     $checkLog = Join-Path $Out "$Check.log"
     $probe = Start-Process -FilePath "$Out\HUNTER.exe" -WorkingDirectory $Out `
-        -ArgumentList @('--headless', '--', "--$Check") -NoNewWindow -PassThru `
+        -ArgumentList (@('--headless', '--', "--$Check") + $Extra) -NoNewWindow -PassThru `
         -RedirectStandardOutput $checkLog -RedirectStandardError "$checkLog.err"
     $null = $probe.Handle
     if (-not $probe.WaitForExit(30000)) {
@@ -96,7 +112,9 @@ function Test-PackageAppearance([string]$Check, [string]$Marker) {
     }
     Write-Host $Marker
 }
-if ($CopyRuntimeAppearance) { Test-PackageAppearance 'firefly-package-check' 'FIREFLY_PACKAGE_OK' }
+if ($CopyRuntimeAppearance) {
+    Test-PackageAppearance 'firefly-package-check' 'FIREFLY_PACKAGE_OK' @("--firefly-portraits=$($PackedPortraits -join ',')")
+}
 if ($Appearance.Contains($ArmorSlot)) { Test-PackageAppearance 'warehouse-armor-check' 'WAREHOUSE_ARMOR_PACKAGE_OK' }
 
 $zip = Join-Path $Root "build\$Name-Windows.zip"

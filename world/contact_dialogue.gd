@@ -17,6 +17,7 @@ const AiSettingsPanel := preload("res://world/ai_settings_panel.gd")
 const TavernReactions := preload("res://world/tavern_reactions.gd")
 const CityEncounters := preload("res://world/city_encounters.gd")
 const MAX_DYNAMIC_REPLY := 1000
+const PLAYER_ACTION_EMOTIONS := {"pause": "shy", "gaze": "think", "tease": "shy", "drink": "smile", "probe": "alert"}
 
 signal closed
 signal ambush_requested(character_id: String, opener: String)
@@ -124,16 +125,20 @@ func _default_emotion() -> String:
 		return "smile"
 	return "neutral"
 
-func _show_idle_portraits(npc_emotion: String = "") -> void:
+func _show_idle_portraits(npc_emotion: String = "", player_emotion: String = "") -> void:
 	if not is_instance_valid(stage):
 		return
 	var person := _person()
 	var cname := str(person.get("name", char_id))
 	var emo := npc_emotion if not npc_emotion.is_empty() else _default_emotion()
-	var player_tex := Art.get_portrait_for_line(Protagonist.display_name(), "", Bonds.is_night_contact(char_id), "", "", "kuse_ritsu", "neutral")
+	if player_emotion.is_empty():
+		player_emotion = "alert" if emo in ["angry", "serious"] else ("smile" if emo in ["smile", "laugh"] else "neutral")
 	var npc_tex := Art.get_portrait_for_line(cname, "", Bonds.is_night_contact(char_id), "", "", char_id, emo, str(person.get("portrait", "")))
-	stage.present(0, player_tex, 0.78)
 	stage.show_speaker(cname, npc_tex, emo, char_id, 1)
+	_show_player_portrait(player_emotion)
+
+func _show_player_portrait(emotion: String) -> void:
+	stage.present(0, Protagonist.portrait(emotion), 0.90, false, "neutral")
 
 func _clear_children(container: Node) -> void:
 	if not is_instance_valid(container):
@@ -388,7 +393,8 @@ func _draw_topic_turn() -> void:
 					if not topic_card.text.is_empty() and topic["follows"][saved["branch"]] != topic_follow:
 						topic_card.text += "（沿用首次决定）"
 	if topic_page > 0:
-		_show_idle_portraits(Art.infer_emotion(topic_reply.text))
+		var player_emotion := Art.infer_emotion(topic_card.text)
+		_show_idle_portraits(Art.infer_emotion(topic_reply.text), player_emotion)
 	var first: Button
 	for index in options.size():
 		var option := UI.glass_button(topic_buttons, "%d  %s" % [index + 1, options[index]["label"]],
@@ -514,7 +520,7 @@ func _render_story_line() -> void:
 	var fallback_file := str(_person().get("portrait", "")) if cid == char_id else ""
 	var texture := Art.portrait_for_entry(line, "", fallback_file)
 	var side := 0 if Protagonist.is_player(speaker, cid) else 1
-	stage.show_speaker(speaker, texture, emo, cid, side)
+	stage.show_speaker(speaker, texture, "neutral" if side == 0 else emo, cid, side)
 	story_next_btn.text = "完成" if story_index + 1 >= story_lines.size() else "继续  E"
 
 func _next_story_line() -> void:
@@ -800,6 +806,7 @@ func _send_ai_chat(action: Dictionary = {}) -> void:
 	}
 	pending_chat_text = text
 	pending_action = action
+	_show_player_portrait(PLAYER_ACTION_EMOTIONS.get(action.get("id", ""), Art.infer_emotion(text)))
 	chat_input.text = ""
 	chat_input.editable = false
 	chat_send_btn.disabled = true
@@ -850,7 +857,10 @@ func _on_ai_replied(result: Dictionary) -> void:
 
 	chat_emotion = emo
 	_rebuild_header()
-	_show_idle_portraits(emo)
+	var player_emotion: String = PLAYER_ACTION_EMOTIONS.get(action.get("id", ""), Art.infer_emotion(user_text))
+	if player_emotion == "neutral":
+		player_emotion = "alert" if emo in ["angry", "serious"] else ("smile" if emo in ["smile", "laugh"] else "neutral")
+	_show_idle_portraits(emo, player_emotion)
 
 	_append_chat_turn(cname, reply, UI.INK)
 	if delta > 0:
@@ -863,6 +873,7 @@ func _on_ai_replied(result: Dictionary) -> void:
 	var hostile_ambush: bool = delta < 0 and combat_tier != "civilian" \
 		and GameSession.bonds.is_hostile(char_id) and GameSession.bonds.is_ambush_ready(char_id)
 	if hostile_ambush:
+		_show_player_portrait("combat")
 		chat_status.text = "⚠ 对方杀意已起，准备迎战！"
 		var target_id := char_id
 		var composer := chat_input

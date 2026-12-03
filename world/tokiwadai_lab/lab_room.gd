@@ -3,6 +3,8 @@ extends RefCounted
 const Surfaces := preload("res://world/city_surfaces.gd")
 const CC0 := preload("res://world/cc0_materials.gd")
 const Scenic := preload("res://world/scenic_kit.gd")
+const STOOL_FOOTPRINT_RADIUS := 0.226
+const STOOL_HEIGHT := 0.474
 
 var room: Node3D
 var font: Font
@@ -286,6 +288,17 @@ func _tap(parent: Node3D, at: Vector3) -> void:
 
 func _stool(parent: Node3D, at: Vector3, row: int) -> void:
 	var base := _group(parent, "Stool", at)
+	var body := StaticBody3D.new()
+	body.name = "StoolBody"
+	body.collision_mask = 0
+	body.position.y = STOOL_HEIGHT * 0.5
+	var collider := CollisionShape3D.new()
+	var shape := CylinderShape3D.new()
+	shape.radius = STOOL_FOOTPRINT_RADIUS
+	shape.height = STOOL_HEIGHT
+	collider.shape = shape
+	body.add_child(collider)
+	base.add_child(body)
 	_cylinder(base, Vector3(0, 0.44, 0), 0.067, 0.186, 0.181, palette["oak"])
 	for angle: float in [0.0, TAU / 3, TAU * 2 / 3]:
 		var side := Vector3(cos(angle), 0, sin(angle))

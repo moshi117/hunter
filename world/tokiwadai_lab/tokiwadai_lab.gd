@@ -21,18 +21,18 @@ const POINTS := {
 }
 const STUDENTS := {
 	"wannai_kinuho": {
-		"name": "湾内绢保", "position": Vector3(1.80, 0, -0.55), "slots": ["day", "evening"],
+		"name": "湾内绢保", "position": Vector3(0.74, 0, -0.65), "slots": ["day", "evening"],
 		"day": "流萤老师，我们在空气进玻璃的那一格画了两条入射线。可以请您看看，法线该从哪里画起吗？",
 		"evening": "流萤老师，今天的实验报告我按组夹好了。第三组换过量角器，原始记录也留在封底。",
 		"answer": "我明白了。先对齐入射点，再在报告里画出测量用的法线。这样别人也能顺着图复测一遍。"
 	},
 	"awatsuki_maaya": {
-		"name": "泡浮万彬", "position": Vector3(3.71, 0, 2.13), "slots": ["day"],
+		"name": "泡浮万彬", "position": Vector3(1.17, 0, 2.17), "slots": ["day"],
 		"day": "流萤老师，我刚把棱镜转了一点，光斑的颜色就变开了。要不要把原来的位置也贴个小纸标？",
 		"answer": "我用浅色胶带贴在支架底座上，每次只转一个角度。做完我再把台面擦干净。"
 	},
 	"hokaze_junko": {
-		"name": "帆风润子", "position": Vector3(-3.38, 0, 0.09), "slots": ["day", "evening"],
+		"name": "帆风润子", "position": Vector3(-0.69, 0, 1.54), "slots": ["day", "evening"],
 		"day": "流萤老师，我多留了两张空讲义。后排有同学没看清示范，待会儿我拿给她们补记。",
 		"evening": "流萤老师，窗边的讲义已经收起来了。报告看完的话，我可以先把窗扣合上，再去还教室钥匙。",
 		"answer": "好的。我把这一组的原始数据和复测数据分开钉，免得下回翻找时挤在一起。"

@@ -476,10 +476,13 @@ func _run_all() -> void:
 			"Firefly identity is independent of a local portrait"):
 		return
 	for old_name: String in ["kuse_ritsu_casual_neutral.png", "kuse_ritsu_casual_smile.png", "kuse_ritsu_casual_think.png"]:
-		if not expect(ArtLib.get_portrait_by_name(old_name) == player, "old display slot resolves to Firefly"):
+		if not expect(ArtLib.get_portrait_by_name(old_name) == PlayerIdentity.portrait(
+				old_name.trim_prefix("kuse_ritsu_casual_").get_basename()), "old display slot resolves to the corresponding Firefly expression"):
 			return
 	for old_name: String in ["kuse_ritsu_night_alert.png", "kuse_ritsu_night_combat.png"]:
-		if not expect(ArtLib.get_portrait_by_name(old_name) == PlayerIdentity.portrait(true), "old action slot resolves to SAM"):
+		if not expect(ArtLib.get_portrait_by_name(old_name) == PlayerIdentity.portrait(
+				PlayerIdentity.armored_emotion(old_name.trim_prefix("kuse_ritsu_night_").get_basename())),
+				"old action slot resolves to the corresponding SAM state"):
 			return
 	for p_name in ["shiramine_shiori_neutral.png", "test_technician_neutral.png", "kurosaki_captain_neutral.png"]:
 		if not expect(ArtLib.get_portrait_by_name(p_name) != null, "Portrait loads cleanly: " + p_name):

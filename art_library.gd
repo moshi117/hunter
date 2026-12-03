@@ -97,9 +97,9 @@ static func load_tex(path: String) -> Texture2D:
 static func get_portrait_by_name(filename: String) -> Texture2D:
 	# 旧资源名仍可由存档和对白引用，并统一走当前主角的本机立绘。
 	if filename.begins_with("kuse_ritsu_casual_"):
-		return Protagonist.portrait()
+		return Protagonist.portrait(filename.trim_prefix("kuse_ritsu_casual_").get_basename())
 	if filename.begins_with("kuse_ritsu_night_"):
-		return Protagonist.portrait(true)
+		return Protagonist.portrait(Protagonist.armored_emotion(filename.trim_prefix("kuse_ritsu_night_").get_basename()))
 	return load_tex(PORTRAIT_DIR + filename)
 
 static func infer_emotion(text: String) -> String:
@@ -125,7 +125,7 @@ static func infer_emotion(text: String) -> String:
 
 static func line_emotion(line: Dictionary) -> String:
 	var emotion := str(line.get("emotion", ""))
-	if emotion in EMOTIONS:
+	if emotion in EMOTIONS or Protagonist.PORTRAIT_VARIANTS.has(emotion):
 		return emotion
 	return infer_emotion(str(line.get("text", "")))
 
@@ -141,7 +141,8 @@ static func get_scene_backdrop(scene_id: String) -> Texture2D:
 
 static func get_portrait_for_line(speaker: String, _text: String = "", classified: bool = false, _scene_id: String = "", portrait_id: String = "", character_id: String = "", emotion: String = "neutral", fallback_file: String = "") -> Texture2D:
 	if Protagonist.is_player(speaker, character_id):
-		return Protagonist.portrait(character_id == Protagonist.SAM_ID or speaker == Protagonist.SAM_NAME)
+		var armored := character_id == Protagonist.SAM_ID or speaker == Protagonist.SAM_NAME
+		return Protagonist.portrait(Protagonist.armored_emotion(emotion) if armored else emotion)
 	if character_id.is_valid_identifier():
 		var key := "index" if character_id == "index_librorum" else character_id
 		var exact: Texture2D
