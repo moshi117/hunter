@@ -25,6 +25,7 @@ const DISTRICT := "res://district.tscn"
 const STATION_RESIDENCE := "res://world/housing/station_residence.tscn"
 const STATION_HOME := "d07_station_residence"
 const HOME_ENTRANCE := Vector3(8.7, 0.0, -23.4)
+const TOKIWADAI_LAB := "res://world/tokiwadai_lab/tokiwadai_lab.tscn"
 const CAFE_INTERIOR := "res://world/cafe_interior.tscn"
 const DISTRICT_15 := "res://world/district_15.tscn"
 const DISTRICT_11 := "res://world/district_11.tscn"
@@ -48,6 +49,8 @@ var pending_open_world_pos := Vector3.INF
 var home_return_pos := Vector3.INF
 var station_arrival_weather := ""
 var cafe_return_pos := Vector3(-9.1, 0.04, -2.85)
+var _tokiwadai_return_pos := Vector3.INF
+var _tokiwadai_health := -1
 var cafe_daily_rest_day := 0
 var pending_hospital_recovery := false
 var hospital_recovery_lost := 0
@@ -1388,6 +1391,22 @@ func leave_home(district_id: int) -> void:
 	pending_open_world_pos = home_return_pos
 	home_return_pos = Vector3.INF
 	open_district(district_id)
+
+func enter_tokiwadai_lab(return_pos: Vector3, health: int) -> void:
+	_tokiwadai_return_pos = return_pos
+	_tokiwadai_health = health
+	change(TOKIWADAI_LAB)
+
+func exit_tokiwadai_lab(health: int) -> void:
+	pending_open_world_pos = _tokiwadai_return_pos
+	_tokiwadai_return_pos = Vector3.INF
+	_tokiwadai_health = health
+	open_district(7)
+
+func take_tokiwadai_health() -> int:
+	var health := _tokiwadai_health
+	_tokiwadai_health = -1
+	return health
 
 func enter_cafe_interior(return_pos: Vector3 = Vector3(-9.1, 0.04, -2.85)) -> void:
 	cafe_return_pos = return_pos

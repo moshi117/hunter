@@ -1,0 +1,31 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://world/tokiwadai_lab/tokiwadai_lab.gd" id="1"]
+
+[node name="TokiwadaiLab" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Room" type="Node3D" parent="."]
+
+[node name="Cast" type="Node3D" parent="."]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="WindowSun" type="DirectionalLight3D" parent="."]
+shadow_enabled = true
+directional_shadow_max_distance = 32.0
+directional_shadow_split_1 = 0.18
+directional_shadow_split_2 = 0.45
+
+[node name="RoomFill" type="Node3D" parent="."]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="."]
+
+[node name="Hud" type="Control" parent="CanvasLayer"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
