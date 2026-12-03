@@ -56,7 +56,7 @@ func prepare_action(char_id: String, id: String, spoken: String = "", selected_d
 	if not session.bonds.contact_available(char_id, session.public_story_day()) or (id != "talk" and id not in Reactions.action_ids(char_id)):
 		return {"ok": false, "message": "这会儿不适合从这里开口。"}
 	if id != "drink":
-		return Reactions.reaction(char_id, id, "", spoken)
+		return _reaction(char_id, id, "", spoken)
 	var drinks: Array[String] = []
 	for drink: String in Trade.catalog()["vending"]:
 		if session.trade.quantity(drink) > 0:
@@ -68,7 +68,11 @@ func prepare_action(char_id: String, id: String, spoken: String = "", selected_d
 	var drink: String = drinks[0] if selected_drink.is_empty() else selected_drink
 	if drink not in drinks:
 		return {"ok": false, "message": "背包里已经没有这罐饮料了。"}
-	return Reactions.reaction(char_id, id, drink, spoken)
+	return _reaction(char_id, id, drink, spoken)
+
+func _reaction(char_id: String, id: String, drink: String, spoken: String) -> Dictionary:
+	return Reactions.reaction(char_id, id, drink, spoken, session.dual_identity_memory.impression(char_id),
+		session.bonds.get_chat(char_id), session.bonds.level(char_id) >= FAMILIAR_LEVEL)
 
 func settle_action(char_id: String, action: Dictionary, reply: String, extra_bond: int = 0) -> Dictionary:
 	var before := _snapshot()
@@ -230,24 +234,40 @@ func record_combat_event(char_id: String, outcome: String, warehouse: bool = fal
 func rollover() -> bool:
 	var threads: Threads = session.terminal_threads
 	var previous: Dictionary = threads.today
-	if previous.is_empty() or int(previous["day"]) >= _day():
+	if int(previous.get("day", -1)) >= _day():
+		return false
+	var sent_to := _deliver_appointment_followups(threads)
+	if previous.is_empty() and sent_to.is_empty():
 		return false
 	threads.day_record(_day())
 	for char_id in threads.invitations.keys():
 		if int(threads.invitations[char_id]) < _day():
 			threads.invitations.erase(char_id)
-	var candidates: Array = previous["seen"].duplicate()
+	var candidates: Array = previous.get("seen", []).duplicate()
 	candidates.reverse()
 	for char_id in Threads.catalog()["threads"]:
 		if char_id not in candidates and session.bonds.level(char_id) >= FAMILIAR_LEVEL:
 			candidates.append(char_id)
-	var sent := 0
+	var sent := sent_to.size()
 	for char_id: String in candidates:
-		if session.bonds.contact_available(char_id, session.public_story_day()) and threads.deliver(char_id, "next", _day()):
+		if char_id not in sent_to and session.bonds.contact_available(char_id, session.public_story_day()) \
+				and threads.deliver(char_id, "next", _day()):
 			sent += 1
 			if sent >= MAX_MORNING_MAIL:
 				break
 	return true
+
+func _deliver_appointment_followups(threads: Threads) -> Array[String]:
+	var sent_to: Array[String] = []
+	for char_id: String in Threads.catalog().get("appointment_followups", {}):
+		var memory: Dictionary = session.appointments.get("memories", {}).get(char_id, {})
+		if int(memory.get("day", -2)) != _day() - 1:
+			continue
+		var notes: Array = Threads.catalog()["appointment_followups"][char_id]
+		var choice := int(memory.get("option", -1))
+		if choice >= 0 and choice < notes.size() and threads.deliver(char_id, "appointment_next", _day(), notes[choice]):
+			sent_to.append(char_id)
+	return sent_to
 
 func _names() -> String:
 	var names := PackedStringArray()
@@ -281,6 +301,9 @@ func guests() -> Array[String]:
 	if _daily()["guest"]:
 		return result
 	for char_id: String in Bonds.all_people():
+		var episode := Reactions.tea_episode(char_id)
+		if _day() < int(episode.get("earliest_day", 0)):
+			continue
 		var invited: bool = int(session.terminal_threads.invitations.get(char_id, -1)) == _day()
 		if session.bonds.contact_available(char_id, session.public_story_day()) and (invited or session.bonds.level(char_id) >= FAMILIAR_LEVEL):
 			if invited:
@@ -289,7 +312,7 @@ func guests() -> Array[String]:
 				result.append(char_id)
 	return result
 
-func host_guest(char_id: String) -> Dictionary:
+func host_guest(char_id: String, choice: int = -1) -> Dictionary:
 	if char_id not in guests():
 		return {"ok": false, "message": "今天的茶座已经收好，改日再约吧。"}
 	var before := _snapshot()
@@ -297,10 +320,21 @@ func host_guest(char_id: String) -> Dictionary:
 	var slot_before: String = session.open_world_time_slot
 	var tea: Dictionary = Reactions.catalog()["tea"]
 	var line := Reactions.tea_line(char_id)
+	var episode := Reactions.tea_episode(char_id)
+	var branch: Dictionary = {}
+	if not episode.is_empty():
+		var branches: Array = episode["branches"]
+		if choice < 0 or choice >= branches.size():
+			return {"ok": false, "message": "先和客人把话聊完吧。"}
+		branch = branches[choice]
+		line = branch["close"]
 	_daily()["guest"] = true
 	session.terminal_threads.invitations.erase(char_id)
 	_see(char_id)
-	_impression(char_id, tea["delta"], tea["tag"], "在二楼会客区一起喝茶。")
+	var summary: String = branch.get("memory", "在二楼会客区一起喝茶。")
+	_impression(char_id, tea["delta"], tea["tag"], summary)
+	if not branch.is_empty():
+		session.dual_identity_memory.record_event(char_id, 0, 0, 0, episode["tag"], summary)
 	var gain := _bond(char_id, int(tea["delta"][3]), "二楼茶座")
 	session.advance_city_time(tea["minutes"], false)
 	if not _commit(before):

@@ -10,6 +10,7 @@ const CityJournal := preload("res://world/city_journal.gd")
 const Appointments := preload("res://world/appointments.gd")
 const SampleCase := preload("res://world/sample_case.gd")
 const Bonds := preload("res://world/bond_manager.gd")
+const TeaReactions := preload("res://world/tavern_reactions.gd")
 const GUEST_PAGE_SIZE := 3
 const PARCEL_MARKERS := [&"concierge", &"parcel", &"neighbor_evening"]
 
@@ -200,7 +201,32 @@ func _guest_page(ids: Array[String], offset: int) -> Dictionary:
 	}
 
 func _serve_guest(char_id: String) -> Dictionary:
-	var result: Dictionary = GameSession.tavern.host_guest(char_id)
+	var episode := TeaReactions.tea_episode(char_id)
+	if episode.is_empty():
+		return _finish_guest(char_id)
+	var branches: Array = episode["branches"]
+	var choices: Array[Dictionary] = []
+	for branch: Dictionary in branches:
+		choices.append({"label": branch["label"]})
+	var opening := _guest_turn(char_id, episode["open"], "neutral")
+	opening["options"] = choices
+	opening["choose"] = func(index: int) -> Dictionary:
+		var branch: Dictionary = branches[index]
+		var answer := _guest_turn(char_id, branch["answer"], branch["emotion"])
+		answer["options"] = [{"label": branch["continue"]}]
+		answer["choose"] = func(_next: int) -> Dictionary:
+			var closing := _guest_turn(char_id, branch["last"], branch["emotion"])
+			closing["options"] = [{"label": "送客 · 收好茶具"}]
+			closing["choose"] = func(_confirm: int) -> Dictionary: return _finish_guest(char_id, index)
+			return {"turn": closing}
+		return {"turn": answer}
+	return {"turn": opening}
+
+func _guest_turn(char_id: String, line: String, emotion: String) -> Dictionary:
+	return {"line": line, "speaker": Bonds.person(char_id)["name"], "character_id": char_id, "emotion": emotion}
+
+func _finish_guest(char_id: String, choice: int = -1) -> Dictionary:
+	var result: Dictionary = GameSession.tavern.host_guest(char_id, choice)
 	if result["ok"]:
 		puppet.health = mini(puppet.maximum_health(), puppet.health + int(result["heal"]))
 		var person := Bonds.person(char_id)
