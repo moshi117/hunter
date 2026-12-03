@@ -46,6 +46,8 @@ const TINT = Color("dff5e7")
 const ENTRY_POINT = Vector3(4.84, 0.0, 3.3)
 const NOTICE_POINT = Vector3(4.55, 0.0, -2.5)
 const ASSISTANT_POINT = Vector3(8.8, 0.0, -3.0)
+const TOKIWADAI_LAB_PORTAL := Vector3(-46, 0, 73.45)
+const TOKIWADAI_LAB_RETURN := Vector3(-46, 0.07, 70.15)
 const CAFE_PORTAL = Vector3(-10.1, 0.0, -2.85)
 const CAFE_RETURN_POS = Vector3(-9.1, 0.04, -2.85)
 const STATION_PORTAL = Vector3(5.6, 0.0, -17.5)
@@ -242,6 +244,9 @@ func _apply_pending_spawn() -> void:
 		GameSession.pending_open_world_pos = Vector3.INF
 		puppet.reset_physics_interpolation()
 		update_camera(0.0, true)
+		var returning_health: int = GameSession.take_tokiwadai_health()
+		if returning_health >= 0:
+			puppet.health = mini(returning_health, puppet.maximum_health())
 
 func _exit_tree() -> void:
 	if perfect_dodge_active:
@@ -903,6 +908,7 @@ func build_open_world_expansion() -> void:
 	_ow_solid(Vector3(-68.0, 2.2, 66.0), Vector3(1.4, 4.4, 32.0), plaster)
 	ScenicKit.add_academy_gate(art, colliders_root, Vector3(-46.0, 0.0, 72.0), plaster, trim_teal)
 	word(art, "学舍之园", Vector3(-46.0, 5.72, 70.95), 0.28, "f4fffa")
+	word(art, "常盘台理科实验教室", Vector3(-46.0, 2.63, 71.42), 0.18, "f4fffa")
 	# 检定台沿铺装步道布置，南北两片草坪各自收边，通道保持齐平。
 	var academy_grass := CC0.make_pbr_material("grass", Color("628353"), Vector3.ONE * 0.24, 0.90)
 	ScenicKit.add_lawn(art, Vector3(-46.0, 0.0, 51.55), Vector2(38.0, 15.1), academy_grass)
@@ -982,6 +988,7 @@ func build_open_world_expansion() -> void:
 	if is_instance_valid(hub):
 		hub.register_atmosphere(world_env_node, sun_light)
 		hub.add_static_poi(STATION_PORTAL, "station", "二日站")
+		hub.add_static_poi(TOKIWADAI_LAB_PORTAL, "portal", "常盘台理科实验教室")
 		hub.add_static_poi(CAFE_PORTAL, "portal", "家庭餐厅")
 		hub.add_static_poi(GameSession.HOME_ENTRANCE, "portal", "二日庭公寓")
 		var home_sign := Label3D.new()
@@ -1370,6 +1377,9 @@ func interact() -> void:
 		hub.interact_street(puppet)
 		return
 	if not at_notice and not at_assistant:
+		if near_tokiwadai_lab():
+			GameSession.enter_tokiwadai_lab(TOKIWADAI_LAB_RETURN, puppet.health)
+			return
 		if near_residence_portal():
 			GameSession.enter_station_residence(hub.weather.current)
 			return
@@ -1538,6 +1548,9 @@ func near_assistant() -> bool:
 
 func near_residence_portal() -> bool:
 	return puppet.position.distance_squared_to(GameSession.HOME_ENTRANCE) < 2.1
+
+func near_tokiwadai_lab() -> bool:
+	return puppet.global_position.distance_squared_to(TOKIWADAI_LAB_PORTAL) < 4.0
 
 func near_cafe_portal() -> bool:
 	return puppet.position.distance_squared_to(CAFE_PORTAL) < 4.4
@@ -1924,6 +1937,8 @@ func _process(delta: float) -> void:
 			prompt_label = "查看大霸星祭通告"
 		elif near_assistant():
 			prompt_label = "和相原聊聊"
+		elif near_tokiwadai_lab():
+			prompt_label = "进入常盘台理科实验教室"
 		elif near_residence_portal():
 			prompt_label = "进入二日庭公寓"
 		elif not hub.rpg.nearby_contact(puppet.global_position).is_empty():
