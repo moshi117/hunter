@@ -20,7 +20,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
@@ -164,7 +164,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -200,7 +200,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
@@ -212,7 +212,7 @@
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "真的吗！？难怪队长老叮嘱我少在外面聊闲天，跟先生说话根本停不下来呀！"
+          "text": "真的吗！？难怪队长老叮嘱我少在外面聊闲天，跟您说话根本停不下来呀！"
         }
       ]
     },
@@ -236,7 +236,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -272,7 +272,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
@@ -308,7 +308,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -320,7 +320,7 @@
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "哦呀？懂得把强酸溶剂和密封圈分开拿的先生倒蛮少见的嘛。"
+          "text": "哦呀？懂得把强酸溶剂和密封圈分开拿的人倒蛮少见的嘛。"
         }
       ]
     },
@@ -344,7 +344,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -380,7 +380,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -416,7 +416,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
@@ -428,7 +428,7 @@
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "嘿嘿，居然一眼就辨出来啦，真是个有意思的研究员先生呢。"
+          "text": "嘿嘿，居然一眼就辨出来啦，真是个有意思的流萤老师呢。"
         }
       ]
     },
@@ -452,7 +452,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -488,7 +488,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "think",
@@ -524,7 +524,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "neutral",
@@ -560,7 +560,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d11_warehouse_zone",
           "visibility": "classified",
           "emotion": "smile",

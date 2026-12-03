@@ -27,25 +27,19 @@
   },
   "characters": {
     "kuse_ritsu": {
-      "original": true,
-      "name_zh": "久世律",
-      "name_ja": "久世律（オリジナル）",
-      "name_en": "Ritsu Kuse",
-      "faction": "HUNTER / 外聘实验研究员",
+      "original": false,
+      "name_zh": "流萤",
+      "name_ja": "ホタル",
+      "name_en": "Firefly",
+      "faction": "常盘台中学 · 正式理科教师",
       "world_side": "public",
       "sept_mid_status": "active",
-      "series": ["original"],
+      "series": ["honkai_star_rail"],
       "primary_official_url": "",
       "wiki_url": "",
-      "search_keywords": ["local art/portraits/kuse_ritsu_*.png"],
-      "recommended_portraits": [
-        "kuse_ritsu_casual_neutral.png",
-        "kuse_ritsu_casual_smile.png",
-        "kuse_ritsu_casual_think.png",
-        "kuse_ritsu_night_alert.png",
-        "kuse_ritsu_night_combat.png"
-      ],
-      "canon_constraints": "原创双面主角，仅本人与加密频道在里世界知晓 HUNTER。"
+      "search_keywords": ["流萤 春日手信", "萨姆"],
+      "recommended_portraits": ["firefly_research.png", "firefly_neutral.png"],
+      "canon_constraints": "任教与学区行动是本项目同人设定。公开称流萤老师或流萤，萨姆与日常身份的联系按剧情权限处理。"
     },
     "aihara": {
       "original": true,

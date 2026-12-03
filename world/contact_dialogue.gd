@@ -354,7 +354,7 @@ func _draw_topic_turn() -> void:
 	match topic_page:
 		0:
 			topic_reply.text = "想从哪件事聊起？"
-			stage.show_speaker(Protagonist.display_name(), Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png"), "neutral", "kuse_ritsu", 0)
+			stage.show_speaker(Protagonist.display_name(), Protagonist.portrait(), "neutral", Protagonist.FIREFLY_ID, 0)
 			var first_index := topic_list_page * Topics.MENU_CHOICES
 			for entry in topic_choices.slice(first_index, first_index + Topics.MENU_CHOICES):
 				var prefix := Topics.label_prefix(entry)
@@ -788,7 +788,7 @@ func _send_ai_chat(action: Dictionary = {}) -> void:
 		social += "\n你亲历或核对过的街区记录：" + summary
 	var memory := Appointments.summary(GameSession.appointments, char_id)
 	if not memory.is_empty():
-		social += "\n你与久世律上次见面的回忆：" + memory
+		social += "\n你与流萤上次见面的回忆：" + memory
 	var ctx := {
 		"district_name": Registry.get_district(GameSession.current_open_district).get("name", "第七学区"),
 		"time_label": GameSession.city_calendar.label(),

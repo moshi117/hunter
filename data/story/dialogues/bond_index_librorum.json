@@ -20,7 +20,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "smile",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "neutral",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "smile",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "smile",

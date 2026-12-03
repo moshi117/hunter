@@ -1,7 +1,5 @@
 extends Node
 
-const Protagonist := preload("res://protagonist_profile.gd")
-
 const AiClient := preload("res://world/ai_chat_client.gd")
 const Bonds := preload("res://world/bond_manager.gd")
 
@@ -106,7 +104,7 @@ func finish_ambush(cleared: bool, player: CharacterBody3D, defeated: bool = fals
 		GameSession.award_exploration_points(18)
 		var note := ""
 		if not attacker_id.is_empty():
-			GameSession.bonds.log_event(attacker_id, GameSession.public_story_day(), 0, Protagonist.text("在街头突袭中被久世律击退"))
+			GameSession.bonds.log_event(attacker_id, GameSession.public_story_day(), 0, "在街头突袭中被流萤击退")
 			var ripples := GameSession.bonds.apply_relation_ripple(attacker_id, -14, GameSession.public_story_day(), "街头交锋落败")
 			if not ripples.is_empty():
 				note = " · 牵动 %d 位相关人物" % ripples.size()

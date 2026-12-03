@@ -9,9 +9,10 @@ const Bonds = preload("res://world/bond_manager.gd")
 const VRM_SPECS_PATH := "res://docs/VRM_CHARACTER_SPECS.json"
 const DISTRICT = "res://district.tscn"
 const MOTIONS := ["Idle", "Walk", "Run"]
-const TITLES := ["久世律", "久世律", "白峰栞", "黑崎"]
-const COSTUMES := ["日常白大褂", "夜间立领行动服", "校园制服", "护卫队长战术护甲"]
-const STATURES := [1.87, 1.87, 1.61, 1.88]
+const TITLES := [Protagonist.FIREFLY_NAME, Protagonist.SAM_NAME, "白峰栞", "黑崎"]
+const COSTUMES := ["日常造型", "战术装甲", "校园制服", "护卫队长战术护甲"]
+const STATURES := [1.61, 2.20, 1.61, 1.88]
+const PLAYER_VARIANTS := 2
 const MoveBook = preload("res://act/moves.gd")
 const CLIP_LABELS := {
 	"Idle": "待机", "Walk": "行走", "Run": "奔跑",
@@ -43,22 +44,13 @@ var cast_titles: Array[String] = []
 var cast_costumes: Array[String] = []
 var cast_statures: Array[float] = []
 var cast_vrm_ids: Array[String] = []
-var player_variants := 2
 
 func _build_model_catalog() -> void:
 	cast_titles.assign(TITLES)
 	cast_costumes.assign(COSTUMES)
 	cast_statures.assign(STATURES)
 	cast_vrm_ids = ["", "", "", ""]
-	if Protagonist.uses_firefly():
-		player_variants = 1
-		cast_titles[0] = Protagonist.display_name()
-		cast_costumes[0] = "春日手信 · 日常"
-		cast_statures[0] = 1.61
-		cast_titles.remove_at(1)
-		cast_costumes.remove_at(1)
-		cast_statures.remove_at(1)
-		cast_vrm_ids.remove_at(1)
+
 	var vrm_specs := {}
 	if FileAccess.file_exists(VRM_SPECS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(VRM_SPECS_PATH))
@@ -111,7 +103,7 @@ func light(tilt: Vector3, hue: Color, energy: float) -> void:
 func set_framing(close: bool) -> void:
 	var h := cast_statures[model_index] if model_index < cast_statures.size() else 1.61
 	framing = h * (0.885 if close else 0.51)
-	distance = 0.52 if close else 2.22
+	distance = 0.52 if close else maxf(2.22, h + 0.62)
 	place_camera()
 
 func place_camera() -> void:
@@ -141,11 +133,12 @@ func make_interface() -> void:
 		model_picker.add_item(cast_titles[index] + " · " + cast_costumes[index])
 	model_picker.item_selected.connect(choose_model)
 	ui.add_child(model_picker)
-	status = caption("待机", Rect2(51, 299, 299, 27), 15, Color("b2c8bf"))
+	status = caption("本机外观未安装" if _appearance_missing() else "待机", Rect2(51, 299, 299, 27), 15, Color("b2c8bf"))
 	bind_button("1  待机", Rect2(50, 337, 82, 37), select_pose.bind(0))
 	bind_button("2  行走", Rect2(140, 337, 82, 37), select_pose.bind(1))
 	var run := bind_button("3  奔跑", Rect2(230, 337, 82, 37), select_pose.bind(2))
-	model_picker.item_selected.connect(func(_index: int) -> void: run.disabled = not hero.animations.has_animation("Run"))
+	model_picker.item_selected.connect(func(_index: int) -> void: run.disabled = _appearance_missing() or not hero.animations.has_animation("Run"))
+	run.disabled = _appearance_missing()
 	make_action_picker()
 	bind_button("重播", Rect2(260, 391, 79, 38), replay)
 	bind_button("F  全身 / 近景", Rect2(50, 449, 133, 38), toggle_framing)
@@ -191,14 +184,15 @@ func _spawn_model(index: int) -> void:
 		hero.queue_free()
 	staff = null
 	model_index = index
-	if index < player_variants:
+	if index < PLAYER_VARIANTS:
 		hero = Character.new()
-		hero.dark_outfit = index == 1
+		hero.use_warehouse_armor = index == 1
 		add_child(hero)
-		staff = hero.attach_staff()
-	elif index < player_variants + 2:
+		if not hero.appearance_missing and index == 0:
+			staff = hero.attach_staff()
+	elif index < PLAYER_VARIANTS + 2:
 		hero = RefinedCast.new()
-		hero.captain = index == player_variants + 1
+		hero.captain = index == PLAYER_VARIANTS + 1
 		add_child(hero)
 	else:
 		hero = CastAvatarLoader.instantiate_avatar(cast_vrm_ids[index], &"Idle")
@@ -219,7 +213,7 @@ func choose_model(index: int) -> void:
 func select_pose(index: int) -> void:
 	pose = index
 	var clip: String = MOTIONS[index]
-	if hero.animations == null or not hero.animations.has_animation(clip):
+	if _appearance_missing() or hero.animations == null or not hero.animations.has_animation(clip):
 		return
 	for i in range(action_picker.item_count):
 		if action_picker.get_item_metadata(i) == clip:
@@ -239,20 +233,23 @@ func make_action_picker() -> void:
 	ui.add_child(action_picker)
 	_fill_actions()
 
+func _appearance_missing() -> bool:
+	return model_index < PLAYER_VARIANTS and hero.appearance_missing
+
 func _fill_actions() -> void:
 	action_picker.clear()
 	var labels := CLIP_LABELS.duplicate()
 	for group in MoveBook.SPECIAL:
 		for entry in group.values():
 			labels[entry["clip"]] = entry["label"]
-	if hero.animations != null:
+	if hero.animations != null and not _appearance_missing():
 		for id in labels:
 			if hero.animations.has_animation(id):
 				var slot := action_picker.item_count
 				action_picker.add_item(labels[id])
 				action_picker.set_item_metadata(slot, id)
 	if action_picker.item_count == 0:
-		action_picker.add_item("默认呼吸待机")
+		action_picker.add_item("本机外观未安装" if _appearance_missing() else "默认呼吸待机")
 		action_picker.set_item_metadata(0, "")
 	action_picker.select(0)
 
@@ -302,7 +299,7 @@ func capture_frame(directory: String, key: String) -> void:
 
 func capture_samples(directory: String) -> void:
 	if "--sample-shiori" in OS.get_cmdline_user_args():
-		choose_model(player_variants)
+		choose_model(PLAYER_VARIANTS)
 		set_framing(false)
 		await get_tree().create_timer(0.6).timeout
 		await capture_frame(directory, "Shiori-Full")
@@ -324,18 +321,18 @@ func capture_samples(directory: String) -> void:
 		get_tree().quit()
 		return
 	await get_tree().create_timer(1.7).timeout
-	await capture_frame(directory, "Kuse-Ritsu-Full")
+	await capture_frame(directory, "Firefly-Full")
 	set_framing(true)
 	hero.rotation.y = -0.29
 	hero.position.x = 0.115
-	await capture_frame(directory, "Kuse-Ritsu-Face")
+	await capture_frame(directory, "Firefly-Face")
 	hero.rotation.y = 1.38
-	await capture_frame(directory, "Kuse-Ritsu-Profile")
+	await capture_frame(directory, "Firefly-Profile")
 	set_framing(false)
 	hero.position.x = 0.37
 	hero.rotation.y = -0.85
 	select_pose(2)
 	await get_tree().create_timer(0.31).timeout
-	await capture_frame(directory, "Kuse-Ritsu-Run")
+	await capture_frame(directory, "Firefly-Run")
 	print("MODEL_PREVIEW_OK: " + str(hero.animations.get_animation_list()))
 	get_tree().quit()

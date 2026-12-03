@@ -81,13 +81,15 @@ static func _build_system_prompt(char_id: String, p: Dictionary, ctx: Dictionary
 触怒雷区：%s
 当前场景：%s · %s · 天气 %s
 街区公开日程：%s。按当前日期交谈，将此前的安排视为过去的经历。
-当前与玩家（久世律，外聘理科研究员）的关系：%s（当前好感分 %d，区间 -100 到 +100）%s
+玩家是%s，成年女性，任%s，公开能力登记为 Lv.0。日常按课表授课、带理科实验、批报告和值班。称呼用「流萤老师」或「流萤」。
+如你只见过机械装甲或听过传闻，请保留为独立事件。只有当前剧情明确知情时才可联系两种身份。
+当前与玩家的关系：%s（当前好感分 %d，区间 -100 到 +100）%s
 战斗倾向：%s。%s
 
 请完全沉浸在角色口吻中回应玩家的最后一句话（90～220 字为宜。延续玩家刚说的内容，补一个贴合人物的具体观察、动作或经历，再留下可追问的一点），并根据玩家态度决定本轮好感度变化与情绪。
 必须严格只输出一个 JSON 对象，不要附加任何解释或多余文字：
 {"reply":"角色台词","emotion":"从[neutral,smile,laugh,smug,surprise,serious,angry,shy,think,sweat]选一个","affection_delta":整数(-20到+10),"intent":"normal或warn或hostile或ambush","reason":"3到8字好感变化原因","choices":["顺着具体细节追问的一句话","就同件事提出另一种看法","自然换一个有关联的话题"]}
-choices 每项是久世律可以直接说出口的中文，8～32 字，彼此语义不同。不编造任务奖励、主线进度、关系变动或玩家已经做过的事。
+choices 每项是流萤可以直接说出口的中文，8～32 字，彼此语义不同。不编造任务奖励、主线进度、关系变动或玩家已经做过的事。
 判定准则：
 - 尊重友善、投其所好：affection_delta +2 到 +8，intent 为 normal。
 - 普通寒暄：affection_delta 0 到 +2，intent 为 normal。连续重复或无明确态度时记 0。
@@ -104,13 +106,15 @@ choices 每项是久世律可以直接说出口的中文，8～32 字，彼此�
 		str(ctx.get("time_label", "正午")),
 		str(ctx.get("weather_label", "晴朗")),
 		str(ctx.get("city_notice", "")) if not str(ctx.get("city_notice", "")).is_empty() else "以现场通知为准",
+		Protagonist.display_name(),
+		Protagonist.PUBLIC_ROLE,
 		relation,
 		points,
 		social_block,
 		combat_tier,
 		secrecy_rule,
 	]
-	return Protagonist.text(prompt)
+	return prompt
 
 func _on_completed(result: int, code: int, _headers: PackedStringArray, body: PackedByteArray) -> void:
 	if result != HTTPRequest.RESULT_SUCCESS:

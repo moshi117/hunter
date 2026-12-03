@@ -95,10 +95,11 @@ static func load_tex(path: String) -> Texture2D:
 	return tex
 
 static func get_portrait_by_name(filename: String) -> Texture2D:
-	if filename.begins_with("kuse_ritsu_casual_") or filename.begins_with("kuse_ritsu_night_"):
-		var player_tex := Protagonist.portrait()
-		if player_tex != null:
-			return player_tex
+	# 旧资源名仍可由存档和对白引用，并统一走当前主角的本机立绘。
+	if filename.begins_with("kuse_ritsu_casual_"):
+		return Protagonist.portrait()
+	if filename.begins_with("kuse_ritsu_night_"):
+		return Protagonist.portrait(true)
 	return load_tex(PORTRAIT_DIR + filename)
 
 static func infer_emotion(text: String) -> String:
@@ -138,35 +139,27 @@ static func get_scene_backdrop(scene_id: String) -> Texture2D:
 		return null
 	return load_tex(TEX_DIR + str(BACKDROPS[scene_id]))
 
-static func get_portrait_for_line(speaker: String, text: String = "", classified: bool = false, scene_id: String = "", portrait_id: String = "", character_id: String = "", emotion: String = "neutral", fallback_file: String = "") -> Texture2D:
+static func get_portrait_for_line(speaker: String, _text: String = "", classified: bool = false, _scene_id: String = "", portrait_id: String = "", character_id: String = "", emotion: String = "neutral", fallback_file: String = "") -> Texture2D:
 	if Protagonist.is_player(speaker, character_id):
-		var player_tex := Protagonist.portrait()
-		if player_tex != null:
-			return player_tex
+		return Protagonist.portrait(character_id == Protagonist.SAM_ID or speaker == Protagonist.SAM_NAME)
 	if character_id.is_valid_identifier():
 		var key := "index" if character_id == "index_librorum" else character_id
-		if character_id == "kuse_ritsu":
-			key += "_night" if classified or scene_id in ["depot", "warehouse"] else "_casual"
 		var exact: Texture2D
-		if emotion in EMOTIONS and (emotion != "neutral" or not fallback_file.is_empty() or character_id != "kuse_ritsu"):
+		if emotion in EMOTIONS:
 			exact = get_portrait_by_name(key + "_" + emotion + ".png")
-		if exact == null and EMOTION_FALLBACKS.has(emotion):
-			for alt: String in EMOTION_FALLBACKS[emotion]:
-				var resolved := ("alert" if alt == "neutral" and key == "kuse_ritsu_night" else alt)
-				exact = get_portrait_by_name(key + "_" + resolved + ".png")
+		if exact == null:
+			for alt: String in EMOTION_FALLBACKS.get(emotion, []):
+				exact = get_portrait_by_name(key + "_" + alt + ".png")
 				if exact != null:
 					break
 		if exact == null and not fallback_file.is_empty():
 			exact = get_portrait_by_name(fallback_file)
 		if exact == null and emotion != "neutral":
-			var neutral := "alert" if key == "kuse_ritsu_night" else "neutral"
-			exact = get_portrait_by_name(key + "_" + neutral + ".png")
-		if exact == null and character_id != "kuse_ritsu":
 			exact = get_portrait_by_name(key + "_neutral.png")
 		if exact != null:
 			return exact
-		# An explicit identity must not pick up another person's portrait through a shared surname.
-		if character_id not in ["kuse_ritsu", "aihara", "uiharu_kazari", "saten_ruiko", "test_technician", "kurosaki_captain"] and not STREET_PORTRAITS.has(portrait_id.trim_prefix("npc_")):
+		# 明确身份时，避免因共用姓氏误用其他人的立绘。
+		if character_id not in ["aihara", "uiharu_kazari", "saten_ruiko", "test_technician", "kurosaki_captain"] and not STREET_PORTRAITS.has(portrait_id.trim_prefix("npc_")):
 			return null
 	var role := portrait_id.trim_prefix("npc_")
 	if STREET_PORTRAITS.has(role):
@@ -181,17 +174,7 @@ static func get_portrait_for_line(speaker: String, text: String = "", classified
 		return get_portrait_by_name("test_technician_neutral.png")
 	if speaker.contains("黑崎") or speaker.contains("护卫队长"):
 		return get_portrait_by_name("kurosaki_captain_neutral.png")
-	if speaker.contains("久世"):
-		var night_mode := classified or scene_id in ["depot", "warehouse"]
-		if night_mode:
-			if text.contains("打") or text.contains("突破") or text.contains("黑崎") or text.contains("上") or text.contains("强攻") or text.contains("压制"):
-				return get_portrait_by_name("kuse_ritsu_night_combat.png")
-			return get_portrait_by_name("kuse_ritsu_night_alert.png")
-		if text.contains("？") or text.contains("杠杆") or text.contains("纸桥") or text.contains("数据") or text.contains("算") or text.contains("记"):
-			return get_portrait_by_name("kuse_ritsu_casual_think.png")
-		if text.contains("谢") or text.contains("不错") or text.contains("甜") or text.contains("走吧") or text.contains("好"):
-			return get_portrait_by_name("kuse_ritsu_casual_smile.png")
-		return get_portrait_by_name("kuse_ritsu_casual_neutral.png")
+
 	for name: String in OPTIONAL_PORTRAITS:
 		if speaker.contains(name):
 			return get_portrait_by_name(OPTIONAL_PORTRAITS[name])

@@ -553,7 +553,7 @@ func _open_city_activity(id: String) -> void:
 	for shared_id: String in shared:
 		if GameSession.city_activity_status(shared_id)["code"] == "available":
 			available.append(shared_id)
-			options.append({"label": "去上公开实验课" if shared_id == "teaching" else CityLife.activity(shared_id)["title"]})
+			options.append({"label": "去上理科实验课" if shared_id == "teaching" else CityLife.activity(shared_id)["title"]})
 	spec["options"] = options
 	spec["choose"] = func(index: int) -> Dictionary:
 		if index >= service_count:
@@ -773,11 +773,11 @@ func _map_city_itinerary(card: Control, player: CharacterBody3D, id: String) -> 
 func _map_city_schedule(card: Control, player: CharacterBody3D) -> void:
 	if not GameSession.city_life_unlocked():
 		var next: String = "乘电车去第十一学区物流港交接" if GameSession.prologue_lesson_done() \
-			else "第七学区外围实验栋 · 完成首日外聘课"
+			else "常盘台理科实验教室 · 完成首日理科课"
 		UI.porcelain_label(card, next, Rect2(540, 518, 535, 24), 14, UI.INK)
 		var pin: Dictionary = _city_point_pin()
 		if not pin.is_empty():
-			UI.glass_button(card, "追踪外聘课", Rect2(953, 510, 130, 33), func() -> void:
+			UI.glass_button(card, "追踪理科课", Rect2(953, 510, 130, 33), func() -> void:
 				set_waypoint(str(pin["id"]), str(pin["label"]), pin["pos"])
 				close_map()
 			)

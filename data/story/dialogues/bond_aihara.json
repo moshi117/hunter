@@ -20,11 +20,11 @@
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "neutral",
-          "text": "久世老师，实验夹具送到了。右边这一袋是备用接头，我已经分开。"
+          "text": "流萤老师，实验夹具送到了。右边这一袋是备用接头，我已经分开。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "think",
@@ -64,7 +64,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "neutral",
@@ -100,11 +100,11 @@
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "smile",
-          "text": "试装没问题。我另外做了一套夹具给外聘课，尺寸比实验室的轻一点。"
+          "text": "试装没问题。我另外做了一套夹具给理科课，尺寸比实验室的轻一点。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "serious",
@@ -144,7 +144,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_futsuka_station",
           "visibility": "public",
           "emotion": "smile",

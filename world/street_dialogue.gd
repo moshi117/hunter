@@ -26,16 +26,14 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	z_index = 12
 	mouse_filter = MOUSE_FILTER_STOP
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var speaker := Protagonist.text(str(spec["speaker"]))
-	var line := Protagonist.text(str(spec["line"]))
+	var speaker := str(spec["speaker"])
+	var line := str(spec["line"])
 	if not spec.get("ambient", false):
 		stage = Stage.new()
 		stage.setup(self, backdrop, portrait_areas)
 		var player_tex := Protagonist.portrait()
-		if player_tex == null:
-			player_tex = Art.get_portrait_by_name("kuse_ritsu_casual_neutral.png")
 		if Protagonist.is_player(speaker):
-			stage.show_speaker(speaker, player_tex)
+			stage.show_speaker(speaker, Protagonist.portrait(true) if speaker == Protagonist.SAM_NAME else player_tex)
 		else:
 			stage.present(0, player_tex, 0.84)
 			stage.show_speaker(speaker, Art.get_portrait_for_line(speaker, line, false, "", str(spec.get("portrait_id", ""))))

@@ -4,7 +4,7 @@
     "day": {
       "type": "int",
       "default": 1,
-      "description": "当前章节进度日数（1=首日外聘课与交付前夜；2=交付后第二次授课日）。"
+      "description": "当前章节进度日数（1=首日理科课与交付前夜；2=交付后第二次授课日）。"
     },
     "lesson_done": {
       "type": "bool",

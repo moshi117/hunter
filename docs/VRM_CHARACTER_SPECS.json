@@ -53,7 +53,7 @@
         "shoulder_width": 0.30,
         "muscle_tone": 0.35
       },
-      "notes": "适合久世律、木原数多、木原幻生、冥土追魂、削板军霸、佐久辰彦等成年男性与长者。"
+      "notes": "适合木原数多、木原幻生、冥土追魂、削板军霸、佐久辰彦等成年男性与长者。"
     }
   },
   "uniform_sets": {
@@ -70,16 +70,7 @@
     "index_habit": "「移动教会」修女服（白色长袍修女服 + 显眼金色刺绣滚边与大袖口 + 银别针）"
   },
   "characters": {
-    "kuse_ritsu": {
-      "name": "久世律",
-      "wave": 1,
-      "body_type": "adult_male",
-      "height_m": 1.87,
-      "uniform_set": "doctor_coat",
-      "hair_hex": "#2f3542",
-      "eye_hex": "#546e7a",
-      "accessories": "夜间版可另配深青高领风衣"
-    },
+
     "misaka_mikoto": {
       "name": "御坂美琴",
       "wave": 1,

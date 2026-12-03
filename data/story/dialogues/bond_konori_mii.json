@@ -16,11 +16,11 @@
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",
-          "text": "久世老师，今天也顺路来第十五学区核对动线？初春前阵子还多亏您帮忙看电车时刻。"
+          "text": "流萤老师，今天也顺路来第十五学区核对动线？初春前阵子还多亏您帮忙看电车时刻。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "neutral",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d15_commercial_core",
           "visibility": "public",
           "emotion": "smile",

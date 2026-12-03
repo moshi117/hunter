@@ -209,7 +209,7 @@ func _run() -> void:
 		return
 	press_interact()
 	var port: Node = current_scene
-	if not expect(await until(func() -> bool: return port.hub.toast_label.text.contains("首日外聘课"), 32)
+	if not expect(await until(func() -> bool: return port.hub.toast_label.text.contains("首日理科课"), 32)
 			and current_scene == port and not session.mission, "warehouse gate enforces the first-day lesson"):
 		return
 	if not await ride(7, false):
@@ -440,7 +440,7 @@ func check_teaching_week(checkpoint: String) -> bool:
 	var lab: Control = await at_activity("research")
 	if lab == null:
 		return false
-	if not expect(lab.options.size() == 3 and lab.options[2]["label"] == "去上公开实验课",
+	if not expect(lab.options.size() == 3 and lab.options[2]["label"] == "去上理科实验课",
 		"the real lab offers teaching alongside daily research"):
 		return false
 	var lab_id := lab.get_instance_id()

@@ -16,11 +16,11 @@
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
-          "text": "日安，久世老师。没想到会在第十八学区综合校舍群见到常盘台的外聘讲师呢。"
+          "text": "日安，流萤老师。没想到会在第十八学区综合校舍群见到常盘台的正式理科教师呢。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "neutral",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
@@ -140,7 +140,7 @@
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
-          "text": "那就这么约定好喽，久世老师。祝您在讲台与大霸星祭都一切顺遂！"
+          "text": "那就这么约定好喽，流萤老师。祝您在讲台与大霸星祭都一切顺遂！"
         }
       ]
     }

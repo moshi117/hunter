@@ -16,11 +16,11 @@
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
-          "text": "久世老师下午好！第十八学区的风穿过高空廊桥时好凉快呢～"
+          "text": "流萤老师下午好！第十八学区的风穿过高空廊桥时好凉快呢～"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "neutral",
@@ -140,7 +140,7 @@
           "location_id": "district_18",
           "visibility": "public",
           "emotion": "smile",
-          "text": "等大会结束我一定要集齐一整套！久世老师也要帮我们留意一下呀！"
+          "text": "等大会结束我一定要集齐一整套！流萤老师也要帮我们留意一下呀！"
         }
       ]
     }

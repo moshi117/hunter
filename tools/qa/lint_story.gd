@@ -32,6 +32,13 @@ const CONFLICT_DATES_PREP := [
 	"09-08", "09-09", "09-10", "09-19", "09-20", "09-30"
 ]
 
+const FORBIDDEN_LEGACY_PROTAGONIST_TERMS := [
+	"久世律", "久世老师", "久世先生", "久世君", "久世", "外聘理科", "外聘课",
+	"外聘研究员", "外聘研究", "外聘", "夜间立领行动服", "经外围门岗检录进入",
+	"外部男教师", "研究员先生", "研究员君", "Ritsu Kuse", "Kuse Ritsu", "理事长特批单向通道",
+	"猎物先生", "同行先生", "校对先生", "稳重先生"
+]
+
 const FORBIDDEN_MAIKA_PATTERNS := [
 	"常盘台学生土御门", "常盘台在籍", "常盘台理科生", "舞夏同学",
 	"土御门同学", "常盘台二年级", "常盘台一年级", "常盘台的舞夏",
@@ -178,7 +185,9 @@ static func load_project_bundle(data_root: String = "res://data/story") -> Dicti
 static func lint_project(data_root: String = "res://data/story") -> Array[String]:
 	var bundle := load_project_bundle(data_root)
 	var errors := lint_bundle(bundle)
+	_lint_legacy_protagonist_tree(data_root, errors)
 	if data_root == "res://data/story":
+		_lint_legacy_project_text(errors)
 		_lint_rpg(bundle, errors)
 		_scan_rpg_text(preload("res://world/conversation_topics.gd").data(), "conversation_topics.json", errors)
 		_lint_street_catalog(errors)
@@ -193,6 +202,30 @@ static func lint_project(data_root: String = "res://data/story") -> Array[String
 		for path in ["res://data/rpg/tavern_reactions.json", "res://data/world/terminal_threads.json"]:
 			_scan_rpg_text(JSON.parse_string(FileAccess.get_file_as_string(path)), path, errors)
 	return errors
+
+static func _lint_legacy_project_text(errors: Array[String]) -> void:
+	for directory in ["res://data/characters", "res://data/rpg", "res://data/world", "res://world", "res://act", "res://turn_based", "res://docs"]:
+		_lint_legacy_protagonist_tree(directory, errors)
+	for file in DirAccess.get_files_at("res://"):
+		if file.get_extension() in ["gd", "tscn", "md"]:
+			_lint_legacy_protagonist_file("res://" + file, errors)
+
+static func _lint_legacy_protagonist_tree(directory: String, errors: Array[String]) -> void:
+	for file in DirAccess.get_files_at(directory):
+		if file.get_extension() in ["json", "gd", "tscn", "tres", "md", "yaml"]:
+			_lint_legacy_protagonist_file(directory.path_join(file), errors)
+	for child in DirAccess.get_directories_at(directory):
+		_lint_legacy_protagonist_tree(directory.path_join(child), errors)
+
+static func _lint_legacy_protagonist_file(path: String, errors: Array[String]) -> void:
+	var source := FileAccess.get_file_as_string(path)
+	var hits := find_classified_hits(source, FORBIDDEN_LEGACY_PROTAGONIST_TERMS)
+	# 涵盖也可能在机密对白和 JSON 转义字符串里出现的旧设定。
+	if hits.is_empty() and path.get_extension() == "json" and source.contains("\\u"):
+		var decoded: Variant = JSON.parse_string(source)
+		hits = find_classified_hits(JSON.stringify(decoded), FORBIDDEN_LEGACY_PROTAGONIST_TERMS)
+	if not hits.is_empty():
+		errors.append("%s: legacy protagonist terminology: %s" % [path, ", ".join(hits)])
 
 static func _scan_rpg_text(value: Variant, path: String, errors: Array[String]) -> void:
 	if value is String:

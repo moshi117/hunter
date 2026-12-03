@@ -20,7 +20,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -56,7 +56,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -92,7 +92,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -128,7 +128,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -160,11 +160,11 @@
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "surprise",
-          "text": "呀！大哥哥是来医院看病的吗，还是迷路闯进庭院的游客呀？御坂如此试探地发问道！"
+          "text": "呀！您是来医院看病的吗，还是迷路闯进庭院的游客呀？御坂如此试探地发问道！"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -200,7 +200,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -232,11 +232,11 @@
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "shy",
-          "text": "嘘——别告诉那个白头发的家伙，其实御坂想买一罐他最常喝的黑咖啡当出院纪念呢，大哥哥帮我参谋一下好不好？"
+          "text": "嘘——别告诉那个白头发的家伙，其实御坂想买一罐他最常喝的黑咖啡当出院纪念呢，您帮御坂参谋一下好不好？"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -272,7 +272,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -308,7 +308,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -344,7 +344,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "think",
@@ -356,7 +356,7 @@
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "多谢老师。您倒是个难得不添乱、还会帮风纪委员搭把手的稳重先生呢。"
+          "text": "多谢老师。您倒是位冷静可靠、还会帮风纪委员搭把手的老师呢。"
         }
       ]
     },
@@ -380,7 +380,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -416,7 +416,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -448,11 +448,11 @@
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "哦呀，久世君今天这么晚还在外跑动。白大褂虽然穿在身上，可别把自己也累成需要挂号的那一拨啊。"
+          "text": "哦呀，流萤今天这么晚还在外跑动。白大褂虽然穿在身上，可别把自己也累成需要挂号的那一拨啊。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -488,7 +488,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "neutral",
@@ -524,7 +524,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -560,7 +560,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "loc_d7_heaven_canceller_hospital",
           "visibility": "classified",
           "emotion": "smile",
@@ -592,11 +592,11 @@
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "smile",
-          "text": "喵哈哈哈，这不是陪着我家小舞夏在门岗收器材的久世老师嘛？深更半夜逛窄巷可不像是单纯散步哦？"
+          "text": "喵哈哈哈，这不是陪着我家小舞夏在门岗收器材的流萤老师嘛？深更半夜逛窄巷可不像是单纯散步哦？"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "neutral",
@@ -628,11 +628,11 @@
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "serious",
-          "text": "顺嘴提醒兄弟一句，开幕前这段日子第七学区不仅警备紧，外边溜进来的奇奇怪怪角色也不止一两个呢。"
+          "text": "顺嘴提醒您一句，开幕前这段日子第七学区不仅警备紧，外边溜进来的奇奇怪怪角色也不止一两个呢。"
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "think",
@@ -668,7 +668,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "neutral",
@@ -704,7 +704,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_07",
           "visibility": "classified",
           "emotion": "smile",
@@ -740,7 +740,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -776,7 +776,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "neutral",
@@ -812,7 +812,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",
@@ -848,7 +848,7 @@
         },
         {
           "character_id": "kuse_ritsu",
-          "speaker": "久世律",
+          "speaker": "流萤",
           "location_id": "district_18",
           "visibility": "classified",
           "emotion": "smile",

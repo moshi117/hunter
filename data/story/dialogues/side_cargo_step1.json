@@ -14,11 +14,11 @@
       "speaker": "装卸员",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "public",
-      "text": "您是来核对第十五学区误发货箱的久世老师吧？那两只贴着筹备绿标的箱子一直单独存放在临港货位，没拆封过。"
+      "text": "您是来核对第十五学区误发货箱的流萤老师吧？那两只贴着筹备绿标的箱子一直单独存放在临港货位，没拆封过。"
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "public",
       "text": "封条完好，箱号也算上了，辛苦你们妥善保管。我办理转运回执，这就带回第十五学区交账。"

@@ -70,9 +70,7 @@ func _ready() -> void:
 	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
 	takedown_prompt.hide()
 	UI.panel(ui, Rect2(24, 575, 330, 96), Color("101e2ae6"))
-	var p_tex: Texture2D
-	if not armor_status:
-		p_tex = ArtLib.get_portrait_by_name("kuse_ritsu_night_combat.png" if GameSession.mission else "kuse_ritsu_casual_neutral.png")
+	var p_tex := Protagonist.portrait(armor_status)
 	if p_tex != null:
 		player_portrait = TextureRect.new()
 		player_portrait.texture = p_tex
@@ -82,7 +80,7 @@ func _ready() -> void:
 		player_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		player_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ui.add_child(player_portrait)
-	var player_caption: String = "装甲已同步" if armor_status else Protagonist.display_name()
+	var player_caption: String = Protagonist.SAM_NAME if armor_status else Protagonist.display_name()
 	player_name = UI.label(ui, player_caption, Rect2(106 if p_tex != null else 44, 587, 170, 26), 18)
 	numbers = UI.label(ui, "", Rect2(230, 586, 109, 27), 14, UI.MUTED)
 	health_trail = make_bar(Rect2(43, 624, 292, 16), Color("f5b971"))

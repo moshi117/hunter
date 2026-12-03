@@ -14,7 +14,7 @@
       "speaker": "初春饰利",
       "location_id": "loc_d15_commercial_core",
       "visibility": "public",
-      "text": "久世老师好！第十五学区商业街主屏幕的冗余节点刚刚重启完成，开幕倒计时的时标已经和第七学区对齐了。"
+      "text": "流萤老师好！第十五学区商业街主屏幕的冗余节点刚刚重启完成，开幕倒计时的时标已经和第七学区对齐了。"
     },
     {
       "character_id": "saten_ruiko",
@@ -25,7 +25,7 @@
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "流萤",
       "location_id": "loc_d15_commercial_core",
       "visibility": "public",
       "text": "谢谢你们提前排查，中继复核的结果很不错。我也乘车回第七学区，去家庭餐厅做最后的汇合收尾。"

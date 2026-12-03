@@ -10,7 +10,7 @@
   "lines": [
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "萨姆",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "classified",
       "text": "手伸过来。箱子我拿。"
@@ -24,7 +24,7 @@
     },
     {
       "character_id": "kuse_ritsu",
-      "speaker": "久世律",
+      "speaker": "萨姆",
       "location_id": "loc_d11_warehouse_zone",
       "visibility": "classified",
       "text": "原件先封存。车在另一边，跟我走。"
