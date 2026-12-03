@@ -13,6 +13,43 @@ static func place(unit: Node3D, district: Node, theme: String, x: float, bay: in
 		"gallery": _gallery(display, district, bay, trim)
 		"counter", "information": _counter(display, district, bay, theme == "information", trim)
 		"cafe": _cafe(display, district, bay, trim)
+		"community_goods": _community_goods(display, district, bay, trim)
+		"community_room": _community_room(display, district, bay, trim)
+
+static func _community_goods(display: Node3D, district: Node, bay: int, trim: Material) -> void:
+	var timber := CC0.make_pbr_material("wood", Color("b98d67"), Vector3.ONE * 0.65, 0.68)
+	var packages := [district.material("d8bc86"), district.material("94b4ab"), district.material("c58975")]
+	for x: float in [-0.91, 0.91]:
+		district.part(display, x, 1.28, -1.74, 0.065, 2.18, 0.49, trim)
+	district.part(display, 0, 0.46, -0.65, 1.68, 0.91, 0.49, trim)
+	district.part(display, 0, 0.94, -0.65, 1.73, 0.082, 0.56, timber)
+	for shelf in 3:
+		var height := 0.76 + shelf * 0.59
+		district.part(display, 0, height, -1.74, 1.82, 0.060, 0.49, timber)
+		for item in 5:
+			var x := (item - 2) * 0.30
+			var size := 0.17 + 0.051 * ((bay + shelf + item) % 3)
+			district.part(display, x, height + size * 0.5 + 0.033, -1.62, 0.23, size, 0.18, packages[(bay + shelf + item) % 3], false)
+	if bay % 2 == 0:
+		district.piece(display, Vector3(-0.39, 1.10, -0.56), Vector3(0.25, 0.19, 0.25), packages[0], "column", false)
+	else:
+		district.part(display, 0.31, 1.04, -0.59, 0.32, 0.15, 0.19, packages[1], false)
+
+static func _community_room(display: Node3D, district: Node, bay: int, trim: Material) -> void:
+	var timber := CC0.make_pbr_material("wood", Color("c69872"), Vector3.ONE * 0.65, 0.68)
+	var paper: Material = district.material("f0e6cd")
+	var padding: Material = district.material("9ea984")
+	district.part(display, 0.13, 1.76, -2.47, 1.66, 0.94, 0.075, trim)
+	district.part(display, 0.13, 1.76, -2.419, 1.53, 0.82, 0.033, timber)
+	for sheet in 3:
+		district.part(display, -0.40 + sheet * 0.52, 1.77, -2.393, 0.28, 0.34 + 0.09 * ((sheet + bay) % 3), 0.025, paper, false)
+	district.part(display, 0.13, 0.73, -1.07, 1.28, 0.082, 0.80, timber)
+	for x: float in [-0.41, 0.66]:
+		district.part(display, x, 0.36, -1.07, 0.073, 0.72, 0.73, trim)
+	for x: float in [-0.58, 0.65]:
+		district.part(display, x, 0.25, -1.72, 0.36, 0.50, 0.39, trim)
+		district.part(display, x, 0.48, -1.72, 0.42, 0.080, 0.45, padding)
+	district.part(display, 0.10, 0.794, -0.99, 0.40, 0.045, 0.28, paper, false)
 
 static func _lab(display: Node3D, district: Node, bay: int, trim: Material) -> void:
 	var worktop: Material = district.material("b1c3c8", 0.57, 0.18)

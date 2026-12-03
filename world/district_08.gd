@@ -24,7 +24,9 @@ func _build_environment() -> void:
 	RegistryBase.apply_time_atmosphere(world_env_node, sun_light, "day", CC0)
 
 func _build_world_geometry() -> void:
-	art.add_child(LayoutScene.instantiate())
+	var layout := LayoutScene.instantiate() as Layout
+	art.add_child(layout)
+	layout.build_community_frontage(self)
 
 func _build_perimeter_walls() -> void:
 	# The layout already includes its rectangular walkable perimeter.
