@@ -30,6 +30,22 @@ var chapter_button: Button
 var model_btn: Button
 var save_hint_label: Label
 
+func _check_packaged_portraits(args: PackedStringArray) -> bool:
+	var requested := PackedStringArray(Protagonist.PORTRAIT_VARIANTS.keys())
+	for arg: String in args:
+		if arg.begins_with("--firefly-portraits="):
+			requested = arg.trim_prefix("--firefly-portraits=").split(",", false)
+	# 逐一对照包内声明复制的文件，避免白大褂回退掩盖差分缺失。
+	for emotion: String in requested:
+		var filename: String = Protagonist.PORTRAIT_VARIANTS.get(emotion, "")
+		var path := Protagonist.asset_path(filename)
+		var source := Image.load_from_file(path) if not filename.is_empty() and FileAccess.file_exists(path) else null
+		var displayed := Protagonist.portrait(emotion)
+		if source == null or source.is_empty() or displayed == null or source.get_data() != displayed.get_image().get_data():
+			printerr("FIREFLY_PACKAGE_FAILED: portrait " + emotion)
+			return false
+	return true
+
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--visual-street" in args:
@@ -47,6 +63,9 @@ func _ready() -> void:
 		return
 	if "--act-check" in args or "--act-benchmark" in args:
 		GameSession.open_training()
+		return
+	if "--firefly-package-check" in args and not _check_packaged_portraits(args):
+		get_tree().quit(1)
 		return
 	for arg in ["--smoke", "--benchmark", "--district-benchmark", "--character-preview", "--firefly-package-check"]:
 		if arg in args:

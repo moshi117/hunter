@@ -31,9 +31,9 @@ func setup(parent: Node, inherited_theme: Theme, spec: Dictionary, backdrop: Tex
 	if not spec.get("ambient", false):
 		stage = Stage.new()
 		stage.setup(self, backdrop, portrait_areas)
-		var player_tex := Protagonist.portrait()
+		var player_tex := Protagonist.portrait(str(spec.get("player_emotion", "neutral")))
 		if Protagonist.is_player(speaker):
-			stage.show_speaker(speaker, Protagonist.portrait(true) if speaker == Protagonist.SAM_NAME else player_tex)
+			stage.show_speaker(speaker, Protagonist.portrait("sam_alert") if speaker == Protagonist.SAM_NAME else player_tex)
 		else:
 			stage.present(0, player_tex, 0.84)
 			stage.show_speaker(speaker, Art.get_portrait_for_line(speaker, line, false, "", str(spec.get("portrait_id", ""))))
@@ -108,9 +108,12 @@ func _set_speaker(data: Dictionary, line: String) -> void:
 		speaker_label.text = speaker
 		if is_instance_valid(stage):
 			var id: String = data.get("character_id", "")
+			if data.has("player_emotion"):
+				stage.present(0, Protagonist.portrait(str(data["player_emotion"])), 0.84)
 			var emotion: String = data.get("emotion", "smile")
 			var portrait := Art.get_portrait_for_line(speaker, line, false, "", "", id, emotion, data.get("portrait", ""))
-			stage.show_speaker(speaker, portrait, emotion, id, 1)
+			var side := 0 if Protagonist.is_player(speaker, id) else 1
+			stage.show_speaker(speaker, portrait, "neutral" if side == 0 else emotion, id, side)
 
 func _clear_tray() -> void:
 	for node in tray.get_children():

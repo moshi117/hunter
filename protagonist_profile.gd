@@ -11,6 +11,11 @@ const MODEL_FILE := "firefly.glb"
 const MOTION_FILE := "firefly_motion.glb"
 const PORTRAIT_FILE := "firefly_research.png"
 const PORTRAIT_FALLBACK := "firefly_neutral.png"
+const PORTRAIT_VARIANTS := {
+	"smile": "firefly_smile.png", "think": "firefly_think.png", "shy": "firefly_shy.png",
+	"alert": "firefly_alert.png", "combat": "firefly_combat.png",
+	"sam_alert": "sam_alert.png", "sam_combat": "sam_combat.png",
+}
 
 static var _portraits: Dictionary = {}
 
@@ -33,11 +38,28 @@ static func is_player(speaker: String, character_id: String = "") -> bool:
 	return character_id in [LEGACY_ID, FIREFLY_ID, SAM_ID] or (
 		character_id.is_empty() and speaker in [FIREFLY_NAME, "流萤老师", SAM_NAME])
 
-static func portrait(armored: bool = false) -> Texture2D:
-	if armored:
-		return _load_portrait(_base_path().path_join("local_appearance/warehouse/sam_neutral.png"))
+static func portrait(emotion: String = "neutral") -> Texture2D:
+	var variant: String = PORTRAIT_VARIANTS.get(_portrait_emotion(emotion), "")
+	if not variant.is_empty():
+		var texture := _load_portrait(asset_path(variant))
+		if texture != null:
+			return texture
 	var research := _load_portrait(asset_path(PORTRAIT_FILE))
 	return research if research != null else _load_portrait(asset_path(PORTRAIT_FALLBACK))
+
+static func warehouse_portrait() -> Texture2D:
+	return _load_portrait(_base_path().path_join("local_appearance/warehouse/sam_neutral.png"))
+
+static func armored_emotion(emotion: String) -> String:
+	return "sam_combat" if emotion in ["combat", "sam_combat"] else "sam_alert"
+
+static func _portrait_emotion(emotion: String) -> String:
+	match emotion:
+		"laugh", "smug": return "smile"
+		"surprise": return "think"
+		"sweat": return "shy"
+		"angry", "serious": return "alert"
+	return emotion
 
 static func _load_portrait(path: String) -> Texture2D:
 	if not _portraits.has(path):

@@ -70,7 +70,8 @@ func _ready() -> void:
 	takedown_prompt = UI.label(ui, "", Rect2(944, 91, 292, 22), 14, UI.MINT)
 	takedown_prompt.hide()
 	UI.panel(ui, Rect2(24, 575, 330, 96), Color("101e2ae6"))
-	var p_tex := Protagonist.portrait(armor_status)
+	# 实时装甲演练沿用现场 HUD，回合制另有独立的状态立绘栏。
+	var p_tex := Protagonist.warehouse_portrait() if armor_status else Protagonist.portrait()
 	if p_tex != null:
 		player_portrait = TextureRect.new()
 		player_portrait.texture = p_tex

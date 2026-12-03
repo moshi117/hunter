@@ -12,6 +12,7 @@ const PANEL_INK := Color("14232fee")
 const COMMAND_SLOTS := ["strike", "break", "guard", "transform"]
 const STAGE_FRAME := Rect2(36, 97, 1208, 368)
 const STATUS_Y := 475.0
+const HERO_PORTRAIT_FRAME := Rect2(42, 104, 232, 352)
 
 signal finished(outcome: String)
 
@@ -31,6 +32,7 @@ var _round: Label
 var _order: Label
 var _log: Label
 var _hero_name: Label
+var _hero_portrait: TextureRect
 var _hero_health: Label
 var _hero_meter: ProgressBar
 var _pips: Array[Panel] = []
@@ -80,6 +82,14 @@ func _make_screen() -> void:
 	_make_backdrop()
 	add_child(_stage)
 	_stage.setup(_root, STAGE_FRAME, battle.enemies, not battle.command("transform").is_empty(), _stage_time)
+	_hero_portrait = TextureRect.new()
+	_hero_portrait.name = "HeroPortrait"
+	_hero_portrait.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_hero_portrait.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_hero_portrait.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_hero_portrait)
+	_hero_portrait.position = HERO_PORTRAIT_FRAME.position
+	_hero_portrait.size = HERO_PORTRAIT_FRAME.size
 	_make_hero_card()
 	for index in battle.enemies.size():
 		_make_target_card(index)
@@ -194,6 +204,9 @@ func _choose_slot(index: int) -> void:
 		if not GameSession.pending_story_battle.is_empty() and not _overlay:
 			GameSession.tavern.record_combat_event("", "transformed", true)
 		_refresh()
+	# 变身和装甲出击共享原有演出节奏，结算后回到警戒差分。
+	var attack := id not in ["guard"]
+	_show_hero_portrait(attack)
 	await _stage.show_player(report)
 	if _leaving:
 		return
@@ -312,6 +325,11 @@ func _refresh() -> void:
 		button.get_node("Title").modulate.a = 0.54 if button.disabled else 1.0
 		_command_detail[index].text = button.tooltip_text
 	_stage.sync(battle.armored, _target, alive)
+	_show_hero_portrait()
+
+func _show_hero_portrait(attacking: bool = false) -> void:
+	var emotion := "combat" if attacking else "alert"
+	_hero_portrait.texture = Profile.portrait(Profile.armored_emotion(emotion) if battle.armored else emotion)
 
 func _show_result() -> void:
 	result_layer = UI.curtain(_root)

@@ -223,14 +223,16 @@ func _serve_guest(char_id: String) -> Dictionary:
 	return {"turn": opening}
 
 func _guest_turn(char_id: String, line: String, emotion: String) -> Dictionary:
-	return {"line": line, "speaker": Bonds.person(char_id)["name"], "character_id": char_id, "emotion": emotion}
+	return {"line": line, "speaker": Bonds.person(char_id)["name"], "character_id": char_id,
+		"emotion": emotion, "player_emotion": "shy"}
 
 func _finish_guest(char_id: String, choice: int = -1) -> Dictionary:
 	var result: Dictionary = GameSession.tavern.host_guest(char_id, choice)
 	if result["ok"]:
 		puppet.health = mini(puppet.maximum_health(), puppet.health + int(result["heal"]))
 		var person := Bonds.person(char_id)
-		result.merge({"speaker": person["name"], "character_id": char_id, "portrait": person.get("portrait", "")})
+		result.merge({"speaker": person["name"], "character_id": char_id,
+			"portrait": person.get("portrait", ""), "player_emotion": "shy"})
 	return result
 
 func _open_return_summary() -> void:

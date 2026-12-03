@@ -7,6 +7,7 @@ const CAST_DIR := "res://art/characters/cast/"
 const DEFAULT_IDLE := &"Idle"
 const IDLE_ARM_DROP := deg_to_rad(26.0)
 const IDLE_ARM_RESTORED := &"cast_idle_arms_restored"
+const TOKIWADAI_SLEEVE_CAST := ["wannai_kinuho", "awatsuki_maaya", "hokaze_junko"]
 const CAST_PAINT := {"vroid": true, "outline_pixels": 0.91, "outline_ink": Color("263044")}
 
 static var _packed_cache: Dictionary = {}
@@ -95,19 +96,20 @@ static func list_available_cast_ids() -> Array[String]:
 static func instantiate_avatar(character_id: String, initial_clip: StringName = DEFAULT_IDLE) -> Node3D:
 	if not has_avatar(character_id):
 		return null
-	return _wrap(_load_model_root(character_id), "Cast_" + character_id, initial_clip)
+	var fit_idle_sleeves := character_id in TOKIWADAI_SLEEVE_CAST and not _external_paths.has(character_id)
+	return _wrap(_load_model_root(character_id), "Cast_" + character_id, initial_clip, CAST_PAINT, 0.0, fit_idle_sleeves)
 
 static func instantiate_pedestrian(model: PackedScene, role: String, gait: StringName, paint: Dictionary, render_range: float) -> Node3D:
 	return _wrap(model.instantiate() as Node3D, "Street_" + role, gait, paint, render_range)
 
-static func _wrap(scene_root: Node3D, label: String, initial_clip: StringName, paint: Dictionary = CAST_PAINT, render_range: float = 0.0) -> Node3D:
+static func _wrap(scene_root: Node3D, label: String, initial_clip: StringName, paint: Dictionary = CAST_PAINT, render_range: float = 0.0, fit_idle_sleeves: bool = false) -> Node3D:
 	if scene_root == null:
 		return null
 	var wrapper: Node3D = load("res://world/cast_avatar_loader.gd").new()
 	wrapper.name = label
 	wrapper._paint_profile = paint
 	wrapper._render_range = render_range
-	wrapper._attach_model(scene_root, initial_clip)
+	wrapper._attach_model(scene_root, initial_clip, fit_idle_sleeves)
 	return wrapper
 
 static func local_shiori_path() -> String:
@@ -144,7 +146,7 @@ static func builtin_scene(character_id: String) -> PackedScene:
 		_packed_cache[res_path] = load(res_path)
 	return _packed_cache[res_path] as PackedScene
 
-func _attach_model(root_node: Node3D, initial_clip: StringName) -> void:
+func _attach_model(root_node: Node3D, initial_clip: StringName, fit_idle_sleeves: bool) -> void:
 	model_root = root_node
 	# 场景就绪时绑定各表面的实例材质，预加载但未入树的模型不占用渲染实例参数。
 	model_root.ready.connect(_style_model, CONNECT_ONE_SHOT)
@@ -154,7 +156,7 @@ func _attach_model(root_node: Node3D, initial_clip: StringName) -> void:
 	skeleton = model_root.find_child("Skeleton3D", true, false) as Skeleton3D
 	if animations != null:
 		if skeleton != null and model_root.scene_file_path.begins_with(CAST_DIR) and animations.has_animation(DEFAULT_IDLE):
-			_relax_builtin_idle(animations.get_animation(DEFAULT_IDLE))
+			_relax_builtin_idle(animations.get_animation(DEFAULT_IDLE), fit_idle_sleeves)
 		for clip in [&"Idle", &"Walk", &"Run", &"Talk"]:
 			if animations.has_animation(clip):
 				animations.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
@@ -170,7 +172,7 @@ func _style_model() -> void:
 		for geometry: MeshInstance3D in model_root.find_children("*", "MeshInstance3D", true, false):
 			geometry.visibility_range_end = _render_range
 
-func _relax_builtin_idle(idle: Animation) -> void:
+func _relax_builtin_idle(idle: Animation, fit_idle_sleeves: bool) -> void:
 	if idle.has_meta(IDLE_ARM_RESTORED):
 		return
 	for side: String in ["L", "R"]:
@@ -190,8 +192,29 @@ func _relax_builtin_idle(idle: Animation) -> void:
 			for key in idle.track_get_key_count(track):
 				var rotation: Quaternion = idle.track_get_key_value(track, key)
 				idle.track_set_key_value(track, key, (correction * rotation).normalized())
+			if fit_idle_sleeves:
+				_follow_idle_upper_arm(idle, track, upper, "J_Aim_%s_TopsUpperArm" % side)
+				_follow_idle_upper_arm(idle, track, upper, "J_Aim_%s_Shoulder" % side)
 			break
 	idle.set_meta(IDLE_ARM_RESTORED, true)
+
+func _follow_idle_upper_arm(idle: Animation, arm_track: int, upper: int, helper_name: String) -> void:
+	var helper := skeleton.find_bone(helper_name)
+	if helper < 0 or skeleton.get_bone_parent(helper) != skeleton.get_bone_parent(upper):
+		return
+	var helper_path := NodePath("%s:%s" % [idle.track_get_path(arm_track).get_concatenated_names(), helper_name])
+	var helper_track := idle.find_track(helper_path, Animation.TYPE_ROTATION_3D)
+	if helper_track < 0:
+		# GLB 导入会整理掉不变轨道，给受影响的 Idle 补齐袖骨旋转。
+		helper_track = idle.add_track(Animation.TYPE_ROTATION_3D)
+		idle.track_set_path(helper_track, helper_path)
+	var arm_rest := skeleton.get_bone_rest(upper).basis.get_rotation_quaternion()
+	var helper_rest := skeleton.get_bone_rest(helper).basis.get_rotation_quaternion()
+	# 袖口和上臂皮肤分别绑定到两根同级辅助骨。两者都随上臂旋转，避免布料与皮肤分离。
+	for key in idle.track_get_key_count(arm_track):
+		var at := idle.track_get_key_time(arm_track, key)
+		var arm_pose: Quaternion = idle.track_get_key_value(arm_track, key)
+		idle.rotation_track_insert_key(helper_track, at, (arm_pose * arm_rest.inverse() * helper_rest).normalized())
 
 func play_motion(clip: String, speed: float = 1.0, blend: float = 0.14) -> void:
 	if animations == null:
