@@ -1,0 +1,226 @@
+{
+  "pack": "HUNTER-Laptop-Asset-Pack",
+  "asset_count": 22,
+  "image_generation": "Built-in ImageGen. Firefly variants edited from the user-supplied firefly_research.png with framing that shows the double-line stocking cuffs. The remaining art uses the prior pack assets.",
+  "audio_generation": "Original programmatic synthesis with Python/NumPy/wave",
+  "files": [
+    {
+      "path": "portraits/firefly_smile.png",
+      "usage": "热饮、喝茶和友好闲聊时的对白立绘。",
+      "label": "温和带笑",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Game dialogue sprite. Carefully edit and slightly outpaint the attached transparent firefly_research.png, the sole reference. A single Japanese anime cel-shaded 2:3 portrait at 1024×1536. Carry over her exact face, eye shape and color, silver-grey hair with pale cyan ends, charcoal-green headband with teal motif, pale green leaf ornament with navy ribbons, grey sailor collar and gold-trimmed turquoise bow, cream fitted double button bodice, gold clasp, and original open knee-length white lab coat with the same lapels, pockets, cuffs and full length. Match exact high waist placement of the grey plaid skirt under the bodice at the natural waist, with the same plaid, hem position, and straight shape. Preserve realistic pose and linework, no character redesign. Show the head and knees with the entire lab coat silhouette within the image, zoom out mildly relative to the reference to make the complete visible hosiery detail fit. She wears subtly translucent white stockings with pale milky shading and gentle satin reflections, no bare-looking calves; both visible upper stocking cuffs have exactly TWO separate narrow, parallel, softly contrasting pearl-white trim lines, separated by a narrow visible gap. The two thin fabric lines should be clearly legible between the two open coat panels in the lower area, several dozen pixels above the bottom edge. Neither a solid wide ribbon nor lace. Treat these as quiet uniform garment details without changing outfit shape. Anchor legs at lower frame edge, center body consistently. True transparent RGBA background, transparent corners and clean anti-aliased silhouette, no spill, ground, watermark, lettering, props or extra subjects. Variant: Gentle relaxed smile, softly lifted cheeks, light in both open eyes and a small friendly open smile; relaxed standing with both hands down."
+    },
+    {
+      "path": "portraits/firefly_think.png",
+      "usage": "调查线索、分析人物或环境时的对白立绘。",
+      "label": "思索观察",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Game dialogue sprite. Carefully edit and slightly outpaint the attached transparent firefly_research.png, the sole reference. A single Japanese anime cel-shaded 2:3 portrait at 1024×1536. Carry over her exact face, eye shape and color, silver-grey hair with pale cyan ends, charcoal-green headband with teal motif, pale green leaf ornament with navy ribbons, grey sailor collar and gold-trimmed turquoise bow, cream fitted double button bodice, gold clasp, and original open knee-length white lab coat with the same lapels, pockets, cuffs and full length. Match exact high waist placement of the grey plaid skirt under the bodice at the natural waist, with the same plaid, hem position, and straight shape. Preserve realistic pose and linework, no character redesign. Show the head and knees with the entire lab coat silhouette within the image, zoom out mildly relative to the reference to make the complete visible hosiery detail fit. She wears subtly translucent white stockings with pale milky shading and gentle satin reflections, no bare-looking calves; both visible upper stocking cuffs have exactly TWO separate narrow, parallel, softly contrasting pearl-white trim lines, separated by a narrow visible gap. The two thin fabric lines should be clearly legible between the two open coat panels in the lower area, several dozen pixels above the bottom edge. Neither a solid wide ribbon nor lace. Treat these as quiet uniform garment details without changing outfit shape. Anchor legs at lower frame edge, center body consistently. True transparent RGBA background, transparent corners and clean anti-aliased silhouette, no spill, ground, watermark, lettering, props or extra subjects. Variant: A very slight head tilt and a cool, thoughtful expression, gazing a little off-axis; one index fingertip naturally touching the chin, other arm resting. Exactly the same uniform and framing."
+    },
+    {
+      "path": "portraits/firefly_shy.png",
+      "usage": "听到夸奖或谈到温柔话题时的对白立绘。",
+      "label": "轻微羞赧",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Game dialogue sprite. Carefully edit and slightly outpaint the attached transparent firefly_research.png, the sole reference. A single Japanese anime cel-shaded 2:3 portrait at 1024×1536. Carry over her exact face, eye shape and color, silver-grey hair with pale cyan ends, charcoal-green headband with teal motif, pale green leaf ornament with navy ribbons, grey sailor collar and gold-trimmed turquoise bow, cream fitted double button bodice, gold clasp, and original open knee-length white lab coat with the same lapels, pockets, cuffs and full length. Match exact high waist placement of the grey plaid skirt under the bodice at the natural waist, with the same plaid, hem position, and straight shape. Preserve realistic pose and linework, no character redesign. Show the head and knees with the entire lab coat silhouette within the image, zoom out mildly relative to the reference to make the complete visible hosiery detail fit. She wears subtly translucent white stockings with pale milky shading and gentle satin reflections, no bare-looking calves; both visible upper stocking cuffs have exactly TWO separate narrow, parallel, softly contrasting pearl-white trim lines, separated by a narrow visible gap. The two thin fabric lines should be clearly legible between the two open coat panels in the lower area, several dozen pixels above the bottom edge. Neither a solid wide ribbon nor lace. Treat these as quiet uniform garment details without changing outfit shape. Anchor legs at lower frame edge, center body consistently. True transparent RGBA background, transparent corners and clean anti-aliased silhouette, no spill, ground, watermark, lettering, props or extra subjects. Variant: Small restrained closed-mouth smile, a mild natural cheek blush, eyes glance a little toward her right, face angle almost unchanged, shoulders gently relaxed, hands down."
+    },
+    {
+      "path": "portraits/firefly_alert.png",
+      "usage": "察觉试探或遇到突发冲突时的对白立绘。",
+      "label": "冷峻警戒",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Game dialogue sprite. Carefully edit and slightly outpaint the attached transparent firefly_research.png, the sole reference. A single Japanese anime cel-shaded 2:3 portrait at 1024×1536. Carry over her exact face, eye shape and color, silver-grey hair with pale cyan ends, charcoal-green headband with teal motif, pale green leaf ornament with navy ribbons, grey sailor collar and gold-trimmed turquoise bow, cream fitted double button bodice, gold clasp, and original open knee-length white lab coat with the same lapels, pockets, cuffs and full length. Match exact high waist placement of the grey plaid skirt under the bodice at the natural waist, with the same plaid, hem position, and straight shape. Preserve realistic pose and linework, no character redesign. Show the head and knees with the entire lab coat silhouette within the image, zoom out mildly relative to the reference to make the complete visible hosiery detail fit. She wears subtly translucent white stockings with pale milky shading and gentle satin reflections, no bare-looking calves; both visible upper stocking cuffs have exactly TWO separate narrow, parallel, softly contrasting pearl-white trim lines, separated by a narrow visible gap. The two thin fabric lines should be clearly legible between the two open coat panels in the lower area, several dozen pixels above the bottom edge. Neither a solid wide ribbon nor lace. Treat these as quiet uniform garment details without changing outfit shape. Anchor legs at lower frame edge, center body consistently. True transparent RGBA background, transparent corners and clean anti-aliased silhouette, no spill, ground, watermark, lettering, props or extra subjects. Variant: Closed neutral lips, sharpened eyes and lightly lowered brows, gaze fixed just off center, composed alert stance, hands down."
+    },
+    {
+      "path": "portraits/firefly_combat.png",
+      "usage": "流萤决定启动装甲时的出击过渡立绘。",
+      "label": "决意出击",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Game dialogue sprite. Carefully edit and slightly outpaint the attached transparent firefly_research.png, the sole reference. A single Japanese anime cel-shaded 2:3 portrait at 1024×1536. Carry over her exact face, eye shape and color, silver-grey hair with pale cyan ends, charcoal-green headband with teal motif, pale green leaf ornament with navy ribbons, grey sailor collar and gold-trimmed turquoise bow, cream fitted double button bodice, gold clasp, and original open knee-length white lab coat with the same lapels, pockets, cuffs and full length. Match exact high waist placement of the grey plaid skirt under the bodice at the natural waist, with the same plaid, hem position, and straight shape. Preserve realistic pose and linework, no character redesign. Show the head and knees with the entire lab coat silhouette within the image, zoom out mildly relative to the reference to make the complete visible hosiery detail fit. She wears subtly translucent white stockings with pale milky shading and gentle satin reflections, no bare-looking calves; both visible upper stocking cuffs have exactly TWO separate narrow, parallel, softly contrasting pearl-white trim lines, separated by a narrow visible gap. The two thin fabric lines should be clearly legible between the two open coat panels in the lower area, several dozen pixels above the bottom edge. Neither a solid wide ribbon nor lace. Treat these as quiet uniform garment details without changing outfit shape. Anchor legs at lower frame edge, center body consistently. True transparent RGBA background, transparent corners and clean anti-aliased silhouette, no spill, ground, watermark, lettering, props or extra subjects. Variant: Firm determined expression and focused eyes, balanced ready stance with one hand near the sternum as if preparing to activate armor; the lower lab coat tails lift slightly outward, with coat lapels, cuffs and pockets still clearly identical. She wears the same knee-framed uniform and white hosiery."
+    },
+    {
+      "path": "portraits/sam_alert.png",
+      "usage": "装甲现身、对峙或战前警戒的半身立绘。",
+      "label": "静默威慑",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: stylized-concept. Original game asset in the broad Japanese anime cel-shaded powered armor style of an elite space cavalry, visually distinct original design; no logos, letters, watermarks, or background. Actual RGBA transparency including space around flames and four corners, crisp antialiased clean edges without matte halo. Subject centered with practical margin for framing, lower edge can crop torso cleanly. Portrait 2:3, tightly framed waist-up mechanical pilot suit, front three-quarter stance, arms lowered, intimidating restrained silence. Original distinct futuristic heavy armor with layered beveled silver-white ceramic plating over charcoal joints, split visor and tiny cold teal and pale gold light seams at visor and sternum, own original helmet geometry and armor silhouette. Flat clean anime cel-shaded linework with convincing metallic surfaces."
+    },
+    {
+      "path": "portraits/sam_combat.png",
+      "usage": "装甲推进启动和交战演出的半身立绘。",
+      "label": "焰光爆发",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGBA",
+      "generation_prompt": "Use case: identity-preserve. Generate the active combat variation of the reference's unique original mech in a transparent anime visual novel portrait. Preserve the exact slim two upright antennae with pointed ends, gold line over skull, luminous narrow green split eye visor, shoulder shapes, silver-white and charcoal layered beveled armor, gold V at sternum and breastplate geometry. The pilot pivots to three-quarter view with an armored fist tucked near its waist, blast of flowing emerald and warm incandescent orange flames from two shoulder thrusters. Crisp cel shading, no text, no background, real transparent alpha. CRITICAL FRAMING: a substantially more distant shot with plenty of transparent left and right margins around the entire armored arms and flame effects, even at the waistline. Character and flames occupy only central 78% of width; use 10–12% blank transparent padding between all artwork and both side edges from top to bottom. Character meets lower edge only at center torso. 2:3 tall canvas."
+    },
+    {
+      "path": "textures/icon_hot_corn_soup.png",
+      "usage": "贩卖机商品格和背包里的罐装热饮图标。",
+      "label": "热玉米浓汤",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "generation_prompt": "Square 1:1 raster game inventory icon, one centered isolated object for a Japanese cel-shaded animated light novel. Whole silhouette in frame with about 12% padding, angled to show crucial shapes, immediately readable at 48 px, tight specular accents, refined anime cel-shaded product rendering. Genuine transparent outer background, no ground or cast shadow, transparent corners, clean smooth edge, no text or branding or watermark. A short straight-sided warm golden yellow metal pull-tab can of hot corn soup. Bold graphic of an ear of corn and a clear pair of pale warm steam wisps above the lid. Rounded highlights in orange and golden yellow."
+    },
+    {
+      "path": "textures/icon_hot_roasted_tea.png",
+      "usage": "贩卖机商品格和背包里的瓶装热饮图标。",
+      "label": "热焙茶",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "generation_prompt": "Square 1:1 raster game inventory icon, one centered isolated object for a Japanese cel-shaded animated light novel. Whole silhouette in frame with about 12% padding, angled to show crucial shapes, immediately readable at 48 px, tight specular accents, refined anime cel-shaded product rendering. Genuine transparent outer background, no ground or cast shadow, transparent corners, clean smooth edge, no text or branding or watermark. A small warm amber PET bottle of Japanese hot roasted tea, geometric beveled shoulder and deep reddish brown twist cap, compact ochre label bearing a bold roasted tea leaf pair in cream. Clear warm brown liquid is visible above and below the label. No steam."
+    },
+    {
+      "path": "textures/icon_yuzu_soda.png",
+      "usage": "贩卖机商品格和背包里的罐装冷饮图标。",
+      "label": "柚子汽水",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "generation_prompt": "Square 1:1 raster game inventory icon, one centered isolated object for a Japanese cel-shaded animated light novel. Whole silhouette in frame with about 12% padding, angled to show crucial shapes, immediately readable at 48 px, tight specular accents, refined anime cel-shaded product rendering. Genuine transparent outer background, no ground or cast shadow, transparent corners, clean smooth edge, no text or branding or watermark. A slender crisp pale lime and mint metallic pull-tab can of sparkling yuzu soda, broad yellow-green citrus cross-section graphic with visible segments and a few tiny soda bubble motifs. Cool narrow reflection on the cyan-silver rim."
+    },
+    {
+      "path": "textures/icon_terminal_mail.png",
+      "usage": "个人终端入口、短讯或加密来信的图标。",
+      "label": "加密终端",
+      "width": 512,
+      "height": 512,
+      "mode": "RGBA",
+      "generation_prompt": "Square 1:1 raster game inventory icon, one centered isolated object for a Japanese cel-shaded animated light novel. Whole silhouette in frame with about 12% padding, angled to show crucial shapes, immediately readable at 48 px, tight specular accents, refined anime cel-shaded product rendering. Genuine transparent outer background, no ground or cast shadow, transparent corners, clean smooth edge, no text or branding or watermark. A dark graphite palm-sized personal encrypted-message terminal, bevelled rounded rectangular silhouette with a cool blue glass screen and one large luminous cyan envelope pictogram with a small lock detail. A slight top/front angle to see casing depth. High enough contrast for small sizes."
+    },
+    {
+      "path": "textures/poster_dahaiseisai.png",
+      "usage": "街区公告栏与学园都市体育设施的运动会宣传海报。",
+      "label": "大霸星祭",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGB",
+      "generation_prompt": "A full-bleed vertical 2:3 printed athletics festival graphic from a future Japanese school city. Dynamic graphic perspective of curving running-track lanes, a relay baton and athletes launching into a sprint, big clean abstract shapes and white space. Bright sky blue, crisp white, energetic orange-red accents. Render the exact main title only “大霸星祭” in very large crisply legible bold Japanese lettering, with no other text, numbers, logos, signatures, or mock type. Original in-world flat artwork for a Japanese anime light novel game. Render only the flat art itself edge to edge with full opacity, no photograph, mockup, hanging frame, surrounding wall, border or watermarks. "
+    },
+    {
+      "path": "textures/poster_tokiwadai_lab.png",
+      "usage": "常盘台实验室走廊与展厅的光学和力学公开课展板。",
+      "label": "常盘台公开课",
+      "width": 1024,
+      "height": 1536,
+      "mode": "RGB",
+      "generation_prompt": "A full-bleed vertical 2:3 clean school open-lab poster for optics and mechanics. A turquoise light beam enters the left side of a simple clear triangular glass prism and exits as an ordered spectral fan, with secondary small laboratory equipment silhouettes of an optical bench and precision pendulum organized in a clean geometric grid. Pale ivory, deep teal, citrus accent. Intentional symbol-only composition with no text, numbers, logos, signatures or mock type. Original in-world flat artwork for a Japanese anime light novel game. Render only the flat art itself edge to edge with full opacity, no photograph, mockup, hanging frame, surrounding wall, border or watermarks. "
+    },
+    {
+      "path": "textures/painting_gallery_01.png",
+      "usage": "第 15 学区橱窗展览室的第一幅挂画，风车群与蓝天云海。",
+      "label": "风车与云海",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "generation_prompt": "A full-bleed square light novel landscape painting of modern Academy City wind turbines on rolling grassy hills overlooking a distant clean futuristic city and a magnificent blue sky and bank of sunlit cumulus clouds. Bright late morning, lifts of fresh air, three-quarter landscape view. Clear detail, anime film background quality, tranquil composition. Original in-world flat artwork for a Japanese anime light novel game. Render only the flat art itself edge to edge with full opacity, no photograph, mockup, hanging frame, surrounding wall, border or watermarks. No lettering, signage, signatures, or logos."
+    },
+    {
+      "path": "textures/painting_gallery_02.png",
+      "usage": "第 15 学区橱窗展览室的第二幅挂画，黄昏单轨电车与街道。",
+      "label": "暮色单轨",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "generation_prompt": "A full-bleed square light novel landscape painting of a sleek elevated Japanese urban monorail curving over a lived-in warm evening street in the futuristic school city, framed by mid-rise walls and violet-orange dusk. Warm shop windows and pools of lamplight contrast cool structures. Original anime background environment with cinematic perspective. Original in-world flat artwork for a Japanese anime light novel game. Render only the flat art itself edge to edge with full opacity, no photograph, mockup, hanging frame, surrounding wall, border or watermarks. No lettering, signage, signatures, or logos."
+    },
+    {
+      "path": "textures/painting_gallery_03.png",
+      "usage": "第 15 学区橱窗展览室的第三幅挂画，月夜港湾与楼宇灯火。",
+      "label": "月夜港湾",
+      "width": 1024,
+      "height": 1024,
+      "mode": "RGB",
+      "generation_prompt": "A full-bleed square light novel landscape painting of a quiet modern moonlit harbor, modern high-rise skyline and slender coastal piers with reflected pinpoints of light, deep ultramarine and silver-lilac highlights with occasional warm windows, quiet negative space and delicate reflected ripples. Modern original Japanese anime background painting. Original in-world flat artwork for a Japanese anime light novel game. Render only the flat art itself edge to edge with full opacity, no photograph, mockup, hanging frame, surrounding wall, border or watermarks. No lettering, signage, signatures, or logos."
+    },
+    {
+      "path": "audio/vending_dispense.wav",
+      "usage": "贩卖机付款成功、机械解锁至饮料落入取货槽。",
+      "duration_seconds": 1.1,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 2,
+      "peak_dbfs": -1.95
+    },
+    {
+      "path": "audio/terminal_notify.wav",
+      "usage": "个人终端收到加密来信时的双音提醒。",
+      "duration_seconds": 0.45,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 1,
+      "peak_dbfs": -2.25
+    },
+    {
+      "path": "audio/terminal_send.wav",
+      "usage": "加密讯息成功发送或后台调度指令确认。",
+      "duration_seconds": 0.3,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 1,
+      "peak_dbfs": -2.3
+    },
+    {
+      "path": "audio/sam_ignite.wav",
+      "usage": "装甲锁合、能量炉升频至推进器点火。",
+      "duration_seconds": 1.4,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 2,
+      "peak_dbfs": -1.65
+    },
+    {
+      "path": "audio/tea_pour.wav",
+      "usage": "茶会和日常对话中倒热茶与轻放陶瓷茶杯。",
+      "duration_seconds": 1.2,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 2,
+      "peak_dbfs": -2.55
+    },
+    {
+      "path": "audio/door_chime.wav",
+      "usage": "进入书店或甜品铺、推开玻璃门时的小铜铃。",
+      "duration_seconds": 0.9,
+      "sample_rate_hz": 44100,
+      "bit_depth": 16,
+      "channels": 2,
+      "peak_dbfs": -2.1
+    },
+    {
+      "path": "audio/ATTRIBUTION.md",
+      "usage": "说明六条游戏音效的原创程序合成来源。"
+    },
+    {
+      "path": "contact_sheet.png",
+      "usage": "一次审核所有立绘、图标、海报和挂画。",
+      "width": 1920,
+      "height": 1660,
+      "mode": "RGB"
+    },
+    {
+      "path": "manifest.json",
+      "usage": "集成时查找各资源路径、规格、用途与美术生成提示词。"
+    },
+    {
+      "path": "validate_pack.py",
+      "usage": "从本目录核验 PNG、PCM WAV、素材清单和技术规格。"
+    }
+  ],
+  "root": "art/laptop_dropin"
+}
